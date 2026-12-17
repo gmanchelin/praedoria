@@ -73,7 +73,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Marécage – le Grand-Étang.** Lieu sacré des Batraciens, où ils naissent tous. Les femelles pondent dans ce havre de paix ; les œufs sont abrités au plus profond de l’étang, dans la Couveuse (nom à redéfinir). La Grappe d’Œufs du Grand-Étang en provient.
 
-- Sur ce territoire, les Batraciens gagnent un bonus permanent de +1/+1 et +1 PV, qu'ils attaquent ou qu'ils soient attaqués.
+- Sur ce territoire, les Batraciens gagnent un bonus permanent de +1/+1 et +1 PV.
 - Au début de sa phase principale, chaque joueur peut invoquer un jeton Têtard 0/0 (1 PV), y compris l’adversaire. Sans effet qui exploite ces jetons, l’envahisseur risque de remplir son terrain de créatures inutiles.
 - Les jetons Têtard sont de race **Bébé Batracien** : les créatures Bébé Batracien ne peuvent pas attaquer (l’envahisseur ne peut donc pas s’en servir pour attaquer chaque tour à moindre coût), et ils ne profitent pas des bonus des Batraciens (dont celui du marécage).
 
