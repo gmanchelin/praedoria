@@ -1,0 +1,13 @@
+# Godot 4 : cache d'import et métadonnées de l'éditeur (régénérés automatiquement)
+.godot/
+
+# Gabarits d'export Android installés dans le projet
+/android/
+
+# Builds exportés
+/build/
+/export/
+
+# Système
+.DS_Store
+Thumbs.db

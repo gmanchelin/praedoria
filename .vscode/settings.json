@@ -1,0 +1,12 @@
+{
+    // Chemin de l'éditeur Godot 4 (installé via winget) utilisé par godot-tools
+    "godotTools.editorPath.godot4": "C:\\Users\\gmanc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\\Godot_v4.8-stable_win64.exe",
+    // Lance un serveur de langage Godot en arrière-plan si l'éditeur n'est pas ouvert :
+    // autocomplétion et erreurs GDScript disponibles même sans Godot à l'écran
+    "godotTools.lsp.headless": true,
+    // GDScript s'indente avec des tabulations
+    "[gdscript]": {
+        "editor.insertSpaces": false,
+        "editor.tabSize": 4
+    }
+}
