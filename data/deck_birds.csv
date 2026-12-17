@@ -1,0 +1,16 @@
+id,name,copies,type,cost,attack,defense,hp,range,race,allegiance,keywords,effect
+crecerelle_eclaireuse,Crécerelle éclaireuse,3,Créature,1,2,0,1,1,Oiseau de proie,Armée des prédateurs,Vol,
+pie_grieche_ecorcheuse,Pie-grièche écorcheuse,3,Créature,2,2,1,2,1,Oiseau de proie,Armée des prédateurs,Vol,"Quand cette créature tue une créature au combat, piochez une carte."
+buse_chasseresse,Buse chasseresse,3,Créature,3,3,1,3,1,Oiseau de proie,Armée des prédateurs,Vol,
+faucon_pelerin,Faucon pèlerin,2,Créature,3,3,0,2,1,Oiseau de proie,Armée des prédateurs,Vol,"Piqué : si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne +2/0 pour cette attaque."
+balbuzard_pecheur,Balbuzard pêcheur,2,Créature,4,3,1,3,1,Oiseau de proie,Armée des prédateurs,Vol,"Sur le terrain Marécage, cette créature a +1/0."
+chouette_tacticienne,Chouette tacticienne,2,Créature,4,2,1,3,2,Oiseau de proie,Armée des prédateurs,Vol,Engager : changez de ligne une créature adverse.
+milan_depeceur,Milan dépeceur,2,Créature,4,3,1,3,1,Oiseau de proie,Armée des prédateurs,Vol,Les créatures blessées par cette créature ne peuvent plus être soignées.
+hibou_grand_duc,Hibou grand-duc,2,Créature,5,4,2,4,2,Oiseau de proie,Armée des prédateurs,Vol,
+aigle_royal,Aigle royal,1,Créature,7,5,2,6,2,Oiseau de proie,Armée des prédateurs,Vol,"Quand cette créature tue une créature au combat, elle se dégage."
+nid_de_guet,Nid de guet,2,Artéfact technologique,2,,1,3,,,,,Engager : l'une de vos créatures gagne +1 de portée jusqu'à la fin du tour.
+autel_des_serres_lacerantes,Autel des Serres Lacérantes,1,Artéfact religieux,3,,1,4,,,,,Engager : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour.
+cri_de_chasse,Cri de chasse,2,Sort,1,,,,,,Armée des prédateurs,,Jouable en réponse. L'une de vos créatures gagne +2/0 jusqu'à la fin du tour.
+serres_lacerantes,Serres lacérantes,1,Sort,3,,,,,,Armée des prédateurs,,Infligez 2 dégâts à une créature.
+ombre_des_ailes,Ombre des ailes,2,Sort,2,,,,,,Armée des prédateurs,,Jouable en réponse. Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son propriétaire.
+curee,Curée,2,Sort,4,,,,,,Armée des prédateurs,,"Jusqu'à la fin du tour, vos créatures infligent 1 dégât de plus aux créatures déjà blessées."

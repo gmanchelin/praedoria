@@ -1,0 +1,77 @@
+# Praedoria — instructions pour Claude
+
+## Le projet
+
+Praedoria est un jeu de cartes solo (TCG avec deckbuilding) très narratif, développé sous Godot.
+Des peuples d'animaux anthropomorphes s'affrontent sur le continent de Praedoria. Chaque bataille impose
+ses propres conditions de victoire, différentes pour chaque camp, selon le scénario.
+
+**Objectif actuel : le POC.** Un seul match jouable : Batraciens (joueur) contre Oiseaux de proie (IA),
+sur le terrain Marécage, scénario « L'invasion du Grand-Étang ». Pas de narration, pas d'art, pas de son.
+La seule question du POC : un match avec objectifs asymétriques est-il fun ?
+
+## Sources de vérité
+
+- `docs/GDD.md` : toutes les règles du jeu (plateau, tour, combat, objectifs, commandants, terrain…).
+- `data/` : les cartes (CSV exportés du tableau des decks).
+- `docs/TICKETS.md` : le découpage du POC, à traiter dans l'ordre.
+
+Si une règle est absente ou ambiguë dans le GDD : **ne pas inventer**. Écrire la question, proposer une
+option par défaut, et attendre la validation avant de coder la règle.
+
+## Stack
+
+- Godot 4 (version exacte : voir `project.godot`), **GDScript typé statiquement** partout.
+- Tests : GUT, dans `tests/`.
+- Lancer les tests en ligne de commande (à adapter à la version de GUT installée) :
+  `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+- Les CSV de `data/` sont lus par notre code, pas par Godot : chaque CSV a un fichier `.csv.import`
+  qui contient `importer="keep"`. Sinon Godot l'importe comme une table de traductions et génère des
+  fichiers `.translation` parasites.
+
+## Architecture
+
+```
+src/
+  core/      Moteur de match : règles pures, aucun Node, aucune dépendance à l'UI
+    effects/ Effets de cartes, enregistrés par id de carte
+    objectives/ Conditions de victoire (une classe par type d'objectif)
+  data/      Chargement des cartes et des scénarios depuis data/
+  ai/        IA adverse (joue via la même API que le joueur)
+  ui/        Scènes et scripts d'affichage, qui lisent l'état du moteur
+data/        Cartes (CSV), scénarios
+tests/       Tests GUT, un fichier par module du moteur
+docs/        GDD.md, TICKETS.md
+```
+
+Règles d'architecture, non négociables :
+
+1. **Le moteur (`src/core/`) ne connaît pas l'UI.** Classes `RefCounted`, pas de `Node`. Il doit pouvoir
+   jouer un match complet en mode headless : c'est ce qui permettra les tests et, plus tard, les
+   simulations IA contre IA pour l'équilibrage.
+2. **Toute action passe par une API unique** (ex. `match.play_card(...)`, `match.attack(...)`). Le
+   joueur humain (via l'UI) et l'IA utilisent la même.
+3. **Le moteur émet des événements** (carte jouée, dégâts infligés, créature tuée, fin de phase…).
+   Les objectifs, les effets et l'UI écoutent ces événements ; ils ne fouillent pas l'état.
+4. **Aléatoire déterministe** : un RNG avec graine (mélange du deck, etc.), pour des tests et des
+   simulations reproductibles.
+5. **Pas de nombres magiques** : les constantes de règles (ressources max 10, main max 8, main de
+   départ 5, 3 emplacements par ligne, deck de 30) vivent dans un seul fichier de configuration.
+6. **Les cartes sont des données.** Les stats viennent de `data/`. Chaque carte a un `id` stable en
+   snake_case ; ses effets sont codés dans `src/core/effects/` et retrouvés par cet id.
+
+## Conventions
+
+- Fichiers en `snake_case.gd`, classes en `PascalCase` avec `class_name`.
+- Noms de code en anglais ; textes affichés au joueur en français.
+- Une fonction = une responsabilité ; les règles du GDD se retrouvent lisiblement dans le code.
+
+## Méthode de travail
+
+- **Un ticket à la fois**, dans l'ordre de `docs/TICKETS.md`.
+- Chaque règle implémentée a son test. Les critères d'acceptation du ticket deviennent des tests.
+- Avant de terminer un ticket : tous les tests passent.
+- **Un ticket = un commit**, message au format `T03: combat de base`.
+- Ne jamais modifier `docs/GDD.md` ni `data/` sans le demander.
+- À la fin d'un ticket : résumer ce qui a été fait, les choix pris, et les questions de règles restées
+  ouvertes.

@@ -1,0 +1,221 @@
+# Praedoria — Tickets du POC
+
+Ordre de réalisation : T01 → T10. Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par
+des tests. Chaque critère d'acceptation doit devenir au moins un test.
+
+Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
+
+---
+
+## T01 — Modèles de données et chargement des cartes
+
+**Objectif** : représenter les cartes et les charger depuis `data/`.
+
+**Périmètre**
+- Ajouter une colonne `id` (snake_case, stable) aux CSV des decks si elle manque — demander avant.
+- Modèles : `CardData` (commun), avec type Créature / Artéfact / Sort, et `CommanderData`.
+- Champs : id, nom, exemplaires, type, coût, attaque, défense, PV, portée, race, allégeance,
+  mots-clés (liste), texte d'effet.
+- Chargeur : lit un CSV et produit une liste de `CardData` ; construit un deck (liste d'instances
+  selon les exemplaires).
+- Fichier de constantes de règles (voir CLAUDE.md).
+
+**Critères d'acceptation**
+- [ ] Le deck Batraciens et le deck Oiseaux se chargent et font chacun exactement 30 cartes.
+- [ ] Les mots-clés sont parsés en liste (« Peau toxique, Croissance » → 2 mots-clés).
+- [ ] Une carte Sort ou Artéfact sans attaque / portée se charge sans erreur (valeurs nulles gérées).
+- [ ] Un CSV mal formé produit une erreur claire, pas un plantage silencieux.
+
+**Hors périmètre** : effets des cartes, logique de match.
+
+---
+
+## T02 — État du match et déroulement du tour
+
+**Objectif** : un match qui avance tour par tour, sans combat.
+
+**Périmètre**
+- `MatchState` : deux joueurs, deck mélangé (RNG avec graine), main, défausse, ressources.
+- Système d'événements du moteur (voir CLAUDE.md, règle 3).
+- Phases : pioche → phase principale → phase de combat → fin de tour.
+- Premier joueur défini par le scénario. Main de départ 5 cartes, sans mulligan.
+- Ressources : +1 par tour, maximum 10, rechargées au début du tour ; les points non dépensés
+  restent disponibles pendant le tour adverse.
+- Deck vide : la défausse est remélangée pour former un nouveau deck.
+- Fin de tour : au-delà de 8 cartes en main, défausse jusqu'à 8.
+
+**Critères d'acceptation**
+- [ ] Le premier joueur pioche dès son premier tour.
+- [ ] Au tour N d'un joueur, son maximum de ressources vaut min(N, 10).
+- [ ] Deux matchs avec la même graine donnent exactement les mêmes pioches.
+- [ ] Deck vide + pioche → la défausse est remélangée, la pioche réussit.
+- [ ] Main à 9 cartes en fin de tour → le joueur défausse 1 carte de son choix.
+- [ ] Chaque changement de phase émet un événement.
+
+---
+
+## T03 — Plateau, invocation, engagement et jetons
+
+**Objectif** : poser des cartes sur le plateau.
+
+**Périmètre**
+- Plateau : ligne de front et ligne arrière, 3 emplacements chacune, par joueur.
+- Invoquer une créature (payer son coût) sur un emplacement libre de la ligne choisie.
+- Artéfacts : ligne arrière uniquement, jamais déplacés.
+- Engagement (tap) / dégagement au début du tour de son propriétaire.
+- Jetons Têtard : 0/0, 1 PV, race Bébé Batracien, ne peuvent pas attaquer, ne comptent pas comme
+  Batraciens.
+- **Croissance** : détruire 1 jeton Têtard en jeu pour réduire de 1 le coût d'invocation de la créature.
+
+**Critères d'acceptation**
+- [ ] Impossible d'invoquer sans assez de ressources ou sur un emplacement occupé.
+- [ ] Impossible de poser un artéfact en ligne de front.
+- [ ] Les cartes engagées se dégagent au début du tour de leur propriétaire, pas avant.
+- [ ] Croissance réduit le coût de 1 et détruit exactement 1 Têtard.
+- [ ] Un Têtard ne bénéficie pas des bonus « Batracien ».
+
+---
+
+## T04 — Combat
+
+**Objectif** : la phase de combat complète, hors sorts.
+
+**Périmètre**
+- En phase de combat, chaque créature dégagée peut, en s'engageant : attaquer une cible éligible
+  **ou** changer de ligne. **Vol** : attaquer et/ou changer de ligne, dans l'ordre choisi.
+- Portée : 1 = ligne la plus proche ; 2 = une ligne plus loin (voir GDD, « Portée et lignes »).
+- Dégâts = Attaque de l'attaquant − Défense du défenseur (0 si négatif). Les dégâts persistent.
+- Créature à 0 PV : détruite, va à la défausse (événement « créature tuée au combat »).
+- **Contre-attaque** : si le défenseur survit, il riposte avec le même calcul.
+- Les artéfacts sont des cibles valides (PV + Défense, pas d'attaque).
+- Avancée automatique : à la fin d'un combat, si une ligne de front est vide, la ligne arrière avance
+  (les artéfacts restent).
+
+**Critères d'acceptation**
+- [ ] Une 3/2 qui attaque une 4/2 lui inflige 1 dégât ; avec Contre-attaque, la 4/2 riposte de 2.
+- [ ] Attaque ≤ Défense : aucun dégât.
+- [ ] Une créature de portée 1 ne peut pas cibler la ligne arrière adverse.
+- [ ] Une créature de front de portée 2 peut cibler la ligne arrière adverse, même si notre ligne de
+      front est occupée.
+- [ ] Dernière créature de front tuée → la ligne arrière avance à la fin du combat, pas avant.
+- [ ] Une créature sans Vol ne peut pas changer de ligne et attaquer dans la même phase.
+
+---
+
+## T05 — Sorts, réponses, attaque ratée et replay
+
+**Objectif** : jouer des sorts, y compris pendant le tour adverse.
+
+**Périmètre**
+- Sort joué → zone de résolution → effet → défausse.
+- Fenêtre de réponse : l'adversaire peut répondre par **un** sort « jouable en réponse » ; pas de
+  réponse à une réponse.
+- Attaque ratée : la cible n'est plus éligible après une réponse → l'attaque est ratée, l'attaquant
+  reste engagé, puis fin du combat et avancée automatique éventuelle.
+- Replay : une réponse amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
+- Poison : « Peau toxique » empoisonne ; une créature empoisonnée subit 1 dégât à la fin du tour de
+  chaque joueur.
+- Implémenter les effets de toutes les cartes des deux decks du POC.
+
+**Critères d'acceptation**
+- [ ] Un sort non « jouable en réponse » ne peut pas être joué pendant le tour adverse.
+- [ ] Impossible de répondre à une réponse.
+- [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
+- [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
+- [ ] Chaque carte des deux decks a au moins un test de son effet.
+
+---
+
+## T06 — Objectifs et terrain
+
+**Objectif** : gagner ou perdre un match selon le scénario.
+
+**Périmètre**
+- Système d'objectifs : une classe par type, qui écoute les événements du moteur ; compteurs visibles.
+- Scénario « L'invasion du Grand-Étang » (voir GDD) :
+  - Batraciens, **Contenir l'invasion** : à partir du 2e tour adverse, si l'adversaire termine sa
+    phase de combat sans avoir blessé leurs créatures, et s'ils contrôlent au moins une créature :
+    +1 Paix. 3 Paix = victoire.
+  - Oiseaux, **Décimer l'ennemi** : +1 Conquête par créature ennemie non-jeton tuée au combat ; +1 à la
+    fin de leur tour si l'adversaire ne contrôle aucune créature à la fin de leur phase de combat.
+    7 Conquête = victoire.
+- Terrain Marécage : Batraciens +1/+1 et +1 PV ; au début de sa phase principale, chaque joueur peut
+  invoquer un jeton Têtard.
+- Scénario décrit en données (premier joueur, terrain, objectifs et leurs paramètres).
+
+**Critères d'acceptation**
+- [ ] Une attaque qui inflige au moins 1 dégât en phase de combat bloque la Paix ce tour.
+- [ ] Poison ou sort de phase principale : ne bloque pas la Paix. Sort joué en phase de combat :
+      la bloque.
+- [ ] Aucune Paix au 1er tour adverse.
+- [ ] Les jetons tués ne donnent pas de Conquête.
+- [ ] Le match se termine dès qu'un compteur atteint son seuil.
+- [ ] Changer un seuil dans les données du scénario change la condition, sans toucher au code.
+
+---
+
+## T07 — Commandants
+
+**Objectif** : les deux commandants par camp.
+
+**Périmètre**
+- Deux commandants hors deck : un de front, un d'arrière ; jamais sur le plateau, ni attaquables.
+- Chaque commandant a un effet selon sa ligne ; activation en s'engageant, sans coût en ressources ;
+  un effet par commandant et par tour.
+- En phase de combat : échanger la position des deux commandants.
+- Implémenter les 4 commandants du POC.
+
+**Critères d'acceptation**
+- [ ] Un commandant ne peut utiliser qu'un effet par tour.
+- [ ] Après échange, chaque commandant utilise l'effet de sa nouvelle ligne.
+- [ ] Chaque commandant a un test par effet.
+
+---
+
+## T08 — Interface minimale
+
+**Objectif** : jouer un match à la souris.
+
+**Périmètre**
+- Plateau conforme au schéma du GDD : 2 lignes × 3 emplacements par joueur, commandants à gauche,
+  deck et défausse à droite, ressources et compteurs d'objectif au-dessus et en dessous.
+- Cartes = rectangles avec du texte (nom, coût, stats, mots-clés, effets) ; mots-clés en infobulle.
+- Zone de résolution des sorts.
+- Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer.
+- Mode « deux joueurs humains sur le même écran » pour tester sans IA.
+
+**Critères d'acceptation**
+- [ ] Un match complet se joue de bout en bout à la souris, jusqu'à la victoire d'un camp.
+- [ ] L'UI ne contient aucune règle : elle appelle l'API du moteur et affiche son état.
+- [ ] Les actions impossibles sont grisées ou refusées avec un message clair.
+
+---
+
+## T09 — IA adverse basique
+
+**Objectif** : jouer contre les Oiseaux.
+
+**Périmètre**
+- L'IA joue via la même API que le joueur.
+- Stratégie simple, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
+  peut tuer, bloquer la Paix adverse quand c'est possible.
+- Mode simulation : IA contre IA en headless, N parties, taux de victoire par camp.
+
+**Critères d'acceptation**
+- [ ] L'IA ne fait jamais d'action illégale.
+- [ ] Un match IA contre IA se termine toujours (pas de boucle infinie).
+- [ ] La simulation de 1 000 parties sort un taux de victoire par camp.
+
+---
+
+## T10 — Écran d'avant-combat
+
+**Objectif** : préparer le joueur avant le match.
+
+**Périmètre**
+- Affiche : notre condition de victoire, celle de l'adversaire (formulation de l'Oracle), qui joue en
+  premier, les effets des deux commandants adverses, un bouton « Lancer le combat ».
+
+**Critères d'acceptation**
+- [ ] Toutes les informations viennent des données du scénario, rien n'est codé en dur.
+- [ ] Le bouton lance le match avec la bonne configuration.
