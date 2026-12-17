@@ -22,9 +22,12 @@ option par défaut, et attendre la validation avant de coder la règle.
 ## Stack
 
 - Godot 4 (version exacte : voir `project.godot`), **GDScript typé statiquement** partout.
-- Tests : GUT, dans `tests/`.
-- Lancer les tests en ligne de commande (à adapter à la version de GUT installée) :
+- Tests : GUT 9.7.1, dans `tests/`. Aucune version de GUT ne vise encore Godot 4.8 : la 9.7.1
+  (branche `godot_4_7`) fonctionne. À mettre à jour quand une version pour 4.8 sortira.
+- Lancer les tests en ligne de commande, depuis la racine du projet :
   `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+  Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
+  en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
 - Les CSV de `data/` sont lus par notre code, pas par Godot : chaque CSV a un fichier `.csv.import`
   qui contient `importer="keep"`. Sinon Godot l'importe comme une table de traductions et génère des
   fichiers `.translation` parasites.
