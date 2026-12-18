@@ -193,8 +193,12 @@ func test_a_back_creature_with_range_1_reaches_nothing() -> void:
 	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
 	var attacker := _put(first, _creature(3, 0, 3), Board.Line.BACK, 0)
 	var front := _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)
+	var back := _put(second, _creature(0, 0, 5), Board.Line.BACK, 0)
 	_assert_refused(
 		game.attack(FIRST_PLAYER, attacker, front), "Cible hors de portée : elle est à distance 2, la portée est de 1."
+	)
+	_assert_refused(
+		game.attack(FIRST_PLAYER, attacker, back), "Cible hors de portée : elle est à distance 3, la portée est de 1."
 	)
 
 

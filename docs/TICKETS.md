@@ -157,8 +157,8 @@ race.
   ci-dessous) → l'attaque est ratée, l'attaquant reste engagé, puis fin du combat et avancée
   automatique éventuelle.
 - Replay : une réponse amène une créature sur la ligne visée, ou détruit la cible, ou la met hors de
-  portée alors que d'autres créatures sont à portée (règle précisée pendant T08a) → l'attaquant
-  choisit à nouveau sa cible, ou y renonce.
+  portée, ou change la portée de l'attaquant, alors que d'autres cibles sont à portée (règle précisée
+  pendant T08a) → l'attaquant choisit à nouveau sa cible, ou y renonce.
 - Poison : « Peau toxique » empoisonne ; une créature empoisonnée subit 1 dégât à la fin du tour de
   chaque joueur.
 - Le mécanisme des effets de cartes (`src/core/effects/`, retrouvés par id), testé avec trois cartes :

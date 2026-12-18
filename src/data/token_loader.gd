@@ -42,7 +42,7 @@ func _parse_token(row: Dictionary, line: int, source_name: String, seen_ids: Dic
 	token.attack = _read_int(row, "attack", 0, problems)
 	token.defense = _read_int(row, "defense", 0, problems)
 	token.hp = _read_int(row, "hp", 1, problems)
-	token.attack_range = _read_int(row, "range", 1, problems)
+	token.attack_range = _read_int(row, "range", RulesConfig.MIN_ATTACK_RANGE, problems)
 	token.race = _read_required_text(row, "race", "un jeton a une race.", problems)
 	token.allegiance = row["allegiance"]
 	token.traits = _split_traits(row["traits"])

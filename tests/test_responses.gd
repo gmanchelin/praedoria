@@ -338,6 +338,26 @@ func test_an_attacker_losing_range_replays_its_attack_on_the_line_now_in_reach()
 	assert_eq(target.damage, 0)
 
 
+## Depuis la ligne arrière, une portée tombée à 1 n'atteint plus rien : l'attaque est ratée.
+func test_an_attacker_losing_range_with_nothing_left_in_reach_misses() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	fixture.put(first, MatchFixture.creature(0, 0, 9), Board.Line.FRONT, 0)
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9, 2), Board.Line.BACK, 0)
+	var missed: Array[CardInstance] = []
+	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, attacker, target).ok)
+	var shorter := StatModifier.new()
+	shorter.attack_range = -1
+	shorter.last_turn = 99
+	attacker.modifiers.append(shorter)
+	game.pass_priority(SECOND_PLAYER)
+	assert_eq_deep(missed, [attacker])
+	assert_eq(target.damage, 0)
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
 ## Portée exacte : une cible qui se rapproche peut aussi sortir de portée. La créature de portée 2 en
 ## ligne de front visait la ligne arrière ; la cible repliée en ligne de front n'est plus à distance 2.
 func test_a_target_moving_closer_can_leave_the_range_too() -> void:

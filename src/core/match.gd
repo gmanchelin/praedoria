@@ -562,8 +562,9 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 
 
 ## Replay : une réponse a amené une créature sur la ligne visée, ou détruit la cible, ou l'a mise hors
-## de portée ; l'attaquant choisit sa nouvelle cible parmi les entités adverses éligibles (GDD, Cible
-## qui change pendant une attaque). Il peut aussi y renoncer (pass_priority).
+## de portée, ou a changé la portée de l'attaquant ; l'attaquant choisit sa nouvelle cible parmi les
+## entités adverses éligibles (GDD, Cible qui change pendant une attaque). Il peut aussi y renoncer
+## (pass_priority).
 func choose_new_target(player_index: int, target: CardInstance) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not == "" and awaited_decision() != MatchState.Decision.NEW_ATTACK_TARGET:
@@ -979,12 +980,11 @@ func _resolve_attack() -> void:
 	_end_attack(true)
 
 
-## Une réponse a ôté la cible à l'attaquant : elle a quitté le plateau (« La cible est détruite »),
-## changé de ligne hors de portée (« La cible sort de portée »), ou la portée de l'attaquant a changé
-## (« La portée de l'attaquant change »).
+## Après la réponse, la cible n'est plus atteignable, quelle qu'en soit la raison : elle a quitté le
+## plateau (« La cible est détruite »), changé de ligne hors de portée (« La cible sort de portée »),
+## ou la portée de l'attaquant a changé (« La portée de l'attaquant change »).
 func _target_lost(pending: PendingAttack) -> bool:
 	return _why_target_out_of_reach(pending.attacker_owner, pending.attacker, pending.target) != ""
-
 
 
 func _new_creature_on_target_line(pending: PendingAttack) -> bool:
