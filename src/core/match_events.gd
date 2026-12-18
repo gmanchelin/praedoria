@@ -11,13 +11,15 @@ extends RefCounted
 ## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn, la fenêtre de
 ## pioche (decision_required(PHASE_WINDOW) et les sorts rapides, si un joueur peut en lancer), puis
 ## phase_changed(MAIN), phase_changed(COMBAT), phase_changed(END), les dégâts du poison, avant tout
-## le reste (damage_dealt(POISON), entity_destroyed(POISON)), la fenêtre de fin de tour, la fin des
-## bonus du tour
+## le reste (damage_dealt(POISON), entity_destroyed(POISON)), la fenêtre de fin de tour, les effets
+## « Fin de votre tour » (entity_healed de l'Axolotl régénérant), la fin des bonus du tour
 ## (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin turn_ended.
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
-## entity_poisoned, entity_destroyed, attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne
+## chacun suivi de son effet déclenché éventuel (entity_healing_forbidden du Milan dépeceur),
+## entity_poisoned, entity_destroyed, les effets d'une mort au combat (card_drawn de la Pie-grièche,
+## entity_untapped de l'Aigle royal), attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne
 ## de front s'est vidée. Une attaque ratée émet attack_missed au lieu des dégâts ; un replay émet
 ## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
 ##

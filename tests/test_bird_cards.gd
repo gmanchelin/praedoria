@@ -59,6 +59,24 @@ func test_the_shrike_draws_nothing_when_it_destroys_an_artifact() -> void:
 	assert_eq(first.hand.size(), hand_size)
 
 
+## Une créature à effet de mort au combat qui tue par sa riposte : c'est son propriétaire, le
+## défenseur, qui pioche. Aucune carte du POC ne le fait : une Pie-grièche avec Contre-attaque,
+## fabriquée pour le test.
+func test_a_kill_by_riposte_triggers_the_effect_of_the_defender() -> void:
+	var traits: Array[String] = [CardIds.COUNTER_ATTACK_TRAIT]
+	var shrike_data := MatchFixture.creature(2, 0, 5, 1, "Oiseau", traits)
+	shrike_data.id = "pie_grieche_ecorcheuse"
+	var shrike := fixture.put(second, shrike_data, FRONT, 0)
+	var attacker := fixture.put(first, MatchFixture.creature(1, 0, 1), FRONT, 0)
+	var second_hand: int = second.hand.size()
+	var first_hand: int = first.hand.size()
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, shrike)
+	assert_false(first.board.contains(attacker), "tuée par la riposte")
+	assert_eq(second.hand.size(), second_hand + 1)
+	assert_eq(first.hand.size(), first_hand)
+
+
 # --- Faucon pèlerin -------------------------------------------------------------------------------
 
 
@@ -137,6 +155,19 @@ func test_a_creature_wounded_by_the_kite_can_no_longer_be_healed() -> void:
 	)
 	fixture.end_turn()
 	assert_eq(axolotl.damage, 2, "pas de PV récupéré à la fin de son tour")
+
+
+func test_the_kite_forbids_nothing_to_a_creature_it_kills() -> void:
+	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 1, 2), FRONT, 0)
+	var forbidden: Array[CardInstance] = []
+	game.events.entity_healing_forbidden.connect(
+		func(_p: int, entity: CardInstance) -> void: forbidden.append(entity)
+	)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, kite, prey)
+	assert_false(second.board.contains(prey))
+	assert_eq_deep(forbidden, [] as Array[CardInstance])
 
 
 func test_the_kite_forbids_nothing_when_it_deals_no_damage() -> void:
@@ -246,15 +277,15 @@ func test_the_quarry_adds_1_damage_against_already_wounded_creatures_this_turn()
 	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 0, "jusqu'à la fin du tour seulement")
 
 
-## Choix à valider : le dégât de plus s'ajoute même à une attaque qui n'en ferait aucun.
-func test_the_quarry_adds_its_damage_even_to_an_attack_that_deals_none() -> void:
+## GDD, Combat : une attaque inférieure ou égale à la Défense ne fait aucun dégât, Curée ou pas.
+func test_the_quarry_adds_nothing_to_an_attack_that_deals_no_damage() -> void:
 	var hunter := fixture.put(first, MatchFixture.creature(1, 0, 9), FRONT, 0)
 	var wounded := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
 	wounded.damage = 1
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, hunter, wounded)
-	assert_eq(wounded.damage, 2)
+	assert_eq(wounded.damage, 1)
 
 
 func test_two_quarries_in_the_same_turn_add_up() -> void:

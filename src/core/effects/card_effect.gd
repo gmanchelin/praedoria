@@ -69,6 +69,12 @@ func continuous_bonus(game: Match, source: CardInstance, entity: CardInstance) -
 	return null
 
 
+## L'effet continu touche d'autres entités que sa carte : le moteur annonce alors leur changement de
+## caractéristiques quand la carte arrive en jeu ou le quitte.
+func affects_other_entities() -> bool:
+	return false
+
+
 ## Le bonus d'Attaque de `attacker` pour l'attaque qu'elle est en train de faire (Faucon pèlerin).
 @warning_ignore("unused_parameter")
 func attack_bonus_when_attacking(attacker: CardInstance) -> int:

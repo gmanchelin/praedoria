@@ -225,6 +225,19 @@ func test_the_ancestral_salamander_gives_0_1_to_your_other_batrachians() -> void
 	assert_eq(game.defense_of(enemy_frog), 2, "pas les Batraciens adverses")
 
 
+func test_the_ancestral_salamander_announces_the_stat_changes_of_your_other_entities() -> void:
+	var frog := fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
+	var ancestral := fixture.to_hand(first, "grande_salamandre_ancestrale")
+	var changed: Array[CardInstance] = []
+	game.events.entity_stats_changed.connect(func(_p: int, entity: CardInstance) -> void: changed.append(entity))
+	assert_true(game.summon(FIRST_PLAYER, ancestral, FRONT, 1).ok)
+	assert_eq_deep(changed, [frog])
+	ancestral.damage = 5
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(ancestral))
+	# À son arrivée, puis à son départ.
+	assert_eq_deep(changed, [frog, frog])
+
+
 func test_the_ancestral_salamander_bonus_ends_when_it_leaves_play() -> void:
 	var ancestral := fixture.put_card(first, "grande_salamandre_ancestrale", FRONT, 0)
 	var frog := fixture.put_card(first, "grenouille_sentinelle", FRONT, 1)

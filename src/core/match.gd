@@ -202,6 +202,7 @@ func summon(
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
+	_announce_continuous_bonus_change(player, card)
 	_advance_empty_front_lines()
 	_offer_window_after_action()
 	return ActionResult.accepted()
@@ -227,6 +228,7 @@ func summon_from_discard(
 	events.card_left_discard.emit(player.index, card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
+	_announce_continuous_bonus_change(player, card)
 	_advance_empty_front_lines()
 	return ActionResult.accepted()
 
@@ -309,16 +311,13 @@ func pass_priority(player_index: int) -> ActionResult:
 	return ActionResult.refused("Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
 
 
-## Toutes les cibles valides d'un sort de la main de ce joueur : vide si le sort n'en a aucune (ou si
-## la carte n'est pas dans sa main), et une seule entrée sans cible pour un sort qui ne cible rien.
+## Toutes les cibles valides d'un sort de la main de ce joueur, s'il peut le lancer maintenant : une
+## seule entrée sans cible pour un sort qui ne cible rien, et rien si le sort n'est pas jouable (pas
+## de cible, pas le moment, pas assez de ressources, ou pas un sort).
 func valid_targets(player_index: int, card: CardInstance) -> Array[EffectTargets]:
-	if player_index < 0 or player_index >= state.players.size() or card == null:
-		return []
-	if not state.players[player_index].hand.has(card):
+	if _why_player_cannot_cast(player_index, card) != "":
 		return []
 	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
-	if effect == null:
-		return []
 	return TargetRules.valid_targets(self, effect, state.players[player_index], card)
 
 
@@ -346,16 +345,14 @@ func activate(player_index: int, source: CardInstance, targets: EffectTargets = 
 	return ActionResult.accepted()
 
 
-## Toutes les cibles valides de la capacité « Engager : » de cette entité du joueur : vide si elle n'en
-## a aucune, ou si l'entité n'a pas de capacité.
+## Toutes les cibles valides de la capacité « Engager : » de cette entité, si le joueur peut l'activer
+## maintenant : rien sinon (pas son tour, entité engagée, pas de capacité, pas de cible).
 func valid_ability_targets(player_index: int, source: CardInstance) -> Array[EffectTargets]:
-	if player_index < 0 or player_index >= state.players.size() or source == null:
+	if _why_player_cannot_play(player_index) != "":
 		return []
-	var player: PlayerState = state.players[player_index]
-	var ability: CardEffect = _effect_of(source)
-	if not player.board.contains(source) or ability == null or not ability.is_activated_ability():
+	if _why_ability_cannot_be_activated(state.active_player(), source) != "":
 		return []
-	return TargetRules.valid_targets(self, ability, player, source)
+	return TargetRules.valid_targets(self, _effect_of(source), state.active_player(), source)
 
 
 ## En phase de combat, une créature du joueur actif attaque une entité adverse à sa portée, et
@@ -477,6 +474,8 @@ func terrain_id() -> String:
 ## Curée : les dégâts de plus que les créatures de ce joueur infligent ce tour-ci aux créatures déjà
 ## blessées.
 func bonus_damage_to_wounded_of(player_index: int) -> int:
+	if player_index < 0 or player_index >= state.players.size():
+		return 0
 	var player: PlayerState = state.players[player_index]
 	if player.bonus_damage_to_wounded_turn != state.turn_number:
 		return 0
@@ -536,7 +535,7 @@ func _untap_by_effect(entity: CardInstance) -> void:
 
 func _forbid_healing(creature: CardInstance) -> void:
 	var owner: PlayerState = _owner_of(creature)
-	if owner == null or creature.cannot_be_healed:
+	if owner == null or creature.cannot_be_healed or not _is_alive(creature):
 		return
 	creature.cannot_be_healed = true
 	events.entity_healing_forbidden.emit(owner.index, creature)
@@ -705,8 +704,9 @@ func _end_attack(fought: bool) -> void:
 	_advance_empty_front_lines()
 
 
-## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Faucon pèlerin) et, contre une
-## créature déjà blessée, le bonus de Curée.
+## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Faucon pèlerin). Contre une
+## créature déjà blessée, le bonus de Curée s'y ajoute, si l'attaque fait au moins 1 dégât : une
+## attaque inférieure ou égale à la Défense ne fait aucun dégât (GDD, Combat).
 func _deal_combat_damage(
 	target_owner: PlayerState, target: CardInstance, source: CardInstance, kind: MatchEvents.DamageKind
 ) -> void:
@@ -716,7 +716,7 @@ func _deal_combat_damage(
 	if kind == MatchEvents.DamageKind.ATTACK and source_effect != null:
 		attack_value += source_effect.attack_bonus_when_attacking(source)
 	var amount: int = CombatRules.damage(attack_value, defense_of(target))
-	if target.data.is_creature() and target.damage > 0:
+	if amount > 0 and target.data.is_creature() and target.damage > 0:
 		amount += bonus_damage_to_wounded_of(source_owner.index)
 	if amount == 0:
 		return
@@ -947,6 +947,18 @@ func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEven
 	if not entity.is_token:
 		player.discard.append(entity)
 	events.entity_destroyed.emit(player.index, entity, cause)
+	_announce_continuous_bonus_change(player, entity)
+
+
+## Une carte dont l'effet continu touche d'autres entités (Grande Salamandre ancestrale) arrive en jeu
+## ou le quitte : les caractéristiques des autres entités de son propriétaire ont pu changer.
+func _announce_continuous_bonus_change(player: PlayerState, entity: CardInstance) -> void:
+	var effect: CardEffect = _effect_of(entity)
+	if effect == null or not effect.affects_other_entities():
+		return
+	for other: CardInstance in player.board.entities():
+		if other != entity:
+			events.entity_stats_changed.emit(player.index, other)
 
 
 ## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire, et oublient leurs

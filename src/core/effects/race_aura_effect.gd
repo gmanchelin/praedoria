@@ -14,6 +14,10 @@ func _init(race_name: String, bonus_attack: int, bonus_defense: int) -> void:
 	defense = bonus_defense
 
 
+func affects_other_entities() -> bool:
+	return true
+
+
 func continuous_bonus(game: Match, source: CardInstance, entity: CardInstance) -> StatModifier:
 	if entity == source or not entity.data.is_creature() or not entity.data.is_of_race(race):
 		return null

@@ -104,6 +104,21 @@ func test_valid_ability_targets_lists_the_targets_of_an_ability() -> void:
 	assert_eq(targets[0].creature, bird)
 	assert_true(game.valid_ability_targets(FIRST_PLAYER, bird).is_empty(), "la Buse n'a pas de capacité")
 	assert_true(game.valid_ability_targets(SECOND_PLAYER, altar).is_empty(), "pas sur son plateau")
+	game.activate(FIRST_PLAYER, altar, EffectTargets.on(bird))
+	assert_true(game.valid_ability_targets(FIRST_PLAYER, altar).is_empty(), "engagé")
+
+
+func test_valid_ability_targets_is_empty_during_the_opponent_turn() -> void:
+	var altar := fixture.put_card(second, "autel_des_serres_lacerantes", Board.Line.BACK, 0)
+	fixture.put_card(second, "buse_chasseresse", Board.Line.FRONT, 0)
+	assert_true(game.valid_ability_targets(SECOND_PLAYER, altar).is_empty())
+
+
+## Un effet de créature ne se lance pas comme un sort : il n'a pas de cible à proposer depuis la main.
+func test_valid_targets_is_empty_for_a_creature_in_hand() -> void:
+	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	assert_true(game.valid_targets(FIRST_PLAYER, fixture.to_hand(first, "pie_grieche_ecorcheuse")).is_empty())
+	assert_true(game.valid_targets(FIRST_PLAYER, fixture.to_hand(first, "pretresse_de_la_couveuse")).is_empty())
 
 
 # --- Outils ---------------------------------------------------------------------------------------
