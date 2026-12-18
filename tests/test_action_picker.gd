@@ -96,6 +96,35 @@ func test_an_ability_on_its_own_source_is_played_by_clicking_it_twice() -> void:
 	assert_same(action.targets.creature, priestess)
 
 
+## Le Troubadour Batracien peut attaquer une créature, ou l'engager avec sa capacité : les mêmes clics
+## désignent les deux actions, et aucun clic ne peut plus les départager.
+func test_an_attack_and_an_ability_on_the_same_target_are_left_undecided() -> void:
+	fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
+	var troubadour := fixture.put_card(first, "troubadour_batracien", BACK, 1)
+	var hawk := fixture.put_card(second, "buse_chasseresse", FRONT, 1)
+	game.end_phase(FIRST_PLAYER)
+	var picker := _picker()
+	picker.click(ActionKeys.card(troubadour))
+	assert_true(picker.undecided_actions().is_empty(), "la cible n'est pas encore choisie")
+	assert_null(picker.click(ActionKeys.card(hawk)))
+	var kinds: Array[MatchAction.Kind] = []
+	for action: MatchAction in picker.undecided_actions():
+		kinds.append(action.kind)
+	kinds.sort()
+	assert_eq_deep(kinds, [MatchAction.Kind.ACTIVATE, MatchAction.Kind.ATTACK])
+
+
+func test_a_click_that_still_leaves_targets_to_choose_is_not_undecided() -> void:
+	var owl := fixture.put_card(first, "chouette_tacticienne", FRONT, 0)
+	var frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 1)
+	game.end_phase(FIRST_PLAYER)
+	var picker := _picker()
+	picker.click(ActionKeys.card(owl))
+	picker.click(ActionKeys.card(frog))
+	assert_true(picker.undecided_actions().is_empty(), "l'attaquer, ou cliquer où la déplacer")
+
+
 ## Un clic seul ne lance rien par mégarde : un sort sans cible attend un second clic.
 func test_a_spell_without_target_is_cast_on_a_second_click() -> void:
 	var quarry := fixture.to_hand(first, "curee")

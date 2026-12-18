@@ -76,6 +76,16 @@ func is_selected(key: String) -> bool:
 	return selected.has(key)
 
 
+## Les actions qu'aucun clic ne peut plus départager : il en reste plusieurs, et elles désignent
+## toutes exactement les éléments choisis. Par exemple, le Troubadour Batracien peut attaquer une
+## créature, ou l'engager avec sa capacité. Vide sinon.
+func undecided_actions() -> Array[MatchAction]:
+	var complete: Array[MatchAction] = _complete_candidates()
+	if complete.size() < 2 or complete.size() != candidates().size():
+		return []
+	return complete
+
+
 ## Cet élément agit dans au moins une action : une carte jouable, une entité ou un commandant qui peut
 ## agir, un bouton.
 func is_source(key: String) -> bool:

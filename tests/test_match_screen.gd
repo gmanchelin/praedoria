@@ -75,6 +75,33 @@ func test_clicking_the_elements_of_an_action_plays_it() -> void:
 	assert_not_null(screen.game.state.players[BIRDS].board.entity_at(Board.Line.FRONT, 1), "le Têtard du Marécage")
 
 
+## Le Troubadour Batracien peut attaquer la Buse, ou l'engager avec sa capacité : après les clics,
+## l'écran demande laquelle.
+func test_the_screen_asks_which_action_when_the_clicks_designate_several() -> void:
+	var game: Match = screen.game
+	var birds: PlayerState = game.state.players[BIRDS]
+	birds.board.place(CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse")), Board.Line.FRONT, 0)
+	var troubadour := CardInstance.new(_card("res://data/deck_batrachians.csv", "troubadour_batracien"))
+	birds.board.place(troubadour, Board.Line.BACK, 1)
+	var target := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	game.state.players[BATRACHIANS].board.place(target, Board.Line.FRONT, 1)
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	screen.click_key(ActionKeys.END_PHASE_BUTTON)
+	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
+	screen.click_key(ActionKeys.card(troubadour))
+	screen.click_key(ActionKeys.card(target))
+	var choices: Array[MatchAction] = screen.choice_actions()
+	assert_eq(choices.size(), 2, "attaquer, ou engager avec la capacité")
+	var attack: MatchAction = null
+	for action: MatchAction in choices:
+		if action.kind == MatchAction.Kind.ATTACK:
+			attack = action
+	screen.choose(attack)
+	assert_true(screen.choice_actions().is_empty(), "la question se ferme")
+	assert_same(performed_actions[-1], attack)
+	assert_true(troubadour.has_attacked)
+
+
 ## GDD, Quand jouer un sort rapide : la question posée au joueur qui a un sort rapide jouable.
 func test_a_player_with_a_fast_spell_is_asked_whether_to_respond() -> void:
 	var game: Match = screen.game
@@ -138,9 +165,12 @@ func _play_like_a_player(action: MatchAction) -> void:
 	for key: String in keys:
 		if performed.size() == count:
 			screen.click_key(key)
+	if performed.size() == count and screen.choice_actions().has(action):
+		screen.choose(action)
 	if performed.size() == count and not keys.is_empty():
 		screen.click_key(keys[-1])
 	if performed.size() == count:
+		screen.close_choice()
 		screen.cancel_selection()
 		screen.perform(action)
 	assert_same(performed_actions[-1], action, "le clic joue l'action choisie, pas une autre")

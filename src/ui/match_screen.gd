@@ -91,6 +91,10 @@ var _discard_panel: ModalPanel
 var _discard_grid: GridContainer
 var _end_panel: ModalPanel
 var _end_label: Label
+## La question « Que voulez-vous faire ? », quand les éléments cliqués désignent plusieurs actions.
+var _choice_panel: ModalPanel
+var _choice_box: VBoxContainer
+var _choice_actions: Array[MatchAction] = []
 
 
 func _ready() -> void:
@@ -105,7 +109,7 @@ func start_new_match(new_seed: int) -> void:
 	_end_shown = false
 	_notice = ""
 	_log_text.clear()
-	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel]:
+	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel]:
 		panel.close()
 	game = _factory.create_poc(new_seed)
 	if game == null:
@@ -136,6 +140,9 @@ func click_key(key: String) -> void:
 	var useful: bool = picker.selected != before or picker.is_selected(key)
 	_notice = "" if useful else "Rien à faire avec cet élément maintenant."
 	_update_view()
+	var undecided: Array[MatchAction] = picker.undecided_actions()
+	if not undecided.is_empty():
+		_open_choice(undecided)
 
 
 ## Joue cette action par l'API du match, puis affiche le nouvel état.
@@ -170,6 +177,24 @@ func is_end_panel_open() -> bool:
 	return _end_panel.visible
 
 
+## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
+func choice_actions() -> Array[MatchAction]:
+	if not _choice_panel.visible:
+		return []
+	return _choice_actions
+
+
+## Répond à la question « Que voulez-vous faire ? » par cette action.
+func choose(action: MatchAction) -> void:
+	_choice_panel.close()
+	perform(action)
+
+
+func close_choice() -> void:
+	_choice_panel.close()
+	cancel_selection()
+
+
 ## Le message affiché après un clic qui ne mène à rien, ou une action refusée.
 func notice_text() -> String:
 	return _notice_label.text
@@ -193,7 +218,9 @@ func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 	if right_click or event.is_action_pressed("ui_cancel"):
-		if _discard_panel.visible:
+		if _choice_panel.visible:
+			close_choice()
+		elif _discard_panel.visible:
 			_discard_panel.close()
 		elif not picker.selected.is_empty():
 			cancel_selection()
@@ -672,6 +699,25 @@ func _build_panels() -> void:
 	end_buttons[0].pressed.connect(_end_panel.close)
 	end_buttons[1].pressed.connect(_on_new_match_pressed)
 	add_child(_end_panel)
+	_choice_panel = ModalPanel.new("Que voulez-vous faire ?")
+	_choice_box = VBoxContainer.new()
+	_choice_panel.content.add_child(_choice_box)
+	_choice_panel.add_buttons(["Annuler"])[0].pressed.connect(close_choice)
+	add_child(_choice_panel)
+
+
+func _open_choice(actions: Array[MatchAction]) -> void:
+	_choice_actions = actions
+	for child: Node in _choice_box.get_children():
+		child.queue_free()
+	for action: MatchAction in actions:
+		var button := Button.new()
+		button.text = ActionLabels.of(action, game)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(560, 36)
+		button.pressed.connect(choose.bind(action))
+		_choice_box.add_child(button)
+	_choice_panel.open()
 
 
 func _on_new_match_pressed() -> void:
