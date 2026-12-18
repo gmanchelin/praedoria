@@ -123,11 +123,12 @@ func test_the_valid_targets_of_a_commander_are_listed() -> void:
 	game.start()
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	var hawk := fixture.put_card(first, "faucon_pelerin", FRONT, 1)
+	fixture.put(first, MatchFixture.creature(1, 1, 3), FRONT, 2)
 	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	var creatures: Array[CardInstance] = []
 	for targets: EffectTargets in game.valid_commander_targets(FIRST_PLAYER, FRONT):
 		creatures.append(targets.creature)
-	assert_eq(creatures.size(), 2, "le Seigneur des Serres ne vise que vos créatures")
+	assert_eq(creatures.size(), 2, "le Seigneur des Serres ne vise que vos Oiseaux")
 	assert_has(creatures, bird)
 	assert_has(creatures, hawk)
 
@@ -412,33 +413,74 @@ func test_the_lord_at_the_front_gives_1_attack_until_the_end_of_the_turn() -> vo
 	assert_eq(game.attack_of(bird), 3)
 
 
-func test_the_lord_at_the_back_needs_a_creature_that_killed_this_turn() -> void:
+func test_the_lord_at_the_front_targets_only_one_of_your_birds() -> void:
+	game.start()
+	var stranger := fixture.put(first, MatchFixture.creature(1, 1, 3), FRONT, 0)
+	_assert_refused(
+		game.activate_commander(FIRST_PLAYER, FRONT, EffectTargets.on(stranger)),
+		"Cet effet ne cible qu'une créature de race Oiseau."
+	)
+	assert_false(first.front_commander.tapped)
+
+
+func test_the_lord_at_the_back_untaps_the_first_bird_that_kills_this_turn() -> void:
 	first.swap_commanders()
 	game.start()
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
-	_assert_refused(
-		game.activate_commander(FIRST_PLAYER, BACK, EffectTargets.on(bird)),
-		"Cette créature n'a pas tué de créature ce tour."
-	)
+	var other_bird := fixture.put_card(first, "buse_chasseresse", FRONT, 1)
+	var tadpoles: Array[CardInstance] = [
+		fixture.tadpole(second, FRONT, 0), fixture.tadpole(second, FRONT, 1), fixture.tadpole(second, FRONT, 2),
+	]
+	assert_true(game.activate_commander(FIRST_PLAYER, BACK).ok, "en phase principale")
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, bird, tadpoles[0]).ok)
+	assert_false(bird.tapped, "tuer un jeton compte")
+	assert_true(game.attack(FIRST_PLAYER, other_bird, tadpoles[1]).ok)
+	assert_true(other_bird.tapped, "seule la première créature qui tue se dégage")
+	assert_true(game.attack(FIRST_PLAYER, bird, tadpoles[2]).ok, "dégagée, elle attaque de nouveau")
 
 
-## L'effet seul, appelé comme le moteur l'appelle : le moment où le Seigneur des Serres peut le
-## produire reste une question ouverte (en phase principale, aucune créature n'a encore tué).
-func test_the_lord_at_the_back_untaps_a_creature_that_killed_this_turn() -> void:
+func test_the_lord_at_the_back_waits_for_a_bird() -> void:
+	first.swap_commanders()
+	game.start()
+	var stranger := fixture.put(first, MatchFixture.creature(3, 0, 3), FRONT, 0)
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 1)
+	var tadpole := fixture.tadpole(second, FRONT, 0)
+	var other_tadpole := fixture.tadpole(second, FRONT, 1)
+	game.activate_commander(FIRST_PLAYER, BACK)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, stranger, tadpole)
+	assert_true(stranger.tapped, "ce n'est pas un Oiseau")
+	game.attack(FIRST_PLAYER, bird, other_tadpole)
+	assert_false(bird.tapped)
+
+
+func test_the_lord_at_the_back_waits_when_the_royal_eagle_untaps_itself() -> void:
+	first.swap_commanders()
+	game.start()
+	var eagle := fixture.put_card(first, "aigle_royal", FRONT, 0)
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 1)
+	var tadpole := fixture.tadpole(second, FRONT, 0)
+	var other_tadpole := fixture.tadpole(second, FRONT, 1)
+	game.activate_commander(FIRST_PLAYER, BACK)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, eagle, tadpole)
+	assert_false(eagle.tapped, "l'Aigle royal s'est dégagé de lui-même")
+	game.attack(FIRST_PLAYER, bird, other_tadpole)
+	assert_false(bird.tapped, "l'effet du Seigneur a attendu la mort suivante")
+
+
+func test_the_lord_at_the_back_lasts_only_this_turn() -> void:
+	first.swap_commanders()
 	game.start()
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	var tadpole := fixture.tadpole(second, FRONT, 0)
-	var other_tadpole := fixture.tadpole(second, FRONT, 1)
+	game.activate_commander(FIRST_PLAYER, BACK)
+	fixture.end_turn()
+	fixture.end_turn()
 	game.end_phase(FIRST_PLAYER)
-	assert_true(game.attack(FIRST_PLAYER, bird, tadpole).ok)
-	assert_eq(bird.killed_on_turn, game.state.turn_number, "tuer un jeton compte")
+	game.attack(FIRST_PLAYER, bird, tadpole)
 	assert_true(bird.tapped)
-	var effect: CardEffect = EffectRegistry.commander_effect_of("seigneur_des_serres", BACK)
-	var context := EffectContext.new(game, first, null, EffectTargets.on(bird))
-	assert_eq(TargetRules.why_invalid(game, effect, context), "")
-	effect.resolve(context)
-	assert_false(bird.tapped)
-	assert_true(game.attack(FIRST_PLAYER, bird, other_tadpole).ok, "dégagée, elle peut attaquer de nouveau")
 
 
 # --- Grand-Duc stratège ---------------------------------------------------------------------------

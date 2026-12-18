@@ -166,7 +166,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 
 - Deux commandants hors deck : un pour la ligne de front, un pour la ligne arrière. Ce sont des **cartes passives**, jamais invoquées sur le terrain : elles ne peuvent ni être attaquées ni mourir. Chaque commandant est un personnage de l’histoire ; s’il doit mourir, c’est à l’issue d’un scénario, pas d’un match.
 - Chaque peuple dispose de plusieurs commandants, un par personnage.
-- Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale.
+- Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
 - L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
 - Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+2 aux Batraciens en jeu.
@@ -177,7 +177,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
 - Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +2 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
 - Prêtresse du Grand-Étang, arrière : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
-- Seigneur des Serres, arrière : « a tué une créature ce tour » veut dire en attaquant, pendant ce tour ; tuer un jeton compte. Une fois dégagée, la créature peut attaquer de nouveau, ou changer de ligne.
+- Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
 - Grand-Duc stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
 
 ### Engagement
@@ -210,7 +210,7 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 
 **Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
 
-**Quand jouer un sort rapide.** Un sort rapide qui ne précise rien se joue n’importe quand. Pendant le tour adverse : en réponse à un sort ou à une déclaration d’attaque, juste après chacune des autres actions adverses (invocation, capacité « Engager : », changement de ligne), et pendant la pioche et la fin de tour. Un sort rapide qui a sa propre fenêtre la précise dans son texte, par exemple : « Utilisable pendant la phase principale de l’adversaire après l’invocation d’une créature. »
+**Quand jouer un sort rapide.** Un sort rapide qui ne précise rien se joue n’importe quand. Pendant le tour adverse : en réponse à un sort ou à une déclaration d’attaque, juste après chacune des autres actions adverses (invocation, capacité « Engager : », effet d’un commandant, changement de ligne), et pendant la pioche et la fin de tour. Un sort rapide qui a sa propre fenêtre la précise dans son texte, par exemple : « Utilisable pendant la phase principale de l’adversaire après l’invocation d’une créature. »
 
 - Un sort rapide lancé après une action adverse n’est pas une réponse : on peut y répondre.
 - L’IA prend le même bref délai (moins d’une seconde) après chaque action du joueur, qu’elle ait une réponse ou non : son temps de réflexion ne trahit pas sa main.

@@ -728,6 +728,11 @@ func _untap_by_effect(entity: CardInstance) -> void:
 
 
 
+func _await_killer_to_untap(player: PlayerState, race: String) -> void:
+	player.untap_next_killer_race = race
+	player.untap_next_killer_turn = state.turn_number
+
+
 func _add_bonus_damage_to_wounded(player: PlayerState, amount: int, race: String) -> void:
 	if player.bonus_damage_to_wounded_turn != state.turn_number:
 		player.bonus_damage_to_wounded.clear()
@@ -920,10 +925,21 @@ func _deal_combat_damage(
 func _trigger_combat_kill(killer_owner: PlayerState, killer: CardInstance, victim: CardInstance) -> void:
 	if not killer_owner.board.contains(killer):
 		return
-	killer.killed_on_turn = state.turn_number
 	var effect: CardEffect = _effect_of(killer)
 	if effect != null:
 		effect.on_combat_kill(_context_of(killer_owner, killer), victim)
+	_untap_awaited_killer(killer_owner, killer)
+
+
+## Seigneur des Serres : la première créature de la race guettée qui tue au combat ce tour se dégage.
+## Si elle s'est déjà dégagée d'elle-même (Aigle royal), l'effet attend la mort suivante.
+func _untap_awaited_killer(killer_owner: PlayerState, killer: CardInstance) -> void:
+	if killer_owner.untap_next_killer_turn != state.turn_number or not killer.tapped:
+		return
+	if not killer.data.is_of_race(killer_owner.untap_next_killer_race):
+		return
+	killer_owner.untap_next_killer_turn = -1
+	_untap_by_effect(killer)
 
 
 ## « Fin de votre tour : … » : les effets des cartes en jeu du joueur dont le tour se termine.

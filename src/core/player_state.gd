@@ -20,6 +20,10 @@ var turns_started: int = 0
 ## du joueur infligent aux créatures déjà blessées, par race (la clé vide : toutes ses créatures).
 var bonus_damage_to_wounded: Dictionary[String, int] = {}
 var bonus_damage_to_wounded_turn: int = -1
+## Seigneur des Serres : pendant le tour `untap_next_killer_turn`, la première créature du joueur de
+## race `untap_next_killer_race` qui tue une créature au combat se dégage.
+var untap_next_killer_race: String = ""
+var untap_next_killer_turn: int = -1
 ## Les commandants de la ligne de front et de la ligne arrière, ou null pour un match sans
 ## commandants (les tests).
 var front_commander: Commander = null

@@ -103,12 +103,13 @@ static func _register_commanders() -> void:
 	_front_effects["pretresse_du_grand_etang"] = HealCreatureEffect.new(2)
 	# Arrière : « Engager : piochez une carte, puis défaussez une carte. »
 	_back_effects["pretresse_du_grand_etang"] = DrawThenDiscardEffect.new(1)
-	# Front : « Engager : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour. »
+	# Front : « Engager : l'une de vos créatures Oiseau gagne +1/0 jusqu'à la fin du tour. »
 	_front_effects["seigneur_des_serres"] = BuffCreatureEffect.new(
-		1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN
+		1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN, CardEffect.CreatureTarget.OWN, "Oiseau"
 	)
-	# Arrière : « Engager : l'une de vos créatures qui a tué une créature ce tour se dégage. »
-	_back_effects["seigneur_des_serres"] = UntapKillerEffect.new()
+	# Arrière : « Engager : ce tour, la première de vos créatures Oiseau qui tue une créature au combat
+	# se dégage. »
+	_back_effects["seigneur_des_serres"] = UntapNextKillerEffect.new("Oiseau")
 	# Front : « Engager : regardez les 3 cartes du dessus de votre deck et remettez-les dans l'ordre de
 	# votre choix. »
 	_front_effects["grand_duc_stratege"] = LookAtTopOfDeckEffect.new(3)

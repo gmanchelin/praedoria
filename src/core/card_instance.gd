@@ -29,8 +29,6 @@ var stays_tapped: bool = false
 var hemorrhaging: bool = false
 ## Le tour où son effet « une fois par tour » a servi (Aigle royal), ou -1.
 var once_per_turn_used_on_turn: int = -1
-## Le dernier tour où elle a tué une créature au combat (Seigneur des Serres), ou -1.
-var killed_on_turn: int = -1
 
 
 func _init(card_data: CardData) -> void:
@@ -60,4 +58,3 @@ func leave_play() -> void:
 	stays_tapped = false
 	hemorrhaging = false
 	once_per_turn_used_on_turn = -1
-	killed_on_turn = -1

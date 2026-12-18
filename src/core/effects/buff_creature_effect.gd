@@ -3,7 +3,7 @@ extends CardEffect
 ## Une créature gagne un bonus temporaire, ou un malus : jusqu'à la fin du tour (Cri de chasse, Autel
 ## des Serres Lacérantes, Nid de guet, Seigneur des Serres ; Grand-Duc stratège, −1 de Défense pour une
 ## créature adverse), ou jusqu'à la fin du tour adverse (Palissade de roseaux). Par défaut, l'une de
-## vos créatures.
+## vos créatures, de toute race ; l'effet peut demander une race (le Seigneur des Serres : un Oiseau).
 
 enum Duration { THIS_TURN, UNTIL_END_OF_OPPONENT_TURN }
 
@@ -12,21 +12,30 @@ var defense: int
 var attack_range: int
 var duration: Duration
 var target: CreatureTarget
+## La race (nom exact) que doit avoir la créature ciblée, ou "" pour toutes.
+var race: String
 
 
 func _init(
 	bonus_attack: int, bonus_defense: int, bonus_range: int, bonus_duration: Duration,
-	targeted: CreatureTarget = CreatureTarget.OWN
+	targeted: CreatureTarget = CreatureTarget.OWN, race_name: String = ""
 ) -> void:
 	attack = bonus_attack
 	defense = bonus_defense
 	attack_range = bonus_range
 	duration = bonus_duration
 	target = targeted
+	race = race_name
 
 
 func creature_target() -> CreatureTarget:
 	return target
+
+
+func why_targets_rejected(context: EffectContext) -> String:
+	if race != "" and not context.targets.creature.data.is_of_race(race):
+		return "Cet effet ne cible qu'une créature de race %s." % race
+	return ""
 
 
 func resolve(context: EffectContext) -> void:

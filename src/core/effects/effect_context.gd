@@ -106,6 +106,12 @@ func untap(entity: CardInstance) -> void:
 	game._untap_by_effect(entity)
 
 
+## Ce tour, la première créature du contrôleur de race `race` qui tue une créature au combat se dégage
+## (Seigneur des Serres).
+func untap_next_killer_this_turn(race: String) -> void:
+	game._await_killer_to_untap(controller, race)
+
+
 ## Jusqu'à la fin du tour, les créatures du contrôleur de race `race` (toutes si `race` est vide)
 ## infligent `amount` dégâts de plus aux créatures déjà blessées (Curée).
 func add_bonus_damage_to_wounded(amount: int, race: String) -> void:
