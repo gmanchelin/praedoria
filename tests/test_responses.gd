@@ -338,6 +338,24 @@ func test_an_attacker_losing_range_replays_its_attack_on_the_line_now_in_reach()
 	assert_eq(target.damage, 0)
 
 
+## GDD, Cible qui change pendant une attaque : le replay compte toutes les cibles éligibles, créatures
+## ou artéfacts. La cible se rapproche ; en ligne arrière, il ne reste que la Palissade.
+func test_a_replay_may_target_an_artifact_left_alone_in_reach() -> void:
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 0)
+	var palisade := fixture.put_card(second, "palissade_de_roseaux", Board.Line.BACK, 2)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9, 2), Board.Line.FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, attacker, target).ok)
+	var forward := EffectTargets.moving(target, BoardPlace.new(Board.Line.FRONT, 1))
+	assert_true(game.cast_spell(SECOND_PLAYER, retreat, forward).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [palisade])
+	assert_true(game.choose_new_target(FIRST_PLAYER, palisade).ok)
+	assert_eq(palisade.damage, 3 - 2, "Palissade de roseaux : 2 de Défense")
+
+
 ## Depuis la ligne arrière, une portée tombée à 1 n'atteint plus rien : l'attaque est ratée.
 func test_an_attacker_losing_range_with_nothing_left_in_reach_misses() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
