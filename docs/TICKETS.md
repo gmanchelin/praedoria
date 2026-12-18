@@ -170,6 +170,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Blesser un Têtard bloque la Paix.
 - [ ] Aucune Paix au 1er tour adverse.
 - [ ] Le Marécage ne propose pas de Têtard à un joueur dont le plateau est plein.
+- [ ] Un Têtard ne reçoit pas le bonus Batracien du Marécage (le critère de T03, testé ici avec un vrai
+      bonus).
 - [ ] Les jetons tués ne donnent pas de Conquête.
 - [ ] Le match se termine dès qu'un compteur atteint son seuil.
 - [ ] Changer un seuil dans les données du scénario change la condition, sans toucher au code.

@@ -202,6 +202,14 @@ func test_an_unknown_token_is_refused() -> void:
 	)
 
 
+func test_a_token_for_an_unknown_player_is_refused() -> void:
+	for player_index: int in [-1, RulesConfig.PLAYER_COUNT]:
+		_assert_refused(
+			game.create_token(player_index, CardIds.TADPOLE_TOKEN, Board.Line.FRONT, 0),
+			"Joueur inconnu : %d." % player_index
+		)
+
+
 func test_the_board_counts_its_free_slots() -> void:
 	assert_eq(first.board.free_slot_count(), 2 * RulesConfig.SLOTS_PER_LINE)
 	_tadpole(Board.Line.FRONT, 0)

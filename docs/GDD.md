@@ -142,7 +142,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Portée 2 : depuis la ligne arrière, elle atteint la ligne de front adverse ; depuis la ligne de front, elle atteint aussi la ligne arrière adverse, même si notre ligne de front est occupée.
 - **Distance entre lignes** : de sa ligne de front à la ligne de front adverse, 1 ; de sa ligne de front à la ligne arrière adverse, 2 ; de sa ligne arrière à la ligne de front adverse, 2 ; de sa ligne arrière à la ligne arrière adverse, 3. Une créature atteint les lignes adverses dont la distance ne dépasse pas sa portée. Une ligne vide ne raccourcit pas la distance.
 - **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…), une fois sa résolution terminée ; pendant une attaque, elle attend la fin de l’attaque. Un coût qui vide la ligne de front (le Têtard détruit par Croissance, par exemple) ne fait avancer la ligne arrière que si la ligne de front est toujours vide à la fin de la résolution. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
-- On ne peut pas invoquer en ligne arrière sans au moins une créature en ligne de front.
+- On ne peut pas invoquer de créature en ligne arrière sans au moins une créature en ligne de front. Un artéfact, lui, peut toujours être posé en ligne arrière.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
 

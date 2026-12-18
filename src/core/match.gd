@@ -104,6 +104,8 @@ func summon(
 	var player: PlayerState = state.active_player()
 	_spend_resources(player, _summon_cost(card, growth_tadpole != null))
 	if growth_tadpole != null:
+		# La ligne de front peut être vide entre ce paiement et la pose de la créature : l'avancée
+		# automatique (T04) se vérifie à la fin de la résolution, pas sur cet événement.
 		_destroy_entity(player, growth_tadpole, MatchEvents.DestructionCause.COST)
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
@@ -117,6 +119,8 @@ func summon(
 func create_token(player_index: int, token_id: String, line: Board.Line, slot: int) -> ActionResult:
 	if state.is_over():
 		return ActionResult.refused("Le match est terminé.")
+	if player_index < 0 or player_index >= state.players.size():
+		return ActionResult.refused("Joueur inconnu : %d." % player_index)
 	if not _tokens.has(token_id):
 		return ActionResult.refused("Jeton inconnu : « %s »." % token_id)
 	var player: PlayerState = state.players[player_index]
