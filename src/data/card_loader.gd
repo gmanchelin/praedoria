@@ -68,6 +68,11 @@ func _parse_card(row: Dictionary, line: int, source_name: String, seen_ids: Dict
 	_check_id(card.id, line, seen_ids, problems)
 	card.display_name = _read_required_text(row, "name", "le nom est vide.", problems)
 	card.copies = _read_int(row, "copies", 1, problems)
+	if card.copies > RulesConfig.MAX_COPIES_PER_CARD:
+		problems.append(
+			"exemplaires : %d, alors que le maximum est %d par deck."
+			% [card.copies, RulesConfig.MAX_COPIES_PER_CARD]
+		)
 	card.cost = _read_int(row, "cost", 0, problems)
 	card.keywords = _split_keywords(row["keywords"])
 	card.effect_text = row["effect"]

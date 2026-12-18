@@ -188,6 +188,18 @@ func test_creature_with_zero_hp_gives_a_clear_error() -> void:
 	])
 
 
+func test_more_than_three_copies_gives_a_clear_error() -> void:
+	loader.parse(_csv_with({"copies": "4"}), "test.csv")
+	assert_eq_deep(loader.errors, [
+		"test.csv, ligne 2 (grenouille_test) : exemplaires : 4, alors que le maximum est 3 par deck."
+	])
+
+
+func test_three_copies_are_allowed() -> void:
+	var cards := loader.parse(_csv_with({"copies": "3"}), "test.csv")
+	assert_eq(cards.size(), 1, _errors_text())
+
+
 func test_creature_without_race_gives_a_clear_error() -> void:
 	loader.parse(_csv_with({"race": ""}), "test.csv")
 	assert_eq_deep(loader.errors, [
