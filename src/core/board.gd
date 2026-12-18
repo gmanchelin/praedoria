@@ -22,6 +22,10 @@ static func is_valid_slot(slot: int) -> bool:
 	return slot >= 0 and slot < RulesConfig.SLOTS_PER_LINE
 
 
+static func other_line(line: Line) -> Line:
+	return Line.BACK if line == Line.FRONT else Line.FRONT
+
+
 func entity_at(line: Line, slot: int) -> CardInstance:
 	return slots_of(line)[slot]
 
@@ -44,6 +48,21 @@ func remove(entity: CardInstance) -> void:
 
 func contains(entity: CardInstance) -> bool:
 	return front.has(entity) or back.has(entity)
+
+
+## La ligne d'une entité du plateau.
+func line_of(entity: CardInstance) -> Line:
+	assert(contains(entity), "l'entité doit être sur ce plateau.")
+	return Line.FRONT if front.has(entity) else Line.BACK
+
+
+## L'emplacement d'une entité du plateau, dans sa ligne.
+func slot_of(entity: CardInstance) -> int:
+	return slots_of(line_of(entity)).find(entity)
+
+
+func is_full(line: Line) -> bool:
+	return not slots_of(line).has(null)
 
 
 ## Les entités d'une ligne, sans les emplacements libres.
