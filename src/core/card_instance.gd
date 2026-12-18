@@ -28,6 +28,13 @@ func reset_combat_actions() -> void:
 	has_changed_line = false
 
 
+## La carte se dégage, au début du tour de son propriétaire ou par un effet (Aigle royal…) : elle
+## retrouve ses actions de combat, et peut de nouveau attaquer ou changer de ligne (les deux avec Vol).
+func untap() -> void:
+	tapped = false
+	reset_combat_actions()
+
+
 ## La carte quitte le plateau : elle perd tout son état en jeu.
 func leave_play() -> void:
 	tapped = false

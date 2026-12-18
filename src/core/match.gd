@@ -161,8 +161,9 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 
 
 ## En phase de combat, une créature du joueur actif change de ligne : elle va sur l'emplacement libre
-## de son choix dans l'autre ligne, et s'engage. Impossible si cette ligne est pleine. Sans Vol, elle
-## n'attaque pas ce tour-là (GDD, Portée et lignes).
+## de son choix dans l'autre ligne, et s'engage. Impossible si cette ligne est pleine, ou si c'est la
+## dernière créature de la ligne de front. Sans Vol, elle n'attaque pas ce tour-là (GDD, Portée et
+## lignes).
 func change_line(player_index: int, creature: CardInstance, slot: int) -> ActionResult:
 	var why_not: String = _why_player_cannot_act(player_index)
 	if why_not == "":
@@ -234,7 +235,10 @@ func _why_creature_cannot_change_line(player: PlayerState, creature: CardInstanc
 	)
 	if why_not != "":
 		return why_not
-	var new_line: Board.Line = Board.other_line(player.board.line_of(creature))
+	var current_line: Board.Line = player.board.line_of(creature)
+	if current_line == Board.Line.FRONT and not player.board.has_creature_in(Board.Line.FRONT, creature):
+		return "Votre dernière créature de ligne de front ne peut pas reculer."
+	var new_line: Board.Line = Board.other_line(current_line)
 	if player.board.is_full(new_line):
 		return "L'autre ligne est pleine."
 	if not Board.is_valid_slot(slot):
@@ -382,7 +386,7 @@ func _untap_entities(player: PlayerState) -> void:
 	for entity: CardInstance in player.board.entities():
 		entity.reset_combat_actions()
 		if entity.tapped:
-			entity.tapped = false
+			entity.untap()
 			events.entity_untapped.emit(player.index, entity)
 
 

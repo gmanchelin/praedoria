@@ -230,16 +230,23 @@ func test_the_attacker_side_advances_too_when_the_riposte_kills_its_last_front_c
 	assert_eq(first.board.entity_at(Board.Line.FRONT, 2), back)
 
 
-## Règle du GDD appliquée à la lettre : la dernière créature de front qui recule vide la ligne de
-## front, et toute la ligne arrière avance, elle comprise. Question ouverte : faut-il l'interdire ?
-func test_the_last_front_creature_retreating_brings_the_whole_back_line_forward() -> void:
+## Sinon, une seule action ferait avancer toute la ligne arrière, dégagée et prête à attaquer.
+func test_the_last_front_creature_cannot_retreat() -> void:
 	var scout := _put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
-	var back := _put(first, _creature(1, 0, 1), Board.Line.BACK, 1)
-	assert_true(game.change_line(FIRST_PLAYER, scout, 2).ok)
-	assert_eq(first.board.entity_at(Board.Line.FRONT, 2), scout)
-	assert_eq(first.board.entity_at(Board.Line.FRONT, 1), back)
-	assert_true(scout.tapped)
-	assert_false(back.tapped)
+	_put(first, _creature(1, 0, 1), Board.Line.BACK, 1)
+	_put(first, _artifact(0, 1), Board.Line.BACK, 0)
+	_assert_refused(
+		game.change_line(FIRST_PLAYER, scout, 2), "Votre dernière créature de ligne de front ne peut pas reculer."
+	)
+	assert_eq(first.board.entity_at(Board.Line.FRONT, 0), scout)
+	assert_false(scout.tapped)
+
+
+func test_the_last_front_creature_cannot_retreat_even_with_an_empty_back_line() -> void:
+	var scout := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.FRONT, 0)
+	_assert_refused(
+		game.change_line(FIRST_PLAYER, scout, 0), "Votre dernière créature de ligne de front ne peut pas reculer."
+	)
 
 
 # --- Changer de ligne -----------------------------------------------------------------------------
@@ -354,6 +361,27 @@ func test_a_flying_creature_tapped_by_something_else_cannot_act() -> void:
 		game.attack(FIRST_PLAYER, bird, _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)),
 		"Cette créature est engagée."
 	)
+
+
+## L'effet de l'Aigle royal arrive en T05 : on simule ici le dégagement qu'il produit.
+func test_a_creature_untapped_by_an_effect_can_attack_again() -> void:
+	var defender := _put(second, _creature(0, 0, 9), Board.Line.FRONT, 0)
+	var attacker := _put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
+	game.attack(FIRST_PLAYER, attacker, defender)
+	attacker.untap()
+	assert_true(game.attack(FIRST_PLAYER, attacker, defender).ok)
+	assert_true(attacker.tapped)
+
+
+func test_a_flying_creature_untapped_by_an_effect_gets_both_actions_back() -> void:
+	var defender := _put(second, _creature(0, 0, 9), Board.Line.FRONT, 0)
+	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
+	var bird := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.FRONT, 1)
+	game.attack(FIRST_PLAYER, bird, defender)
+	game.change_line(FIRST_PLAYER, bird, 1)
+	bird.untap()
+	assert_true(game.change_line(FIRST_PLAYER, bird, 1).ok, "elle avance de nouveau")
+	assert_true(game.attack(FIRST_PLAYER, bird, defender).ok, "et attaque de nouveau")
 
 
 func test_combat_actions_are_forgotten_at_the_start_of_the_owner_turn() -> void:
