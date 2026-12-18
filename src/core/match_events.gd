@@ -10,10 +10,16 @@ extends RefCounted
 ## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, entity_untapped,
 ## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn, la fenêtre de
 ## pioche (decision_required(PHASE_WINDOW) et les sorts rapides, si un joueur peut en lancer), puis
-## phase_changed(MAIN), phase_changed(COMBAT), phase_changed(END), les dégâts du poison, avant tout
-## le reste (damage_dealt(POISON), entity_destroyed(POISON)), la fenêtre de fin de tour, les effets
-## « Fin de votre tour » (entity_healed de l'Axolotl régénérant), la fin des bonus du tour
-## (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin turn_ended.
+## phase_changed(MAIN) et, sur le Marécage, decision_required(TERRAIN_TOKEN) puis token_created si le
+## joueur invoque son Têtard. Ensuite phase_changed(COMBAT), combat_phase_ended, phase_changed(END),
+## les dégâts du poison, avant tout le reste (damage_dealt(POISON), entity_destroyed(POISON)), la
+## fenêtre de fin de tour, les effets « Fin de votre tour » (entity_healed de l'Axolotl régénérant), la
+## fin des bonus du tour (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin
+## turn_ended.
+##
+## Objectifs : objective_progressed est émis pendant l'événement qui fait progresser le compteur
+## (entity_destroyed, combat_phase_ended, turn_ended). Si le seuil est atteint, match_ended suit, une
+## fois l'attaque résolue, la phase de combat ou le tour terminés : plus rien ne se passe ensuite.
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
@@ -95,8 +101,11 @@ signal entity_moved(player_index: int, entity: CardInstance, line: Board.Line, s
 ## player_index : le joueur qui attaque ; la cible appartient à son adversaire.
 signal attack_declared(player_index: int, attacker: CardInstance, target: CardInstance)
 ## player_index : le propriétaire de la cible, qui perd `amount` PV (toujours au moins 1).
+## dealer_index : le joueur qui inflige ces dégâts (celui de l'attaquant ou du défenseur qui riposte, le
+## lanceur du sort, le joueur dont la carte produit l'effet ou paie le coût) ; -1 pour le poison.
 signal damage_dealt(
-	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind
+	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind,
+	dealer_index: int
 )
 ## Après une réponse, la cible n'est plus éligible : l'attaque est ratée, l'attaquant reste engagé.
 signal attack_missed(player_index: int, attacker: CardInstance, target: CardInstance)
@@ -123,8 +132,14 @@ signal entity_hemorrhaging(player_index: int, entity: CardInstance)
 signal entity_poisoned(player_index: int, entity: CardInstance)
 ## Un bonus temporaire a été ajouté à l'entité, ou a expiré : ses caractéristiques ont changé.
 signal entity_stats_changed(player_index: int, entity: CardInstance)
+## La phase de combat du joueur actif se termine. `creatures_controlled` donne, par index de joueur, le
+## nombre de créatures qu'il contrôle, jetons compris : les objectifs s'en servent (Paix, Conquête).
+signal combat_phase_ended(player_index: int, creatures_controlled: Array[int])
+## Le compteur d'objectif de ce joueur a progressé (Paix, Conquête).
+signal objective_progressed(player_index: int, counter: int, threshold: int)
 signal turn_ended(player_index: int, turn_number: int)
-## winner_index vaut -1 en cas de match nul.
+## Un objectif a atteint son seuil (VICTORY), ou la limite de tours est dépassée (TIE). winner_index
+## vaut -1 en cas de match nul.
 signal match_ended(outcome: MatchState.Outcome, winner_index: int)
 
 @warning_ignore_restore("unused_signal")

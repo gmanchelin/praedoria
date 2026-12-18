@@ -14,8 +14,10 @@ enum Outcome { IN_PROGRESS, VICTORY, TIE }
 ## - PHASE_WINDOW : pendant la pioche ou la fin de tour, un joueur peut jouer un sort rapide, ou passer ;
 ## - NEW_ATTACK_TARGET : une réponse a amené une créature sur la ligne visée, l'attaquant choisit à
 ##   nouveau sa cible (replay) ;
-## - HAND_DISCARD : le joueur actif défausse jusqu'à 8 cartes en fin de tour.
-enum Decision { NONE, PLAY, RESPOND, PHASE_WINDOW, NEW_ATTACK_TARGET, HAND_DISCARD }
+## - HAND_DISCARD : le joueur actif défausse jusqu'à 8 cartes en fin de tour ;
+## - TERRAIN_TOKEN : au début de sa phase principale, le joueur actif invoque le jeton que propose le
+##   terrain (le Têtard du Marécage), ou passe.
+enum Decision { NONE, PLAY, RESPOND, PHASE_WINDOW, NEW_ATTACK_TARGET, HAND_DISCARD, TERRAIN_TOKEN }
 
 var players: Array[PlayerState] = []
 var active_player_index: int = 0

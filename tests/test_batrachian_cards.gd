@@ -128,8 +128,9 @@ func test_the_troubadour_loses_1_hp_to_tap_an_enemy_creature_until_the_end_of_th
 	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), FRONT, 0)
 	var kinds: Array[MatchEvents.DamageKind] = []
 	game.events.damage_dealt.connect(
-		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, kind: MatchEvents.DamageKind) -> void:
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, kind: MatchEvents.DamageKind, dealer: int) -> void:
 			kinds.append(kind)
+			assert_eq(dealer, FIRST_PLAYER, "le Troubadour paie son propre coût")
 	)
 	assert_true(game.activate(FIRST_PLAYER, troubadour, EffectTargets.on(enemy)).ok)
 	assert_eq(troubadour.damage, 1)

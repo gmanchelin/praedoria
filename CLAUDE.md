@@ -60,7 +60,10 @@ Règles d'architecture, non négociables :
 2. **Toute action passe par une API unique** (ex. `match.play_card(...)`, `match.attack(...)`). Le
    joueur humain (via l'UI) et l'IA utilisent la même.
 3. **Le moteur émet des événements** (carte jouée, dégâts infligés, créature tuée, fin de phase…).
-   Les objectifs, les effets et l'UI écoutent ces événements ; ils ne fouillent pas l'état.
+   Les objectifs et l'UI écoutent ces événements ; ils ne fouillent pas l'état. Les effets de cartes,
+   eux, sont appelés par le moteur à des moments précis des règles (« fin de votre tour », « quand
+   elle tue au combat »…), pour garder un ordre de résolution déterministe ; ils agissent sur le
+   match par `EffectContext`.
 4. **Aléatoire déterministe** : un RNG avec graine (mélange du deck, etc.), pour des tests et des
    simulations reproductibles.
 5. **Pas de nombres magiques** : les constantes de règles (ressources max 10, main max 8, main de
