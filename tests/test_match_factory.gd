@@ -49,6 +49,14 @@ func test_the_factory_loads_the_texts_of_the_tooltips() -> void:
 	assert_has(allegiances, factory.scenario.sides[BATRACHIANS].allegiance)
 
 
+func test_a_match_that_cannot_be_built_leaves_no_tooltip_text() -> void:
+	factory.create_poc(SEED)
+	assert_null(factory.create("bataille_inconnue", SEED))
+	assert_eq(factory.traits.size(), 0)
+	assert_eq(factory.races.size(), 0)
+	assert_eq(factory.allegiances.size(), 0)
+
+
 func test_the_same_seed_gives_the_same_match() -> void:
 	assert_eq_deep(_starting_hand(SEED), _starting_hand(SEED))
 	assert_ne(_starting_hand(SEED), _starting_hand(SEED + 1), "une autre graine, une autre main")

@@ -8,7 +8,9 @@ extends RefCounted
 ## ligne d'elle-même.
 const LINE_LENGTH: int = 60
 ## Une ponctuation qui ne commence jamais une ligne : elle reste collée au mot qui la précède.
-const NO_BREAK_BEFORE: Array[String] = [":", ";", "!", "?", "»"]
+const NO_BREAK_BEFORE: Array[String] = [":", ";", "!", "?", "»", "–", "·"]
+## Une ponctuation qui ne finit jamais une ligne : elle reste collée au mot qui la suit.
+const NO_BREAK_AFTER: Array[String] = ["«"]
 ## L'infobulle d'un nom que data/ ne décrit pas (les tests de data/ l'évitent).
 const MISSING_TEXT: String = "Pas de description."
 const RACE_TRAITS_TEXT: String = "Toutes ses créatures ont :"
@@ -62,16 +64,30 @@ static func wrap_text(text: String) -> String:
 	var lines: Array[String] = []
 	for paragraph: String in text.split("\n"):
 		var line: String = ""
-		for word: String in paragraph.split(" ", false):
+		for block: String in _unbreakable_blocks(paragraph):
 			if line == "":
-				line = word
-			elif word in NO_BREAK_BEFORE or line.length() + 1 + word.length() <= LINE_LENGTH:
-				line += " " + word
+				line = block
+			elif line.length() + 1 + block.length() <= LINE_LENGTH:
+				line += " " + block
 			else:
 				lines.append(line)
-				line = word
+				line = block
 		lines.append(line)
 	return "\n".join(lines)
+
+
+## Les mots d'un paragraphe, la ponctuation française collée au mot voisin (« : », « », « – »…) : on
+## ne coupe la ligne qu'entre deux de ces blocs.
+static func _unbreakable_blocks(paragraph: String) -> Array[String]:
+	var blocks: Array[String] = []
+	var glue_next: bool = false
+	for word: String in paragraph.split(" ", false):
+		if not blocks.is_empty() and (glue_next or word in NO_BREAK_BEFORE):
+			blocks[-1] += " " + word
+		else:
+			blocks.append(word)
+		glue_next = word in NO_BREAK_AFTER
+	return blocks
 
 
 func _trait_effect(trait_name: String) -> String:

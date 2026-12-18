@@ -7,6 +7,8 @@ const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TRAITS_PATH: String = "res://data/traits.csv"
 const ALLEGIANCES_PATH: String = "res://data/allegiances.csv"
+## GDD, Anatomie des cartes : au survol de l'allégeance, une infobulle donne 2 ou 3 lignes de lore.
+const MAX_LORE_LINES: int = 3
 const TERRAINS_PATH: String = "res://data/terrains.csv"
 const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
@@ -55,6 +57,12 @@ func test_every_allegiance_of_a_card_a_token_or_a_scenario_has_its_lore_in_alleg
 	for scenario: ScenarioData in ScenarioLoader.new().load_file(SCENARIOS_PATH):
 		for side: ScenarioSide in scenario.sides:
 			assert_has(described, side.allegiance, "%s : allégeance absente de %s" % [scenario.id, ALLEGIANCES_PATH])
+
+
+func test_the_lore_of_an_allegiance_fits_in_three_lines_of_tooltip() -> void:
+	for allegiance: AllegianceData in AllegianceLoader.new().load_file(ALLEGIANCES_PATH):
+		var lines: PackedStringArray = CardGlossary.wrap_text(allegiance.lore).split("\n")
+		assert_lte(lines.size(), MAX_LORE_LINES, "%s : lore trop long\n%s" % [allegiance.allegiance_name, "\n".join(lines)])
 
 
 func test_the_race_and_the_token_of_every_terrain_are_described() -> void:

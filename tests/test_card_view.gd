@@ -51,6 +51,8 @@ func test_the_lines_with_tooltips_are_never_cut() -> void:
 		var view := _view()
 		view.show_card(fixture.game, CardInstance.new(data), 0, false)
 		views.append(view)
+		if data.is_creature():
+			views.append(_with_every_status_in_play(data))
 	await wait_process_frames(LAYOUT_FRAMES)
 	for view: CardView in views:
 		for line: Node in view.find_children("*", "Label", true, false):
@@ -91,6 +93,17 @@ func test_a_healthy_creature_bears_no_marker() -> void:
 	assert_eq(view.markers(), "")
 
 
+func test_the_markers_lead_the_line_of_statuses() -> void:
+	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	frog.poisoned = true
+	frog.tapped = true
+	var view: CardView = await _shown_in_play(frog)
+	var lines: Array[String] = []
+	for line: Node in view.find_children("*", "Label", true, false):
+		lines.append((line as Label).text)
+	assert_has(lines, "%s Engagée" % CardView.POISON_MARKER)
+
+
 func test_the_statuses_stay_written_in_full_in_the_tooltip_of_the_card() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.poisoned = true
@@ -99,8 +112,31 @@ func test_the_statuses_stay_written_in_full_in_the_tooltip_of_the_card() -> void
 	var view: CardView = await _shown_in_play(frog)
 	var corner: Vector2 = view.size - Vector2.ONE
 	assert_eq(view.tooltip_at(corner), view.tooltip_text, "hors d'un mot, le texte entier de la carte")
-	var statuses: String = "Engagée · %s · %s" % [CardIds.POISONED_STATUS, CardIds.HEMORRHAGE_STATUS]
-	assert_string_contains(view.tooltip_text, statuses)
+	assert_string_contains(view.tooltip_text, "Engagée · Empoisonnée · Hémorragie")
+
+
+func test_a_tapped_commander_says_so_on_its_card_and_in_its_tooltip() -> void:
+	var with_commanders := MatchFixture.new("", [], true)
+	var commander: Commander = with_commanders.first.commander_on(Board.Line.FRONT)
+	commander.tapped = true
+	var view := _view()
+	view.show_commander(commander, Board.Line.FRONT, MatchFixture.FIRST_PLAYER)
+	await wait_process_frames(LAYOUT_FRAMES)
+	assert_string_contains(view.tooltip_text, "Engagé")
+	assert_eq(view.markers(), "")
+
+
+## La créature en jeu avec tous ses statuts à la fois : la ligne des statuts la plus longue.
+func _with_every_status_in_play(data: CardData) -> CardView:
+	var shown := fixture.put(fixture.first, data, Board.Line.FRONT, 0)
+	shown.tapped = true
+	shown.stays_tapped = true
+	shown.poisoned = true
+	shown.hemorrhaging = true
+	var view := _view()
+	view.show_card(fixture.game, shown, 0, true)
+	fixture.first.board.remove(shown)
+	return view
 
 
 func _view() -> CardView:

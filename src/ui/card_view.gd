@@ -28,17 +28,18 @@ const BORDER_WIDTHS: Dictionary[Highlight, int] = {
 }
 const TITLE_FONT_SIZE: int = 13
 const TEXT_FONT_SIZE: int = 11
-## La ligne du type, de la race et de l'allégeance est un peu plus petite, pour tenir en entier dans la
-## carte : « Oiseau – Armée des prédateurs » n'y entrait pas en taille 11.
-const KIND_FONT_SIZE: int = 10
+## La ligne du type, de la race et de l'allégeance, et celle des statuts, sont un peu plus petites pour
+## tenir en entier dans la carte : en taille 11, « Oiseau – Armée des prédateurs » n'y entrait pas, ni
+## « ☠ Engagée · ne se dégage pas ».
+const SMALL_FONT_SIZE: int = 10
 ## Sous le nom, la carte a la place de 7 lignes : le type, les stats, les traits et les statuts en
 ## prennent une chacun s'ils ne sont pas vides, l'effet prend le reste. Le texte entier est dans
 ## l'infobulle.
 const TEXT_LINES: int = 7
 ## Une carte qu'on ne peut pas jouer maintenant est grisée.
 const DIMMED: Color = Color(1, 1, 1, 0.45)
-## Les marqueurs des statuts, à côté du nom : un crâne pour le poison, une goutte de sang pour
-## l'hémorragie (GDD, Anatomie des cartes).
+## Les marqueurs des statuts, en tête de la ligne des statuts : un crâne pour le poison, une goutte de
+## sang pour l'hémorragie (GDD, Anatomie des cartes).
 const POISON_MARKER: String = "☠"
 const HEMORRHAGE_MARKER: String = "🩸"
 
@@ -50,15 +51,15 @@ var _glossary: CardGlossary
 var _background: Color = NEUTRAL_COLOR
 var _highlight: Highlight = Highlight.NONE
 var _name_label: Label
-var _markers_label: SpanLabel
 var _cost_label: Label
 var _kind_label: SpanLabel
 var _stats_label: Label
 var _traits_label: SpanLabel
 var _effect_label: Label
-var _status_label: Label
-## Les statuts qu'affichent les marqueurs, en toutes lettres pour le texte entier de la carte.
-var _marked_statuses: Array[String] = []
+var _status_label: SpanLabel
+## Les marqueurs affichés, et tous les statuts en toutes lettres pour le texte entier de la carte.
+var _markers: String = ""
+var _status_words: Array[String] = []
 
 
 ## `glossary` donne le texte des infobulles des traits, races, allégeances et statuts.
@@ -76,9 +77,8 @@ func _init(glossary: CardGlossary) -> void:
 	_name_label = _label(header, TITLE_FONT_SIZE)
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_label.clip_text = true
-	_markers_label = _add_label(SpanLabel.new(), header, TITLE_FONT_SIZE) as SpanLabel
 	_cost_label = _label(header, TITLE_FONT_SIZE)
-	_kind_label = _add_label(SpanLabel.new(), lines, KIND_FONT_SIZE, Color(0.8, 0.8, 0.85)) as SpanLabel
+	_kind_label = _add_label(SpanLabel.new(), lines, SMALL_FONT_SIZE, Color(0.8, 0.8, 0.85)) as SpanLabel
 	_kind_label.clip_text = true
 	_stats_label = _label(lines, TEXT_FONT_SIZE)
 	_traits_label = _add_label(SpanLabel.new(), lines, TEXT_FONT_SIZE, Color(1.0, 0.85, 0.55)) as SpanLabel
@@ -87,7 +87,8 @@ func _init(glossary: CardGlossary) -> void:
 	_effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_effect_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_effect_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_status_label = _label(lines, TEXT_FONT_SIZE, Color(1.0, 0.55, 0.5))
+	_status_label = _add_label(SpanLabel.new(), lines, SMALL_FONT_SIZE, Color(1.0, 0.55, 0.5)) as SpanLabel
+	_status_label.clip_text = true
 	gui_input.connect(_on_gui_input)
 	_apply_style()
 
@@ -104,8 +105,7 @@ func show_card(game: Match, shown: CardInstance, owner_index: int, in_play: bool
 	_stats_label.text = _stats_text(game, shown, in_play)
 	_fill_traits(data.traits)
 	_effect_label.text = data.effect_text
-	_status_label.text = _status_text(shown) if in_play else ""
-	_fill_markers(shown, in_play)
+	_fill_status(shown, in_play)
 	tooltip_text = _full_text()
 	_apply_style()
 
@@ -126,7 +126,7 @@ func show_commander(commander: Commander, line: Board.Line, owner_index: int) ->
 		effect = commander.data.back_effect_text
 	var kind: String = "Commandant, %s" % ActionLabels.line_name(line)
 	_show_text(OWNER_COLORS[owner_index], commander.data.display_name, kind, effect)
-	_status_label.text = "Engagé" if commander.tapped else ""
+	_set_plain_status("Engagé" if commander.tapped else "")
 	tooltip_text = _full_text()
 	_apply_style()
 
@@ -149,9 +149,9 @@ func set_dimmed(dimmed: bool) -> void:
 	modulate = DIMMED if dimmed else Color.WHITE
 
 
-## Les marqueurs de statut affichés à côté du nom, vide s'il n'y en a pas.
+## Les marqueurs de statut affichés, vide s'il n'y en a pas.
 func markers() -> String:
-	return _markers_label.text
+	return _markers
 
 
 ## Godot demande l'infobulle du point survolé.
@@ -163,7 +163,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 ## du statut sous ce point, sinon le texte entier de la carte.
 func tooltip_at(point: Vector2) -> String:
 	var global_point: Vector2 = get_global_transform() * point
-	for line: SpanLabel in [_markers_label, _kind_label, _traits_label]:
+	for line: SpanLabel in [_kind_label, _traits_label, _status_label]:
 		var line_tooltip: String = line.tooltip_at(line.get_global_transform().affine_inverse() * global_point)
 		if line_tooltip != "":
 			return line_tooltip
@@ -174,15 +174,13 @@ func _show_text(background: Color, title: String, kind: String, effect: String) 
 	card = null
 	_background = background
 	_name_label.text = title
-	_markers_label.clear_spans()
-	_marked_statuses.clear()
 	_cost_label.text = ""
 	_kind_label.clear_spans()
 	_kind_label.add_span(kind)
 	_stats_label.text = ""
 	_traits_label.clear_spans()
 	_effect_label.text = effect
-	_status_label.text = ""
+	_set_plain_status("")
 	tooltip_text = _full_text()
 	_apply_style()
 
@@ -222,21 +220,45 @@ func _fill_traits(traits: Array[String]) -> void:
 		_traits_label.add_span(trait_name, _glossary.trait_tooltip(trait_name))
 
 
-## Un marqueur par statut d'une créature en jeu, avec l'effet du statut en infobulle.
-func _fill_markers(shown: CardInstance, in_play: bool) -> void:
-	_markers_label.clear_spans()
-	_marked_statuses.clear()
-	if in_play and shown.poisoned:
+## Les statuts d'une créature en jeu : d'abord les marqueurs du poison et de l'hémorragie, avec l'effet
+## du statut en infobulle, puis les autres en toutes lettres.
+func _fill_status(shown: CardInstance, in_play: bool) -> void:
+	_set_plain_status("")
+	if not in_play:
+		return
+	var marked: Array[String] = []
+	if shown.poisoned:
 		_add_marker(POISON_MARKER, CardIds.POISONED_STATUS)
-	if in_play and shown.hemorrhaging:
+		marked.append("Empoisonnée")
+	if shown.hemorrhaging:
 		_add_marker(HEMORRHAGE_MARKER, CardIds.HEMORRHAGE_STATUS)
+		marked.append("Hémorragie")
+	if shown.tapped:
+		_status_words.append("Engagée")
+	if shown.stays_tapped:
+		_status_words.append("ne se dégage pas")
+	if not _status_words.is_empty():
+		if _status_label.text != "":
+			_status_label.add_span(" ")
+		_status_label.add_span(" · ".join(_status_words))
+	_status_words.append_array(marked)
 
 
 func _add_marker(marker: String, status: String) -> void:
-	if _markers_label.text != "":
-		_markers_label.add_span(" ")
-	_markers_label.add_span(marker, _glossary.trait_tooltip(status))
-	_marked_statuses.append(status)
+	if _status_label.text != "":
+		_status_label.add_span(" ")
+	_status_label.add_span(marker, _glossary.trait_tooltip(status))
+	_markers = _status_label.text
+
+
+## Une ligne de statut sans marqueur (« Engagé » pour un commandant), ou vide.
+func _set_plain_status(status: String) -> void:
+	_status_label.clear_spans()
+	_status_label.add_span(status)
+	_markers = ""
+	_status_words.clear()
+	if status != "":
+		_status_words.append(status)
 
 
 func _stats_text(game: Match, shown: CardInstance, in_play: bool) -> String:
@@ -252,28 +274,14 @@ func _stats_text(game: Match, shown: CardInstance, in_play: bool) -> String:
 	return "ATQ %d · DÉF %d · PV %s · Portée %d" % [attack, defense, hp, attack_range]
 
 
-## Les statuts sans marqueur : le poison et l'hémorragie ont le leur, à côté du nom.
-static func _status_text(shown: CardInstance) -> String:
-	var statuses: Array[String] = []
-	if shown.tapped:
-		statuses.append("Engagée")
-	if shown.stays_tapped:
-		statuses.append("ne se dégage pas")
-	return " · ".join(statuses)
-
-
 ## Le texte entier de la carte, avec ses statuts en toutes lettres.
 func _full_text() -> String:
 	var parts: Array[String] = []
 	var title: String = _name_label.text
 	if _cost_label.text != "":
 		title += " (coût %s)" % _cost_label.text
-	var statuses: Array[String] = []
-	for status: String in [_status_label.text] + _marked_statuses:
-		if status != "":
-			statuses.append(status)
 	var texts: Array[String] = [
-		title, _kind_label.text, _stats_label.text, _traits_label.text, _effect_label.text, " · ".join(statuses)
+		title, _kind_label.text, _stats_label.text, _traits_label.text, _effect_label.text, " · ".join(_status_words)
 	]
 	for text: String in texts:
 		if text != "":
@@ -283,7 +291,6 @@ func _full_text() -> String:
 
 ## Les lignes vides disparaissent, et l'effet prend la place qui reste.
 func _fit_lines() -> void:
-	_markers_label.visible = _markers_label.text != ""
 	var used: int = 0
 	for label: Label in [_kind_label, _stats_label, _traits_label, _status_label]:
 		label.visible = label.text != ""

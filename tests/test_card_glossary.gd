@@ -62,6 +62,12 @@ func test_a_colon_never_starts_a_line() -> void:
 	assert_eq(CardGlossary.wrap_text(text), "x".repeat(CardGlossary.LINE_LENGTH - 1) + " :\nsuite")
 
 
+func test_an_opening_quote_never_ends_a_line_and_a_dash_never_starts_one() -> void:
+	var start: String = "x".repeat(CardGlossary.LINE_LENGTH - 2)
+	assert_eq(CardGlossary.wrap_text(start + " « Paix »"), start + "\n« Paix »")
+	assert_eq(CardGlossary.wrap_text(start + " – Pacifistes"), start + " –\nPacifistes")
+
+
 func test_a_word_longer_than_a_line_stays_whole_and_line_breaks_are_kept() -> void:
 	var word: String = "x".repeat(CardGlossary.LINE_LENGTH + 5)
 	assert_eq(CardGlossary.wrap_text("a\n" + word + " b"), "a\n%s\nb" % word)

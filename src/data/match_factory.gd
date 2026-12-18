@@ -26,7 +26,9 @@ var errors: Array[String] = []
 ## Le scénario et le terrain du dernier match monté, pour les afficher (peuples, allégeances, noms).
 var scenario: ScenarioData = null
 var terrain: TerrainData = null
-## Les traits, races et allégeances du dernier match monté, pour les infobulles des cartes.
+## Les traits, races et allégeances du dernier match monté, pour les infobulles des cartes. Les textes
+## des infobulles sont des données comme les autres : une erreur dans leurs fichiers empêche le match,
+## avec un message qui désigne la ligne fautive.
 var traits: Array[TraitData] = []
 var races: Array[RaceData] = []
 var allegiances: Array[AllegianceData] = []
@@ -37,6 +39,9 @@ var allegiances: Array[AllegianceData] = []
 func create(scenario_id: String, seed_value: int) -> Match:
 	errors.clear()
 	terrain = null
+	traits = []
+	races = []
+	allegiances = []
 	scenario = _load_scenario(scenario_id)
 	if scenario == null:
 		return null

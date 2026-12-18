@@ -3,6 +3,9 @@ extends Label
 ## Une ligne de texte faite de morceaux, dont certains ont leur propre infobulle : le nom d'un trait,
 ## d'une race ou d'une allégeance, le marqueur d'un statut. La ligne ignore la souris : la carte qui la
 ## contient lui demande l'infobulle du point survolé (voir CardView.tooltip_at).
+##
+## Son texte se remplit par clear_spans() et add_span() : un texte écrit directement n'a pas de morceaux,
+## et la ligne ne donne alors aucune infobulle.
 
 var _texts: Array[String] = []
 var _tooltips: Array[String] = []
@@ -23,13 +26,19 @@ func add_span(span_text: String, span_tooltip: String = "") -> void:
 
 
 ## L'infobulle du morceau sous ce point, dans le repère de la ligne ; vide s'il n'en a pas. Un morceau
-## coupé au bord de la ligne ne répond que sur sa partie visible.
+## coupé au bord de la ligne ne répond que sur sa partie visible. Chaque bord se mesure depuis le début
+## de la ligne, pour que les arrondis ne s'additionnent pas d'un morceau à l'autre.
 func tooltip_at(point: Vector2) -> String:
 	if not is_visible_in_tree() or not Rect2(Vector2.ZERO, size).has_point(point):
 		return ""
-	var start: float = get_theme_stylebox("normal").get_offset().x
+	if "".join(_texts) != text:
+		return ""
+	var margin: float = get_theme_stylebox("normal").get_offset().x
+	var prefix: String = ""
+	var start: float = margin
 	for index: int in _texts.size():
-		var end: float = start + _width_of(_texts[index])
+		prefix += _texts[index]
+		var end: float = margin + _width_of(prefix)
 		if point.x >= start and point.x < end:
 			return _tooltips[index]
 		start = end
