@@ -1,0 +1,97 @@
+class_name MatchFactory
+extends RefCounted
+## Monte un match depuis data/ : le scénario (terrain, premier joueur, objectifs, commandants), le deck
+## du peuple de chaque camp, les jetons et les races. Les joueurs suivent l'ordre des camps du
+## scénario : dans celui du POC, le Peuple du Grand-Étang est le joueur 0, les Prédateurs Aériens le
+## joueur 1, et ce sont eux qui commencent.
+##
+## Les erreurs de chargement s'accumulent dans errors : un match qui ne peut pas être monté vaut null.
+
+const POC_SCENARIO: String = "invasion_du_grand_etang"
+const SCENARIOS_PATH: String = "res://data/scenarios.csv"
+const TERRAINS_PATH: String = "res://data/terrains.csv"
+const COMMANDERS_PATH: String = "res://data/commanders.csv"
+const TOKENS_PATH: String = "res://data/tokens.csv"
+const RACES_PATH: String = "res://data/races.csv"
+## Le deck de chaque peuple, par son nom dans data/scenarios.csv.
+const DECK_PATHS: Dictionary[String, String] = {
+	"Peuple du Grand-Étang": "res://data/deck_batrachians.csv",
+	"Peuple des Prédateurs Aériens": "res://data/deck_birds.csv",
+}
+
+var errors: Array[String] = []
+## Le scénario du dernier match monté, pour l'afficher (peuples, allégeances).
+var scenario: ScenarioData = null
+
+
+## Le match de ce scénario, avant son début : l'UI s'abonne à ses événements, puis appelle start().
+## `seed_value` : la même graine donne le même match.
+func create(scenario_id: String, seed_value: int) -> Match:
+	errors.clear()
+	scenario = _load_scenario(scenario_id)
+	if scenario == null:
+		return null
+	var setup := MatchSetup.new()
+	setup.seed_value = seed_value
+	for side: ScenarioSide in scenario.sides:
+		var cards: Array[CardData] = _load_deck(side.people)
+		if cards.is_empty():
+			return null
+		setup.decks.append(DeckBuilder.build(cards))
+	var token_loader := TokenLoader.new()
+	setup.tokens = token_loader.load_file(TOKENS_PATH)
+	_collect_errors(token_loader)
+	var race_loader := RaceLoader.new()
+	setup.races = race_loader.load_file(RACES_PATH)
+	_collect_errors(race_loader)
+	var terrain: TerrainData = _load_terrain(scenario.terrain_id)
+	var commander_loader := CommanderLoader.new()
+	var commanders: Array[CommanderData] = commander_loader.load_file(COMMANDERS_PATH)
+	_collect_errors(commander_loader)
+	if not errors.is_empty():
+		return null
+	setup.apply_scenario(scenario, terrain, commanders)
+	return Match.new(setup)
+
+
+## Le match du POC : L'invasion du Grand-Étang.
+func create_poc(seed_value: int) -> Match:
+	return create(POC_SCENARIO, seed_value)
+
+
+func _load_scenario(scenario_id: String) -> ScenarioData:
+	var loader := ScenarioLoader.new()
+	var scenarios: Array[ScenarioData] = loader.load_file(SCENARIOS_PATH)
+	_collect_errors(loader)
+	var found: ScenarioData = ScenarioLoader.find(scenarios, scenario_id)
+	if found == null and errors.is_empty():
+		errors.append("%s : pas de scénario « %s »." % [SCENARIOS_PATH, scenario_id])
+	return found
+
+
+func _load_deck(people: String) -> Array[CardData]:
+	var cards: Array[CardData] = []
+	if not DECK_PATHS.has(people):
+		errors.append("Pas de deck pour le peuple « %s »." % people)
+		return cards
+	var loader := CardLoader.new()
+	cards = loader.load_file(DECK_PATHS[people])
+	_collect_errors(loader)
+	return cards
+
+
+func _load_terrain(terrain_id: String) -> TerrainData:
+	if terrain_id == "":
+		return null
+	var loader := TerrainLoader.new()
+	var terrains: Array[TerrainData] = loader.load_file(TERRAINS_PATH)
+	_collect_errors(loader)
+	var found: TerrainData = TerrainLoader.find(terrains, terrain_id)
+	if found == null and errors.is_empty():
+		errors.append("%s : pas de terrain « %s »." % [TERRAINS_PATH, terrain_id])
+	return found
+
+
+## Les erreurs de chargement d'un fichier de data/ rejoignent celles du match.
+func _collect_errors(loader: CsvDataLoader) -> void:
+	errors.append_array(loader.errors)

@@ -238,20 +238,18 @@ race.
 
 ---
 
-## T08 — Interface minimale
+## T08a — Plateau jouable
 
-**Objectif** : jouer un match à la souris.
+**Objectif** : jouer un match complet à la souris, à deux joueurs sur le même écran.
 
 **Périmètre**
 - Plateau conforme au schéma du GDD : 2 lignes × 3 emplacements par joueur, commandants à gauche,
   deck et défausse à droite, ressources et compteurs d'objectif au-dessus et en dessous.
-- Cartes = rectangles avec du texte (nom, coût, stats, race, allégeance, traits, effets). Infobulles
-  au survol : un trait affiche son effet, une race ses traits, une allégeance quelques lignes de lore.
-- Statuts en marqueurs sur la carte : un crâne pour le poison, une goutte de sang pour
-  l'hémorragie.
+- Cartes = rectangles avec du texte (nom, coût, stats, race, allégeance, traits, effets).
 - Zone de résolution des sorts.
-- Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer,
-  activer un commandant (`activate_commander`), échanger les commandants (`swap_commanders`).
+- Actions : invoquer (avec ou sans Batramorphose), invoquer depuis la défausse (Axolotl régénérant),
+  attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer, activer un
+  commandant (`activate_commander`), échanger les commandants (`swap_commanders`).
 - L'effet d'un commandant peut demander un choix : la carte à défausser (`EFFECT_DISCARD`, Prêtresse
   du Grand-Étang), ou l'ordre des cartes regardées (`DECK_ORDER`, Grand-Duc stratège :
   `cards_to_put_back()`), que seul ce joueur voit.
@@ -261,12 +259,34 @@ race.
 - Sur le Marécage, au début de sa phase principale, le moteur propose un Têtard au joueur
   (`TERRAIN_TOKEN`) : choisir son emplacement, ou passer.
 - Compteurs d'objectif : `objective_of()` (compteur, seuil, noms) et l'événement `objective_progressed`.
-- Mode « deux joueurs humains sur le même écran » pour tester sans IA.
+- Mode « deux joueurs humains sur le même écran » pour tester sans IA : le plateau reste fixe,
+  Batraciens en bas ; on voit la main du joueur dont le moteur attend la décision, celle de l'autre
+  face cachée.
+- Le moteur énumère les actions possibles d'un joueur : l'UI s'en sert pour savoir quoi proposer,
+  l'IA (T09) s'en servira pour choisir.
 
 **Critères d'acceptation**
 - [ ] Un match complet se joue de bout en bout à la souris, jusqu'à la victoire d'une allégeance.
 - [ ] L'UI ne contient aucune règle : elle appelle l'API du moteur et affiche son état.
 - [ ] Les actions impossibles sont grisées ou refusées avec un message clair.
+
+---
+
+## T08b — Lisibilité
+
+**Objectif** : comprendre les cartes sans ouvrir le GDD.
+
+**Périmètre**
+- Infobulles au survol : un trait affiche son effet, une race ses traits, une allégeance quelques
+  lignes de lore.
+- Le lore des allégeances vit dans `data/allegiances.csv` : premier jet de Claude, tiré du GDD, que
+  Gabriel relit et réécrit.
+- Statuts en marqueurs sur la carte : un crâne pour le poison, une goutte de sang pour
+  l'hémorragie.
+
+**Critères d'acceptation**
+- [ ] Chaque trait, race et allégeance affiché sur une carte a son infobulle.
+- [ ] Une créature empoisonnée ou qui subit Hémorragie porte son marqueur.
 
 ---
 

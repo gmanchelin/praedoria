@@ -674,6 +674,130 @@ func bonus_damage_to_wounded_by(creature: CardInstance) -> int:
 	return total
 
 
+## Les traits de la carte : les siens, puis ceux de sa race (une créature seulement).
+func traits_of(card: CardInstance) -> Array[String]:
+	var result: Array[String] = card.data.traits.duplicate()
+	var race: RaceData = _races.get(card.data.race) if card.data.is_creature() else null
+	if race != null:
+		for trait_name: String in race.traits:
+			if not result.has(trait_name):
+				result.append(trait_name)
+	return result
+
+
+# --- Ce que le joueur peut faire ------------------------------------------------------------------
+# Les requêtes de l'UI et de l'IA (voir ActionCatalog). Elles font les mêmes vérifications que les
+# actions, sans rien changer au match : un joueur qui n'a pas la main n'y trouve rien.
+
+
+## Les emplacements où le joueur peut invoquer cette carte de sa main, maintenant ; en détruisant
+## `batramorphosis_tadpole` pour Batramorphose, s'il est donné.
+func summon_places(
+	player_index: int, card: CardInstance, batramorphosis_tadpole: CardInstance = null
+) -> Array[BoardPlace]:
+	if _why_player_cannot_play(player_index) != "":
+		return []
+	var player: PlayerState = state.active_player()
+	return _places_where(
+		func(place: BoardPlace) -> bool:
+			return _why_card_cannot_be_summoned(player, card, place.line, place.slot, batramorphosis_tadpole) == ""
+	)
+
+
+## Les emplacements où le joueur peut invoquer cette carte de sa défausse (Axolotl régénérant), en
+## détruisant ce Têtard.
+func discard_summon_places(
+	player_index: int, card: CardInstance, sacrificed_tadpole: CardInstance
+) -> Array[BoardPlace]:
+	if _why_player_cannot_play(player_index) != "":
+		return []
+	var player: PlayerState = state.active_player()
+	return _places_where(
+		func(place: BoardPlace) -> bool:
+			return (
+				_why_card_cannot_be_summoned_from_discard(player, card, place.line, place.slot, sacrificed_tadpole)
+				== ""
+			)
+	)
+
+
+## Les entités adverses que cette créature peut attaquer, maintenant.
+func attack_targets(player_index: int, attacker: CardInstance) -> Array[CardInstance]:
+	var result: Array[CardInstance] = []
+	if _why_player_cannot_play(player_index) != "":
+		return result
+	var player: PlayerState = state.active_player()
+	for entity: CardInstance in state.opponent_of(player.index).board.entities():
+		if _why_creature_cannot_attack(player, attacker, entity) == "":
+			result.append(entity)
+	return result
+
+
+## Replay : les entités adverses que l'attaquant peut viser à nouveau.
+func new_attack_targets(player_index: int) -> Array[CardInstance]:
+	var result: Array[CardInstance] = []
+	if awaited_decision() != MatchState.Decision.NEW_ATTACK_TARGET or player_index != awaited_player():
+		return result
+	var attacker_owner: PlayerState = _pending_attack.attacker_owner
+	for entity: CardInstance in state.opponent_of(attacker_owner.index).board.entities():
+		if _why_target_cannot_be_attacked(attacker_owner, _pending_attack.attacker, entity) == "":
+			result.append(entity)
+	return result
+
+
+## Les emplacements de l'autre ligne où cette créature peut aller, maintenant.
+func line_change_places(player_index: int, creature: CardInstance) -> Array[BoardPlace]:
+	var result: Array[BoardPlace] = []
+	if _why_player_cannot_play(player_index) != "":
+		return result
+	var player: PlayerState = state.active_player()
+	if not player.board.contains(creature):
+		return result
+	var new_line: Board.Line = Board.other_line(player.board.line_of(creature))
+	for slot: int in RulesConfig.SLOTS_PER_LINE:
+		if _why_creature_cannot_change_line(player, creature, slot) == "":
+			result.append(BoardPlace.new(new_line, slot))
+	return result
+
+
+## Les emplacements où le joueur peut invoquer le jeton que propose le terrain (TERRAIN_TOKEN).
+func terrain_token_places(player_index: int) -> Array[BoardPlace]:
+	if awaited_decision() != MatchState.Decision.TERRAIN_TOKEN or player_index != awaited_player():
+		return []
+	var board: Board = state.active_player().board
+	return _places_where(
+		func(place: BoardPlace) -> bool:
+			return _why_entity_cannot_go_there(board, _terrain_token(), place.line, place.slot) == ""
+	)
+
+
+func can_end_phase(player_index: int) -> bool:
+	return _why_player_cannot_play(player_index) == ""
+
+
+func can_swap_commanders(player_index: int) -> bool:
+	return can_end_phase(player_index) and _why_commanders_cannot_swap(state.active_player()) == ""
+
+
+## Le joueur peut renoncer à répondre, à jouer dans la fenêtre de phase, ou au jeton du terrain.
+func can_pass(player_index: int) -> bool:
+	if _why_match_not_running() != "" or player_index != awaited_player():
+		return false
+	return [
+		MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
+	].has(awaited_decision())
+
+
+func _places_where(is_valid: Callable) -> Array[BoardPlace]:
+	var result: Array[BoardPlace] = []
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var place := BoardPlace.new(line, slot)
+			if is_valid.call(place):
+				result.append(place)
+	return result
+
+
 # --- Opérations des effets (appelées par EffectContext) -------------------------------------------
 
 
