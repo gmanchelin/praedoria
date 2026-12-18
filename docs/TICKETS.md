@@ -150,8 +150,9 @@ race.
   cette allégeance.
 - Fenêtre de réponse : l'adversaire peut répondre par **un** sort rapide ; pas de réponse à une
   réponse.
-- Attaque ratée : la cible n'est plus éligible après une réponse, et aucune autre cible ne l'est →
-  l'attaque est ratée, l'attaquant reste engagé, puis fin du combat et avancée automatique éventuelle.
+- Attaque ratée : la cible n'est plus éligible après une réponse, sans replay possible (voir
+  ci-dessous) → l'attaque est ratée, l'attaquant reste engagé, puis fin du combat et avancée
+  automatique éventuelle.
 - Replay : une réponse amène une créature sur la ligne visée, ou détruit la cible, ou la met hors de
   portée alors que d'autres créatures sont à portée (règle précisée pendant T08a) → l'attaquant
   choisit à nouveau sa cible, ou y renonce.

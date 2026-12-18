@@ -16,7 +16,8 @@ const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const POC_SCENARIO: String = "invasion_du_grand_etang"
 ## Garde-fou des boucles qui font avancer le match.
 const MAX_STEPS: int = 50
-## Les décisions auxquelles un joueur peut renoncer avec pass_priority.
+## Les fenêtres que pass_all passe. Pas le replay (NEW_ATTACK_TARGET) : pass_priority permet aussi
+## d'y renoncer, mais c'est un choix de l'attaquant, que chaque test fait lui-même.
 const PASSABLE_DECISIONS: Array[MatchState.Decision] = [
 	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
 ]

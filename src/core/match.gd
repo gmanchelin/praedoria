@@ -984,7 +984,9 @@ func _resolve_attack() -> void:
 ## Une réponse a ôté la cible à l'attaquant : elle a quitté le plateau (« La cible est détruite »), ou
 ## changé de ligne hors de portée (« La cible sort de portée »). Dans ce second cas, elle a reculé de
 ## la ligne de front, la seule que l'attaquant atteignait : il ne peut plus viser que les autres
-## créatures de cette ligne, les artéfacts restant en ligne arrière.
+## créatures de cette ligne, les artéfacts restant en ligne arrière. Une cible restée sur sa ligne
+## mais hors de portée (une réponse réduirait la portée de l'attaquant : aucune dans le POC) n'est pas
+## un cas du GDD : l'attaque est alors ratée, comme avant (question ouverte).
 func _target_lost(pending: PendingAttack) -> bool:
 	var player: PlayerState = pending.attacker_owner
 	var defender_board: Board = state.opponent_of(player.index).board

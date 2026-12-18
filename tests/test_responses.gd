@@ -284,6 +284,23 @@ func test_a_target_destroyed_by_a_response_replays_the_attack() -> void:
 	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [other])
 
 
+func test_a_target_destroyed_with_no_other_target_in_range_makes_the_attack_miss() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 1)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9), Board.Line.FRONT, 0)
+	var missed: Array[CardInstance] = []
+	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, target)
+	second.board.remove(target)
+	second.discard.append(target)
+	game.pass_priority(SECOND_PLAYER)
+	assert_eq_deep(missed, [attacker])
+	assert_true(attacker.tapped, "l'attaquant reste engagé")
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
 ## Depuis la ligne arrière, une portée de 2 n'atteint que la ligne de front adverse : la cible qui
 ## recule en sort, l'attaque est rejouée sur une autre créature de front.
 func test_a_back_line_attacker_also_replays_when_its_target_retreats() -> void:
@@ -300,8 +317,9 @@ func test_a_back_line_attacker_also_replays_when_its_target_retreats() -> void:
 	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [other])
 
 
-## Seule la cible qui change de ligne fait rejouer l'attaque (GDD : « La cible sort de portée »). Une
-## réponse qui réduirait la portée de l'attaquant (aucune dans le POC, simulée ici) la fait rater.
+## Le GDD ne dit rien d'une réponse qui réduirait la portée de l'attaquant (aucune dans le POC,
+## simulée ici) : en attendant que la règle soit écrite, l'option par défaut garde la règle d'avant,
+## l'attaque est ratée. Le replay reste réservé aux cas écrits (cible déplacée ou détruite).
 func test_an_attacker_losing_range_misses_without_replay() -> void:
 	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 0)
