@@ -555,8 +555,9 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 	return ActionResult.accepted()
 
 
-## Replay : une réponse a amené une créature sur la ligne visée, l'attaquant choisit sa nouvelle cible
-## parmi les entités adverses éligibles (GDD, Cible qui change pendant une attaque).
+## Replay : une réponse a amené une créature sur la ligne visée, ou mis la cible hors de portée ;
+## l'attaquant choisit sa nouvelle cible parmi les entités adverses éligibles (GDD, Cible qui change
+## pendant une attaque).
 func choose_new_target(player_index: int, target: CardInstance) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not == "" and awaited_decision() != MatchState.Decision.NEW_ATTACK_TARGET:
@@ -891,7 +892,7 @@ func _must_be_attacked_first(entity: CardInstance) -> bool:
 
 
 ## La cible est-elle toujours atteignable : sur le plateau adverse, et à portée ? Sinon, après une
-## réponse, l'attaque est ratée.
+## réponse, l'attaque est rejouée ou ratée (voir _resolve_attack).
 func _why_target_out_of_reach(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
 	var opponent: PlayerState = state.opponent_of(player.index)
 	if not opponent.board.contains(target):
@@ -948,15 +949,17 @@ func _why_combat_action_is_spent(
 	return ""
 
 
-## L'attaque déclarée, la réponse éventuelle résolue : elle est ratée si l'attaquant a quitté le
-## plateau ou si sa cible n'est plus à portée ; rejouée si une créature est arrivée sur la ligne visée.
+## L'attaque déclarée, la réponse éventuelle résolue (GDD, Cible qui change pendant une attaque).
+## Elle est rejouée si une créature est arrivée sur la ligne visée, ou si la cible est sortie de
+## portée : l'attaquant choisit à nouveau sa cible, et l'attaque est ratée s'il n'en reste aucune.
+## Elle est ratée aussi si l'attaquant ou la cible a quitté le plateau.
 func _resolve_attack() -> void:
 	var pending: PendingAttack = _pending_attack
 	var player: PlayerState = pending.attacker_owner
 	if not player.board.contains(pending.attacker):
 		_end_attack(false)
 		return
-	if _new_creature_on_target_line(pending):
+	if _new_creature_on_target_line(pending) or _target_moved_out_of_range(pending):
 		if _attackable_targets(player, pending.attacker).is_empty():
 			_end_attack(false)
 			return
@@ -968,6 +971,17 @@ func _resolve_attack() -> void:
 		return
 	_fight(player, pending.attacker, pending.target)
 	_end_attack(true)
+
+
+## La cible est toujours sur le plateau adverse, mais une réponse l'a mise hors de portée. Elle a
+## alors reculé de la ligne de front, la seule que l'attaquant atteignait : il ne peut plus viser que
+## les autres créatures de cette ligne, les artéfacts restant en ligne arrière.
+func _target_moved_out_of_range(pending: PendingAttack) -> bool:
+	var player: PlayerState = pending.attacker_owner
+	return (
+		state.opponent_of(player.index).board.contains(pending.target)
+		and _why_target_out_of_reach(player, pending.attacker, pending.target) != ""
+	)
 
 
 func _new_creature_on_target_line(pending: PendingAttack) -> bool:

@@ -150,9 +150,11 @@ race.
   cette allégeance.
 - Fenêtre de réponse : l'adversaire peut répondre par **un** sort rapide ; pas de réponse à une
   réponse.
-- Attaque ratée : la cible n'est plus éligible après une réponse → l'attaque est ratée, l'attaquant
-  reste engagé, puis fin du combat et avancée automatique éventuelle.
-- Replay : une réponse amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
+- Attaque ratée : la cible n'est plus éligible après une réponse, et aucune autre cible ne l'est →
+  l'attaque est ratée, l'attaquant reste engagé, puis fin du combat et avancée automatique éventuelle.
+- Replay : une réponse amène une créature sur la ligne visée, ou met la cible hors de portée alors
+  que d'autres créatures sont à portée (règle précisée pendant T08a) → l'attaquant choisit à nouveau
+  sa cible.
 - Poison : « Peau toxique » empoisonne ; une créature empoisonnée subit 1 dégât à la fin du tour de
   chaque joueur.
 - Le mécanisme des effets de cartes (`src/core/effects/`, retrouvés par id), testé avec trois cartes :
@@ -165,7 +167,8 @@ race.
       tour.
 - [ ] Impossible de répondre à une réponse.
 - [ ] Repli dans le Grand-Étang (race Batracien) ne peut pas cibler un Têtard.
-- [ ] Repli dans le Grand-Étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
+- [ ] Repli dans le Grand-Étang sur la cible d'une attaque de portée 1, sans autre créature à portée
+      → attaque ratée, attaquant engagé ; avec une autre créature à portée → replay.
 - [ ] Une réponse qui amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
 - [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
 

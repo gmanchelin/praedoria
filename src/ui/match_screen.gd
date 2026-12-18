@@ -388,7 +388,7 @@ func _instruction() -> String:
 				_factory.terrain.display_name, who
 			]
 		MatchState.Decision.NEW_ATTACK_TARGET:
-			return "Une créature est arrivée sur la ligne visée : %s choisit la nouvelle cible de l'attaque." % who
+			return "L'attaque est rejouée : %s choisit sa nouvelle cible." % who
 		MatchState.Decision.HAND_DISCARD:
 			return "%s défausse jusqu'à %d cartes en main : encore %d." % [
 				who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()

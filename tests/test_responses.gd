@@ -194,10 +194,11 @@ func test_the_defender_may_respond_to_an_attack_then_it_resolves() -> void:
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY, "une seule fenêtre par action")
 
 
-## Critère T05a : Repli dans le Grand-Étang sur la cible d'une attaque de portée 1 → attaque ratée.
+## Critère T05a : Repli dans le Grand-Étang sur la cible d'une attaque de portée 1, sans autre
+## créature à portée → attaque ratée.
 func test_retreat_on_the_target_of_a_range_1_attack_makes_it_miss() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 1)
 	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 5), Board.Line.FRONT, 0)
 	var missed: Array[CardInstance] = []
@@ -210,6 +211,32 @@ func test_retreat_on_the_target_of_a_range_1_attack_makes_it_miss() -> void:
 	assert_true(attacker.tapped, "l'attaquant reste engagé")
 	_assert_refused(game.attack(FIRST_PLAYER, attacker, target), "Cette créature a déjà attaqué.")
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
+## Critère T05a, règle précisée pendant T08a : la cible se replie hors de portée, mais d'autres
+## créatures restent à portée → l'attaque est rejouée, sans nouvelle fenêtre de réponse.
+func test_retreat_on_the_target_replays_the_attack_when_other_creatures_are_in_range() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var other := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9), Board.Line.FRONT, 0)
+	var missed: Array[CardInstance] = []
+	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, target)
+	assert_true(game.cast_spell(SECOND_PLAYER, retreat, _to_back(target, 0)).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_eq(game.awaited_player(), FIRST_PLAYER)
+	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [other])
+	_assert_refused(
+		game.choose_new_target(FIRST_PLAYER, target), "Cible hors de portée : elle est à distance 2, la portée est de 1."
+	)
+	assert_true(game.choose_new_target(FIRST_PLAYER, other).ok)
+	assert_eq(other.damage, 3 - 2, "Grenouille sentinelle : 2 de Défense")
+	assert_eq(target.damage, 0)
+	assert_true(missed.is_empty())
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY, "pas de nouvelle fenêtre de réponse")
 
 
 ## L'exemple du GDD : la cible était la dernière créature de front. L'attaque est ratée, puis la ligne
