@@ -11,12 +11,16 @@ extends RefCounted
 var state: MatchState = MatchState.new()
 var events: MatchEvents = MatchEvents.new()
 var _rng: MatchRng
+## Les jetons que les effets peuvent créer, par id.
+var _tokens: Dictionary[String, CardData] = {}
 
 
 func _init(setup: MatchSetup) -> void:
 	assert(setup.decks.size() == RulesConfig.PLAYER_COUNT, "un match se joue avec un deck par joueur.")
 	assert(setup.first_player_index >= 0 and setup.first_player_index < RulesConfig.PLAYER_COUNT)
 	_rng = MatchRng.new(setup.seed_value)
+	for token: CardData in setup.tokens:
+		_tokens[token.id] = token
 	for player_index: int in setup.decks.size():
 		state.players.append(PlayerState.new(player_index, setup.decks[player_index]))
 	state.active_player_index = setup.first_player_index
@@ -84,22 +88,50 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 
 ## Pendant sa phase principale, le joueur actif invoque une créature de sa main, ou pose un artéfact,
 ## sur un emplacement libre de la ligne choisie, en payant son coût (GDD, Plateau ; Portée et lignes).
-func summon(player_index: int, card: CardInstance, line: Board.Line, slot: int) -> ActionResult:
+##
+## Croissance : `growth_tadpole` est l'un de ses jetons Têtard, détruit pour réduire le coût de 1.
+## Comme tout coût, il se paie avant que la créature soit posée : le Têtard libère son emplacement,
+## et l'invocation se fait sur le plateau tel qu'il est après ce paiement (GDD, Coûts).
+func summon(
+	player_index: int, card: CardInstance, line: Board.Line, slot: int,
+	growth_tadpole: CardInstance = null
+) -> ActionResult:
 	var why_not: String = _why_player_cannot_act(player_index)
 	if why_not == "":
-		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot)
+		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot, growth_tadpole)
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var player: PlayerState = state.active_player()
-	_spend_resources(player, card.data.cost)
+	_spend_resources(player, _summon_cost(card, growth_tadpole != null))
+	if growth_tadpole != null:
+		_destroy_entity(player, growth_tadpole, MatchEvents.DestructionCause.COST)
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
 	return ActionResult.accepted()
 
 
+## Crée un jeton sur un emplacement libre choisi par le joueur, aux mêmes conditions qu'une
+## invocation. Ce n'est pas une action du joueur : ce sont les effets (terrain, cartes, commandants)
+## qui l'appellent, après avoir vérifié qu'il reste un emplacement libre pour chaque jeton.
+func create_token(player_index: int, token_id: String, line: Board.Line, slot: int) -> ActionResult:
+	if state.is_over():
+		return ActionResult.refused("Le match est terminé.")
+	if not _tokens.has(token_id):
+		return ActionResult.refused("Jeton inconnu : « %s »." % token_id)
+	var player: PlayerState = state.players[player_index]
+	var token := CardInstance.new(_tokens[token_id])
+	token.is_token = true
+	var why_not: String = _why_entity_cannot_go_there(player.board, token.data, line, slot)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	player.board.place(token, line, slot)
+	events.token_created.emit(player_index, token, line, slot)
+	return ActionResult.accepted()
+
+
 func _why_card_cannot_be_summoned(
-	player: PlayerState, card: CardInstance, line: Board.Line, slot: int
+	player: PlayerState, card: CardInstance, line: Board.Line, slot: int, growth_tadpole: CardInstance
 ) -> String:
 	if state.phase != MatchState.Phase.MAIN:
 		return "On n'invoque que pendant sa phase principale."
@@ -107,28 +139,65 @@ func _why_card_cannot_be_summoned(
 		return "Cette carte n'est pas dans votre main."
 	if card.data.is_spell():
 		return "Un sort ne s'invoque pas : il se lance."
+	if growth_tadpole != null:
+		if not card.data.has_keyword(CardIds.GROWTH_KEYWORD):
+			return "Cette créature n'a pas Croissance."
+		if not _is_tadpole_of(player, growth_tadpole):
+			return "Croissance demande de détruire l'un de vos jetons Têtard en jeu."
+	var cost: int = _summon_cost(card, growth_tadpole != null)
+	if cost > player.resources:
+		return "Pas assez de ressources : cette carte coûte %d, vous en avez %d." % [cost, player.resources]
+	return _why_entity_cannot_go_there(player.board, card.data, line, slot, growth_tadpole)
+
+
+## Les règles de placement, communes aux invocations et aux jetons. `leaving` est l'entité qui aura
+## quitté le plateau au moment de poser la nouvelle (le Têtard de Croissance) : son emplacement
+## compte comme libre, et elle ne compte plus comme créature de front.
+func _why_entity_cannot_go_there(
+	board: Board, data: CardData, line: Board.Line, slot: int, leaving: CardInstance = null
+) -> String:
 	if not Board.is_valid_slot(slot):
 		return "Cet emplacement n'existe pas."
-	if card.data.is_artifact() and line != Board.Line.BACK:
+	if data.is_artifact() and line != Board.Line.BACK:
 		return "Un artéfact se pose en ligne arrière."
-	if card.data.cost > player.resources:
-		return "Pas assez de ressources : cette carte coûte %d, vous en avez %d." % [
-			card.data.cost, player.resources
-		]
-	if not player.board.is_free(line, slot):
+	var occupant: CardInstance = board.entity_at(line, slot)
+	if occupant != null and occupant != leaving:
 		return "Cet emplacement est occupé."
 	if (
-		card.data.is_creature()
+		data.is_creature()
 		and line == Board.Line.BACK
-		and not player.board.has_creature_in(Board.Line.FRONT)
+		and not board.has_creature_in(Board.Line.FRONT, leaving)
 	):
 		return "Il faut au moins une créature en ligne de front pour invoquer en ligne arrière."
 	return ""
 
 
+func _is_tadpole_of(player: PlayerState, entity: CardInstance) -> bool:
+	return entity.is_token and entity.data.id == CardIds.TADPOLE_TOKEN and player.board.contains(entity)
+
+
+## GDD, Croissance : le coût baisse de 1 et ne descend pas sous 0.
+func _summon_cost(card: CardInstance, uses_growth: bool) -> int:
+	var cost: int = card.data.cost
+	if uses_growth:
+		cost -= RulesConfig.GROWTH_COST_REDUCTION
+	return maxi(cost, 0)
+
+
 func _spend_resources(player: PlayerState, amount: int) -> void:
+	if amount == 0:
+		return
 	player.resources -= amount
 	events.resources_changed.emit(player.index, player.resources, player.max_resources)
+
+
+## L'entité quitte le plateau : une carte va en défausse, un jeton disparaît (GDD, Vocabulaire).
+func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEvents.DestructionCause) -> void:
+	player.board.remove(entity)
+	entity.tapped = false
+	if not entity.is_token:
+		player.discard.append(entity)
+	events.entity_destroyed.emit(player.index, entity, cause)
 
 
 ## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire.

@@ -56,5 +56,14 @@ func entities() -> Array[CardInstance]:
 	return entities_in(Line.FRONT) + entities_in(Line.BACK)
 
 
-func has_creature_in(line: Line) -> bool:
-	return entities_in(line).any(func(entity: CardInstance) -> bool: return entity.data.is_creature())
+## Emplacements libres sur les deux lignes : un effet qui crée des jetons en demande un par jeton.
+func free_slot_count() -> int:
+	return (front + back).count(null)
+
+
+## `ignored` permet de vérifier le plateau tel qu'il sera après le départ d'une entité : le Têtard
+## détruit par Croissance, par exemple.
+func has_creature_in(line: Line, ignored: CardInstance = null) -> bool:
+	return entities_in(line).any(
+		func(entity: CardInstance) -> bool: return entity != ignored and entity.data.is_creature()
+	)

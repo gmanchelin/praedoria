@@ -13,20 +13,7 @@ const TYPE_CREATURE: String = "Créature"
 const TYPE_ARTIFACT: String = "Artéfact"
 const TYPE_SPELL_NORMAL: String = "Sort normal"
 const TYPE_SPELL_FAST: String = "Sort rapide"
-const KEYWORD_SEPARATOR: String = ","
-
-## Nom des colonnes dans les messages d'erreur.
-const COLUMN_LABELS: Dictionary[String, String] = {
-	"copies": "exemplaires",
-	"cost": "coût",
-	"attack": "attaque",
-	"defense": "défense",
-	"hp": "PV",
-	"range": "portée",
-	"race": "race",
-	"allegiance": "allégeance",
-}
-## Même chose, précédé de « de », pour « un sort n'a pas de PV ».
+## Nom des colonnes précédé de « de », pour « un sort n'a pas de PV ».
 const COLUMN_LABELS_AFTER_DE: Dictionary[String, String] = {
 	"attack": "d'attaque",
 	"defense": "de défense",
@@ -130,21 +117,6 @@ func _read_fields_of_type(row: Dictionary, card: CardData, problems: Array[Strin
 			card.allegiance = row["allegiance"]
 
 
-func _read_int(row: Dictionary, column: String, minimum: int, problems: Array[String]) -> int:
-	var text: String = row[column]
-	var label: String = COLUMN_LABELS[column]
-	if text.is_empty():
-		problems.append("%s : valeur manquante." % label)
-		return 0
-	if not text.is_valid_int():
-		problems.append("%s : « %s » n'est pas un nombre entier." % [label, text])
-		return 0
-	var value := text.to_int()
-	if value < minimum:
-		problems.append("%s : %d, alors que le minimum est %d." % [label, value, minimum])
-	return value
-
-
 func _expect_empty(
 	row: Dictionary, columns: Array[String], card_kind: String, problems: Array[String]
 ) -> void:
@@ -154,12 +126,3 @@ func _expect_empty(
 			problems.append(
 				"%s n'a pas %s (valeur « %s »)." % [card_kind, COLUMN_LABELS_AFTER_DE[column], value]
 			)
-
-
-static func _split_keywords(text: String) -> Array[String]:
-	var keywords: Array[String] = []
-	for part: String in text.split(KEYWORD_SEPARATOR):
-		var keyword := part.strip_edges()
-		if not keyword.is_empty():
-			keywords.append(keyword)
-	return keywords

@@ -26,7 +26,7 @@ La signature du jeu : chaque bataille impose ses propres conditions de victoire,
 - **Territoire** : le lieu où vit un peuple.
 - **Terrain** : le lieu d'une bataille, choisi par le scénario. Il peut accorder des bonus à certaines races.
 - **Entité** : une créature ou un artéfact posé sur un emplacement du plateau.
-- **Jeton** : une créature créée par un effet, hors deck. Les règles des créatures s'appliquent aux jetons, sauf mention contraire.
+- **Jeton** : une créature créée par un effet, hors deck. Les règles des créatures s'appliquent aux jetons, sauf mention contraire. Un jeton détruit disparaît : il ne va pas en défausse.
 
 ## Peuples
 
@@ -87,7 +87,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 - Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1/+1 et +1 PV.
 - Au début de sa phase principale, chaque joueur peut invoquer un jeton Têtard 0/0 (1 PV), y compris l’adversaire. Sans effet qui exploite ces jetons, l’envahisseur risque de remplir son terrain de créatures inutiles.
-- Les jetons Têtard sont de race **Bébé Batracien** : ils ne profitent pas des bonus des Batraciens (dont celui du marécage).
+- Les jetons Têtard sont de race **Bébé Batracien**, de portée 1 et sans allégeance : ils ne profitent pas des bonus des Batraciens (dont celui du marécage). Si le plateau du joueur est plein, le Marécage ne lui propose pas de Têtard.
 - Un Têtard peut attaquer, mais avec 0 d’Attaque il ne blesse pas, donc il ne brise pas la Paix. Attaquer peut quand même servir : si un effet lui donne Peau toxique, ou pour le sacrifier contre une créature à Contre-attaque et libérer un emplacement.
 
 ### Deck
@@ -141,7 +141,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Portée 1 : la créature n’atteint que la ligne la plus proche, c’est-à-dire la ligne de front adverse depuis sa propre ligne de front.
 - Portée 2 : depuis la ligne arrière, elle atteint la ligne de front adverse ; depuis la ligne de front, elle atteint aussi la ligne arrière adverse, même si notre ligne de front est occupée.
 - **Distance entre lignes** : de sa ligne de front à la ligne de front adverse, 1 ; de sa ligne de front à la ligne arrière adverse, 2 ; de sa ligne arrière à la ligne de front adverse, 2 ; de sa ligne arrière à la ligne arrière adverse, 3. Une créature atteint les lignes adverses dont la distance ne dépasse pas sa portée. Une ligne vide ne raccourcit pas la distance.
-- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…) ; pendant une attaque, elle attend la fin de l’attaque. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
+- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…), une fois sa résolution terminée ; pendant une attaque, elle attend la fin de l’attaque. Un coût qui vide la ligne de front (le Têtard détruit par Croissance, par exemple) ne fait avancer la ligne arrière que si la ligne de front est toujours vide à la fin de la résolution. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
 - On ne peut pas invoquer en ligne arrière sans au moins une créature en ligne de front.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
@@ -181,7 +181,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 | Artéfact | Un emplacement de la ligne arrière uniquement, jamais déplacé | Nom, coût, Défense, PV, type (biologique, religieux, technologique…), 1 ou 2 effets ; pas d’attaque |
 | Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse). Le texte de l’effet précise sa fenêtre d’activation (phases, condition) ; sans précision, il se joue n’importe quand, y compris pendant la pioche et la fin de tour |
 
-Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien).
+Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (2 Têtards) demande 2 emplacements libres sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
 
 Un sort qui porte une race ne peut cibler qu’une créature de cette race ; de même pour l’allégeance. Repli dans l’étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
@@ -190,6 +190,8 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 **Sorts et effets durables.** Un sort passe par la zone de résolution puis va à la défausse. Un effet qui doit durer devient un artéfact et prend un emplacement de la ligne arrière, ce qui oblige à choisir entre une créature et un effet permanent.
 
 **Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
+
+**Coûts.** Comme à Yu-Gi-Oh, les coûts d’une invocation ou d’une activation (ressources, Têtard détruit par Croissance) se paient au moment de l’activation, avant toute réponse : si l’adversaire annule l’invocation, ils restent payés. Le Têtard détruit libère son emplacement, et l’invocation se fait sur le plateau tel qu’il est après ce paiement : si ce Têtard était la seule créature de la ligne de front, la créature est forcément invoquée en ligne de front.
 
 **Artéfacts.** Ils ont des PV et une Défense mais pas d’attaque : les créatures peuvent les cibler. En ligne arrière, ils sont plus difficiles à atteindre (portée 2 depuis la ligne de front). Leurs effets doivent être assez puissants pour justifier la place qu’ils prennent. Exemples : Grappe d’Œufs du Grand-Étang (biologique), Église du Saint-Prédateur (religieux), Catapulte (technologique).
 

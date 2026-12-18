@@ -77,6 +77,10 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Impossible de poser un artéfact en ligne de front.
 - [ ] Les cartes engagées se dégagent au début du tour de leur propriétaire, pas avant.
 - [ ] Croissance réduit le coût de 1 et détruit exactement 1 Têtard.
+- [ ] Croissance : le Têtard détruit libère son emplacement ; s'il était la seule créature de front,
+      la créature est invoquée en ligne de front.
+- [ ] Un jeton détruit disparaît : il ne va pas en défausse.
+- [ ] Un artéfact peut être posé en ligne arrière même sans créature de front.
 - [ ] Un Têtard ne bénéficie pas des bonus « Batracien ».
 
 ---
@@ -134,6 +138,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
       tour.
 - [ ] Impossible de répondre à une réponse.
 - [ ] Repli dans l'étang (race Batracien) ne peut pas cibler un Têtard.
+- [ ] Éclosion n'est jouable qu'avec 2 emplacements libres ; la Grappe d'Œufs ne peut pas s'engager
+      si le plateau est plein.
 - [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
 - [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
 - [ ] Chaque carte des deux decks a au moins un test de son effet.
@@ -163,6 +169,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
       en phase de combat : la bloque.
 - [ ] Blesser un Têtard bloque la Paix.
 - [ ] Aucune Paix au 1er tour adverse.
+- [ ] Le Marécage ne propose pas de Têtard à un joueur dont le plateau est plein.
 - [ ] Les jetons tués ne donnent pas de Conquête.
 - [ ] Le match se termine dès qu'un compteur atteint son seuil.
 - [ ] Changer un seuil dans les données du scénario change la condition, sans toucher au code.

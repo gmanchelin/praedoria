@@ -11,6 +11,13 @@ extends RefCounted
 ## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn,
 ## phase_changed(MAIN)… jusqu'à turn_ended.
 
+## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
+## rapportent un compteur Conquête. Le combat (T04) et les effets (T05) ajouteront leurs causes.
+enum DestructionCause {
+	## Détruite pour payer un coût : le Têtard de Croissance.
+	COST,
+}
+
 @warning_ignore_start("unused_signal")
 
 signal match_started
@@ -25,6 +32,10 @@ signal hand_limit_discard_required(player_index: int, count: int)
 signal card_discarded(player_index: int, card: CardInstance)
 ## Une créature ou un artéfact arrive en jeu, depuis la main.
 signal entity_summoned(player_index: int, entity: CardInstance, line: Board.Line, slot: int)
+## Un jeton créé par un effet arrive en jeu.
+signal token_created(player_index: int, token: CardInstance, line: Board.Line, slot: int)
+## L'entité a quitté le plateau : en défausse, ou disparue si c'est un jeton.
+signal entity_destroyed(player_index: int, entity: CardInstance, cause: DestructionCause)
 ## Au début du tour de son propriétaire.
 signal entity_untapped(player_index: int, entity: CardInstance)
 signal turn_ended(player_index: int, turn_number: int)

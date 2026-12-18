@@ -7,6 +7,8 @@ extends RefCounted
 ## Chaque joueur a ses propres exemplaires : un appel à DeckBuilder.build par deck, même si les deux
 ## joueurs jouent les mêmes cartes.
 var decks: Array[Array] = []
+## Les jetons que les effets peuvent créer (voir TokenLoader).
+var tokens: Array[CardData] = []
 ## Le joueur qui commence, décidé par le scénario.
 var first_player_index: int = 0
 ## La graine de l'aléatoire du match : la même graine donne le même match.
