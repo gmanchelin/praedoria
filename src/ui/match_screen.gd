@@ -1,0 +1,658 @@
+class_name MatchScreen
+extends Control
+## L'écran du match du POC, à deux joueurs sur le même écran (T08a). Le plateau reste fixe, les
+## Batraciens en bas ; on voit la main du joueur dont le moteur attend la décision, celle de l'autre
+## face cachée.
+##
+## L'écran ne contient aucune règle : il affiche l'état du moteur et ne propose que les actions que le
+## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
+## l'API du match. Une carte qu'on ne peut pas jouer est grisée.
+
+## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
+signal action_performed(action: MatchAction, result: ActionResult)
+
+## Les Batraciens (joueur 0) en bas, les Oiseaux (joueur 1) en haut.
+const BOTTOM_PLAYER: int = 0
+const TOP_PLAYER: int = 1
+const RIGHT_PANEL_WIDTH: float = 470
+const FONT_SIZE: int = 14
+const BACKGROUND_COLOR: Color = Color(0.06, 0.07, 0.09)
+const NOTICE_COLOR: Color = Color(1.0, 0.5, 0.45)
+const ACTIVE_MARKER: String = "▶ "
+const LIT_COUNTER: String = "●"
+const UNLIT_COUNTER: String = "○"
+## GDD, Quand jouer un sort rapide : la question posée quand le joueur a un sort rapide jouable.
+const RESPONSE_QUESTION: String = (
+	"Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en main."
+	+ " Voulez-vous répondre ?"
+)
+## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots.
+const PHASE_WINDOW_QUESTION: String = "Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
+## Rejouer une partie : godot --path . -- --seed=1234
+const SEED_ARGUMENT: String = "--seed="
+const MAX_RANDOM_SEED: int = 1000000
+## Les décisions où la liste des choix montre d'emblée toutes les actions possibles.
+const LISTED_DECISIONS: Array[MatchState.Decision] = [
+	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
+	MatchState.Decision.NEW_ATTACK_TARGET, MatchState.Decision.HAND_DISCARD, MatchState.Decision.EFFECT_DISCARD,
+	MatchState.Decision.DECK_ORDER,
+]
+const PHASE_NAMES: Dictionary[MatchState.Phase, String] = {
+	MatchState.Phase.NOT_STARTED: "Avant le match",
+	MatchState.Phase.DRAW: "Pioche",
+	MatchState.Phase.MAIN: "Phase principale",
+	MatchState.Phase.COMBAT: "Phase de combat",
+	MatchState.Phase.END: "Fin de tour",
+}
+
+var game: Match = null
+var seed_value: int = 0
+var match_log: MatchLog = null
+var picker: ActionPicker = ActionPicker.new()
+## Le joueur dont on voit la main : celui que le moteur attend.
+var viewer_index: int = 0
+
+var _factory: MatchFactory = MatchFactory.new()
+var _names: Array[String] = []
+## Le joueur a vu la question de la réponse et choisi de répondre : elle ne revient qu'après la
+## prochaine action.
+var _response_answered: bool = false
+## Le dernier message d'erreur, effacé au prochain clic utile.
+var _notice: String = ""
+## La fenêtre de fin de match s'est ouverte : fermée, elle laisse voir le plateau final.
+var _end_shown: bool = false
+
+var _hand_rows: Array[HBoxContainer] = []
+var _info_labels: Array[Label] = []
+## Les emplacements, par « joueur:ligne:emplacement ».
+var _slot_views: Dictionary[String, CardView] = {}
+## Les commandants, par « joueur:ligne ».
+var _commander_views: Dictionary[String, CardView] = {}
+var _deck_views: Array[CardView] = []
+var _discard_views: Array[CardView] = []
+## Les éléments qui ont une clé, à mettre en surbrillance après chaque clic.
+var _keyed_views: Array[CardView] = []
+var _viewer_hand_views: Array[CardView] = []
+var _header_label: Label
+var _phase_label: Label
+var _instruction_label: Label
+var _notice_label: Label
+var _end_phase_button: Button
+var _swap_button: Button
+var _pass_button: Button
+var _cancel_button: Button
+var _resolution_row: HBoxContainer
+var _choices_hint: Label
+var _choices_box: VBoxContainer
+var _log_text: RichTextLabel
+var _response_panel: ModalPanel
+var _response_label: Label
+var _discard_panel: ModalPanel
+var _discard_grid: GridContainer
+var _end_panel: ModalPanel
+var _end_label: Label
+
+
+func _ready() -> void:
+	_build_layout()
+	start_new_match(_initial_seed())
+
+
+## Monte un nouveau match du POC avec cette graine et le lance.
+func start_new_match(new_seed: int) -> void:
+	seed_value = new_seed
+	_response_answered = false
+	_end_shown = false
+	_notice = ""
+	_log_text.clear()
+	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel]:
+		panel.close()
+	game = _factory.create_poc(new_seed)
+	if game == null:
+		_instruction_label.text = "Impossible de monter le match :\n" + "\n".join(_factory.errors)
+		return
+	_names.clear()
+	for side: ScenarioSide in _factory.scenario.sides:
+		_names.append(side.people)
+	match_log = MatchLog.new(game, _names)
+	match_log.line_added.connect(_on_log_line)
+	_header_label.text = "%s — %s\nGraine : %d" % [
+		_factory.scenario.display_name, _factory.terrain.display_name, seed_value
+	]
+	game.start()
+	_refresh()
+
+
+## Clique l'élément de cette clé (ActionKeys), comme à la souris.
+func click_key(key: String) -> void:
+	if game == null or game.state.is_over():
+		return
+	var known: bool = picker.clickable_keys().has(key) or picker.is_selected(key)
+	var action: MatchAction = picker.click(key)
+	if action != null:
+		perform(action)
+		return
+	_notice = "" if known else "Rien à faire avec cet élément maintenant."
+	_update_view()
+
+
+## Joue cette action par l'API du match, puis affiche le nouvel état.
+func perform(action: MatchAction) -> void:
+	var result: ActionResult = action.perform(game)
+	_notice = "" if result.ok else result.reason
+	_response_answered = false
+	_refresh()
+	action_performed.emit(action, result)
+
+
+func cancel_selection() -> void:
+	picker.cancel()
+	_notice = ""
+	_update_view()
+
+
+## Le joueur choisit de répondre : la question se ferme, il choisit son sort rapide.
+func answer_response() -> void:
+	_response_answered = true
+	_response_panel.close()
+
+
+func is_response_question_open() -> bool:
+	return _response_panel.visible
+
+
+func is_end_panel_open() -> bool:
+	return _end_panel.visible
+
+
+## Le message affiché après un clic qui ne mène à rien, ou une action refusée.
+func notice_text() -> String:
+	return _notice_label.text
+
+
+func response_question_text() -> String:
+	return _response_label.text
+
+
+## La main affichée de ce joueur : ses cartes si c'est le joueur attendu, leur dos sinon.
+func hand_views(player_index: int) -> Array[CardView]:
+	var views: Array[CardView] = []
+	for child: Node in _hand_rows[player_index].get_children():
+		var view: CardView = child as CardView
+		if view != null and not view.is_queued_for_deletion():
+			views.append(view)
+	return views
+
+
+func _input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
+	if right_click or event.is_action_pressed("ui_cancel"):
+		if _discard_panel.visible:
+			_discard_panel.close()
+		elif not picker.selected.is_empty():
+			cancel_selection()
+
+
+func _refresh() -> void:
+	if game.awaited_player() >= 0:
+		viewer_index = game.awaited_player()
+	picker = ActionPicker.new(ActionCatalog.legal_actions(game, viewer_index), game)
+	_update_view()
+
+
+func _update_view() -> void:
+	_keyed_views.clear()
+	_viewer_hand_views.clear()
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		_update_player(player_index)
+	_update_resolution_zone()
+	_update_highlights()
+	_update_bar()
+	_update_choices()
+	_update_panels()
+
+
+# --- Plateau ---------------------------------------------------------------------------------------
+
+
+func _update_player(player_index: int) -> void:
+	var player: PlayerState = game.state.players[player_index]
+	_info_labels[player_index].text = _info_text(player)
+	_update_hand(player)
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var view: CardView = _slot_views[_slot_id(player_index, line, slot)]
+			var entity: CardInstance = player.board.entity_at(line, slot)
+			if entity != null:
+				view.show_card(game, entity, player_index, true)
+				view.key = ActionKeys.card(entity)
+			else:
+				view.show_empty(ActionLabels.place_name(BoardPlace.new(line, slot)))
+				view.key = ActionKeys.place(player_index, line, slot)
+			_keyed_views.append(view)
+		var commander_view: CardView = _commander_views["%d:%d" % [player_index, line]]
+		if player.has_commanders():
+			commander_view.show_commander(player.commander_on(line), line, player_index)
+			commander_view.key = ActionKeys.commander(player_index, line)
+			_keyed_views.append(commander_view)
+		else:
+			commander_view.show_empty("Pas de commandant")
+			commander_view.key = ""
+	_deck_views[player_index].show_pile("Deck", player.deck, player_index, false)
+	_discard_views[player_index].show_pile("Défausse", player.discard, player_index, true)
+
+
+func _update_hand(player: PlayerState) -> void:
+	var row: HBoxContainer = _hand_rows[player.index]
+	for child: Node in row.get_children():
+		child.queue_free()
+	for card: CardInstance in player.hand:
+		var view := CardView.new()
+		if player.index == viewer_index:
+			view.show_card(game, card, player.index, false)
+			view.key = ActionKeys.card(card)
+			view.clicked.connect(_on_view_clicked)
+			_keyed_views.append(view)
+			_viewer_hand_views.append(view)
+		else:
+			view.show_back()
+		row.add_child(view)
+
+
+func _info_text(player: PlayerState) -> String:
+	var parts: Array[String] = []
+	var marker: String = ACTIVE_MARKER if player.index == game.state.active_player_index else ""
+	parts.append("%s%s" % [marker, _names[player.index]])
+	parts.append("Ressources : %d / %d" % [player.resources, player.max_resources])
+	var objective: Objective = game.objective_of(player.index)
+	if objective != null:
+		var lit: int = mini(objective.counter, objective.threshold)
+		parts.append("%s : %s (%s)" % [
+			objective.counter_name(),
+			LIT_COUNTER.repeat(lit) + UNLIT_COUNTER.repeat(objective.threshold - lit),
+			objective.display_name(),
+		])
+	parts.append("Main : %d" % player.hand.size())
+	return "    ·    ".join(parts)
+
+
+func _update_resolution_zone() -> void:
+	for child: Node in _resolution_row.get_children():
+		child.queue_free()
+	for card: CardInstance in game.state.resolution_zone:
+		var view := CardView.new()
+		view.show_card(game, card, -1, false)
+		_resolution_row.add_child(view)
+
+
+func _update_highlights() -> void:
+	var clickable: Dictionary[String, bool] = picker.clickable_keys()
+	for view: CardView in _keyed_views:
+		view.set_highlight(_highlight_of(view.key, clickable))
+	for view: CardView in _viewer_hand_views:
+		view.set_dimmed(not clickable.has(view.key) and not picker.is_selected(view.key))
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		var any_clickable: bool = false
+		for card: CardInstance in game.state.players[player_index].discard:
+			any_clickable = any_clickable or clickable.has(ActionKeys.card(card))
+		var highlight: CardView.Highlight = CardView.Highlight.CLICKABLE if any_clickable else CardView.Highlight.NONE
+		_discard_views[player_index].set_highlight(highlight)
+
+
+func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView.Highlight:
+	if key == "":
+		return CardView.Highlight.NONE
+	if picker.is_selected(key):
+		return CardView.Highlight.SELECTED
+	if clickable.has(key):
+		return CardView.Highlight.CLICKABLE
+	return CardView.Highlight.NONE
+
+
+# --- Barre du milieu et liste des choix ------------------------------------------------------------
+
+
+func _update_bar() -> void:
+	var state: MatchState = game.state
+	var text: String = "Tour %d    ·    %s    ·    %s" % [
+		state.turn_number, _names[state.active_player_index], PHASE_NAMES[state.phase]
+	]
+	if not state.is_over() and viewer_index != state.active_player_index:
+		text += "    ·    à %s de décider" % _names[viewer_index]
+	_phase_label.text = text
+	_instruction_label.text = _instruction()
+	_notice_label.text = _notice
+	var clickable: Dictionary[String, bool] = picker.clickable_keys()
+	_end_phase_button.disabled = not clickable.has(ActionKeys.END_PHASE_BUTTON)
+	_end_phase_button.text = (
+		"Terminer la phase de combat" if state.phase == MatchState.Phase.COMBAT else "Terminer la phase principale"
+	)
+	_swap_button.disabled = not clickable.has(ActionKeys.SWAP_BUTTON)
+	_pass_button.disabled = not clickable.has(ActionKeys.PASS_BUTTON)
+	_pass_button.text = (
+		"Refuser le Têtard" if game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN else "Passer"
+	)
+	_cancel_button.disabled = picker.selected.is_empty()
+
+
+## Ce que le moteur attend, en une phrase.
+func _instruction() -> String:
+	var who: String = _names[viewer_index]
+	match game.awaited_decision():
+		MatchState.Decision.PLAY:
+			if game.state.phase == MatchState.Phase.COMBAT:
+				return "%s : attaquez, changez de ligne, activez une capacité ou terminez la phase." % who
+			return "%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase." % who
+		MatchState.Decision.RESPOND:
+			return "%s peut répondre avec un sort rapide, ou passer." % who
+		MatchState.Decision.PHASE_WINDOW:
+			return "%s peut jouer un sort rapide, ou passer." % who
+		MatchState.Decision.TERRAIN_TOKEN:
+			return "Le %s propose un Têtard à %s : choisissez son emplacement, ou refusez-le." % [
+				_factory.terrain.display_name, who
+			]
+		MatchState.Decision.NEW_ATTACK_TARGET:
+			return "Une créature est arrivée sur la ligne visée : %s choisit la nouvelle cible de l'attaque." % who
+		MatchState.Decision.HAND_DISCARD:
+			return "%s défausse jusqu'à %d cartes en main : encore %d." % [
+				who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()
+			]
+		MatchState.Decision.EFFECT_DISCARD:
+			return "%s choisit la carte à défausser." % who
+		MatchState.Decision.DECK_ORDER:
+			return "%s remet les cartes regardées sur son deck : choisissez leur ordre à droite." % who
+	return "Le match est terminé."
+
+
+func _update_choices() -> void:
+	for child: Node in _choices_box.get_children():
+		child.queue_free()
+	var listed: Array[MatchAction] = []
+	if game.state.is_over():
+		_choices_hint.text = "Le match est terminé."
+	elif not picker.selected.is_empty():
+		listed = picker.candidates()
+		_choices_hint.text = (
+			"Cliquez une cible en surbrillance, recliquez un élément choisi pour valider, ou choisissez"
+			+ " ci-dessous. Clic droit : annuler."
+		)
+	elif LISTED_DECISIONS.has(game.awaited_decision()):
+		listed = picker.actions
+		_choices_hint.text = "Cliquez un élément en surbrillance, ou choisissez ci-dessous."
+	else:
+		_choices_hint.text = "Cliquez une carte, une entité ou un commandant en surbrillance."
+	for action: MatchAction in listed:
+		var button := Button.new()
+		button.text = ActionLabels.of(action, game)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(perform.bind(action))
+		_choices_box.add_child(button)
+
+
+func _update_panels() -> void:
+	var state: MatchState = game.state
+	if state.is_over():
+		_response_panel.close()
+		if state.outcome == MatchState.Outcome.VICTORY:
+			var side: ScenarioSide = _factory.scenario.sides[state.winner_index]
+			_end_label.text = "Victoire : %s (%s) !" % [side.allegiance, side.people]
+		else:
+			_end_label.text = "Match nul : c'est un bug à étudier (graine %d)." % seed_value
+		if not _end_shown:
+			_end_shown = true
+			_end_panel.open()
+		return
+	var decision: MatchState.Decision = game.awaited_decision()
+	if decision in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW] and not _response_answered:
+		_response_panel.title_label.text = _names[viewer_index]
+		_response_label.text = RESPONSE_QUESTION if decision == MatchState.Decision.RESPOND else PHASE_WINDOW_QUESTION
+		_response_panel.open()
+	else:
+		_response_panel.close()
+
+
+# --- Clics ----------------------------------------------------------------------------------------
+
+
+func _on_view_clicked(view: CardView) -> void:
+	if _discard_views.has(view):
+		_open_discard(_discard_views.find(view))
+		return
+	if view.key == "":
+		return
+	click_key(view.key)
+
+
+func _on_discard_card_clicked(view: CardView) -> void:
+	_discard_panel.close()
+	click_key(view.key)
+
+
+func _open_discard(player_index: int) -> void:
+	_discard_panel.title_label.text = "Défausse de %s" % _names[player_index]
+	for child: Node in _discard_grid.get_children():
+		child.queue_free()
+	var clickable: Dictionary[String, bool] = picker.clickable_keys()
+	for card: CardInstance in game.state.players[player_index].discard:
+		var view := CardView.new()
+		view.show_card(game, card, player_index, false)
+		view.key = ActionKeys.card(card)
+		view.set_highlight(_highlight_of(view.key, clickable))
+		view.clicked.connect(_on_discard_card_clicked)
+		_discard_grid.add_child(view)
+	_discard_panel.open()
+
+
+func _on_pass_response() -> void:
+	_response_panel.close()
+	click_key(ActionKeys.PASS_BUTTON)
+
+
+func _on_log_line(text: String) -> void:
+	_log_text.add_text(text + "\n")
+
+
+static func _initial_seed() -> int:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with(SEED_ARGUMENT):
+			return argument.trim_prefix(SEED_ARGUMENT).to_int()
+	return randi() % MAX_RANDOM_SEED
+
+
+static func _slot_id(player_index: int, line: Board.Line, slot: int) -> String:
+	return "%d:%d:%d" % [player_index, line, slot]
+
+
+# --- Construction de l'écran ----------------------------------------------------------------------
+
+
+func _build_layout() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = Theme.new()
+	theme.default_font_size = FONT_SIZE
+	var background := ColorRect.new()
+	background.color = BACKGROUND_COLOR
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 8)
+	add_child(margin)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 12)
+	margin.add_child(columns)
+	var board_column := VBoxContainer.new()
+	board_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_column.add_theme_constant_override("separation", 3)
+	columns.add_child(board_column)
+	columns.add_child(_build_side_panel())
+	_hand_rows.resize(RulesConfig.PLAYER_COUNT)
+	_info_labels.resize(RulesConfig.PLAYER_COUNT)
+	_deck_views.resize(RulesConfig.PLAYER_COUNT)
+	_discard_views.resize(RulesConfig.PLAYER_COUNT)
+	_add_hand_row(board_column, TOP_PLAYER)
+	_add_info_label(board_column, TOP_PLAYER)
+	board_column.add_child(_build_board_half(TOP_PLAYER, [Board.Line.BACK, Board.Line.FRONT]))
+	board_column.add_child(_build_middle_bar())
+	board_column.add_child(_build_board_half(BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK]))
+	_add_info_label(board_column, BOTTOM_PLAYER)
+	_add_hand_row(board_column, BOTTOM_PLAYER)
+	_build_panels()
+
+
+func _add_hand_row(parent: Control, player_index: int) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, CardView.CARD_SIZE.y + 4)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(scroll)
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	scroll.add_child(row)
+	_hand_rows[player_index] = row
+
+
+func _add_info_label(parent: Control, player_index: int) -> void:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+	_info_labels[player_index] = label
+
+
+## Une moitié du plateau (GDD, Plateau) : sur chaque ligne, le commandant à gauche, les trois
+## emplacements, puis le deck (ligne arrière) ou la défausse (ligne de front) à droite.
+func _build_board_half(player_index: int, lines: Array[Board.Line]) -> Control:
+	var center := CenterContainer.new()
+	var grid := GridContainer.new()
+	grid.columns = RulesConfig.SLOTS_PER_LINE + 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
+	center.add_child(grid)
+	for line: Board.Line in lines:
+		var commander_view: CardView = _board_view(grid)
+		_commander_views["%d:%d" % [player_index, line]] = commander_view
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			_slot_views[_slot_id(player_index, line, slot)] = _board_view(grid)
+		var pile: CardView = _board_view(grid)
+		if line == Board.Line.BACK:
+			_deck_views[player_index] = pile
+		else:
+			_discard_views[player_index] = pile
+	return center
+
+
+func _board_view(grid: GridContainer) -> CardView:
+	var view := CardView.new()
+	view.clicked.connect(_on_view_clicked)
+	grid.add_child(view)
+	return view
+
+
+func _build_middle_bar() -> Control:
+	var bar := VBoxContainer.new()
+	bar.add_theme_constant_override("separation", 2)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	bar.add_child(top)
+	_phase_label = Label.new()
+	_phase_label.add_theme_font_size_override("font_size", 17)
+	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_phase_label)
+	_cancel_button = _bar_button(top, "Annuler", cancel_selection)
+	_swap_button = _bar_button(top, "Échanger les commandants", click_key.bind(ActionKeys.SWAP_BUTTON))
+	_pass_button = _bar_button(top, "Passer", click_key.bind(ActionKeys.PASS_BUTTON))
+	_end_phase_button = _bar_button(top, "Terminer la phase", click_key.bind(ActionKeys.END_PHASE_BUTTON))
+	var bottom := HBoxContainer.new()
+	bar.add_child(bottom)
+	_instruction_label = Label.new()
+	_instruction_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_instruction_label.clip_text = true
+	bottom.add_child(_instruction_label)
+	_notice_label = Label.new()
+	_notice_label.add_theme_color_override("font_color", NOTICE_COLOR)
+	bottom.add_child(_notice_label)
+	return bar
+
+
+func _bar_button(parent: Control, text: String, on_pressed: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.pressed.connect(on_pressed)
+	parent.add_child(button)
+	return button
+
+
+func _build_side_panel() -> Control:
+	var panel := VBoxContainer.new()
+	panel.custom_minimum_size = Vector2(RIGHT_PANEL_WIDTH, 0)
+	panel.add_theme_constant_override("separation", 6)
+	var header := HBoxContainer.new()
+	panel.add_child(header)
+	_header_label = Label.new()
+	_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_header_label)
+	var new_match := Button.new()
+	new_match.text = "Nouvelle partie"
+	new_match.pressed.connect(_on_new_match_pressed)
+	header.add_child(new_match)
+	_add_title(panel, "Zone de résolution")
+	_resolution_row = HBoxContainer.new()
+	_resolution_row.custom_minimum_size = Vector2(0, CardView.CARD_SIZE.y)
+	panel.add_child(_resolution_row)
+	_add_title(panel, "Choix")
+	_choices_hint = Label.new()
+	_choices_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_choices_hint)
+	var choices_scroll := ScrollContainer.new()
+	choices_scroll.custom_minimum_size = Vector2(0, 280)
+	choices_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(choices_scroll)
+	_choices_box = VBoxContainer.new()
+	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices_scroll.add_child(_choices_box)
+	_add_title(panel, "Journal")
+	_log_text = RichTextLabel.new()
+	_log_text.scroll_following = true
+	_log_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_text.add_theme_font_size_override("normal_font_size", 13)
+	panel.add_child(_log_text)
+	return panel
+
+
+func _add_title(parent: Control, text: String) -> void:
+	var title := Label.new()
+	title.text = text
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", CardView.BORDER_COLORS[CardView.Highlight.CLICKABLE])
+	parent.add_child(title)
+
+
+func _build_panels() -> void:
+	_response_panel = ModalPanel.new()
+	_response_label = _response_panel.add_text("")
+	var response_buttons: Array[Button] = _response_panel.add_buttons(["Répondre", "Passer"])
+	response_buttons[0].pressed.connect(answer_response)
+	response_buttons[1].pressed.connect(_on_pass_response)
+	add_child(_response_panel)
+	_discard_panel = ModalPanel.new("Défausse")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(1100, 480)
+	_discard_panel.content.add_child(scroll)
+	_discard_grid = GridContainer.new()
+	_discard_grid.columns = 6
+	scroll.add_child(_discard_grid)
+	_discard_panel.add_buttons(["Fermer"])[0].pressed.connect(_discard_panel.close)
+	add_child(_discard_panel)
+	_end_panel = ModalPanel.new("Fin du match")
+	_end_label = _end_panel.add_text("")
+	var end_buttons: Array[Button] = _end_panel.add_buttons(["Voir le plateau", "Nouvelle partie"])
+	end_buttons[0].pressed.connect(_end_panel.close)
+	end_buttons[1].pressed.connect(_on_new_match_pressed)
+	add_child(_end_panel)
+
+
+func _on_new_match_pressed() -> void:
+	start_new_match(randi() % MAX_RANDOM_SEED)

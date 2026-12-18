@@ -1,0 +1,98 @@
+class_name ActionLabels
+extends RefCounted
+## Le texte d'une action, tel que le joueur le lit dans la liste des choix.
+
+
+static func of(action: MatchAction, game: Match) -> String:
+	var player: PlayerState = game.state.players[action.player_index]
+	match action.kind:
+		MatchAction.Kind.SUMMON:
+			var text: String = "Invoquer %s en %s" % [_card_name(action.card), place_name(action.place)]
+			if action.tadpole != null:
+				text += ", par Batramorphose : détruire %s" % entity_name(game, action.tadpole, action.player_index)
+			return text
+		MatchAction.Kind.SUMMON_FROM_DISCARD:
+			return "Invoquer %s depuis la défausse en %s : détruire %s" % [
+				_card_name(action.card), place_name(action.place), entity_name(game, action.tadpole, action.player_index)
+			]
+		MatchAction.Kind.CAST_SPELL:
+			return "Lancer %s%s" % [_card_name(action.card), _targets_text(action, game)]
+		MatchAction.Kind.ACTIVATE:
+			return "Activer %s%s" % [entity_name(game, action.card, action.player_index), _targets_text(action, game)]
+		MatchAction.Kind.ACTIVATE_COMMANDER:
+			var commander: Commander = player.commander_on(action.commander_line)
+			return "Activer %s (%s)%s" % [
+				commander.data.display_name, line_name(action.commander_line), _targets_text(action, game)
+			]
+		MatchAction.Kind.SWAP_COMMANDERS:
+			return "Échanger les commandants de ligne"
+		MatchAction.Kind.ATTACK:
+			return "%s attaque %s" % [
+				entity_name(game, action.card, action.player_index), entity_name(game, action.target, action.player_index)
+			]
+		MatchAction.Kind.CHANGE_LINE:
+			return "%s passe en %s" % [entity_name(game, action.card, action.player_index), place_name(action.place)]
+		MatchAction.Kind.CHOOSE_NEW_TARGET:
+			return "Nouvelle cible : %s" % entity_name(game, action.target, action.player_index)
+		MatchAction.Kind.SUMMON_TERRAIN_TOKEN:
+			return "Invoquer le Têtard du terrain en %s" % place_name(action.place)
+		MatchAction.Kind.DISCARD_FOR_HAND_LIMIT, MatchAction.Kind.DISCARD_FOR_EFFECT:
+			return "Défausser %s" % _card_name(action.card)
+		MatchAction.Kind.PUT_BACK_ON_DECK:
+			var names: Array[String] = []
+			for card: CardInstance in action.order:
+				names.append(_card_name(card))
+			return "Remettre sur le deck : %s (dessus)" % ", puis ".join(names)
+		MatchAction.Kind.END_PHASE:
+			if game.state.phase == MatchState.Phase.MAIN:
+				return "Terminer la phase principale"
+			return "Terminer la phase de combat"
+		MatchAction.Kind.PASS:
+			if game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN:
+				return "Refuser le Têtard du terrain"
+			return "Passer"
+	return "Action inconnue"
+
+
+## « front 2 », « arrière 1 » : les emplacements se comptent de 1 à 3, de gauche à droite.
+static func place_name(place: BoardPlace) -> String:
+	return "%s %d" % [line_name(place.line), place.slot + 1]
+
+
+static func line_name(line: Board.Line) -> String:
+	return "front" if line == Board.Line.FRONT else "arrière"
+
+
+## Le nom d'une entité et sa place sur le plateau, vue par ce joueur : « Têtard (front 1) »,
+## « Grenouille sentinelle (adverse, arrière 3) ».
+static func entity_name(game: Match, entity: CardInstance, viewer_index: int) -> String:
+	var owner_index: int = game.owner_index_of(entity)
+	if owner_index < 0:
+		return _card_name(entity)
+	var board: Board = game.state.players[owner_index].board
+	var where: String = place_name(BoardPlace.new(board.line_of(entity), board.slot_of(entity)))
+	if owner_index != viewer_index:
+		where = "adverse, " + where
+	return "%s (%s)" % [_card_name(entity), where]
+
+
+static func _targets_text(action: MatchAction, game: Match) -> String:
+	var targets: EffectTargets = action.targets
+	var places: Array[String] = []
+	for target_place: BoardPlace in targets.places:
+		places.append(place_name(target_place))
+	var place_list: String = ", ".join(places)
+	if action.targets_places_owner >= 0 and action.targets_places_owner != action.player_index:
+		place_list += " adverse"
+	if targets.creature != null:
+		var creature: String = entity_name(game, targets.creature, action.player_index)
+		if places.is_empty():
+			return " sur %s" % creature
+		return " : %s vers %s" % [creature, place_list]
+	if not places.is_empty():
+		return " en %s" % place_list
+	return ""
+
+
+static func _card_name(card: CardInstance) -> String:
+	return card.data.display_name

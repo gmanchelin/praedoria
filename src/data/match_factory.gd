@@ -20,14 +20,16 @@ const DECK_PATHS: Dictionary[String, String] = {
 }
 
 var errors: Array[String] = []
-## Le scénario du dernier match monté, pour l'afficher (peuples, allégeances).
+## Le scénario et le terrain du dernier match monté, pour les afficher (peuples, allégeances, noms).
 var scenario: ScenarioData = null
+var terrain: TerrainData = null
 
 
 ## Le match de ce scénario, avant son début : l'UI s'abonne à ses événements, puis appelle start().
 ## `seed_value` : la même graine donne le même match.
 func create(scenario_id: String, seed_value: int) -> Match:
 	errors.clear()
+	terrain = null
 	scenario = _load_scenario(scenario_id)
 	if scenario == null:
 		return null
@@ -44,7 +46,7 @@ func create(scenario_id: String, seed_value: int) -> Match:
 	var race_loader := RaceLoader.new()
 	setup.races = race_loader.load_file(RACES_PATH)
 	_collect_errors(race_loader)
-	var terrain: TerrainData = _load_terrain(scenario.terrain_id)
+	terrain = _load_terrain(scenario.terrain_id)
 	var commander_loader := CommanderLoader.new()
 	var commanders: Array[CommanderData] = commander_loader.load_file(COMMANDERS_PATH)
 	_collect_errors(commander_loader)

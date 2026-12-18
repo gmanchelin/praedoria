@@ -174,18 +174,6 @@ func test_commanders_can_swap_in_the_combat_phase_only() -> void:
 	assert_false(game.can_swap_commanders(FIRST_PLAYER), "pas de commandants")
 
 
-# --- Affichage ------------------------------------------------------------------------------------
-
-
-func test_the_traits_of_a_creature_include_those_of_its_race() -> void:
-	var toad := CardInstance.new(fixture.card("crapaud_a_peau_toxique"))
-	assert_eq_deep(game.traits_of(toad), ["Peau toxique", "Batramorphose"])
-	var falcon := CardInstance.new(fixture.card("faucon_pelerin"))
-	assert_true(game.traits_of(falcon).has("Vol"))
-	var spell := CardInstance.new(fixture.card("cri_de_chasse"))
-	assert_true(game.traits_of(spell).is_empty(), "un sort n'a pas les traits de sa race")
-
-
 ## Les emplacements, lisibles dans les messages d'échec : F pour le front, B pour l'arrière.
 static func _names(places: Array[BoardPlace]) -> Array[String]:
 	var result: Array[String] = []

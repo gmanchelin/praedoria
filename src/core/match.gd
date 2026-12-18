@@ -674,17 +674,6 @@ func bonus_damage_to_wounded_by(creature: CardInstance) -> int:
 	return total
 
 
-## Les traits de la carte : les siens, puis ceux de sa race (une créature seulement).
-func traits_of(card: CardInstance) -> Array[String]:
-	var result: Array[String] = card.data.traits.duplicate()
-	var race: RaceData = _races.get(card.data.race) if card.data.is_creature() else null
-	if race != null:
-		for trait_name: String in race.traits:
-			if not result.has(trait_name):
-				result.append(trait_name)
-	return result
-
-
 # --- Ce que le joueur peut faire ------------------------------------------------------------------
 # Les requêtes de l'UI et de l'IA (voir ActionCatalog). Elles font les mêmes vérifications que les
 # actions, sans rien changer au match : un joueur qui n'a pas la main n'y trouve rien.
