@@ -364,10 +364,16 @@ func _update_bar() -> void:
 	)
 	_swap_button.disabled = not clickable.has(ActionKeys.SWAP_BUTTON)
 	_pass_button.disabled = not clickable.has(ActionKeys.PASS_BUTTON)
-	_pass_button.text = (
-		"Refuser le Têtard" if game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN else "Passer"
-	)
+	_pass_button.text = _pass_button_text()
 	_cancel_button.disabled = picker.selected.is_empty()
+
+
+## Le texte du bouton : celui de l'action qu'il joue (refuser le Têtard, renoncer à l'attaque…).
+func _pass_button_text() -> String:
+	for action: MatchAction in picker.actions:
+		if action.kind == MatchAction.Kind.PASS:
+			return ActionLabels.of(action, game)
+	return "Passer"
 
 
 ## Ce que le moteur attend, en une phrase.
@@ -388,7 +394,7 @@ func _instruction() -> String:
 				_factory.terrain.display_name, who
 			]
 		MatchState.Decision.NEW_ATTACK_TARGET:
-			return "Une créature est arrivée sur la ligne visée : %s choisit la nouvelle cible de l'attaque." % who
+			return "L'attaque est rejouée : %s choisit sa nouvelle cible, ou y renonce." % who
 		MatchState.Decision.HAND_DISCARD:
 			return "%s défausse jusqu'à %d cartes en main : encore %d." % [
 				who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()

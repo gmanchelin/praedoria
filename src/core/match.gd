@@ -349,7 +349,9 @@ func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = 
 
 
 ## Le joueur qui pourrait répondre, ou jouer un sort rapide dans la fenêtre de phase, choisit de ne
-## pas le faire. Au début de sa phase principale, le joueur actif renonce ainsi au jeton du terrain.
+## pas le faire. Au début de sa phase principale, le joueur actif renonce ainsi au jeton du terrain ;
+## pendant un replay, l'attaquant renonce à attaquer les cibles qui restent : l'attaque est ratée
+## (GDD, Cible qui change pendant une attaque).
 func pass_priority(player_index: int) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not != "":
@@ -370,6 +372,10 @@ func pass_priority(player_index: int) -> ActionResult:
 		MatchState.Decision.TERRAIN_TOKEN:
 			if player_index == state.active_player_index:
 				_terrain_token_offered = false
+				return ActionResult.accepted()
+		MatchState.Decision.NEW_ATTACK_TARGET:
+			if player_index == _pending_attack.attacker_owner.index:
+				_end_attack(false)
 				return ActionResult.accepted()
 	return ActionResult.refused("Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
 
@@ -555,8 +561,9 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 	return ActionResult.accepted()
 
 
-## Replay : une réponse a amené une créature sur la ligne visée, l'attaquant choisit sa nouvelle cible
-## parmi les entités adverses éligibles (GDD, Cible qui change pendant une attaque).
+## Replay : une réponse a amené une créature sur la ligne visée, ou détruit la cible, ou l'a mise hors
+## de portée ; l'attaquant choisit sa nouvelle cible parmi les entités adverses éligibles (GDD, Cible
+## qui change pendant une attaque). Il peut aussi y renoncer (pass_priority).
 func choose_new_target(player_index: int, target: CardInstance) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not == "" and awaited_decision() != MatchState.Decision.NEW_ATTACK_TARGET:
@@ -770,12 +777,14 @@ func can_swap_commanders(player_index: int) -> bool:
 	return can_end_phase(player_index) and _why_commanders_cannot_swap(state.active_player()) == ""
 
 
-## Le joueur peut renoncer à répondre, à jouer dans la fenêtre de phase, ou au jeton du terrain.
+## Le joueur peut renoncer à répondre, à jouer dans la fenêtre de phase, au jeton du terrain, ou, pendant
+## un replay, à attaquer.
 func can_pass(player_index: int) -> bool:
 	if _why_match_not_running() != "" or player_index != awaited_player():
 		return false
 	return [
 		MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
+		MatchState.Decision.NEW_ATTACK_TARGET,
 	].has(awaited_decision())
 
 
@@ -891,7 +900,7 @@ func _must_be_attacked_first(entity: CardInstance) -> bool:
 
 
 ## La cible est-elle toujours atteignable : sur le plateau adverse, et à portée ? Sinon, après une
-## réponse, l'attaque est ratée.
+## réponse, l'attaque est rejouée ou ratée (voir _resolve_attack).
 func _why_target_out_of_reach(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
 	var opponent: PlayerState = state.opponent_of(player.index)
 	if not opponent.board.contains(target):
@@ -948,15 +957,17 @@ func _why_combat_action_is_spent(
 	return ""
 
 
-## L'attaque déclarée, la réponse éventuelle résolue : elle est ratée si l'attaquant a quitté le
-## plateau ou si sa cible n'est plus à portée ; rejouée si une créature est arrivée sur la ligne visée.
+## L'attaque déclarée, la réponse éventuelle résolue (GDD, Cible qui change pendant une attaque).
+## Elle est rejouée si une créature est arrivée sur la ligne visée, ou si la cible est perdue :
+## l'attaquant choisit à nouveau sa cible, ou y renonce, et l'attaque est ratée s'il n'en reste aucune.
+## Elle est ratée aussi si l'attaquant a quitté le plateau.
 func _resolve_attack() -> void:
 	var pending: PendingAttack = _pending_attack
 	var player: PlayerState = pending.attacker_owner
 	if not player.board.contains(pending.attacker):
 		_end_attack(false)
 		return
-	if _new_creature_on_target_line(pending):
+	if _new_creature_on_target_line(pending) or _target_lost(pending):
 		if _attackable_targets(player, pending.attacker).is_empty():
 			_end_attack(false)
 			return
@@ -968,6 +979,23 @@ func _resolve_attack() -> void:
 		return
 	_fight(player, pending.attacker, pending.target)
 	_end_attack(true)
+
+
+## Une réponse a ôté la cible à l'attaquant : elle a quitté le plateau (« La cible est détruite »), ou
+## changé de ligne hors de portée (« La cible sort de portée »). Dans ce second cas, elle a reculé de
+## la ligne de front, la seule que l'attaquant atteignait : il ne peut plus viser que les autres
+## créatures de cette ligne, les artéfacts restant en ligne arrière. Une cible restée sur sa ligne
+## mais hors de portée (une réponse réduirait la portée de l'attaquant : aucune dans le POC) n'est pas
+## un cas du GDD : l'attaque est alors ratée, comme avant (question ouverte).
+func _target_lost(pending: PendingAttack) -> bool:
+	var player: PlayerState = pending.attacker_owner
+	var defender_board: Board = state.opponent_of(player.index).board
+	if not defender_board.contains(pending.target):
+		return true
+	return (
+		defender_board.line_of(pending.target) != pending.target_line
+		and _why_target_out_of_reach(player, pending.attacker, pending.target) != ""
+	)
 
 
 func _new_creature_on_target_line(pending: PendingAttack) -> bool:

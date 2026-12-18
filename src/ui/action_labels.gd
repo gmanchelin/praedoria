@@ -50,6 +50,8 @@ static func of(action: MatchAction, game: Match) -> String:
 		MatchAction.Kind.PASS:
 			if game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN:
 				return "Refuser le Têtard du terrain"
+			if game.awaited_decision() == MatchState.Decision.NEW_ATTACK_TARGET:
+				return "Renoncer à l'attaque"
 			return "Passer"
 	return "Action inconnue"
 

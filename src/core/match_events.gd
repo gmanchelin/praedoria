@@ -28,7 +28,8 @@ extends RefCounted
 ## combat (card_drawn de la Pie-grièche, entity_untapped de l'Aigle royal, puis celui du Seigneur des
 ## Serres), attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne de front s'est vidée. Une
 ## attaque ratée émet attack_missed au lieu des dégâts ; un replay émet
-## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
+## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted, ou attack_missed si l'attaquant
+## renonce.
 ##
 ## Ordre d'un sort : resources_changed, spell_cast, la réponse éventuelle (qui se résout d'abord),
 ## puis les effets du sort et spell_resolved (ou spell_fizzled s'il n'a plus de cible valide).
@@ -118,7 +119,8 @@ signal damage_dealt(
 	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind,
 	dealer_index: int
 )
-## Après une réponse, la cible n'est plus éligible : l'attaque est ratée, l'attaquant reste engagé.
+## Après une réponse, l'attaque est ratée : l'attaquant a quitté le plateau, ou sa cible n'est plus
+## éligible sans replay possible, ou il a renoncé au replay. L'attaquant reste engagé.
 signal attack_missed(player_index: int, attacker: CardInstance, target: CardInstance)
 ## Replay : l'attaquant a choisi sa nouvelle cible.
 signal attack_retargeted(player_index: int, attacker: CardInstance, target: CardInstance)

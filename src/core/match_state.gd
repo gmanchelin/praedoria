@@ -12,8 +12,8 @@ enum Outcome { IN_PROGRESS, VICTORY, TIE }
 ##   sort ou à l'attaque en cours, avant leur résolution ; soit juste après une autre action du joueur
 ##   actif (invocation, capacité, changement de ligne) ;
 ## - PHASE_WINDOW : pendant la pioche ou la fin de tour, un joueur peut jouer un sort rapide, ou passer ;
-## - NEW_ATTACK_TARGET : une réponse a amené une créature sur la ligne visée, l'attaquant choisit à
-##   nouveau sa cible (replay) ;
+## - NEW_ATTACK_TARGET : une réponse a amené une créature sur la ligne visée, ou détruit la cible, ou
+##   l'a mise hors de portée : l'attaquant choisit à nouveau sa cible, ou y renonce (replay) ;
 ## - HAND_DISCARD : le joueur actif défausse jusqu'à 8 cartes en fin de tour ;
 ## - TERRAIN_TOKEN : au début de sa phase principale, le joueur actif invoque le jeton que propose le
 ##   terrain (le Têtard du Marécage), ou passe ;

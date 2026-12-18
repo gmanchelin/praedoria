@@ -159,8 +159,10 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 
 **Cible qui change pendant une attaque.**
 
-- **La cible sort de portée** : si une réponse (Repli dans le Grand-Étang, par exemple) déplace la cible hors de portée, il n’y a plus de cible éligible et l’attaque est ratée. L’attaquant reste engagé. Le combat se termine, puis l’avancée automatique s’applique si une ligne de front est vide.
+- **La cible sort de portée** : si une réponse (Repli dans le Grand-Étang, par exemple) déplace la cible hors de portée, l’attaque est rejouée s’il reste d’autres créatures à portée : l’attaquant choisit à nouveau sa cible, comme ci-dessous. Les artéfacts sont alors hors de portée : la cible a quitté la ligne de front, la seule que l’attaquant atteignait, et les artéfacts restent en ligne arrière. S’il ne reste aucune créature à portée, l’attaque est ratée. L’attaquant reste engagé. Le combat se termine, puis l’avancée automatique s’applique si une ligne de front est vide.
+- **La cible est détruite** : si une réponse détruit la cible, l’attaque est rejouée de même s’il reste d’autres cibles éligibles, et ratée sinon.
 - **Une nouvelle cible apparaît** : si une réponse amène une créature sur la ligne visée, l’attaque est rejouée (replay, comme à Yu-Gi-Oh) : l’attaquant choisit à nouveau sa cible parmi les entités éligibles, créatures ou artéfacts. Il n’y a pas de nouvelle fenêtre de réponse.
+- **Renoncer** : à chaque replay, l’attaquant peut renoncer à attaquer les cibles qui restent : l’attaque est ratée, et il reste engagé.
 
 ### Commandants
 
@@ -187,7 +189,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Une créature arrive en jeu dégagée : elle peut attaquer ou changer de ligne dès la phase de combat du tour où elle est invoquée.
 - Attaquer ou changer de ligne en phase de combat engage la créature.
 - Une capacité activée « engager : … » engage aussi : une créature soigneuse qui soigne ne pourra ni attaquer ni changer de ligne ce tour-là.
-- Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, la capacité « Engager : » d’une créature ne s’active qu’en phase principale : seulement si son effet le dit explicitement, elle peut s’activer en phase de combat.
+- Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, la capacité « Engager : » d’une créature ne s’active qu’en phase principale : seulement si son effet le dit explicitement, elle peut s’activer en phase de combat. De même, une capacité de créature qui s’active sans l’engager doit au moins dire qu’elle s’applique en phase de combat pour s’y jouer.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
 - Une créature qui se dégage pendant le tour, grâce à un effet (Aigle royal, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
