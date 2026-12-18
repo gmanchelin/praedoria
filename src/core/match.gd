@@ -52,6 +52,9 @@ var _window_priority: int = -1
 var _window_passes: int = 0
 ## Le choix qu'attend l'effet en cours (la carte à défausser, l'ordre des cartes regardées), ou null.
 var _pending_choice: PendingChoice = null
+## Une capacité « Engager : » ou l'effet d'un commandant se résout : seuls ces effets peuvent demander un
+## choix au joueur (voir _end_activation_unless_choice_pending).
+var _activation_in_progress: bool = false
 
 
 ## Un sort dans la zone de résolution.
@@ -208,6 +211,7 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 	player.hand.erase(card)
 	player.discard.append(card)
 	events.card_discarded.emit(player.index, card)
+	_refill_deck_if_empty(player)
 	if pending_hand_discards() == 0:
 		_pass_turn()
 	return ActionResult.accepted()
@@ -399,7 +403,9 @@ func activate(player_index: int, source: CardInstance, targets: EffectTargets = 
 	_tap(player, source)
 	_pay_hp_cost(player, source, ability.activation_hp_cost())
 	events.ability_activated.emit(player.index, source, chosen)
+	_activation_in_progress = true
 	ability.resolve(EffectContext.new(self, player, source, chosen))
+	_activation_in_progress = false
 	_end_activation_unless_choice_pending()
 	return ActionResult.accepted()
 
@@ -435,7 +441,9 @@ func activate_commander(player_index: int, line: Board.Line, targets: EffectTarg
 	var commander: Commander = player.commander_on(line)
 	commander.tapped = true
 	events.commander_activated.emit(player.index, commander, line, chosen)
+	_activation_in_progress = true
 	_commander_effect(player, line).resolve(EffectContext.new(self, player, null, chosen))
+	_activation_in_progress = false
 	_end_activation_unless_choice_pending()
 	return ActionResult.accepted()
 
@@ -484,6 +492,7 @@ func discard_for_effect(player_index: int, card: CardInstance) -> ActionResult:
 	player.hand.erase(card)
 	player.discard.append(card)
 	events.card_discarded.emit(player.index, card)
+	_refill_deck_if_empty(player)
 	_pending_choice.count -= 1
 	if _pending_choice.count == 0:
 		_pending_choice = null
@@ -1151,6 +1160,7 @@ func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEven
 		player.discard.append(entity)
 	events.entity_destroyed.emit(player.index, entity, cause)
 	_announce_continuous_bonus_change(player, entity)
+	_refill_deck_if_empty(player)
 
 
 ## Une carte dont l'effet continu touche d'autres entités (Grande Salamandre ancestrale) arrive en jeu
@@ -1350,6 +1360,7 @@ func _resolve_spell(spell: PendingSpell) -> void:
 		events.spell_fizzled.emit(spell.caster.index, spell.card)
 	else:
 		events.spell_resolved.emit(spell.caster.index, spell.card)
+	_refill_deck_if_empty(spell.caster)
 
 
 ## Le sort et sa réponse éventuelle sont résolus : l'avancée automatique s'applique. Dans une fenêtre
@@ -1449,8 +1460,9 @@ func _draw_card(player: PlayerState) -> void:
 
 
 ## GDD, Deck : le deck n'est jamais vide. Dès qu'il l'est, la défausse est remélangée pour former un
-## nouveau deck. Si la défausse est vide elle aussi, le deck le reste : on vérifie de nouveau avant de
-## piocher ou de regarder le dessus du deck.
+## nouveau deck. Si la défausse est vide elle aussi, le deck le reste jusqu'à ce qu'une carte y arrive :
+## on vérifie donc après chaque pioche, et après chaque carte mise en défausse (défausse de la main,
+## entité détruite, sort résolu).
 func _refill_deck_if_empty(player: PlayerState) -> void:
 	if player.deck.is_empty() and not player.discard.is_empty():
 		_reshuffle_discard_into_deck(player)
@@ -1679,6 +1691,7 @@ func _end_activation_unless_choice_pending() -> void:
 
 ## Le joueur défausse `count` cartes de son choix (EFFECT_DISCARD), autant que sa main en contient.
 func _ask_effect_discard(player: PlayerState, count: int) -> void:
+	_assert_choice_can_be_asked()
 	var discard_count: int = mini(count, player.hand.size())
 	if discard_count == 0:
 		return
@@ -1690,6 +1703,7 @@ func _ask_effect_discard(player: PlayerState, count: int) -> void:
 ## Le joueur regarde les `count` cartes du dessus de son deck (moins s'il en reste moins), puis les
 ## remet dans l'ordre de son choix (DECK_ORDER).
 func _ask_deck_order(player: PlayerState, count: int) -> void:
+	_assert_choice_can_be_asked()
 	_refill_deck_if_empty(player)
 	if player.deck.is_empty():
 		return
@@ -1699,6 +1713,14 @@ func _ask_deck_order(player: PlayerState, count: int) -> void:
 		_pending_choice.cards.append(player.deck[index])
 	events.deck_top_looked.emit(player.index, _pending_choice.cards.duplicate())
 	events.decision_required.emit(player.index, MatchState.Decision.DECK_ORDER)
+
+
+## Un choix n'est attendu qu'à la fin d'une capacité ou de l'effet d'un commandant, un seul à la fois :
+## ce sont les seuls chemins qui attendent le choix avant d'ouvrir la fenêtre de réponse adverse. Un
+## sort ou un effet déclenché qui en demanderait un devra d'abord apprendre à l'attendre.
+func _assert_choice_can_be_asked() -> void:
+	assert(_activation_in_progress, "seule une capacité ou un commandant peut demander un choix.")
+	assert(_pending_choice == null, "un choix est déjà attendu.")
 
 
 ## `order` doit contenir chacune des cartes regardées, une seule fois.

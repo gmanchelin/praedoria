@@ -53,6 +53,10 @@ func apply_scenario(
 ## Écran d'avant-combat : le joueur peut échanger la position de ses deux commandants avant de lancer
 ## le match (GDD, Début et fin de partie).
 func swap_starting_commanders(player_index: int) -> void:
+	assert(
+		player_index >= 0 and player_index < front_commanders.size(),
+		"pas de commandants pour le joueur %d : appliquez d'abord le scénario." % player_index
+	)
 	var former_front: CommanderData = front_commanders[player_index]
 	front_commanders[player_index] = back_commanders[player_index]
 	back_commanders[player_index] = former_front

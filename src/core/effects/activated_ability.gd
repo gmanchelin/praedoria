@@ -33,6 +33,10 @@ func place_count() -> int:
 	return effect.place_count()
 
 
+func modes() -> Array[CardEffect]:
+	return effect.modes()
+
+
 func why_targets_rejected(context: EffectContext) -> String:
 	return effect.why_targets_rejected(context)
 
