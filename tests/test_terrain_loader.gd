@@ -46,6 +46,13 @@ func test_a_negative_bonus_gives_a_clear_error() -> void:
 	assert_eq_deep(loader.errors, ["test.csv, ligne 2 (plaine) : attaque : -1, alors que le minimum est 0."])
 
 
+func test_a_bonus_without_race_gives_a_clear_error() -> void:
+	loader.parse(HEADER + "plaine,Plaine,,1,0,0,\n", "test.csv")
+	assert_eq_deep(
+		loader.errors, ["test.csv, ligne 2 (plaine) : un bonus sans race : il ne s'appliquerait à aucune créature."]
+	)
+
+
 func test_a_terrain_described_twice_gives_a_clear_error() -> void:
 	loader.parse(HEADER + "plaine,Plaine,,0,0,0,\nplaine,Plaine,,0,0,0,\n", "test.csv")
 	assert_eq_deep(loader.errors, ["test.csv, ligne 3 (plaine) : l'id « plaine » est déjà utilisé ligne 2."])

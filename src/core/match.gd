@@ -1394,11 +1394,12 @@ func _set_terrain(terrain: TerrainData) -> void:
 		_terrain_bonus.hp = terrain.bonus_hp
 
 
-## Le jeton que le terrain propose au début de chaque phase principale, ou null.
+## Le jeton que le terrain propose au début de chaque phase principale, ou null (aucun, ou absent de
+## setup.tokens : _set_terrain le signale).
 func _terrain_token() -> CardData:
-	if _terrain == null or _terrain.main_phase_token_id == "":
+	if _terrain == null:
 		return null
-	return _tokens[_terrain.main_phase_token_id]
+	return _tokens.get(_terrain.main_phase_token_id, null)
 
 
 func _has_free_place_for(player: PlayerState, data: CardData) -> bool:

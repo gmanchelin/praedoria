@@ -50,6 +50,9 @@ func _parse_terrain(row: Dictionary, line: int, source_name: String, seen_ids: D
 	terrain.bonus_defense = _read_int(row, "defense", 0, problems)
 	terrain.bonus_hp = _read_int(row, "hp", 0, problems)
 	terrain.main_phase_token_id = row["token"]
+	var has_bonus: bool = terrain.bonus_attack != 0 or terrain.bonus_defense != 0 or terrain.bonus_hp != 0
+	if terrain.bonus_race == "" and has_bonus:
+		problems.append("un bonus sans race : il ne s'appliquerait à aucune créature.")
 	if not problems.is_empty():
 		_report_row(source_name, line, terrain.id, problems)
 		return null

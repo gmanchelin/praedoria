@@ -27,7 +27,11 @@ var seed_value: int = 0
 ## joueurs suivent l'ordre des camps du scénario : `decks` doit suivre le même ordre.
 func apply_scenario(scenario: ScenarioData, scenario_terrain: TerrainData) -> void:
 	assert(scenario.sides.size() == RulesConfig.PLAYER_COUNT, "un scénario a un camp par joueur.")
-	assert(scenario_terrain == null or scenario_terrain.id == scenario.terrain_id)
+	assert(
+		(scenario_terrain == null and scenario.terrain_id == "")
+		or (scenario_terrain != null and scenario_terrain.id == scenario.terrain_id),
+		"le terrain « %s » du scénario manque, ou n'est pas le bon." % scenario.terrain_id
+	)
 	terrain = scenario_terrain
 	first_player_index = scenario.first_player_index()
 	objectives.clear()
