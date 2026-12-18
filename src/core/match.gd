@@ -24,10 +24,12 @@ func _init(setup: MatchSetup) -> void:
 	for token: CardData in setup.tokens:
 		_tokens[token.id] = token
 	for race: RaceData in setup.races:
+		assert(not _races.has(race.race_name), "race « %s » décrite deux fois." % race.race_name)
 		_races[race.race_name] = race
 	for player_index: int in setup.decks.size():
 		state.players.append(PlayerState.new(player_index, setup.decks[player_index]))
 	state.active_player_index = setup.first_player_index
+	_assert_every_race_is_described(setup)
 
 
 ## Mélange les decks, distribue les mains de départ (sans mulligan) et lance le premier tour.
@@ -93,25 +95,25 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 ## Pendant sa phase principale, le joueur actif invoque une créature de sa main, ou pose un artéfact,
 ## sur un emplacement libre de la ligne choisie, en payant son coût (GDD, Plateau ; Portée et lignes).
 ##
-## Batramorphose (trait de la race Batracien) : `batramorphose_tadpole` est l'un de ses jetons Têtard,
+## Batramorphose (trait de la race Batracien) : `batramorphosis_tadpole` est l'un de ses jetons Têtard,
 ## détruit pour réduire le coût de 1. Comme tout coût, il se paie avant que la créature soit posée :
 ## le Têtard libère son emplacement, et l'invocation se fait sur le plateau tel qu'il est après ce
 ## paiement (GDD, Coûts).
 func summon(
 	player_index: int, card: CardInstance, line: Board.Line, slot: int,
-	batramorphose_tadpole: CardInstance = null
+	batramorphosis_tadpole: CardInstance = null
 ) -> ActionResult:
 	var why_not: String = _why_player_cannot_act(player_index)
 	if why_not == "":
-		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot, batramorphose_tadpole)
+		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot, batramorphosis_tadpole)
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var player: PlayerState = state.active_player()
-	_spend_resources(player, _summon_cost(card, batramorphose_tadpole != null))
-	if batramorphose_tadpole != null:
+	_spend_resources(player, _summon_cost(card, batramorphosis_tadpole != null))
+	if batramorphosis_tadpole != null:
 		# La ligne de front peut être vide entre ce paiement et la pose de la créature : l'avancée
 		# automatique (T04) se vérifie à la fin de la résolution, pas sur cet événement.
-		_destroy_entity(player, batramorphose_tadpole, MatchEvents.DestructionCause.COST)
+		_destroy_entity(player, batramorphosis_tadpole, MatchEvents.DestructionCause.COST)
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
@@ -204,12 +206,15 @@ func remaining_hp_of(entity: CardInstance) -> int:
 	return entity.data.hp - entity.damage
 
 
-## GDD, Anatomie des cartes : une carte a les traits écrits sur elle et ceux de sa race. La race est
-## retrouvée par son nom exact : un Bébé Batracien n'a pas les traits des Batraciens. Les traits
-## qu'un effet donne ou retire s'ajouteront ici.
+## GDD, Anatomie des cartes : une carte a les traits écrits sur elle ; une créature a aussi ceux de
+## sa race, retrouvée par son nom exact (un Bébé Batracien n'a pas les traits des Batraciens). La race
+## d'un sort ne sert qu'à restreindre ses cibles : elle ne lui donne aucun trait. Les traits qu'un
+## effet donne ou retire s'ajouteront ici.
 func has_trait(card: CardInstance, trait_name: String) -> bool:
 	if card.data.traits.has(trait_name):
 		return true
+	if not card.data.is_creature():
+		return false
 	var race: RaceData = _races.get(card.data.race)
 	return race != null and race.traits.has(trait_name)
 
@@ -326,7 +331,7 @@ func _advance_empty_front_lines() -> void:
 
 
 func _why_card_cannot_be_summoned(
-	player: PlayerState, card: CardInstance, line: Board.Line, slot: int, batramorphose_tadpole: CardInstance
+	player: PlayerState, card: CardInstance, line: Board.Line, slot: int, batramorphosis_tadpole: CardInstance
 ) -> String:
 	if state.phase != MatchState.Phase.MAIN:
 		return "On n'invoque que pendant sa phase principale."
@@ -334,15 +339,15 @@ func _why_card_cannot_be_summoned(
 		return "Cette carte n'est pas dans votre main."
 	if card.data.is_spell():
 		return "Un sort ne s'invoque pas : il se lance."
-	if batramorphose_tadpole != null:
-		if not has_trait(card, CardIds.BATRAMORPHOSE_TRAIT):
+	if batramorphosis_tadpole != null:
+		if not has_trait(card, CardIds.BATRAMORPHOSIS_TRAIT):
 			return "Cette créature n'a pas Batramorphose."
-		if not _is_tadpole_of(player, batramorphose_tadpole):
+		if not _is_tadpole_of(player, batramorphosis_tadpole):
 			return "Batramorphose demande de détruire l'un de vos jetons Têtard en jeu."
-	var cost: int = _summon_cost(card, batramorphose_tadpole != null)
+	var cost: int = _summon_cost(card, batramorphosis_tadpole != null)
 	if cost > player.resources:
 		return "Pas assez de ressources : cette carte coûte %d, vous en avez %d." % [cost, player.resources]
-	return _why_entity_cannot_go_there(player.board, card.data, line, slot, batramorphose_tadpole)
+	return _why_entity_cannot_go_there(player.board, card.data, line, slot, batramorphosis_tadpole)
 
 
 ## Les règles de placement, communes aux invocations et aux jetons. `leaving` est l'entité qui aura
@@ -372,10 +377,10 @@ func _is_tadpole_of(player: PlayerState, entity: CardInstance) -> bool:
 
 
 ## GDD, Batramorphose : le coût baisse de 1 et ne descend pas sous 0.
-func _summon_cost(card: CardInstance, uses_batramorphose: bool) -> int:
+func _summon_cost(card: CardInstance, uses_batramorphosis: bool) -> int:
 	var cost: int = card.data.cost
-	if uses_batramorphose:
-		cost -= RulesConfig.BATRAMORPHOSE_COST_REDUCTION
+	if uses_batramorphosis:
+		cost -= RulesConfig.BATRAMORPHOSIS_COST_REDUCTION
 	return maxi(cost, 0)
 
 
@@ -403,6 +408,20 @@ func _untap_entities(player: PlayerState) -> void:
 		if entity.tapped:
 			entity.untap()
 			events.entity_untapped.emit(player.index, entity)
+
+
+## Une race absente de setup.races priverait ses créatures de leurs traits sans aucune erreur : un
+## Oiseau perdrait Vol. Chaque race des decks et des jetons doit donc être décrite, même sans trait.
+func _assert_every_race_is_described(setup: MatchSetup) -> void:
+	var cards: Array[CardData] = setup.tokens.duplicate()
+	for deck: Array in setup.decks:
+		for card: CardInstance in deck:
+			cards.append(card.data)
+	for card: CardData in cards:
+		assert(
+			card.race == "" or _races.has(card.race),
+			"race « %s » (%s) absente de setup.races." % [card.race, card.id]
+		)
 
 
 func _why_player_cannot_act(player_index: int) -> String:

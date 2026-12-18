@@ -28,7 +28,7 @@ func test_a_card_has_the_traits_written_on_it() -> void:
 
 func test_a_creature_has_the_traits_of_its_race() -> void:
 	var frog := CardInstance.new(_creature("Batracien"))
-	assert_true(game.has_trait(frog, CardIds.BATRAMORPHOSE_TRAIT))
+	assert_true(game.has_trait(frog, CardIds.BATRAMORPHOSIS_TRAIT))
 	assert_false(game.has_trait(frog, CardIds.FLYING_TRAIT))
 	assert_true(game.has_trait(CardInstance.new(_creature("Oiseau")), CardIds.FLYING_TRAIT))
 
@@ -38,18 +38,25 @@ func test_race_and_card_traits_add_up() -> void:
 	data.traits = ["Peau toxique"]
 	var toad := CardInstance.new(data)
 	assert_true(game.has_trait(toad, "Peau toxique"))
-	assert_true(game.has_trait(toad, CardIds.BATRAMORPHOSE_TRAIT))
+	assert_true(game.has_trait(toad, CardIds.BATRAMORPHOSIS_TRAIT))
 
 
 func test_a_tadpole_does_not_get_the_traits_of_the_batrachians() -> void:
 	var tadpole_data: CardData = TokenLoader.new().load_file(TOKENS_PATH)[0]
 	assert_eq(tadpole_data.id, CardIds.TADPOLE_TOKEN)
-	assert_false(game.has_trait(CardInstance.new(tadpole_data), CardIds.BATRAMORPHOSE_TRAIT))
+	assert_false(game.has_trait(CardInstance.new(tadpole_data), CardIds.BATRAMORPHOSIS_TRAIT))
 
 
 func test_race_traits_need_the_exact_race_name() -> void:
 	assert_false(game.has_trait(CardInstance.new(_creature("Oiseau Charognard")), CardIds.FLYING_TRAIT))
 	assert_false(game.has_trait(CardInstance.new(_creature("oiseau")), CardIds.FLYING_TRAIT))
+
+
+## La race d'un sort restreint ses cibles (GDD, Types de cartes), elle ne lui donne pas de trait.
+func test_a_spell_does_not_get_the_traits_of_its_race() -> void:
+	var spell := _creature("Oiseau")
+	spell.card_type = CardData.CardType.SPELL
+	assert_false(game.has_trait(CardInstance.new(spell), CardIds.FLYING_TRAIT))
 
 
 func test_a_card_without_race_gets_no_race_trait() -> void:
@@ -58,12 +65,22 @@ func test_a_card_without_race_gets_no_race_trait() -> void:
 
 ## Critère T04b : les decks n'écrivent plus les traits de race, et les créatures les ont quand même.
 func test_the_creatures_of_the_poc_decks_get_their_race_traits() -> void:
-	for card: CardData in CardLoader.new().load_file(GRAND_ETANG_DECK_PATH):
+	for creature: CardData in _creatures_of(GRAND_ETANG_DECK_PATH):
+		assert_true(game.has_trait(CardInstance.new(creature), CardIds.BATRAMORPHOSIS_TRAIT), creature.id)
+	for creature: CardData in _creatures_of(AERIAL_PREDATORS_DECK_PATH):
+		assert_true(game.has_trait(CardInstance.new(creature), CardIds.FLYING_TRAIT), creature.id)
+
+
+## Les créatures d'un deck ; échoue si le deck ne se charge pas ou n'en contient aucune.
+func _creatures_of(path: String) -> Array[CardData]:
+	var loader := CardLoader.new()
+	var creatures: Array[CardData] = []
+	for card: CardData in loader.load_file(path):
 		if card.is_creature():
-			assert_true(game.has_trait(CardInstance.new(card), CardIds.BATRAMORPHOSE_TRAIT), card.id)
-	for card: CardData in CardLoader.new().load_file(AERIAL_PREDATORS_DECK_PATH):
-		if card.is_creature():
-			assert_true(game.has_trait(CardInstance.new(card), CardIds.FLYING_TRAIT), card.id)
+			creatures.append(card)
+	assert_false(loader.has_errors(), "\n".join(PackedStringArray(loader.errors)))
+	assert_gt(creatures.size(), 0, "aucune créature dans %s" % path)
+	return creatures
 
 
 func _creature(race: String) -> CardData:

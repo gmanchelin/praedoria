@@ -142,9 +142,13 @@ func test_effect_text_keeps_its_commas() -> void:
 ## Le Vol leur vient de leur race (voir test_traits.gd).
 func test_aerial_predators_are_birds() -> void:
 	var cards := loader.load_file(AERIAL_PREDATORS_DECK_PATH)
+	assert_false(loader.has_errors(), _errors_text())
+	var creature_count := 0
 	for card: CardData in cards:
 		if card.is_creature():
 			assert_eq(card.race, "Oiseau", card.id)
+			creature_count += 1
+	assert_gt(creature_count, 0)
 
 
 # --- Critère T01 : un CSV mal formé produit une erreur claire ---

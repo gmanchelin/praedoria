@@ -224,7 +224,7 @@ func test_the_board_counts_its_free_slots() -> void:
 # --- Batramorphose --------------------------------------------------------------------------------
 
 
-func test_batramorphose_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole() -> void:
+func test_batramorphosis_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole() -> void:
 	var destroyed: Array[Array] = []
 	game.events.entity_destroyed.connect(
 		func(player_index: int, entity: CardInstance, cause: MatchEvents.DestructionCause) -> void:
@@ -243,7 +243,7 @@ func test_batramorphose_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole
 	assert_eq_deep(destroyed, expected)
 
 
-func test_batramorphose_never_brings_the_cost_below_zero() -> void:
+func test_batramorphosis_never_brings_the_cost_below_zero() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	first.resources = 0
 	var frog := _batrachian_in_hand(0)
@@ -279,7 +279,7 @@ func test_when_the_destroyed_tadpole_was_the_only_front_creature_the_creature_go
 	assert_eq(first.board.entity_at(Board.Line.BACK, 0), guard)
 
 
-func test_batramorphose_needs_the_trait() -> void:
+func test_batramorphosis_needs_the_trait() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	_assert_refused(
 		game.summon(FIRST_PLAYER, _creature_in_hand(2), Board.Line.FRONT, 1, tadpole),
@@ -287,7 +287,7 @@ func test_batramorphose_needs_the_trait() -> void:
 	)
 
 
-func test_batramorphose_needs_one_of_your_own_tadpoles() -> void:
+func test_batramorphosis_needs_one_of_your_own_tadpoles() -> void:
 	var guard := _creature_in_hand(1)
 	game.summon(FIRST_PLAYER, guard, Board.Line.FRONT, 0)
 	game.create_token(SECOND_PLAYER, CardIds.TADPOLE_TOKEN, Board.Line.FRONT, 0)
@@ -300,7 +300,7 @@ func test_batramorphose_needs_one_of_your_own_tadpoles() -> void:
 		)
 
 
-func test_a_refused_batramorphose_summon_destroys_nothing() -> void:
+func test_a_refused_batramorphosis_summon_destroys_nothing() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	first.resources = 0
 	_assert_refused(

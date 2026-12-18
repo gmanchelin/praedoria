@@ -18,7 +18,7 @@ func test_the_traits_cited_by_the_rules_are_described() -> void:
 	for trait_data: TraitData in traits:
 		names.append(trait_data.trait_name)
 		assert_ne(trait_data.effect_text, "", trait_data.trait_name)
-	for cited: String in [CardIds.BATRAMORPHOSE_TRAIT, CardIds.FLYING_TRAIT, CardIds.COUNTER_ATTACK_TRAIT]:
+	for cited: String in [CardIds.BATRAMORPHOSIS_TRAIT, CardIds.FLYING_TRAIT, CardIds.COUNTER_ATTACK_TRAIT]:
 		assert_has(names, cited)
 
 

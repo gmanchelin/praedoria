@@ -4,7 +4,7 @@ extends RefCounted
 ## dans les données, c'est ici qu'il faut les changer.
 
 ## Trait de la race Batracien : détruire un de ses jetons Têtard réduit le coût d'invocation.
-const BATRAMORPHOSE_TRAIT: String = "Batramorphose"
+const BATRAMORPHOSIS_TRAIT: String = "Batramorphose"
 ## Trait de la race Oiseau : attaquer et changer de ligne en s'engageant une seule fois.
 const FLYING_TRAIT: String = "Vol"
 ## Le défenseur qui survit riposte avec le même calcul de dégâts.

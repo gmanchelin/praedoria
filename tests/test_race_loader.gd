@@ -14,7 +14,7 @@ func before_each() -> void:
 func test_the_races_of_the_poc_are_loaded_with_their_traits() -> void:
 	var races := loader.load_file(RACES_PATH)
 	assert_false(loader.has_errors(), "\n".join(PackedStringArray(loader.errors)))
-	assert_eq_deep(_find(races, "Batracien").traits, [CardIds.BATRAMORPHOSE_TRAIT])
+	assert_eq_deep(_find(races, "Batracien").traits, [CardIds.BATRAMORPHOSIS_TRAIT])
 	assert_eq_deep(_find(races, "Oiseau").traits, [CardIds.FLYING_TRAIT])
 	assert_eq(_find(races, "Bébé Batracien").traits.size(), 0, "les Têtards n'ont aucun trait")
 
@@ -27,7 +27,7 @@ func test_several_traits_are_parsed_into_a_list() -> void:
 func test_a_race_without_name_gives_a_clear_error() -> void:
 	var races := loader.parse(HEADER + ",Vol\n", "test.csv")
 	assert_eq(races.size(), 0)
-	assert_eq_deep(loader.errors, ["test.csv, ligne 2 (sans id) : le nom est vide."])
+	assert_eq_deep(loader.errors, ["test.csv, ligne 2 (sans nom) : le nom est vide."])
 
 
 func test_a_race_described_twice_gives_a_clear_error() -> void:

@@ -79,8 +79,12 @@ func _read_required_text(
 	return value
 
 
-func _report_row(source_name: String, line: int, id: String, problems: Array[String]) -> void:
-	var shown_id := id if not id.is_empty() else "sans id"
+## `id` est l'identifiant de la ligne (un id, ou le nom d'une race ou d'un trait) ; `missing_label`
+## le remplace s'il est vide.
+func _report_row(
+	source_name: String, line: int, id: String, problems: Array[String], missing_label: String = "sans id"
+) -> void:
+	var shown_id := id if not id.is_empty() else missing_label
 	for problem: String in problems:
 		errors.append("%s, ligne %d (%s) : %s" % [source_name, line, shown_id, problem])
 

@@ -14,7 +14,7 @@ const STARTING_HAND_SIZE: int = 5
 const SLOTS_PER_LINE: int = 3
 ## Réduction du coût d'invocation quand Batramorphose détruit un Têtard (le coût ne descend pas
 ## sous 0).
-const BATRAMORPHOSE_COST_REDUCTION: int = 1
+const BATRAMORPHOSIS_COST_REDUCTION: int = 1
 ## Nombre de cartes d'un deck.
 const DECK_SIZE: int = 30
 ## Exemplaires maximum d'une même carte dans un deck.

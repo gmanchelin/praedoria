@@ -30,7 +30,7 @@ func parse(csv_text: String, source_name: String) -> Array[TraitData]:
 		if problems.is_empty():
 			traits.append(trait_data)
 		else:
-			_report_row(source_name, line, trait_data.trait_name, problems)
+			_report_row(source_name, line, trait_data.trait_name, problems, "sans nom")
 	if has_errors():
 		return []
 	return traits
