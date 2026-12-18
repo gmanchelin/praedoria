@@ -23,6 +23,15 @@ func test_actions_are_refused_before_the_start() -> void:
 	assert_eq(result.reason, "Le match n'a pas encore commencé.")
 
 
+func test_the_match_cannot_start_twice() -> void:
+	assert_true(game.start().ok)
+	var result := game.start()
+	assert_false(result.ok)
+	assert_eq(result.reason, "Le match a déjà commencé.")
+	assert_eq(_player(FIRST_PLAYER).hand.size(), RulesConfig.STARTING_HAND_SIZE + 1)
+	assert_eq(game.state.turn_number, 1)
+
+
 func test_starting_hand_has_five_cards_and_the_first_player_draws_on_first_turn() -> void:
 	game.start()
 	assert_eq(_player(FIRST_PLAYER).hand.size(), RulesConfig.STARTING_HAND_SIZE + 1)
@@ -40,11 +49,10 @@ func test_first_turn_belongs_to_the_first_player_and_waits_in_main_phase() -> vo
 
 func test_decks_are_shuffled() -> void:
 	game.start()
-	var player := _player(SECOND_PLAYER)
-	var all_cards: Array[CardInstance] = player.hand + player.deck
-	var unshuffled: Array[String] = _ids(_numbered_deck("b", RulesConfig.DECK_SIZE))
-	unshuffled.reverse()  # on pioche par la fin du deck
-	assert_ne(str(_ids(all_cards)), str(unshuffled))
+	var deck_ids := _ids(_player(SECOND_PLAYER).deck)
+	var unshuffled_ids := _ids(_numbered_deck(SECOND_PLAYER))
+	# Sans mélange, la main aurait pris les dernières cartes et le deck garderait l'ordre d'origine.
+	assert_ne(str(deck_ids), str(unshuffled_ids.slice(0, deck_ids.size())))
 
 
 # --- Phases ---------------------------------------------------------------------------------------
@@ -214,6 +222,20 @@ func test_the_turn_waits_until_the_hand_is_back_to_eight() -> void:
 	assert_eq(game.state.active_player_index, SECOND_PLAYER)
 
 
+func test_the_discard_count_follows_the_hand_while_waiting() -> void:
+	game.start()
+	var first := _player(FIRST_PLAYER)
+	_move_cards_from_deck_to_hand(first, 4)  # 10 cartes : 2 à défausser
+	game.end_phase(FIRST_PLAYER)
+	game.end_phase(FIRST_PLAYER)
+	assert_eq(game.pending_hand_discards(), 2)
+	first.hand.pop_back()  # la main perd une carte autrement (un sort rapide, plus tard)
+	assert_eq(game.pending_hand_discards(), 1)
+	game.discard_for_hand_limit(FIRST_PLAYER, first.hand[0])
+	assert_eq(first.hand.size(), RulesConfig.MAX_HAND_SIZE, "on ne défausse jamais sous 8")
+	assert_eq(game.state.active_player_index, SECOND_PLAYER)
+
+
 func test_cannot_end_the_phase_while_a_discard_is_pending() -> void:
 	game.start()
 	_move_cards_from_deck_to_hand(_player(FIRST_PLAYER), 3)
@@ -278,18 +300,20 @@ func test_the_match_is_a_tie_after_two_hundred_turns() -> void:
 
 func _new_match(seed_value: int) -> Match:
 	var setup := MatchSetup.new()
-	setup.decks = [_numbered_deck("a", RulesConfig.DECK_SIZE), _numbered_deck("b", RulesConfig.DECK_SIZE)]
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		setup.decks.append(_numbered_deck(player_index))
 	setup.first_player_index = FIRST_PLAYER
 	setup.seed_value = seed_value
 	return Match.new(setup)
 
 
-## Un deck de cartes toutes différentes (« a_01 », « a_02 »…), pour suivre chaque pioche.
-func _numbered_deck(prefix: String, size: int) -> Array[CardInstance]:
+## Le deck d'un joueur, dans l'ordre d'origine : des cartes toutes différentes (« j0_01 », « j0_02 »…
+## pour le joueur 0), pour suivre chaque pioche.
+func _numbered_deck(player_index: int) -> Array[CardInstance]:
 	var cards: Array[CardData] = []
-	for number: int in range(1, size + 1):
+	for number: int in range(1, RulesConfig.DECK_SIZE + 1):
 		var card := CardData.new()
-		card.id = "%s_%02d" % [prefix, number]
+		card.id = "j%d_%02d" % [player_index, number]
 		card.copies = 1
 		cards.append(card)
 	return DeckBuilder.build(cards)
@@ -326,7 +350,7 @@ func _play_turn(a_game: Match) -> void:
 	var player_index: int = a_game.state.active_player_index
 	a_game.end_phase(player_index)
 	a_game.end_phase(player_index)
-	while a_game.state.pending_hand_discards > 0:
+	while a_game.pending_hand_discards() > 0:
 		a_game.discard_for_hand_limit(player_index, a_game.state.active_player().hand[0])
 
 

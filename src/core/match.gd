@@ -24,8 +24,9 @@ func _init(setup: MatchSetup) -> void:
 
 ## Mélange les decks, distribue les mains de départ (sans mulligan) et lance le premier tour.
 ## Objectifs et UI doivent s'abonner aux événements avant cet appel.
-func start() -> void:
-	assert(state.phase == MatchState.Phase.NOT_STARTED, "le match a déjà commencé.")
+func start() -> ActionResult:
+	if state.phase != MatchState.Phase.NOT_STARTED:
+		return ActionResult.refused("Le match a déjà commencé.")
 	events.match_started.emit()
 	for player: PlayerState in state.players:
 		_rng.shuffle(player.deck)
@@ -33,6 +34,16 @@ func start() -> void:
 		for _card_index: int in RulesConfig.STARTING_HAND_SIZE:
 			_draw_card(player)
 	_start_turn()
+	return ActionResult.accepted()
+
+
+## Cartes que le joueur actif doit encore défausser en fin de tour pour revenir à 8 en main. Tant
+## qu'il en reste, le tour attend ses choix. Le compte suit la main : si elle change pendant
+## l'attente, il change aussi.
+func pending_hand_discards() -> int:
+	if state.phase != MatchState.Phase.END or state.is_over():
+		return 0
+	return maxi(state.active_player().hand.size() - RulesConfig.MAX_HAND_SIZE, 0)
 
 
 ## Le joueur actif termine sa phase principale (place au combat) ou sa phase de combat (place à la
@@ -41,7 +52,7 @@ func end_phase(player_index: int) -> ActionResult:
 	var why_not: String = _why_player_cannot_act(player_index)
 	if why_not != "":
 		return ActionResult.refused(why_not)
-	if state.pending_hand_discards > 0:
+	if pending_hand_discards() > 0:
 		return ActionResult.refused(
 			"Défaussez d'abord jusqu'à n'avoir que %d cartes en main." % RulesConfig.MAX_HAND_SIZE
 		)
@@ -58,7 +69,7 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 	var why_not: String = _why_player_cannot_act(player_index)
 	if why_not != "":
 		return ActionResult.refused(why_not)
-	if state.pending_hand_discards == 0:
+	if pending_hand_discards() == 0:
 		return ActionResult.refused("Vous n'avez aucune carte à défausser.")
 	var player: PlayerState = state.active_player()
 	if not player.hand.has(card):
@@ -66,8 +77,7 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 	player.hand.erase(card)
 	player.discard.append(card)
 	events.card_discarded.emit(player.index, card)
-	state.pending_hand_discards -= 1
-	if state.pending_hand_discards == 0:
+	if pending_hand_discards() == 0:
 		_pass_turn()
 	return ActionResult.accepted()
 
@@ -133,11 +143,9 @@ func _enter_phase(phase: MatchState.Phase) -> void:
 ## de 8 cartes en main, le joueur actif défausse jusqu'à 8 : le tour attend ses choix.
 func _enter_end_phase() -> void:
 	_enter_phase(MatchState.Phase.END)
-	var player: PlayerState = state.active_player()
-	var excess: int = player.hand.size() - RulesConfig.MAX_HAND_SIZE
-	if excess > 0:
-		state.pending_hand_discards = excess
-		events.hand_limit_discard_required.emit(player.index, excess)
+	var discard_count: int = pending_hand_discards()
+	if discard_count > 0:
+		events.hand_limit_discard_required.emit(state.active_player_index, discard_count)
 		return
 	_pass_turn()
 

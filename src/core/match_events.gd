@@ -5,6 +5,10 @@ extends RefCounted
 ##
 ## Un abonné ne doit pas appeler l'API du match pendant qu'il reçoit un événement : l'action
 ## s'intercalerait au milieu de celle en cours. L'IA, par exemple, joue dans sa propre boucle.
+##
+## Ordre au début du match : match_started, puis les card_drawn des mains de départ (phase encore
+## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, resources_changed (la recharge
+## précède la pioche), phase_changed(DRAW), card_drawn, phase_changed(MAIN)… jusqu'à turn_ended.
 
 @warning_ignore_start("unused_signal")
 
