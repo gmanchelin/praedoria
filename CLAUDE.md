@@ -91,7 +91,13 @@ Règles d'architecture, non négociables :
 - Chaque ticket a sa branche, tirée de `epic/poc` : `feature/T01-chargement-cartes`,
   `feature/T02-deroulement-tour`…
 - Ticket terminé (tous les tests passent) : pousser la branche, ouvrir une pull request vers
-  `epic/poc`, lancer `/code-review`. Gabriel relit et merge en squash : l'epic garde un commit par
-  ticket.
-- Fin du POC : `epic/poc` est mergée dans `develop` quand tout marche, puis `develop` dans `main`.
+  `epic/poc`, lancer `/code-review`. Gabriel relit ; quand il valide, Claude merge depuis le
+  terminal (`gh pr merge --squash --delete-branch`), avec un message au format `T03: combat de base`.
+- Stratégie de merge :
+  - feature → epic : squash. L'epic garde un commit par ticket.
+  - epic → develop : pas de squash (merge `--no-ff`). `develop` garde l'historique complet de tous
+    les développements et fait foi.
+  - develop → main : squash. `main` ne reçoit que des commits propres, une sorte de versionnage.
+    On ne touche pas à `main` pour l'instant.
+- Fin du POC : `epic/poc` est mergée dans `develop` quand tout marche.
 - Ne jamais commiter directement sur `main` ni sur `develop`.

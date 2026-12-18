@@ -114,7 +114,9 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Périmètre**
 - Sort joué → zone de résolution → effet → défausse.
 - Sort normal : jouable pendant sa phase principale. Sort rapide : jouable n'importe quand, en réponse
-  ou sous la condition indiquée sur la carte.
+  ou sous la condition indiquée sur la carte. Sans fenêtre précisée dans son texte, il se joue à
+  n'importe quelle phase, pioche et fin de tour comprises : ces phases doivent alors laisser aux
+  joueurs l'occasion de le jouer.
 - Un sort qui porte une race ou une allégeance ne peut cibler qu'une créature de cette race ou de
   cette allégeance.
 - Fenêtre de réponse : l'adversaire peut répondre par **un** sort rapide ; pas de réponse à une
@@ -128,6 +130,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 **Critères d'acceptation**
 - [ ] Un sort normal ne peut être joué que pendant la phase principale de son lanceur.
+- [ ] Un sort rapide sans fenêtre précisée peut être joué pendant la pioche et pendant la fin de
+      tour.
 - [ ] Impossible de répondre à une réponse.
 - [ ] Repli dans l'étang (race Batracien) ne peut pas cibler un Têtard.
 - [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
