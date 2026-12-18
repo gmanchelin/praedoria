@@ -28,6 +28,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Une carte Sort ou Artéfact sans attaque, portée, race ou allégeance se charge sans erreur
       (valeurs nulles gérées).
 - [ ] Un CSV mal formé produit une erreur claire, pas un plantage silencieux.
+- [ ] Une carte à plus de 3 exemplaires produit une erreur claire.
 
 **Hors périmètre** : effets des cartes, logique de match.
 

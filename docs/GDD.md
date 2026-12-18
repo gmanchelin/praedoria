@@ -92,7 +92,8 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 ### Deck
 
-- Decks de 30 cartes. Quand le deck est vide, la défausse est remélangée pour former un nouveau deck.
+- Decks de 30 cartes. Une même carte y figure en 3 exemplaires au maximum.
+- Quand le deck est vide, la défausse est remélangée pour former un nouveau deck.
 - Si le deck et la défausse sont vides au moment de piocher, on ne pioche pas, sans autre pénalité.
 - Le deck out ne fait gagner ou perdre que si le scénario l’impose : autodestruction des kamikazes (auto-meule), ou meule du deck adverse (par exemple détruire les vivres d’une armée).
 
@@ -110,7 +111,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps.
 
-**Limite de tours** : au-delà de 200 tours, le match est déclaré nul. Cette limite ne devrait jamais être atteinte : si elle l’est, c’est sans doute une boucle d’interactions imprévue, à corriger.
+**Limite de tours** : au-delà de 200 tours (100 par joueur), le match est déclaré nul. Cette limite ne devrait jamais être atteinte : si elle l’est, c’est sans doute une boucle d’interactions imprévue, à corriger.
 
 **Compteurs d’objectif** : affichés sur une ligne sous celle des ressources, éteints au départ, ils s’allument au fur et à mesure qu’on les gagne.
 
