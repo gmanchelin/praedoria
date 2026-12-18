@@ -86,7 +86,7 @@ func untap(entity: CardInstance) -> void:
 	game._untap_by_effect(entity)
 
 
-## Jusqu'à la fin du tour, les créatures du contrôleur infligent `amount` dégâts de plus aux créatures
-## déjà blessées (Curée).
-func add_bonus_damage_to_wounded(amount: int) -> void:
-	game._add_bonus_damage_to_wounded(controller, amount)
+## Jusqu'à la fin du tour, les créatures du contrôleur de race `race` (toutes si `race` est vide)
+## infligent `amount` dégâts de plus aux créatures déjà blessées (Curée).
+func add_bonus_damage_to_wounded(amount: int, race: String) -> void:
+	game._add_bonus_damage_to_wounded(controller, amount, race)

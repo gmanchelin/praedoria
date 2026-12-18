@@ -101,7 +101,7 @@ func test_a_creature_that_leaves_play_is_no_longer_poisoned() -> void:
 func test_poison_strikes_first_at_the_end_of_the_turn() -> void:
 	var sick := fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
 	sick.poisoned = true
-	fixture.to_hand(second, "ombre_des_ailes")
+	fixture.fast_spell_to_hand(second, "brume_du_marais")
 	second.resources = 10
 	var order: Array[String] = []
 	game.events.damage_dealt.connect(

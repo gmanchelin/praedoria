@@ -67,6 +67,16 @@ func to_hand(player: PlayerState, id: String) -> CardInstance:
 	return instance
 
 
+## Met en main un sort des decks du POC rendu rapide pour le test. Brume du marais rendue rapide sert
+## de sort rapide qui vise une créature adverse, ce qu'aucun sort rapide du POC ne fait.
+func fast_spell_to_hand(player: PlayerState, id: String) -> CardInstance:
+	var data := spell_copy(id)
+	data.spell_speed = CardData.SpellSpeed.FAST
+	var instance := CardInstance.new(data)
+	player.hand.append(instance)
+	return instance
+
+
 func put(player: PlayerState, data: CardData, line: Board.Line, slot: int) -> CardInstance:
 	var entity := CardInstance.new(data)
 	player.board.place(entity, line, slot)

@@ -473,15 +473,17 @@ func terrain_id() -> String:
 	return _terrain_id
 
 
-## Curée : les dégâts de plus que les créatures de ce joueur infligent ce tour-ci aux créatures déjà
-## blessées.
-func bonus_damage_to_wounded_of(player_index: int) -> int:
-	if player_index < 0 or player_index >= state.players.size():
+## Curée : les dégâts de plus que `creature` inflige ce tour-ci aux créatures déjà blessées. Le bonus
+## d'un sort de race ne profite qu'aux créatures de cette race (Curée, race Oiseau). 0 hors du plateau.
+func bonus_damage_to_wounded_by(creature: CardInstance) -> int:
+	var owner: PlayerState = _owner_of(creature)
+	if owner == null or owner.bonus_damage_to_wounded_turn != state.turn_number:
 		return 0
-	var player: PlayerState = state.players[player_index]
-	if player.bonus_damage_to_wounded_turn != state.turn_number:
-		return 0
-	return player.bonus_damage_to_wounded
+	var total: int = 0
+	for race: String in owner.bonus_damage_to_wounded:
+		if race == "" or creature.data.is_of_race(race):
+			total += owner.bonus_damage_to_wounded[race]
+	return total
 
 
 # --- Opérations des effets (appelées par EffectContext) -------------------------------------------
@@ -537,9 +539,11 @@ func _untap_by_effect(entity: CardInstance) -> void:
 
 
 
-func _add_bonus_damage_to_wounded(player: PlayerState, amount: int) -> void:
-	player.bonus_damage_to_wounded = bonus_damage_to_wounded_of(player.index) + amount
-	player.bonus_damage_to_wounded_turn = state.turn_number
+func _add_bonus_damage_to_wounded(player: PlayerState, amount: int, race: String) -> void:
+	if player.bonus_damage_to_wounded_turn != state.turn_number:
+		player.bonus_damage_to_wounded.clear()
+		player.bonus_damage_to_wounded_turn = state.turn_number
+	player.bonus_damage_to_wounded[race] = player.bonus_damage_to_wounded.get(race, 0) + amount
 
 
 # --- Règles internes ------------------------------------------------------------------------------
@@ -707,14 +711,13 @@ func _end_attack(fought: bool) -> void:
 func _deal_combat_damage(
 	target_owner: PlayerState, target: CardInstance, source: CardInstance, kind: MatchEvents.DamageKind
 ) -> void:
-	var source_owner: PlayerState = state.opponent_of(target_owner.index)
 	var source_effect: CardEffect = _effect_of(source)
 	var attack_value: int = attack_of(source)
 	if kind == MatchEvents.DamageKind.ATTACK and source_effect != null:
 		attack_value += source_effect.attack_bonus_when_attacking(source)
 	var amount: int = CombatRules.damage(attack_value, defense_of(target))
 	if amount > 0 and target.data.is_creature() and target.damage > 0:
-		amount += bonus_damage_to_wounded_of(source_owner.index)
+		amount += bonus_damage_to_wounded_by(source)
 	if amount == 0:
 		return
 	target.damage += amount

@@ -300,7 +300,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Aigle royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 - Axolotl régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
 - Troubadour Batracien : il peut payer son dernier PV, et en meurt.
-- Curée : deux Curées se cumulent.
+- Curée : sort de race Oiseau. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
 - Prêtresse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
 
 **Dedans**
