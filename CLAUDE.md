@@ -28,6 +28,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
   Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
+- Lancer le match du POC : `godot --path .` (deux joueurs sur le même écran). La graine s'affiche
+  à l'écran ; pour rejouer une partie : `godot --path . -- --seed=1234`.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
 - `project.godot` traite toute déclaration non typée comme une erreur (hors addons).
@@ -60,10 +62,11 @@ Règles d'architecture, non négociables :
 2. **Toute action passe par une API unique** (ex. `match.play_card(...)`, `match.attack(...)`). Le
    joueur humain (via l'UI) et l'IA utilisent la même.
 3. **Le moteur émet des événements** (carte jouée, dégâts infligés, créature tuée, fin de phase…).
-   Les objectifs et l'UI écoutent ces événements ; ils ne fouillent pas l'état. Les effets de cartes,
-   eux, sont appelés par le moteur à des moments précis des règles (« fin de votre tour », « quand
-   elle tue au combat »…), pour garder un ordre de résolution déterministe ; ils agissent sur le
-   match par `EffectContext`.
+   Les objectifs et l'UI écoutent ces événements ; ils ne fouillent pas l'état. L'UI peut lire l'état
+   pour l'afficher ; ce qui arrive (dégâts, morts, compteurs) lui vient des événements. Les effets
+   de cartes, eux, sont appelés par le moteur à des moments précis des règles (« fin de votre
+   tour », « quand elle tue au combat »…), pour garder un ordre de résolution déterministe ; ils
+   agissent sur le match par `EffectContext`.
 4. **Aléatoire déterministe** : un RNG avec graine (mélange du deck, etc.), pour des tests et des
    simulations reproductibles.
 5. **Pas de nombres magiques** : les constantes de règles (ressources max 10, main max 8, main de
