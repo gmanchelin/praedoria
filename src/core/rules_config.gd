@@ -2,6 +2,8 @@ class_name RulesConfig
 extends RefCounted
 ## Constantes de règles du GDD. C'est le seul endroit où elles vivent (CLAUDE.md, règle 5).
 
+## Joueurs d'un match : deux allégeances s'affrontent.
+const PLAYER_COUNT: int = 2
 ## Ressources maximum d'un joueur.
 const MAX_RESOURCES: int = 10
 ## Au-delà, le joueur dont c'est le tour se défausse en fin de tour jusqu'à revenir à ce nombre.
