@@ -219,6 +219,14 @@ func test_artifact_without_kind_gives_a_clear_error() -> void:
 	assert_string_contains(loader.errors[0], "un artéfact doit préciser son type")
 
 
+func test_artifact_type_needs_a_space_before_its_kind() -> void:
+	var changes := VALID_ARTIFACT_CHANGES.duplicate()
+	changes["type"] = "Artéfacts biologique"
+	loader.parse(_csv_with(changes), "test.csv")
+	assert_eq(loader.errors.size(), 1)
+	assert_string_contains(loader.errors[0], "type « Artéfacts biologique » inconnu")
+
+
 func test_spell_with_hp_gives_a_clear_error() -> void:
 	var changes := VALID_SPELL_CHANGES.duplicate()
 	changes["hp"] = "3"

@@ -9,7 +9,8 @@ const COLUMNS: Array[String] = [
 ]
 
 const TYPE_CREATURE: String = "Créature"
-const TYPE_ARTIFACT_PREFIX: String = "Artéfact"
+## Suivi d'un espace et du sous-type : « Artéfact biologique ».
+const TYPE_ARTIFACT: String = "Artéfact"
 const TYPE_SPELL_NORMAL: String = "Sort normal"
 const TYPE_SPELL_FAST: String = "Sort rapide"
 const KEYWORD_SEPARATOR: String = ","
@@ -88,15 +89,16 @@ func _read_type(type_text: String, card: CardData, problems: Array[String]) -> b
 	elif type_text == TYPE_SPELL_FAST:
 		card.card_type = CardData.CardType.SPELL
 		card.spell_speed = CardData.SpellSpeed.FAST
-	elif type_text.begins_with(TYPE_ARTIFACT_PREFIX):
+	elif type_text == TYPE_ARTIFACT:
 		card.card_type = CardData.CardType.ARTIFACT
-		card.artifact_kind = type_text.trim_prefix(TYPE_ARTIFACT_PREFIX).strip_edges()
-		if card.artifact_kind.is_empty():
-			problems.append("un artéfact doit préciser son type (ex. « Artéfact biologique »).")
+		problems.append("un artéfact doit préciser son type (ex. « Artéfact biologique »).")
+	elif type_text.begins_with(TYPE_ARTIFACT + " "):
+		card.card_type = CardData.CardType.ARTIFACT
+		card.artifact_kind = type_text.trim_prefix(TYPE_ARTIFACT + " ").strip_edges()
 	else:
 		problems.append(
 			"type « %s » inconnu (attendu : %s, %s <type>, %s ou %s)."
-			% [type_text, TYPE_CREATURE, TYPE_ARTIFACT_PREFIX, TYPE_SPELL_NORMAL, TYPE_SPELL_FAST]
+			% [type_text, TYPE_CREATURE, TYPE_ARTIFACT, TYPE_SPELL_NORMAL, TYPE_SPELL_FAST]
 		)
 		return false
 	return true

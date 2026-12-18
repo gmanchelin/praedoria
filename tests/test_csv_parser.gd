@@ -33,8 +33,8 @@ func test_quoted_field_can_span_lines() -> void:
 
 
 func test_empty_fields_are_kept() -> void:
-	var table := CsvParser.parse("a,b,c\n,,\n")
-	assert_eq_deep(table.rows[0], {"a": "", "b": "", "c": ""})
+	var table := CsvParser.parse("a,b,c\nx,,\n")
+	assert_eq_deep(table.rows[0], {"a": "x", "b": "", "c": ""})
 
 
 func test_crlf_line_endings_and_byte_order_mark_are_handled() -> void:
@@ -48,6 +48,25 @@ func test_last_line_without_newline_is_read() -> void:
 	var table := CsvParser.parse("a\nx")
 	assert_eq(table.rows.size(), 1)
 	assert_eq(table.rows[0]["a"], "x")
+
+
+func test_row_of_empty_fields_is_ignored() -> void:
+	var table := CsvParser.parse("a,b\n1,2\n,\n , \n")
+	assert_true(table.is_valid(), str(table.errors))
+	assert_eq(table.rows.size(), 1)
+
+
+func test_spaces_around_quoted_field_are_ignored() -> void:
+	var table := CsvParser.parse("a,b\n \"x, y\" ,z\n")
+	assert_true(table.is_valid(), str(table.errors))
+	assert_eq(table.rows[0]["a"], "x, y")
+	assert_eq(table.rows[0]["b"], "z")
+
+
+func test_quote_after_spaces_following_closing_quote_is_an_error() -> void:
+	var table := CsvParser.parse("a\n\"x\" \"y\"\n")
+	assert_false(table.is_valid())
+	assert_string_contains(table.errors[0], "ligne 2")
 
 
 func test_values_are_stripped() -> void:

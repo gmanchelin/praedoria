@@ -2,7 +2,9 @@ class_name CsvParser
 extends RefCounted
 ## Lit un texte CSV : champs séparés par des virgules, champs entre guillemets (qui peuvent contenir
 ## virgules et retours à la ligne), "" pour un guillemet dans un champ, fins de ligne LF ou CRLF.
-## La première ligne non vide est l'en-tête ; les lignes vides sont ignorées.
+## Les espaces autour d'un champ entre guillemets sont ignorés.
+## La première ligne non vide est l'en-tête. Les lignes vides, ou faites seulement de virgules
+## (fréquentes en fin d'export de tableur), sont ignorées.
 
 const SEPARATOR: String = ","
 const QUOTE: String = "\""
@@ -34,7 +36,10 @@ static func _split_records(text: String, table: CsvTable) -> Array[Record]:
 	var record := Record.new(line)
 	var field := ""
 	var in_quotes := false
+	# Juste après le guillemet fermant d'un champ : un second guillemet en fait un guillemet littéral.
 	var after_closing_quote := false
+	# Champ entre guillemets terminé : seuls des espaces, une virgule ou une fin de ligne peuvent suivre.
+	var quoted_field_done := false
 	var quote_start_line := 0
 	for character: String in text:
 		if in_quotes:
@@ -46,29 +51,34 @@ static func _split_records(text: String, table: CsvTable) -> Array[Record]:
 				if character == "\n":
 					line += 1
 		elif character == QUOTE and after_closing_quote:
-			# "" dans un champ entre guillemets : un guillemet littéral.
 			field += QUOTE
 			in_quotes = true
 			after_closing_quote = false
-		elif character == QUOTE and field.is_empty():
-			in_quotes = true
-			quote_start_line = line
 		elif character == SEPARATOR:
 			record.fields.append(field)
 			field = ""
 			after_closing_quote = false
+			quoted_field_done = false
 		elif character == "\n":
 			record.fields.append(field)
 			records.append(record)
 			field = ""
 			after_closing_quote = false
+			quoted_field_done = false
 			line += 1
 			record = Record.new(line)
-		elif after_closing_quote:
-			table.errors.append(
-				"ligne %d : caractère « %s » inattendu après un guillemet fermant." % [line, character]
-			)
-			return records
+		elif after_closing_quote or quoted_field_done:
+			if not _is_space(character):
+				table.errors.append(
+					"ligne %d : caractère « %s » inattendu après un guillemet fermant." % [line, character]
+				)
+				return records
+			after_closing_quote = false
+			quoted_field_done = true
+		elif character == QUOTE and field.strip_edges().is_empty():
+			field = ""
+			in_quotes = true
+			quote_start_line = line
 		else:
 			field += character
 	if in_quotes:
@@ -114,4 +124,11 @@ static func _read_headers(record: Record, table: CsvTable) -> void:
 
 
 static func _is_blank(record: Record) -> bool:
-	return record.fields.size() == 1 and record.fields[0].strip_edges().is_empty()
+	for field: String in record.fields:
+		if not field.strip_edges().is_empty():
+			return false
+	return true
+
+
+static func _is_space(character: String) -> bool:
+	return character == " " or character == "\t"
