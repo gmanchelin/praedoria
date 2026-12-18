@@ -21,8 +21,8 @@ La signature du jeu : chaque bataille impose ses propres conditions de victoire,
 ## Vocabulaire
 
 - **Peuple** : vit sur un territoire du continent de Praedoria et se compose d'une ou plusieurs races. Les Charognards, par exemple, réunissent des races variées (Oiseau, Canidé).
-- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales, et des traits valables pour toutes ses créatures. Un sort peut aussi porter une race : il ne peut alors cibler qu'une créature de cette race. Une race se reconnaît à son nom exact : un effet qui vise les Oiseaux ne viserait pas une race Oiseau Charognard, et un Bébé Batracien n'est pas un Batracien.
-- **Allégeance** : indiquée sur chaque carte Créature, à côté de sa race. Elle porte les archétypes et peut relier des races et des peuples différents. Un sort peut aussi porter une allégeance : il ne peut alors cibler qu'une créature de cette allégeance. Tous les membres d'une allégeance défendent la même cause : dans un match, deux allégeances s'affrontent.
+- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales, et des traits valables pour toutes ses créatures. Un sort peut aussi porter une race : il ne touche alors que les créatures de cette race. Ciblé, il ne vise qu'une créature de cette race ; s'il dit « vos créatures », il ne touche que vos créatures de cette race. Un sort sans race touche toutes vos créatures. Une race se reconnaît à son nom exact : un effet qui vise les Oiseaux ne viserait pas une race Oiseau Charognard, et un Bébé Batracien n'est pas un Batracien.
+- **Allégeance** : indiquée sur chaque carte Créature, à côté de sa race. Elle porte les archétypes et peut relier des races et des peuples différents. Un sort peut aussi porter une allégeance : il ne touche alors que les créatures de cette allégeance, selon la même règle que la race. Tous les membres d'une allégeance défendent la même cause : dans un match, deux allégeances s'affrontent.
 - **Trait** : un effet récurrent, désigné par un nom court (Vol, Peau toxique…). Une carte liste ses propres traits ; ceux de sa race s'y ajoutent. Le texte complet d'un trait s'affiche en infobulle au survol.
 - **Territoire** : le lieu où vit un peuple.
 - **Terrain** : le lieu d'une bataille, choisi par le scénario. Il peut accorder des bonus à certaines races.
@@ -121,8 +121,10 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 ### Déroulement d’un tour
 
+Au début de son tour, les cartes du joueur se dégagent, son maximum de ressources monte de 1 (jusqu’à 10) et ses ressources se rechargent.
+
 1. **Pioche** : y compris pour le premier joueur, dès son premier tour
-2. **Phase principale** : dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu
+2. **Phase principale** : d’abord, sur le Marécage, le Têtard proposé par le terrain ; puis dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu
 3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer des capacités « Engager : » et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
 4. **Fin de tour** : le poison frappe en premier, avant tout autre effet ; puis les sorts rapides et les autres effets de fin de tour (compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
 
@@ -190,7 +192,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 
 Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (2 Têtards) demande 2 emplacements libres sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
 
-Un sort qui porte une race ne peut cibler qu’une créature de cette race ; de même pour l’allégeance. Repli dans le Grand-Étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
+Un sort qui porte une race ne touche que les créatures de cette race : il ne peut cibler qu’une créature de cette race, et « vos créatures » ne désigne que vos créatures de cette race ; de même pour l’allégeance. Repli dans le Grand-Étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
 Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se lire d’un coup d’œil, sans pile de cartes superposées.
 
