@@ -188,15 +188,17 @@ func test_creature_with_zero_hp_gives_a_clear_error() -> void:
 	])
 
 
-func test_more_than_three_copies_gives_a_clear_error() -> void:
-	loader.parse(_csv_with({"copies": "4"}), "test.csv")
+func test_more_copies_than_the_maximum_gives_a_clear_error() -> void:
+	var too_many: int = RulesConfig.MAX_COPIES_PER_CARD + 1
+	loader.parse(_csv_with({"copies": str(too_many)}), "test.csv")
 	assert_eq_deep(loader.errors, [
-		"test.csv, ligne 2 (grenouille_test) : exemplaires : 4, alors que le maximum est 3 par deck."
+		"test.csv, ligne 2 (grenouille_test) : exemplaires : %d, alors que le maximum est %d par deck."
+		% [too_many, RulesConfig.MAX_COPIES_PER_CARD]
 	])
 
 
-func test_three_copies_are_allowed() -> void:
-	var cards := loader.parse(_csv_with({"copies": "3"}), "test.csv")
+func test_the_maximum_number_of_copies_is_allowed() -> void:
+	var cards := loader.parse(_csv_with({"copies": str(RulesConfig.MAX_COPIES_PER_CARD)}), "test.csv")
 	assert_eq(cards.size(), 1, _errors_text())
 
 
