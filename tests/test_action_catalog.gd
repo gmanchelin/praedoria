@@ -143,7 +143,7 @@ func test_the_combat_phase_offers_attacks_line_changes_and_its_end() -> void:
 	assert_same(attack.target, frog)
 
 
-func test_a_replay_offers_the_new_targets_only() -> void:
+func test_a_replay_offers_the_new_targets_and_giving_up() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	var newcomer := fixture.put_card(second, "grenouille_sentinelle", BACK, 1)
 	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
@@ -152,7 +152,10 @@ func test_a_replay_offers_the_new_targets_only() -> void:
 	game.attack(FIRST_PLAYER, attacker, target)
 	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(newcomer, BoardPlace.new(FRONT, 1)))
 	var actions := ActionCatalog.legal_actions(game, FIRST_PLAYER)
-	assert_eq_deep(_kinds(actions), [MatchAction.Kind.CHOOSE_NEW_TARGET, MatchAction.Kind.CHOOSE_NEW_TARGET])
+	assert_eq_deep(
+		_kinds(actions),
+		[MatchAction.Kind.CHOOSE_NEW_TARGET, MatchAction.Kind.CHOOSE_NEW_TARGET, MatchAction.Kind.PASS]
+	)
 	assert_same(actions[0].target, target)
 	assert_same(actions[1].target, newcomer)
 

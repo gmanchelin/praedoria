@@ -61,6 +61,19 @@ func test_combat_actions_name_both_creatures() -> void:
 	assert_has(labels, "Terminer la phase de combat")
 
 
+func test_giving_up_a_replay_is_named() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9), FRONT, 0)
+	second.resources = 10
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, target)
+	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(target, BoardPlace.new(BACK, 0)))
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_has(_labels(), "Renoncer à l'attaque")
+
+
 func test_a_deck_order_lists_the_cards_from_the_top() -> void:
 	var with_commanders := MatchFixture.new("", [], true)
 	with_commanders.first.swap_commanders()

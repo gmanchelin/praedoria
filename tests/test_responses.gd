@@ -242,6 +242,48 @@ func test_retreat_on_the_target_replays_the_attack_when_other_creatures_are_in_r
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY, "pas de nouvelle fenêtre de réponse")
 
 
+## GDD, Renoncer : à chaque replay, l'attaquant peut renoncer à attaquer les cibles qui restent.
+func test_the_attacker_may_give_up_a_replay() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var other := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 2), Board.Line.FRONT, 0)
+	var missed: Array[CardInstance] = []
+	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, target)
+	game.cast_spell(SECOND_PLAYER, retreat, _to_back(target, 0))
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_true(game.can_pass(FIRST_PLAYER))
+	assert_false(game.can_pass(SECOND_PLAYER))
+	_assert_refused(
+		game.pass_priority(SECOND_PLAYER), "Il n'y a rien à passer : le moteur n'attend pas votre réponse."
+	)
+	assert_true(game.pass_priority(FIRST_PLAYER).ok)
+	assert_eq_deep(missed, [attacker])
+	assert_eq(other.damage, 0, "la Salamandre gardienne n'est pas attaquée")
+	assert_eq(attacker.damage, 0, "ni sa riposte")
+	assert_true(attacker.tapped, "l'attaquant reste engagé")
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
+## GDD, La cible est détruite : l'attaque est rejouée s'il reste d'autres cibles éligibles. Aucune
+## réponse du POC ne détruit la cible : la destruction est simulée ici.
+func test_a_target_destroyed_by_a_response_replays_the_attack() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var other := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9), Board.Line.FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, attacker, target).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
+	second.board.remove(target)
+	second.discard.append(target)
+	game.pass_priority(SECOND_PLAYER)
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [other])
+
+
 ## Depuis la ligne arrière, une portée de 2 n'atteint que la ligne de front adverse : la cible qui
 ## recule en sort, l'attaque est rejouée sur une autre créature de front.
 func test_a_back_line_attacker_also_replays_when_its_target_retreats() -> void:
