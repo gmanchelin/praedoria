@@ -1,13 +1,14 @@
 class_name ScenarioLoader
 extends CsvDataLoader
 ## Charge les scénarios depuis data/scenarios.csv : une ligne par camp. Les lignes d'un même scénario
-## partagent son id, son nom et son terrain ; chacune donne le peuple, l'allégeance et l'objectif d'un
-## camp, et dit s'il joue en premier. L'ordre des lignes est celui des joueurs du match. Changer un
-## seuil dans ce fichier change la condition de victoire, sans toucher au code.
+## partagent son id, son nom et son terrain ; chacune donne le peuple, l'allégeance, l'objectif et les
+## commandants de départ d'un camp, et dit s'il joue en premier. L'ordre des lignes est celui des
+## joueurs du match. Changer un seuil dans ce fichier change la condition de victoire, sans toucher au
+## code.
 
 const COLUMNS: Array[String] = [
 	"scenario", "name", "terrain", "people", "allegiance", "plays_first", "objective", "threshold",
-	"from_opponent_turn",
+	"from_opponent_turn", "front_commander", "back_commander",
 ]
 const YES: String = "oui"
 const NO: String = "non"
@@ -90,7 +91,23 @@ func _parse_side(row: Dictionary, problems: Array[String]) -> ScenarioSide:
 		problems.append("joue en premier : « %s », au lieu de « %s » ou « %s »." % [plays_first, YES, NO])
 	side.plays_first = plays_first == YES
 	side.objective = _parse_objective(row, problems)
+	side.front_commander_id = _read_commander_id(row, "front_commander", "de front", problems)
+	side.back_commander_id = _read_commander_id(row, "back_commander", "d'arrière", problems)
+	if side.front_commander_id != "" and side.front_commander_id == side.back_commander_id:
+		problems.append("le même commandant ne peut pas commander les deux lignes.")
 	return side
+
+
+func _read_commander_id(row: Dictionary, column: String, line_name: String, problems: Array[String]) -> String:
+	var commander_id: String = row[column]
+	if commander_id.is_empty():
+		problems.append("le commandant %s est vide." % line_name)
+	elif _id_regex.search(commander_id) == null:
+		problems.append(
+			"commandant %s : l'id « %s » n'est pas en snake_case (minuscules, chiffres et _)."
+			% [line_name, commander_id]
+		)
+	return commander_id
 
 
 func _parse_objective(row: Dictionary, problems: Array[String]) -> ObjectiveData:

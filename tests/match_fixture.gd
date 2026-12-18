@@ -2,7 +2,8 @@ class_name MatchFixture
 extends RefCounted
 ## Un match prêt pour les tests de sorts et d'effets : des decks de remplissage sans effet, les jetons
 ## et les races de data/, et les vraies cartes des deux decks, que chaque test pose où il en a besoin
-## (en main ou en jeu). Le premier joueur est le second de la liste, comme dans le scénario du POC.
+## (en main ou en jeu). Le premier joueur est le second de la liste, comme dans le scénario du POC :
+## sur demande, chacun a les commandants que lui donne ce scénario.
 
 const FIRST_PLAYER: int = 1
 const SECOND_PLAYER: int = 0
@@ -10,6 +11,9 @@ const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://dat
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
+const COMMANDERS_PATH: String = "res://data/commanders.csv"
+const SCENARIOS_PATH: String = "res://data/scenarios.csv"
+const POC_SCENARIO: String = "invasion_du_grand_etang"
 ## Garde-fou des boucles qui font avancer le match.
 const MAX_STEPS: int = 50
 ## Les décisions auxquelles un joueur peut renoncer avec pass_priority.
@@ -24,8 +28,11 @@ var _cards: Dictionary[String, CardData] = {}
 
 
 ## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut. `objectives` : celui
-## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut.
-func _init(terrain_id: String = "", objectives: Array[ObjectiveData] = []) -> void:
+## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut. `with_commanders` : les commandants
+## du scénario du POC (le Général Batracien et le Seigneur des Serres devant), aucun par défaut.
+func _init(
+	terrain_id: String = "", objectives: Array[ObjectiveData] = [], with_commanders: bool = false
+) -> void:
 	for path: String in DECK_PATHS:
 		for card: CardData in CardLoader.new().load_file(path):
 			_cards[card.id] = card
@@ -42,9 +49,20 @@ func _init(terrain_id: String = "", objectives: Array[ObjectiveData] = []) -> vo
 		setup.terrain = TerrainLoader.find(TerrainLoader.new().load_file(TERRAINS_PATH), terrain_id)
 		assert(setup.terrain != null, "terrain « %s » absent de %s." % [terrain_id, TERRAINS_PATH])
 	setup.objectives = objectives
+	if with_commanders:
+		_add_poc_commanders(setup)
 	game = Match.new(setup)
 	first = game.state.players[FIRST_PLAYER]
 	second = game.state.players[SECOND_PLAYER]
+
+
+## Les commandants du scénario du POC, sans le reste du scénario (terrain, objectifs).
+static func _add_poc_commanders(setup: MatchSetup) -> void:
+	var commanders := CommanderLoader.new().load_file(COMMANDERS_PATH)
+	var scenario := ScenarioLoader.find(ScenarioLoader.new().load_file(SCENARIOS_PATH), POC_SCENARIO)
+	for side: ScenarioSide in scenario.sides:
+		setup.front_commanders.append(CommanderLoader.find(commanders, side.front_commander_id))
+		setup.back_commanders.append(CommanderLoader.find(commanders, side.back_commander_id))
 
 
 ## Une carte des decks du POC, par son id.

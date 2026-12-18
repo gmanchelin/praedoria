@@ -95,7 +95,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 ### Deck
 
 - Decks de 30 cartes. Une même carte y figure en 3 exemplaires au maximum.
-- Quand le deck est vide, la défausse est remélangée pour former un nouveau deck.
+- Le deck n’est jamais vide : dès qu’il se vide, la défausse est remélangée pour former un nouveau deck.
 - Si le deck et la défausse sont vides au moment de piocher, on ne pioche pas, sans autre pénalité.
 - Le deck out ne fait gagner ou perdre que si le scénario l’impose : autodestruction des kamikazes (auto-meule), ou meule du deck adverse (par exemple détruire les vivres d’une armée).
 
@@ -107,6 +107,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 - celle de l’adversaire, rappelée approximativement par l’Oracle pour la quête principale (hors combat, on peut consulter l’Oracle sur le prochain combat de scénario) ;
 - qui joue en premier, décidé par le scénario (une embuscade fait commencer l’adversaire, par exemple) ;
 - les effets des deux commandants adverses, que l’Oracle ne révèle pas avant cet écran ;
+- la position de nos deux commandants, que le joueur peut échanger avant de lancer le combat ;
 - un bouton pour lancer le combat.
 
 **Main de départ** : 5 cartes, sans mulligan.
@@ -124,7 +125,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 Au début de son tour, les cartes du joueur se dégagent, son maximum de ressources monte de 1 (jusqu’à 10) et ses ressources se rechargent.
 
 1. **Pioche** : y compris pour le premier joueur, dès son premier tour
-2. **Phase principale** : d’abord, sur le Marécage, le Têtard proposé par le terrain ; puis dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu
+2. **Phase principale** : d’abord, sur le Marécage, le Têtard proposé par le terrain ; puis dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu et de ses commandants
 3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer des capacités « Engager : » et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
 4. **Fin de tour** : le poison frappe en premier, avant tout autre effet ; puis les sorts rapides et les autres effets de fin de tour (compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
 
@@ -165,10 +166,19 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 
 - Deux commandants hors deck : un pour la ligne de front, un pour la ligne arrière. Ce sont des **cartes passives**, jamais invoquées sur le terrain : elles ne peuvent ni être attaquées ni mourir. Chaque commandant est un personnage de l’histoire ; s’il doit mourir, c’est à l’issue d’un scénario, pas d’un match.
 - Chaque peuple dispose de plusieurs commandants, un par personnage.
-- Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour.
-- L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
+- Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
+- L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
 - Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+2 aux Batraciens en jeu.
+- Le scénario fixe les commandants de chaque camp et leur ligne de départ ; le joueur peut les échanger sur l’écran d’avant-combat.
+
+**Précisions sur les commandants du POC**
+
+- Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
+- Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +2 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
+- Prêtresse du Grand-Étang, arrière : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
+- Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
+- Grand-Duc stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
 
 ### Engagement
 
@@ -200,7 +210,7 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 
 **Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
 
-**Quand jouer un sort rapide.** Un sort rapide qui ne précise rien se joue n’importe quand. Pendant le tour adverse : en réponse à un sort ou à une déclaration d’attaque, juste après chacune des autres actions adverses (invocation, capacité « Engager : », changement de ligne), et pendant la pioche et la fin de tour. Un sort rapide qui a sa propre fenêtre la précise dans son texte, par exemple : « Utilisable pendant la phase principale de l’adversaire après l’invocation d’une créature. »
+**Quand jouer un sort rapide.** Un sort rapide qui ne précise rien se joue n’importe quand. Pendant le tour adverse : en réponse à un sort ou à une déclaration d’attaque, juste après chacune des autres actions adverses (invocation, capacité « Engager : », effet d’un commandant, changement de ligne), et pendant la pioche et la fin de tour. Un sort rapide qui a sa propre fenêtre la précise dans son texte, par exemple : « Utilisable pendant la phase principale de l’adversaire après l’invocation d’une créature. »
 
 - Un sort rapide lancé après une action adverse n’est pas une réponse : on peut y répondre.
 - L’IA prend le même bref délai (moins d’une seconde) après chaque action du joueur, qu’elle ait une réponse ou non : son temps de réflexion ne trahit pas sa main.

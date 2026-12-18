@@ -1,7 +1,7 @@
 class_name HealCreatureEffect
 extends CardEffect
-## Soignez N PV à l'une de vos créatures (Prêtresse de la Couveuse). Une créature qui subit Hémorragie
-## ne peut plus être soignée : elle ne peut pas être ciblée.
+## Soignez N PV à l'une de vos créatures (Prêtresse de la Couveuse, Prêtresse du Grand-Étang). Une
+## créature qui subit Hémorragie ne peut plus être soignée : elle ne peut pas être ciblée.
 
 var amount: int
 

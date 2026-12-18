@@ -250,7 +250,11 @@ race.
 - Statuts en marqueurs sur la carte : un crâne pour le poison, une goutte de sang pour
   l'hémorragie.
 - Zone de résolution des sorts.
-- Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer.
+- Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer,
+  activer un commandant (`activate_commander`), échanger les commandants (`swap_commanders`).
+- L'effet d'un commandant peut demander un choix : la carte à défausser (`EFFECT_DISCARD`, Prêtresse
+  du Grand-Étang), ou l'ordre des cartes regardées (`DECK_ORDER`, Grand-Duc stratège :
+  `cards_to_put_back()`), que seul ce joueur voit.
 - Quand le moteur attend le joueur pour un sort rapide (`awaited_decision()`), une fenêtre lui
   demande : « Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en
   main. Voulez-vous répondre ? » (GDD, Quand jouer un sort rapide).
@@ -277,7 +281,8 @@ race.
   ce que le moteur révèle de la main du joueur (il ne l'attend que s'il a un sort rapide jouable).
 - Stratégie simple, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
   peut tuer, bloquer la Paix adverse quand c'est possible.
-- Elle décide aussi du Têtard que lui propose le Marécage (`TERRAIN_TOKEN`).
+- Elle décide aussi du Têtard que lui propose le Marécage (`TERRAIN_TOKEN`), active et échange ses
+  commandants, et fait les choix qu'ils demandent (ordre des cartes du Grand-Duc stratège).
 - Mode simulation : IA contre IA en headless, N parties, taux de victoire par allégeance.
 
 **Critères d'acceptation**
@@ -296,6 +301,7 @@ race.
 **Périmètre**
 - Affiche : notre condition de victoire, celle de l'adversaire (formulation de l'Oracle), qui joue en
   premier, les effets des deux commandants adverses, un bouton « Lancer le combat ».
+- Le joueur peut y échanger la position de ses deux commandants (`MatchSetup.swap_starting_commanders`).
 
 **Critères d'acceptation**
 - [ ] Toutes les informations viennent des données du scénario, rien n'est codé en dur.

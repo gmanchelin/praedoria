@@ -5,6 +5,14 @@ extends CsvDataLoader
 const COLUMNS: Array[String] = ["id", "people", "name", "front_effect", "back_effect"]
 
 
+## Le commandant de cet id, ou null.
+static func find(commanders: Array[CommanderData], commander_id: String) -> CommanderData:
+	for commander: CommanderData in commanders:
+		if commander.id == commander_id:
+			return commander
+	return null
+
+
 func load_file(path: String) -> Array[CommanderData]:
 	errors.clear()
 	var text := _read_file(path)
