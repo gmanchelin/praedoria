@@ -11,6 +11,6 @@ crapaud_buffle,Crapaud-buffle,2,Créature,5,2,4,5,1,Batracien,Pacifistes,,Les cr
 grande_salamandre_ancestrale,Grande Salamandre ancestrale,1,Créature,7,4,4,6,1,Batracien,Pacifistes,,"Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1."
 grappe_d_oeufs_du_grand_etang,Grappe d'Œufs du Grand-Étang,2,Artéfact biologique,4,,1,4,,,,,Engager : invoquez un jeton Têtard 0/0 (1 PV).
 palissade_de_roseaux,Palissade de roseaux,1,Artéfact technologique,2,,2,3,,,,,Engager : l'une de vos créatures gagne +0/+2 jusqu'à la fin du tour adverse.
-brume_du_marais,Brume du marais,2,Sort rapide,2,,,,,,,,Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son propriétaire.
-repli_dans_l_etang,Repli dans l'étang,2,Sort rapide,1,,,,,Batracien,,,Changez de ligne l'une de vos créatures ; elle gagne +0/+2 jusqu'à la fin du tour.
+brume_du_marais,Brume du marais,2,Sort normal,2,,,,,,,,Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son propriétaire.
+repli_dans_le_grand_etang,Repli dans le Grand-Étang,2,Sort rapide,1,,,,,Batracien,,,Changez de ligne l'une de vos créatures ; elle gagne +0/+2 jusqu'à la fin du tour.
 eclosion,Éclosion,2,Sort normal,3,,,,,,,,"Invoquez 2 jetons Têtard 0/0 (1 PV), puis piochez une carte."

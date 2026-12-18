@@ -84,7 +84,7 @@ func test_spell_without_stats_loads() -> void:
 	var cards := loader.load_file(GRAND_ETANG_DECK_PATH)
 	var mist := _find(cards, "brume_du_marais")
 	assert_true(mist.is_spell())
-	assert_eq(mist.spell_speed, CardData.SpellSpeed.FAST)
+	assert_eq(mist.spell_speed, CardData.SpellSpeed.NORMAL)
 	assert_eq(mist.cost, 2)
 	assert_eq(mist.attack, 0)
 	assert_eq(mist.hp, 0)
@@ -93,7 +93,8 @@ func test_spell_without_stats_loads() -> void:
 
 func test_spell_can_carry_a_race() -> void:
 	var cards := loader.load_file(GRAND_ETANG_DECK_PATH)
-	var retreat := _find(cards, "repli_dans_l_etang")
+	var retreat := _find(cards, "repli_dans_le_grand_etang")
+	assert_eq(retreat.spell_speed, CardData.SpellSpeed.FAST)
 	assert_eq(retreat.race, "Batracien")
 	assert_eq(retreat.allegiance, "")
 

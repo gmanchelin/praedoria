@@ -16,7 +16,7 @@ var damage: int = 0
 ## tour de son propriétaire.
 var has_attacked: bool = false
 var has_changed_line: bool = false
-## Bonus temporaires donnés par des effets (Repli dans l'étang…), retirés à la fin de leur tour.
+## Bonus temporaires donnés par des effets (Repli dans le Grand-Étang…), retirés à la fin de leur tour.
 var modifiers: Array[StatModifier] = []
 ## Empoisonnée : elle subit 1 dégât à la fin du tour de chaque joueur, jusqu'à sa mort. Le poison ne
 ## se cumule pas (GDD, Combat).

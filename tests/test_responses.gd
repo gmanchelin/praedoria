@@ -1,5 +1,5 @@
 extends GutTest
-## Match : répondre à un sort ou à une attaque, attaque ratée et replay, Repli dans l'étang (T05a).
+## Match : répondre à un sort ou à une attaque, attaque ratée et replay, Repli dans le Grand-Étang (T05a).
 
 const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
 const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
@@ -26,7 +26,7 @@ func before_each() -> void:
 func test_the_opponent_may_respond_to_a_spell_and_the_response_resolves_first() -> void:
 	var frog := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 0)
 	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var claws := fixture.to_hand(first, "serres_lacerantes")
 	var order: Array[String] = []
 	game.events.decision_required.connect(
@@ -56,7 +56,7 @@ func test_the_opponent_may_respond_to_a_spell_and_the_response_resolves_first() 
 
 func test_passing_lets_the_spell_resolve() -> void:
 	var enemy := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(enemy))
 	assert_eq(enemy.damage, 0, "le sort attend la réponse")
 	assert_true(game.pass_priority(SECOND_PLAYER).ok)
@@ -66,7 +66,7 @@ func test_passing_lets_the_spell_resolve() -> void:
 
 func test_the_caster_waits_while_the_opponent_may_respond() -> void:
 	var enemy := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(enemy))
 	_assert_refused(game.end_phase(FIRST_PLAYER), "L'adversaire peut répondre : attendez sa décision.")
 	_assert_refused(
@@ -77,7 +77,7 @@ func test_the_caster_waits_while_the_opponent_may_respond() -> void:
 func test_a_normal_spell_cannot_be_a_response() -> void:
 	var enemy := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	var mine := fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var their_claws := fixture.to_hand(second, "serres_lacerantes")
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(enemy))
 	_assert_refused(
@@ -89,10 +89,10 @@ func test_a_normal_spell_cannot_be_a_response() -> void:
 func test_no_response_to_a_response() -> void:
 	var frog := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 0)
 	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var my_frog := fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 1)
-	var my_retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	var my_retreat := fixture.to_hand(first, "repli_dans_le_grand_etang")
 	var decisions: Array[int] = []
 	game.events.decision_required.connect(
 		func(player_index: int, _d: MatchState.Decision) -> void: decisions.append(player_index)
@@ -112,7 +112,7 @@ func test_no_response_to_a_response() -> void:
 ## Une future carte pourrait détruire la cible en réponse : on la retire ici à la main.
 func test_a_spell_whose_target_is_gone_has_no_effect_and_its_cost_stays_paid() -> void:
 	var enemy := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var fizzled: Array[CardInstance] = []
 	game.events.spell_fizzled.connect(func(_p: int, card: CardInstance) -> void: fizzled.append(card))
 	var claws := fixture.to_hand(first, "serres_lacerantes")
@@ -125,14 +125,14 @@ func test_a_spell_whose_target_is_gone_has_no_effect_and_its_cost_stays_paid() -
 	assert_eq(first.resources, 7)
 
 
-# --- Repli dans l'étang ---------------------------------------------------------------------------
+# --- Repli dans le Grand-Étang ---------------------------------------------------------------------------
 
 
-## Critère T05a : Repli dans l'étang porte la race Batracien, il ne cible pas un Têtard.
+## Critère T05a : Repli dans le Grand-Étang porte la race Batracien, il ne cible pas un Têtard.
 func test_retreat_cannot_target_a_tadpole() -> void:
 	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	var tadpole := fixture.tadpole(first, Board.Line.FRONT, 1)
-	var retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(first, "repli_dans_le_grand_etang")
 	_assert_refused(
 		game.cast_spell(FIRST_PLAYER, retreat, _to_back(tadpole, 1)),
 		"Ce sort ne cible qu'une créature de race Batracien."
@@ -149,7 +149,7 @@ func test_retreat_moves_one_of_your_creatures_and_gives_it_0_2_until_the_end_of_
 		func(_p: int, _e: CardInstance, _l: Board.Line, _s: int, cause: MatchEvents.MoveCause) -> void:
 			moves.append(cause)
 	)
-	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "repli_dans_l_etang"), _to_back(frog, 2))
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "repli_dans_le_grand_etang"), _to_back(frog, 2))
 	assert_eq(first.board.entity_at(Board.Line.BACK, 2), frog)
 	assert_eq_deep(moves, [MatchEvents.MoveCause.EFFECT])
 	assert_false(frog.tapped, "un effet qui déplace n'engage pas")
@@ -163,7 +163,7 @@ func test_retreat_needs_a_free_slot_in_the_other_line() -> void:
 	for slot: int in RulesConfig.SLOTS_PER_LINE:
 		fixture.put(first, MatchFixture.artifact(0, 1), Board.Line.BACK, slot)
 	_assert_refused(
-		game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "repli_dans_l_etang"), _to_back(frog, 0)),
+		game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "repli_dans_le_grand_etang"), _to_back(frog, 0)),
 		"L'autre ligne de cette créature est pleine."
 	)
 
@@ -171,7 +171,7 @@ func test_retreat_needs_a_free_slot_in_the_other_line() -> void:
 func test_retreat_targets_only_your_own_creatures() -> void:
 	var enemy := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	_assert_refused(
-		game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "repli_dans_l_etang"), _to_back(enemy, 0)),
+		game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "repli_dans_le_grand_etang"), _to_back(enemy, 0)),
 		"Ciblez l'une de vos créatures."
 	)
 
@@ -181,7 +181,7 @@ func test_retreat_targets_only_your_own_creatures() -> void:
 
 func test_the_defender_may_respond_to_an_attack_then_it_resolves() -> void:
 	var defender := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 5), Board.Line.FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	assert_true(game.attack(FIRST_PLAYER, attacker, defender).ok)
@@ -191,13 +191,14 @@ func test_the_defender_may_respond_to_an_attack_then_it_resolves() -> void:
 	_assert_refused(game.end_phase(FIRST_PLAYER), "L'adversaire peut répondre : attendez sa décision.")
 	game.pass_priority(SECOND_PLAYER)
 	assert_eq(defender.damage, 1, "3 − 2")
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY, "une seule fenêtre par action")
 
 
-## Critère T05a : Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée.
+## Critère T05a : Repli dans le Grand-Étang sur la cible d'une attaque de portée 1 → attaque ratée.
 func test_retreat_on_the_target_of_a_range_1_attack_makes_it_miss() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 5), Board.Line.FRONT, 0)
 	var missed: Array[CardInstance] = []
 	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
@@ -215,7 +216,7 @@ func test_retreat_on_the_target_of_a_range_1_attack_makes_it_miss() -> void:
 ## arrière avance, la créature repliée comprise.
 func test_after_a_missed_attack_an_empty_front_line_advances() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 5), Board.Line.FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, attacker, target)
@@ -228,7 +229,7 @@ func test_after_a_missed_attack_an_empty_front_line_advances() -> void:
 func test_a_response_that_brings_a_creature_on_the_targeted_line_replays_the_attack() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	var newcomer := fixture.put_card(second, "salamandre_gardienne", Board.Line.BACK, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(7, 0, 9), Board.Line.FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, attacker, target)
@@ -249,7 +250,7 @@ func test_a_replay_target_must_be_in_range() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	var newcomer := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 1)
 	var behind := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 2)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 9), Board.Line.FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, attacker, target)
@@ -263,6 +264,74 @@ func test_a_replay_target_must_be_in_range() -> void:
 
 func test_no_new_target_is_awaited_without_a_replay() -> void:
 	_assert_refused(game.choose_new_target(FIRST_PLAYER, null), "Aucune attaque n'attend de nouvelle cible.")
+
+
+# --- Après une action adverse -------------------------------------------------------------------
+
+
+## Un sort rapide sans fenêtre précisée se joue n'importe quand : l'adversaire a la main juste après
+## chaque action du joueur actif, ici une invocation.
+func test_after_a_summon_the_opponent_may_cast_a_fast_spell() -> void:
+	var frog := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	assert_true(game.summon(FIRST_PLAYER, fixture.to_hand(first, "grenouille_sentinelle"), Board.Line.FRONT, 0).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
+	assert_eq(game.awaited_player(), SECOND_PLAYER)
+	_assert_refused(game.end_phase(FIRST_PLAYER), "L'adversaire peut répondre : attendez sa décision.")
+	assert_true(game.cast_spell(SECOND_PLAYER, retreat, _to_back(frog, 0)).ok)
+	assert_eq(second.board.entity_at(Board.Line.BACK, 0), frog)
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
+func test_passing_after_an_action_gives_the_hand_back_to_the_active_player() -> void:
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	game.summon(FIRST_PLAYER, fixture.to_hand(first, "grenouille_sentinelle"), Board.Line.FRONT, 0)
+	assert_true(game.pass_priority(SECOND_PLAYER).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+	assert_true(game.end_phase(FIRST_PLAYER).ok)
+
+
+func test_after_a_line_change_the_opponent_may_cast_a_fast_spell() -> void:
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var mine := fixture.put(first, MatchFixture.creature(1, 0, 5), Board.Line.FRONT, 0)
+	fixture.put(first, MatchFixture.creature(1, 0, 5), Board.Line.FRONT, 1)
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.change_line(FIRST_PLAYER, mine, 0).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
+	assert_eq(game.awaited_player(), SECOND_PLAYER)
+
+
+## Le sort lancé après une action adverse n'est pas une réponse : le joueur actif peut y répondre.
+## Puis son lanceur garde la main pour en lancer un autre.
+func test_a_fast_spell_cast_after_an_action_can_be_answered_then_its_caster_keeps_the_hand() -> void:
+	var frog := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var other_frog := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var shadow := fixture.to_hand(first, "ombre_des_ailes")
+	game.summon(FIRST_PLAYER, fixture.to_hand(first, "grenouille_sentinelle"), Board.Line.FRONT, 0)
+	game.cast_spell(SECOND_PLAYER, retreat, _to_back(frog, 0))
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
+	assert_eq(game.awaited_player(), FIRST_PLAYER, "le joueur actif peut répondre au Repli")
+	assert_true(game.cast_spell(FIRST_PLAYER, shadow, EffectTargets.on(other_frog)).ok)
+	assert_true(other_frog.tapped, "la réponse s'est résolue")
+	assert_eq(second.board.entity_at(Board.Line.BACK, 0), frog, "puis le Repli")
+	assert_eq(game.awaited_player(), SECOND_PLAYER, "il a un autre Repli : il garde la main")
+	game.pass_priority(SECOND_PLAYER)
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
+func test_during_the_opponent_turn_a_fast_spell_waits_for_the_hand() -> void:
+	var target := fixture.put(first, MatchFixture.creature(1, 0, 5), Board.Line.FRONT, 0)
+	var shadow := fixture.to_hand(second, "ombre_des_ailes")
+	_assert_refused(
+		game.cast_spell(SECOND_PLAYER, shadow, EffectTargets.on(target)),
+		"Pendant le tour adverse, un sort rapide se joue quand vous avez la main : après une action adverse,"
+		+ " en réponse, ou pendant la pioche et la fin de tour."
+	)
 
 
 # --- Cas limites ---------------------------------------------------------------------------------
@@ -290,7 +359,7 @@ func test_an_attacker_killed_by_a_response_misses_its_attack() -> void:
 
 func test_a_move_without_a_chosen_place_is_refused() -> void:
 	var frog := fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	var retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(first, "repli_dans_le_grand_etang")
 	_assert_refused(
 		game.cast_spell(FIRST_PLAYER, retreat, EffectTargets.moving(frog, null)), "Choisissez un emplacement."
 	)
@@ -300,7 +369,7 @@ func test_a_move_without_a_chosen_place_is_refused() -> void:
 func test_a_pending_spell_keeps_the_targets_it_was_cast_with() -> void:
 	var announced := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 0)
 	var other := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 1)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var targets := EffectTargets.on(announced)
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), targets)
 	targets.creature = other
@@ -312,8 +381,8 @@ func test_a_pending_spell_keeps_the_targets_it_was_cast_with() -> void:
 func test_a_player_who_is_not_awaited_is_told_to_wait() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	var newcomer := fixture.put_card(second, "salamandre_gardienne", Board.Line.BACK, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
-	var second_retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var second_retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(7, 0, 9), Board.Line.FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, attacker, target)
@@ -326,7 +395,7 @@ func test_a_player_who_is_not_awaited_is_told_to_wait() -> void:
 
 func test_valid_targets_is_empty_for_a_card_that_is_not_in_the_hand() -> void:
 	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	var retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(first, "repli_dans_le_grand_etang")
 	assert_false(game.valid_targets(FIRST_PLAYER, retreat).is_empty())
 	assert_true(game.valid_targets(SECOND_PLAYER, retreat).is_empty(), "pas dans sa main")
 	assert_true(game.valid_targets(-1, retreat).is_empty())
@@ -336,7 +405,7 @@ func test_valid_targets_is_empty_for_a_card_that_is_not_in_the_hand() -> void:
 # --- Outils ---------------------------------------------------------------------------------------
 
 
-## Repli dans l'étang vers cet emplacement de la ligne arrière.
+## Repli dans le Grand-Étang vers cet emplacement de la ligne arrière.
 func _to_back(creature: CardInstance, slot: int) -> EffectTargets:
 	return EffectTargets.moving(creature, BoardPlace.new(Board.Line.BACK, slot))
 

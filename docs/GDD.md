@@ -121,7 +121,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 1. **Pioche** : y compris pour le premier joueur, dès son premier tour
 2. **Phase principale** : dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu
 3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer des capacités « Engager : » et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
-4. **Fin de tour** : effets de fin de tour (poison, compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
+4. **Fin de tour** : le poison frappe en premier, avant tout autre effet ; puis les sorts rapides et les autres effets de fin de tour (compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
 
 ### Combat
 
@@ -146,14 +146,15 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - On ne peut pas invoquer de créature en ligne arrière sans au moins une créature en ligne de front. Un artéfact, lui, peut toujours être posé en ligne arrière.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
 - La dernière créature de la ligne de front ne peut pas reculer : sinon, une seule action ferait avancer toute la ligne arrière, dégagée et prête à attaquer.
+- Un effet, lui, peut déplacer la dernière créature de la ligne de front (Repli dans le Grand-Étang, Chouette tacticienne) : toute la ligne arrière avance alors. C’est voulu : un sursaut d’agressivité, pour aller frapper la ligne arrière adverse.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
 
 **Exemple de séquence.** L’adversaire a 1 créature devant et 3 derrière. Ma créature de front (portée 1) et une de mes créatures arrière (portée 2) abattent sa créature de front. Ses 3 créatures arrière avancent automatiquement et deviennent la cible de mes autres créatures arrière de portée 2, qui ne pouvaient pas les atteindre avant.
 
 **Cible qui change pendant une attaque.**
 
-- **La cible sort de portée** : si une réponse (Repli dans l’étang, par exemple) déplace la cible hors de portée, il n’y a plus de cible éligible et l’attaque est ratée. L’attaquant reste engagé. Le combat se termine, puis l’avancée automatique s’applique si une ligne de front est vide.
-- **Une nouvelle cible apparaît** : si une réponse amène une créature sur la ligne visée, l’attaque est rejouée (replay, comme à Yu-Gi-Oh) : l’attaquant choisit à nouveau sa cible parmi les créatures éligibles.
+- **La cible sort de portée** : si une réponse (Repli dans le Grand-Étang, par exemple) déplace la cible hors de portée, il n’y a plus de cible éligible et l’attaque est ratée. L’attaquant reste engagé. Le combat se termine, puis l’avancée automatique s’applique si une ligne de front est vide.
+- **Une nouvelle cible apparaît** : si une réponse amène une créature sur la ligne visée, l’attaque est rejouée (replay, comme à Yu-Gi-Oh) : l’attaquant choisit à nouveau sa cible parmi les entités éligibles, créatures ou artéfacts. Il n’y a pas de nouvelle fenêtre de réponse.
 
 ### Commandants
 
@@ -186,13 +187,19 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 
 Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (2 Têtards) demande 2 emplacements libres sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
 
-Un sort qui porte une race ne peut cibler qu’une créature de cette race ; de même pour l’allégeance. Repli dans l’étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
+Un sort qui porte une race ne peut cibler qu’une créature de cette race ; de même pour l’allégeance. Repli dans le Grand-Étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
 Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se lire d’un coup d’œil, sans pile de cartes superposées.
 
 **Sorts et effets durables.** Un sort passe par la zone de résolution puis va à la défausse. Un effet qui doit durer devient un artéfact et prend un emplacement de la ligne arrière, ce qui oblige à choisir entre une créature et un effet permanent.
 
 **Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
+
+**Quand jouer un sort rapide.** Un sort rapide qui ne précise rien se joue n’importe quand. Pendant le tour adverse : en réponse à un sort ou à une déclaration d’attaque, juste après chacune des autres actions adverses (invocation, capacité « Engager : », changement de ligne), et pendant la pioche et la fin de tour. Un sort rapide qui a sa propre fenêtre la précise dans son texte, par exemple : « Utilisable pendant la phase principale de l’adversaire après l’invocation d’une créature. »
+
+- Un sort rapide lancé après une action adverse n’est pas une réponse : on peut y répondre.
+- L’IA prend le même bref délai (moins d’une seconde) après chaque action du joueur, qu’elle ait une réponse ou non : son temps de réflexion ne trahit pas sa main.
+- Quand le joueur a un sort rapide jouable, une fenêtre lui demande : « Votre adversaire vient d’effectuer une action pour laquelle vous avez une réponse en main. Voulez-vous répondre ? » Sans sort rapide jouable, le jeu ne lui demande rien.
 
 **Coûts.** Comme à Yu-Gi-Oh, les coûts d’une invocation ou d’une activation (ressources, Têtard détruit par Batramorphose) se paient au moment de l’activation, avant toute réponse : si l’adversaire annule l’invocation, ils restent payés. Le Têtard détruit libère son emplacement, et l’invocation se fait sur le plateau tel qu’il est après ce paiement : si ce Têtard était la seule créature de la ligne de front, la créature est forcément invoquée en ligne de front.
 

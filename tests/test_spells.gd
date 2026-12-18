@@ -115,7 +115,7 @@ func test_a_normal_spell_cannot_be_cast_in_the_combat_phase() -> void:
 
 func test_a_normal_spell_cannot_be_cast_during_the_opponent_turn() -> void:
 	fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
-	fixture.to_hand(second, "brume_du_marais")  # pour que la fin de tour lui laisse la main
+	fixture.to_hand(second, "ombre_des_ailes")  # pour que la fin de tour lui laisse la main
 	var claws := fixture.to_hand(second, "serres_lacerantes")
 	second.resources = 10
 	game.start()
@@ -135,23 +135,23 @@ func test_a_normal_spell_cannot_be_cast_during_the_opponent_turn() -> void:
 
 func test_the_opponent_can_cast_a_fast_spell_during_the_draw_phase() -> void:
 	var target := fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
-	var mist := fixture.to_hand(second, "brume_du_marais")
+	var shadow := fixture.to_hand(second, "ombre_des_ailes")
 	second.resources = 2
 	game.start()
 	assert_eq(game.state.phase, MatchState.Phase.DRAW, "la pioche attend : l'adversaire peut jouer")
 	assert_eq(game.awaited_decision(), MatchState.Decision.PHASE_WINDOW)
 	assert_eq(game.awaited_player(), SECOND_PLAYER)
-	var result := game.cast_spell(SECOND_PLAYER, mist, EffectTargets.on(target))
+	var result := game.cast_spell(SECOND_PLAYER, shadow, EffectTargets.on(target))
 	assert_true(result.ok, result.reason)
 	assert_true(target.tapped)
 	assert_eq(game.state.phase, MatchState.Phase.MAIN, "personne n'a plus rien à jouer : la phase principale commence")
 
 
-## Repli dans l'étang coûte 1 : le premier joueur a 1 ressource à son premier tour.
+## Repli dans le Grand-Étang coûte 1 : le premier joueur a 1 ressource à son premier tour.
 func test_a_player_can_cast_a_fast_spell_during_his_own_draw_phase() -> void:
 	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	var frog := fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 1)
-	var retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(first, "repli_dans_le_grand_etang")
 	game.start()
 	assert_eq(game.state.phase, MatchState.Phase.DRAW)
 	assert_eq(game.awaited_player(), FIRST_PLAYER, "le joueur actif a la main le premier")
@@ -164,19 +164,19 @@ func test_a_player_can_cast_a_fast_spell_during_his_own_draw_phase() -> void:
 func test_the_opponent_can_cast_a_fast_spell_during_the_end_phase() -> void:
 	var target := fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
 	game.start()
-	var mist := fixture.to_hand(second, "brume_du_marais")
+	var shadow := fixture.to_hand(second, "ombre_des_ailes")
 	second.resources = 2
 	game.end_phase(FIRST_PLAYER)
 	game.end_phase(FIRST_PLAYER)
 	assert_eq(game.state.phase, MatchState.Phase.END)
 	assert_eq(game.awaited_player(), SECOND_PLAYER)
-	assert_true(game.cast_spell(SECOND_PLAYER, mist, EffectTargets.on(target)).ok)
+	assert_true(game.cast_spell(SECOND_PLAYER, shadow, EffectTargets.on(target)).ok)
 	assert_eq(game.state.active_player_index, SECOND_PLAYER, "plus rien à jouer : le tour passe")
 
 
 func test_passing_in_a_phase_window_lets_the_turn_go_on() -> void:
 	fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
-	fixture.to_hand(second, "brume_du_marais")
+	fixture.to_hand(second, "ombre_des_ailes")
 	second.resources = 2
 	game.start()
 	_assert_refused(game.pass_priority(FIRST_PLAYER), "Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
@@ -187,7 +187,7 @@ func test_passing_in_a_phase_window_lets_the_turn_go_on() -> void:
 
 func test_the_active_player_cannot_play_while_a_phase_window_waits() -> void:
 	fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
-	fixture.to_hand(second, "brume_du_marais")
+	fixture.to_hand(second, "ombre_des_ailes")
 	second.resources = 2
 	game.start()
 	_assert_refused(
@@ -197,7 +197,7 @@ func test_the_active_player_cannot_play_while_a_phase_window_waits() -> void:
 
 
 func test_a_player_without_a_castable_fast_spell_is_not_waited_for() -> void:
-	fixture.to_hand(second, "brume_du_marais")
+	fixture.to_hand(second, "ombre_des_ailes")
 	second.resources = 2
 	game.start()
 	assert_eq(game.state.phase, MatchState.Phase.MAIN, "Brume du marais n'a aucune cible : personne n'attend")

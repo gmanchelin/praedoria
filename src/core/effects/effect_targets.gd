@@ -24,7 +24,7 @@ func copy() -> EffectTargets:
 	return result
 
 
-## Une créature et l'emplacement où l'effet l'envoie (Repli dans l'étang).
+## Une créature et l'emplacement où l'effet l'envoie (Repli dans le Grand-Étang).
 static func moving(target: CardInstance, place: BoardPlace) -> EffectTargets:
 	var targets := EffectTargets.on(target)
 	targets.places = [place]

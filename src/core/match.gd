@@ -9,10 +9,11 @@ extends RefCounted
 ## et sa phase de combat avec end_phase().
 ##
 ## Le moteur attend toujours une décision d'un joueur précis : awaited_decision() dit laquelle, et
-## awaited_player() de qui. Hors du jeu libre du joueur actif, il s'agit de répondre à un sort ou à
-## une attaque, de jouer un sort rapide pendant la pioche ou la fin de tour, ou de choisir la nouvelle
-## cible d'une attaque. Un joueur qui n'a aucun sort rapide jouable passe d'office : le moteur ne
-## l'attend pas.
+## awaited_player() de qui. Hors du jeu libre du joueur actif, il s'agit de jouer un sort rapide (en
+## réponse à un sort ou à une attaque, après une autre action adverse, pendant la pioche ou la fin de
+## tour), ou de choisir la nouvelle cible d'une attaque. Un joueur qui n'a aucun sort rapide jouable
+## passe d'office : le moteur ne l'attend pas. C'est à l'UI et à l'IA de ne pas le trahir (l'IA prend
+## le même temps après chaque action, qu'elle ait un sort rapide ou non).
 
 var state: MatchState = MatchState.new()
 var events: MatchEvents = MatchEvents.new()
@@ -26,7 +27,8 @@ var _races: Dictionary[String, RaceData] = {}
 var _pending_spell: PendingSpell = null
 ## L'attaque déclarée qui attend la réponse éventuelle du défenseur, ou sa nouvelle cible (replay).
 var _pending_attack: PendingAttack = null
-## Le joueur qui peut répondre au sort ou à l'attaque en cours ; null hors fenêtre de réponse.
+## L'adversaire du joueur actif quand il peut jouer un sort rapide : en réponse au sort ou à
+## l'attaque en attente, ou, s'il n'y en a pas, juste après une action du joueur actif. Sinon null.
 var _responder: PlayerState = null
 ## Replay : l'attaquant doit choisir une nouvelle cible.
 var _awaiting_new_target: bool = false
@@ -199,6 +201,7 @@ func summon(
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
 	_advance_empty_front_lines()
+	_offer_window_after_action()
 	return ActionResult.accepted()
 
 
@@ -226,10 +229,12 @@ func create_token(player_index: int, token_id: String, line: Board.Line, slot: i
 ## Lance un sort de sa main, en payant son coût : il passe dans la zone de résolution, l'adversaire
 ## peut y répondre par un sort rapide, puis il produit son effet et part en défausse (GDD, Plateau).
 ##
-## Sort normal : pendant sa phase principale. Sort rapide : à tout moment de son tour où l'on a la
-## main, en réponse à un sort ou à une attaque adverse, ou pendant la pioche et la fin de tour. Une
-## réponse se résout aussitôt, avant le sort ou l'attaque auquel elle répond ; on ne peut pas y
-## répondre.
+## Sort normal : pendant sa phase principale. Sort rapide sans fenêtre précisée : n'importe quand
+## (GDD, Types de cartes). Pendant son tour, quand on a la main ; pendant le tour adverse, en réponse
+## à un sort ou à une attaque, juste après une autre action adverse, ou pendant la pioche et la fin de
+## tour. Une réponse se résout aussitôt, avant le sort ou l'attaque auquel elle répond ; on ne peut
+## pas y répondre. Un sort lancé après une action adverse, lui, est un sort comme un autre : son
+## adversaire peut y répondre.
 func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = null) -> ActionResult:
 	var chosen: EffectTargets = targets if targets != null else EffectTargets.none()
 	var why_not: String = _why_player_cannot_cast(player_index, card)
@@ -238,7 +243,7 @@ func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = 
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var caster: PlayerState = state.players[player_index]
-	var is_response: bool = _responder == caster
+	var is_response: bool = _responder == caster and _has_pending_action()
 	_spend_resources(caster, card.data.cost)
 	caster.hand.erase(card)
 	state.resolution_zone.append(card)
@@ -250,6 +255,7 @@ func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = 
 		_resolve_spell(spell)
 		_resolve_pending_action()
 	else:
+		_responder = null
 		_pending_spell = spell
 		_offer_response(state.opponent_of(caster.index))
 	return ActionResult.accepted()
@@ -264,7 +270,10 @@ func pass_priority(player_index: int) -> ActionResult:
 	match awaited_decision():
 		MatchState.Decision.RESPOND:
 			if player_index == _responder.index:
-				_resolve_pending_action()
+				if _has_pending_action():
+					_resolve_pending_action()
+				else:
+					_responder = null
 				return ActionResult.accepted()
 		MatchState.Decision.PHASE_WINDOW:
 			if player_index == _window_priority:
@@ -348,6 +357,7 @@ func change_line(player_index: int, creature: CardInstance, slot: int) -> Action
 	_tap(player, creature)
 	events.entity_moved.emit(player.index, creature, new_line, slot, MatchEvents.MoveCause.LINE_CHANGE)
 	_advance_empty_front_lines()
+	_offer_window_after_action()
 	return ActionResult.accepted()
 
 
@@ -824,8 +834,8 @@ func _why_player_cannot_cast(player_index: int, card: CardInstance) -> String:
 				return "Un sort normal ne se lance que pendant votre phase principale."
 			if player_index != state.active_player_index:
 				return (
-					"Pendant le tour adverse, un sort rapide se joue en réponse, ou pendant la pioche et"
-					+ " la fin de tour."
+					"Pendant le tour adverse, un sort rapide se joue quand vous avez la main : après une"
+					+ " action adverse, en réponse, ou pendant la pioche et la fin de tour."
 				)
 		MatchState.Decision.RESPOND:
 			if player != _responder:
@@ -885,7 +895,7 @@ func _resolve_pending_action() -> void:
 		var spell: PendingSpell = _pending_spell
 		_pending_spell = null
 		_resolve_spell(spell)
-		_after_spell_chain()
+		_after_spell_chain(spell.caster)
 	elif _pending_attack != null:
 		_resolve_attack()
 
@@ -906,13 +916,31 @@ func _resolve_spell(spell: PendingSpell) -> void:
 		events.spell_resolved.emit(spell.caster.index, spell.card)
 
 
-## Le sort et sa réponse éventuelle sont résolus : l'avancée automatique s'applique, puis, dans une
-## fenêtre de phase, la main revient au joueur actif.
-func _after_spell_chain() -> void:
+## Le sort et sa réponse éventuelle sont résolus : l'avancée automatique s'applique. Dans une fenêtre
+## de phase, la main revient au joueur actif. Si c'est l'adversaire du joueur actif qui l'a lancé après
+## une action adverse, il garde la main pour en lancer un autre.
+func _after_spell_chain(caster: PlayerState) -> void:
 	_advance_empty_front_lines()
 	if _phase_window_open:
 		_window_passes = 0
 		_run_phase_window(state.active_player())
+	elif caster.index != state.active_player_index:
+		_offer_window_after_action()
+
+
+func _has_pending_action() -> bool:
+	return _pending_spell != null or _pending_attack != null
+
+
+## Juste après une action du joueur actif (invocation, capacité, changement de ligne), son adversaire
+## peut jouer un sort rapide : sans fenêtre précisée, il se joue n'importe quand (GDD, Types de
+## cartes). Un sort ou une attaque, eux, lui laissent la main avant leur résolution (réponse). Il
+## passe d'office s'il n'a aucun sort rapide jouable.
+func _offer_window_after_action() -> void:
+	var opponent: PlayerState = state.opponent_of(state.active_player_index)
+	if _has_castable_fast_spell(opponent):
+		_responder = opponent
+		events.decision_required.emit(opponent.index, MatchState.Decision.RESPOND)
 
 
 func _open_phase_window() -> void:
@@ -996,17 +1024,17 @@ func _enter_phase(phase: MatchState.Phase) -> void:
 	events.phase_changed.emit(state.active_player_index, phase)
 
 
-## Fin de tour : d'abord une fenêtre où les joueurs peuvent jouer des sorts rapides, puis les effets
-## de fin de tour (voir _finish_end_phase).
+## Fin de tour : le poison frappe en premier, avant tout autre effet ; puis une fenêtre où les joueurs
+## peuvent jouer des sorts rapides, puis la suite de la fin de tour (voir _finish_end_phase).
 func _enter_end_phase() -> void:
 	_enter_phase(MatchState.Phase.END)
+	_apply_poison()
 	_open_phase_window()
 
 
-## Les effets de fin de tour (poison), puis la fin des bonus « jusqu'à la fin du tour ». Ensuite, au-
-## delà de 8 cartes en main, le joueur actif défausse jusqu'à 8 : le tour attend ses choix.
+## La fin des bonus « jusqu'à la fin du tour ». Ensuite, au-delà de 8 cartes en main, le joueur actif
+## défausse jusqu'à 8 : le tour attend ses choix.
 func _finish_end_phase() -> void:
-	_apply_poison()
 	_expire_modifiers()
 	var discard_count: int = pending_hand_discards()
 	if discard_count > 0:

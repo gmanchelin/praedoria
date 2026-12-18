@@ -94,3 +94,22 @@ func test_a_creature_that_leaves_play_is_no_longer_poisoned() -> void:
 	victim.poisoned = true
 	victim.leave_play()
 	assert_false(victim.poisoned)
+
+
+## Décision de Gabriel : le poison frappe en tout premier à la fin du tour, avant la fenêtre de sorts
+## rapides et les effets « Fin de votre tour ».
+func test_poison_strikes_first_at_the_end_of_the_turn() -> void:
+	var sick := fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
+	sick.poisoned = true
+	fixture.to_hand(second, "ombre_des_ailes")
+	second.resources = 10
+	var order: Array[String] = []
+	game.events.damage_dealt.connect(
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind) -> void:
+			order.append("poison")
+	)
+	game.events.decision_required.connect(
+		func(_p: int, decision: MatchState.Decision) -> void: order.append("fenêtre %d" % decision)
+	)
+	game.end_phase(FIRST_PLAYER)
+	assert_eq_deep(order, ["poison", "fenêtre %d" % MatchState.Decision.PHASE_WINDOW])

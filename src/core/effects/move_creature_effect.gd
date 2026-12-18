@@ -1,7 +1,7 @@
 class_name MoveCreatureEffect
 extends CardEffect
 ## Changez de ligne une créature : elle va sur l'emplacement libre choisi de son autre ligne, sans
-## s'engager. Repli dans l'étang déplace l'une de vos créatures et lui donne +0/+2 jusqu'à la fin du
+## s'engager. Repli dans le Grand-Étang déplace l'une de vos créatures et lui donne +0/+2 jusqu'à la fin du
 ## tour.
 
 var side: CreatureTarget

@@ -8,7 +8,9 @@ enum Phase { NOT_STARTED, DRAW, MAIN, COMBAT, END }
 enum Outcome { IN_PROGRESS, VICTORY, TIE }
 ## Ce que le moteur attend, et de qui (voir Match.awaited_decision) :
 ## - PLAY : le joueur actif agit librement (invoquer, lancer un sort, attaquer, finir sa phase…) ;
-## - RESPOND : l'adversaire peut répondre au sort ou à l'attaque en cours par un sort rapide, ou passer ;
+## - RESPOND : l'adversaire du joueur actif peut jouer un sort rapide, ou passer. Soit en réponse au
+##   sort ou à l'attaque en cours, avant leur résolution ; soit juste après une autre action du joueur
+##   actif (invocation, capacité, changement de ligne) ;
 ## - PHASE_WINDOW : pendant la pioche ou la fin de tour, un joueur peut jouer un sort rapide, ou passer ;
 ## - NEW_ATTACK_TARGET : une réponse a amené une créature sur la ligne visée, l'attaquant choisit à
 ##   nouveau sa cible (replay) ;

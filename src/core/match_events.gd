@@ -10,8 +10,9 @@ extends RefCounted
 ## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, entity_untapped,
 ## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn, la fenêtre de
 ## pioche (decision_required(PHASE_WINDOW) et les sorts rapides, si un joueur peut en lancer), puis
-## phase_changed(MAIN), phase_changed(COMBAT), phase_changed(END), la fenêtre de fin de tour, les
-## dégâts du poison (damage_dealt(POISON), entity_destroyed(POISON)), la fin des bonus du tour
+## phase_changed(MAIN), phase_changed(COMBAT), phase_changed(END), les dégâts du poison, avant tout
+## le reste (damage_dealt(POISON), entity_destroyed(POISON)), la fenêtre de fin de tour, la fin des
+## bonus du tour
 ## (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin turn_ended.
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
@@ -51,7 +52,7 @@ enum MoveCause {
 	LINE_CHANGE,
 	## La ligne de front s'est vidée : la ligne arrière avance d'elle-même.
 	AUTO_ADVANCE,
-	## Un effet de carte l'a déplacée (Repli dans l'étang…).
+	## Un effet de carte l'a déplacée (Repli dans le Grand-Étang…).
 	EFFECT,
 }
 
