@@ -214,7 +214,7 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 
 - Un sort rapide lancé après une action adverse n’est pas une réponse : on peut y répondre.
 - L’IA prend le même bref délai (moins d’une seconde) après chaque action du joueur, qu’elle ait une réponse ou non : son temps de réflexion ne trahit pas sa main.
-- Quand le joueur a un sort rapide jouable, une fenêtre lui demande : « Votre adversaire vient d’effectuer une action pour laquelle vous avez une réponse en main. Voulez-vous répondre ? » Sans sort rapide jouable, le jeu ne lui demande rien.
+- Quand le joueur a un sort rapide jouable, une fenêtre lui demande : « Votre adversaire vient d’effectuer une action pour laquelle vous avez une réponse en main. Voulez-vous répondre ? » Pendant la pioche et la fin de tour, où personne ne vient d’agir, elle demande : « Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ? » Sans sort rapide jouable, le jeu ne lui demande rien.
 
 **Coûts.** Comme à Yu-Gi-Oh, les coûts d’une invocation ou d’une activation (ressources, Têtard détruit par Batramorphose) se paient au moment de l’activation, avant toute réponse : si l’adversaire annule l’invocation, ils restent payés. Le Têtard détruit libère son emplacement, et l’invocation se fait sur le plateau tel qu’il est après ce paiement : si ce Têtard était la seule créature de la ligne de front, la créature est forcément invoquée en ligne de front.
 
