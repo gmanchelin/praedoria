@@ -6,7 +6,6 @@ const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
 const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
 const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
-const BIRD: String = "Oiseau"
 
 var fixture: MatchFixture
 var game: Match
@@ -260,25 +259,25 @@ func test_the_hunting_cry_gives_2_0_to_one_of_your_birds_until_the_end_of_the_tu
 
 
 func test_the_quarry_adds_1_damage_against_already_wounded_creatures_this_turn() -> void:
-	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 0)
-	var other_hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 1)
+	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9), FRONT, 0)
+	var other_hunter := fixture.put(first, MatchFixture.creature(3, 0, 9), FRONT, 1)
 	var wounded := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 0)
 	var healthy := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 1)
 	wounded.damage = 1
 	assert_true(game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee")).ok)
-	assert_eq(game.bonus_damage_to_wounded_by(hunter), 1)
+	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 1)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, hunter, wounded)
 	game.attack(FIRST_PLAYER, other_hunter, healthy)
 	assert_eq(wounded.damage, 1 + (3 - 2) + 1)
 	assert_eq(healthy.damage, 3 - 2, "pas blessée avant l'attaque")
 	fixture.end_turn()
-	assert_eq(game.bonus_damage_to_wounded_by(hunter), 0, "jusqu'à la fin du tour seulement")
+	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 0, "jusqu'à la fin du tour seulement")
 
 
 ## GDD, Combat : une attaque inférieure ou égale à la Défense ne fait aucun dégât, Curée ou pas.
 func test_the_quarry_adds_nothing_to_an_attack_that_deals_no_damage() -> void:
-	var hunter := fixture.put(first, MatchFixture.creature(1, 0, 9, 1, BIRD), FRONT, 0)
+	var hunter := fixture.put(first, MatchFixture.creature(1, 0, 9), FRONT, 0)
 	var wounded := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
 	wounded.damage = 1
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
@@ -288,23 +287,9 @@ func test_the_quarry_adds_nothing_to_an_attack_that_deals_no_damage() -> void:
 
 
 func test_two_quarries_in_the_same_turn_add_up() -> void:
-	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 0)
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
-	assert_eq(game.bonus_damage_to_wounded_by(hunter), 2)
-
-
-## Curée est un sort de race Oiseau : son bonus ne profite qu'aux Oiseaux de son lanceur.
-func test_the_quarry_only_helps_the_birds() -> void:
-	var ally := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, "Batracien"), FRONT, 0)
-	var wounded := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 0)
-	wounded.damage = 1
-	assert_eq(fixture.card("curee").race, BIRD)
-	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
-	assert_eq(game.bonus_damage_to_wounded_by(ally), 0)
-	game.end_phase(FIRST_PLAYER)
-	game.attack(FIRST_PLAYER, ally, wounded)
-	assert_eq(wounded.damage, 1 + (3 - 2), "pas de bonus pour un Batracien")
+	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 2)
 
 
 # --- Outils ---------------------------------------------------------------------------------------

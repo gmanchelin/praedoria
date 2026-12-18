@@ -15,9 +15,9 @@ var resources: int = 0
 var max_resources: int = 0
 ## Nombre de tours que ce joueur a commencés. À son tour N, son maximum de ressources vaut min(N, 10).
 var turns_started: int = 0
-## Curée : jusqu'à la fin du tour `bonus_damage_to_wounded_turn`, les dégâts de plus que les créatures
-## du joueur infligent aux créatures déjà blessées, par race (la clé vide : toutes ses créatures).
-var bonus_damage_to_wounded: Dictionary[String, int] = {}
+## Curée : jusqu'à la fin du tour `bonus_damage_to_wounded_turn`, les créatures du joueur infligent
+## `bonus_damage_to_wounded` dégâts de plus aux créatures déjà blessées.
+var bonus_damage_to_wounded: int = 0
 var bonus_damage_to_wounded_turn: int = -1
 
 
