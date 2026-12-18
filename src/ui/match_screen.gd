@@ -156,7 +156,9 @@ func perform(action: MatchAction) -> void:
 	action_performed.emit(action, result)
 
 
+## Annule les éléments choisis, et la question « Que voulez-vous faire ? » si elle est ouverte.
 func cancel_selection() -> void:
+	_choice_panel.close()
 	picker.cancel()
 	_notice = ""
 	if game != null:
@@ -184,15 +186,10 @@ func choice_actions() -> Array[MatchAction]:
 	return _choice_actions
 
 
-## Répond à la question « Que voulez-vous faire ? » par cette action.
+## Répond à la question « Que voulez-vous faire ? » par cette action, si elle la propose.
 func choose(action: MatchAction) -> void:
-	_choice_panel.close()
-	perform(action)
-
-
-func close_choice() -> void:
-	_choice_panel.close()
-	cancel_selection()
+	if choice_actions().has(action):
+		perform(action)
 
 
 ## Le message affiché après un clic qui ne mène à rien, ou une action refusée.
@@ -219,14 +216,16 @@ func _input(event: InputEvent) -> void:
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 	if right_click or event.is_action_pressed("ui_cancel"):
 		if _choice_panel.visible:
-			close_choice()
+			cancel_selection()
 		elif _discard_panel.visible:
 			_discard_panel.close()
 		elif not picker.selected.is_empty():
 			cancel_selection()
 
 
+## Un nouvel état : de nouvelles actions, et la question « Que voulez-vous faire ? » est fermée.
 func _refresh() -> void:
+	_choice_panel.close()
 	if game.awaited_player() >= 0:
 		viewer_index = game.awaited_player()
 	picker = ActionPicker.new(ActionCatalog.legal_actions(game, viewer_index), game)
@@ -702,7 +701,7 @@ func _build_panels() -> void:
 	_choice_panel = ModalPanel.new("Que voulez-vous faire ?")
 	_choice_box = VBoxContainer.new()
 	_choice_panel.content.add_child(_choice_box)
-	_choice_panel.add_buttons(["Annuler"])[0].pressed.connect(close_choice)
+	_choice_panel.add_buttons(["Annuler"])[0].pressed.connect(cancel_selection)
 	add_child(_choice_panel)
 
 

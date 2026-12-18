@@ -114,15 +114,49 @@ func test_an_attack_and_an_ability_on_the_same_target_are_left_undecided() -> vo
 	assert_eq_deep(kinds, [MatchAction.Kind.ACTIVATE, MatchAction.Kind.ATTACK])
 
 
-func test_a_click_that_still_leaves_targets_to_choose_is_not_undecided() -> void:
-	var owl := fixture.put_card(first, "chouette_tacticienne", FRONT, 0)
-	var frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
-	fixture.put_card(second, "grenouille_sentinelle", FRONT, 1)
+## Tant qu'un clic peut encore départager les actions, rien n'est demandé ; recliquer la cible demande
+## entre celles qu'elle complète. Aucune carte du POC n'a cette forme : la capacité avec un emplacement
+## en plus est construite à la main (le sélecteur ne connaît pas les règles).
+func test_the_choice_waits_until_no_click_can_decide() -> void:
+	fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
+	var troubadour := fixture.put_card(first, "troubadour_batracien", BACK, 1)
+	var hawk := fixture.put_card(second, "buse_chasseresse", FRONT, 1)
 	game.end_phase(FIRST_PLAYER)
+	var actions := ActionCatalog.legal_actions(game, FIRST_PLAYER)
+	var wider := MatchAction.new(MatchAction.Kind.ACTIVATE, FIRST_PLAYER)
+	wider.card = troubadour
+	wider.targets = EffectTargets.on(hawk)
+	wider.targets.places.append(BoardPlace.new(BACK, 0))
+	wider.targets_places_owner = SECOND_PLAYER
+	actions.append(wider)
+	var picker := ActionPicker.new(actions, game)
+	picker.click(ActionKeys.card(troubadour))
+	assert_null(picker.click(ActionKeys.card(hawk)))
+	assert_true(picker.undecided_actions().is_empty(), "cliquer l'emplacement choisirait encore")
+	assert_null(picker.click(ActionKeys.card(hawk)))
+	var kinds: Array[MatchAction.Kind] = []
+	for action: MatchAction in picker.undecided_actions():
+		kinds.append(action.kind)
+		assert_ne(action, wider, "seulement les actions que la cible complète")
+	kinds.sort()
+	assert_eq_deep(kinds, [MatchAction.Kind.ACTIVATE, MatchAction.Kind.ATTACK])
+
+
+## Grand-Duc stratège : l'ordre des cartes à remettre sur le deck ne se clique pas, il se choisit dans
+## la liste. Un clic ailleurs ne demande rien.
+func test_a_decision_that_is_not_clicked_is_never_undecided() -> void:
+	fixture = MatchFixture.new("", [], true)
+	game = fixture.game
+	first = fixture.first
+	first.swap_commanders()
+	game.start()
+	var falcon := fixture.put_card(first, "faucon_pelerin", FRONT, 0)
+	game.activate_commander(FIRST_PLAYER, FRONT)
+	assert_eq(game.awaited_decision(), MatchState.Decision.DECK_ORDER)
 	var picker := _picker()
-	picker.click(ActionKeys.card(owl))
-	picker.click(ActionKeys.card(frog))
-	assert_true(picker.undecided_actions().is_empty(), "l'attaquer, ou cliquer où la déplacer")
+	assert_true(picker.undecided_actions().is_empty())
+	assert_null(picker.click(ActionKeys.card(falcon)))
+	assert_true(picker.undecided_actions().is_empty())
 
 
 ## Un clic seul ne lance rien par mégarde : un sort sans cible attend un second clic.
