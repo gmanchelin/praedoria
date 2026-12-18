@@ -47,6 +47,11 @@ func test_a_3_2_attacking_a_4_2_deals_1_damage() -> void:
 
 func test_counter_attack_ripostes_with_the_same_calculation() -> void:
 	var damages := _record_damages()
+	var dealers: Array[int] = []
+	game.events.damage_dealt.connect(
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind, dealer: int) -> void:
+			dealers.append(dealer)
+	)
 	var attacker := _put(first, _creature(3, 2, 5), Board.Line.FRONT, 0)
 	var defender := _put(second, _creature(4, 2, 5, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.FRONT, 0)
 	game.attack(FIRST_PLAYER, attacker, defender)
@@ -57,6 +62,7 @@ func test_counter_attack_ripostes_with_the_same_calculation() -> void:
 		[FIRST_PLAYER, attacker, 2, defender, MatchEvents.DamageKind.RIPOSTE],
 	]
 	assert_eq_deep(damages, expected)
+	assert_eq_deep(dealers, [FIRST_PLAYER, SECOND_PLAYER])  # l'attaquant, puis le défenseur qui riposte
 
 
 func test_no_damage_when_attack_is_not_above_defense() -> void:
@@ -497,7 +503,7 @@ func _record_damages() -> Array[Array]:
 	game.events.damage_dealt.connect(
 		func(
 			player_index: int, target: CardInstance, amount: int, source: CardInstance,
-			kind: MatchEvents.DamageKind
+			kind: MatchEvents.DamageKind, _dealer: int
 		) -> void:
 			damages.append([player_index, target, amount, source, kind])
 	)

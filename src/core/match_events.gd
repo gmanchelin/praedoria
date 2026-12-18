@@ -101,8 +101,11 @@ signal entity_moved(player_index: int, entity: CardInstance, line: Board.Line, s
 ## player_index : le joueur qui attaque ; la cible appartient à son adversaire.
 signal attack_declared(player_index: int, attacker: CardInstance, target: CardInstance)
 ## player_index : le propriétaire de la cible, qui perd `amount` PV (toujours au moins 1).
+## dealer_index : le joueur qui inflige ces dégâts (celui de l'attaquant ou du défenseur qui riposte, le
+## lanceur du sort, le joueur dont la carte produit l'effet ou paie le coût) ; -1 pour le poison.
 signal damage_dealt(
-	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind
+	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind,
+	dealer_index: int
 )
 ## Après une réponse, la cible n'est plus éligible : l'attaque est ratée, l'attaquant reste engagé.
 signal attack_missed(player_index: int, attacker: CardInstance, target: CardInstance)

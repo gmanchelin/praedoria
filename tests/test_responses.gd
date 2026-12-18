@@ -38,7 +38,7 @@ func test_the_opponent_may_respond_to_a_spell_and_the_response_resolves_first() 
 			order.append("repli")
 	)
 	game.events.damage_dealt.connect(
-		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind) -> void:
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind, _dealer: int) -> void:
 			order.append("dégâts")
 	)
 	assert_true(game.cast_spell(FIRST_PLAYER, claws, EffectTargets.on(frog)).ok)

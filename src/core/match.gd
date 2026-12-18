@@ -523,26 +523,29 @@ func objective_of(player_index: int) -> Objective:
 	return _objectives[player_index]
 
 
-## Curée : les dégâts de plus que les créatures de ce joueur infligent ce tour-ci aux créatures déjà
-## blessées.
-func bonus_damage_to_wounded_of(player_index: int) -> int:
-	if player_index < 0 or player_index >= state.players.size():
+## Curée : les dégâts de plus que `creature` inflige ce tour-ci aux créatures déjà blessées. Le bonus
+## d'un sort de race ne profite qu'aux créatures de cette race (Curée, race Oiseau). 0 hors du plateau.
+func bonus_damage_to_wounded_by(creature: CardInstance) -> int:
+	var owner: PlayerState = _owner_of(creature)
+	if owner == null or owner.bonus_damage_to_wounded_turn != state.turn_number:
 		return 0
-	var player: PlayerState = state.players[player_index]
-	if player.bonus_damage_to_wounded_turn != state.turn_number:
-		return 0
-	return player.bonus_damage_to_wounded
+	var total: int = 0
+	for race: String in owner.bonus_damage_to_wounded:
+		if race == "" or creature.data.is_of_race(race):
+			total += owner.bonus_damage_to_wounded[race]
+	return total
 
 
 # --- Opérations des effets (appelées par EffectContext) -------------------------------------------
 
 
-func _deal_effect_damage(target: CardInstance, amount: int, source: CardInstance) -> void:
+## `dealer` : le joueur dont le sort ou la carte inflige les dégâts.
+func _deal_effect_damage(target: CardInstance, amount: int, source: CardInstance, dealer: PlayerState) -> void:
 	var owner: PlayerState = _owner_of(target)
 	if owner == null or amount <= 0:
 		return
 	target.damage += amount
-	events.damage_dealt.emit(owner.index, target, amount, source, MatchEvents.DamageKind.EFFECT)
+	events.damage_dealt.emit(owner.index, target, amount, source, MatchEvents.DamageKind.EFFECT, dealer.index)
 	if not _is_alive(target):
 		_destroy_entity(owner, target, MatchEvents.DestructionCause.EFFECT)
 
@@ -587,9 +590,11 @@ func _untap_by_effect(entity: CardInstance) -> void:
 
 
 
-func _add_bonus_damage_to_wounded(player: PlayerState, amount: int) -> void:
-	player.bonus_damage_to_wounded = bonus_damage_to_wounded_of(player.index) + amount
-	player.bonus_damage_to_wounded_turn = state.turn_number
+func _add_bonus_damage_to_wounded(player: PlayerState, amount: int, race: String) -> void:
+	if player.bonus_damage_to_wounded_turn != state.turn_number:
+		player.bonus_damage_to_wounded.clear()
+		player.bonus_damage_to_wounded_turn = state.turn_number
+	player.bonus_damage_to_wounded[race] = player.bonus_damage_to_wounded.get(race, 0) + amount
 
 
 # --- Règles internes ------------------------------------------------------------------------------
@@ -765,11 +770,11 @@ func _deal_combat_damage(
 		attack_value += source_effect.attack_bonus_when_attacking(source)
 	var amount: int = CombatRules.damage(attack_value, defense_of(target))
 	if amount > 0 and target.data.is_creature() and target.damage > 0:
-		amount += bonus_damage_to_wounded_of(source_owner.index)
+		amount += bonus_damage_to_wounded_by(source)
 	if amount == 0:
 		return
 	target.damage += amount
-	events.damage_dealt.emit(target_owner.index, target, amount, source, kind)
+	events.damage_dealt.emit(target_owner.index, target, amount, source, kind, source_owner.index)
 
 
 ## La créature `killer` vient de tuer `victim` au combat : son effet déclenché, si elle est toujours en
@@ -858,7 +863,7 @@ func _apply_poison() -> void:
 				continue
 			entity.damage += RulesConfig.POISON_DAMAGE
 			events.damage_dealt.emit(
-				player.index, entity, RulesConfig.POISON_DAMAGE, null, MatchEvents.DamageKind.POISON
+				player.index, entity, RulesConfig.POISON_DAMAGE, null, MatchEvents.DamageKind.POISON, -1
 			)
 			if not _is_alive(entity):
 				_destroy_entity(player, entity, MatchEvents.DestructionCause.POISON)
@@ -1001,7 +1006,7 @@ func _pay_hp_cost(player: PlayerState, source: CardInstance, amount: int) -> voi
 	if amount <= 0:
 		return
 	source.damage += amount
-	events.damage_dealt.emit(player.index, source, amount, source, MatchEvents.DamageKind.COST)
+	events.damage_dealt.emit(player.index, source, amount, source, MatchEvents.DamageKind.COST, player.index)
 	if not _is_alive(source):
 		_destroy_entity(player, source, MatchEvents.DestructionCause.COST)
 

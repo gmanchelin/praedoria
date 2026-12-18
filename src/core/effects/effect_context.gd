@@ -45,7 +45,7 @@ func end_of_opponent_turn() -> int:
 
 ## Dégâts d'un effet : ils ignorent la Défense (GDD, Combat).
 func deal_damage(target: CardInstance, amount: int) -> void:
-	game._deal_effect_damage(target, amount, source)
+	game._deal_effect_damage(target, amount, source, controller)
 
 
 ## Engage la créature, qui ne se dégagera pas au début du prochain tour de son propriétaire.
@@ -86,7 +86,7 @@ func untap(entity: CardInstance) -> void:
 	game._untap_by_effect(entity)
 
 
-## Jusqu'à la fin du tour, les créatures du contrôleur infligent `amount` dégâts de plus aux créatures
-## déjà blessées (Curée).
-func add_bonus_damage_to_wounded(amount: int) -> void:
-	game._add_bonus_damage_to_wounded(controller, amount)
+## Jusqu'à la fin du tour, les créatures du contrôleur de race `race` (toutes si `race` est vide)
+## infligent `amount` dégâts de plus aux créatures déjà blessées (Curée).
+func add_bonus_damage_to_wounded(amount: int, race: String) -> void:
+	game._add_bonus_damage_to_wounded(controller, amount, race)

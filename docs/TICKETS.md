@@ -284,6 +284,8 @@ race.
 - [ ] L'IA ne fait jamais d'action illégale.
 - [ ] Un match IA contre IA se termine toujours (pas de boucle infinie).
 - [ ] La simulation de 1 000 parties sort un taux de victoire par allégeance.
+- [ ] Les matchs nuls de la simulation sont listés avec leur graine, pour être rejoués : un nul est
+      un bug à étudier (GDD, Matchs nuls).
 
 ---
 

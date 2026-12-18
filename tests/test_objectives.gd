@@ -120,6 +120,25 @@ func test_a_fast_spell_that_wounds_a_creature_in_the_combat_phase_blocks_the_pea
 	assert_eq(_peace(), 0)
 
 
+## Décision de Gabriel : seules les blessures infligées par l'adversaire bloquent la Paix. Les
+## batraciens répondent à une attaque sans dégât par un sort rapide qui blesse l'une de leurs créatures.
+func test_your_own_spell_in_the_opponent_combat_phase_does_not_block_the_peace() -> void:
+	var bird := fixture.put(first, MatchFixture.creature(1, 0, 5), FRONT, 0)
+	var frog := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	var other_frog := fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 1)
+	var claws := fixture.fast_spell_to_hand(second, "serres_lacerantes")
+	_go_to_bird_turn(2)
+	second.resources = 10
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, bird, frog)
+	assert_eq(game.awaited_player(), SECOND_PLAYER, "les batraciens peuvent répondre")
+	assert_true(game.cast_spell(SECOND_PLAYER, claws, EffectTargets.on(other_frog)).ok)
+	assert_eq(other_frog.damage, 2)
+	fixture.pass_all()
+	game.end_phase(FIRST_PLAYER)
+	assert_eq(_peace(), 1)
+
+
 ## Critère T06 : le poison ne bloque pas la Paix.
 func test_poison_does_not_block_the_peace() -> void:
 	var frog := fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)

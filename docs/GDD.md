@@ -88,6 +88,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 - Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1/+1 et +1 PV.
 - Au début de sa phase principale, chaque joueur peut invoquer un jeton Têtard 0/0 (1 PV), y compris l’adversaire. Sans effet qui exploite ces jetons, l’envahisseur risque de remplir son terrain de créatures inutiles.
+- Le Têtard se décide au tout début de la phase principale, avant toute autre action : on l’invoque ou on y renonce, il n’est plus proposé ensuite. Comme après une invocation, l’adversaire peut alors jouer un sort rapide.
 - Les jetons Têtard sont de race **Bébé Batracien**, de portée 1 et sans allégeance : ils ne profitent pas des bonus des Batraciens (dont celui du marécage). Si le plateau du joueur est plein, le Marécage ne lui propose pas de Têtard.
 - Un Têtard peut attaquer, mais avec 0 d’Attaque il ne blesse pas, donc il ne brise pas la Paix. Attaquer peut quand même servir : si un effet lui donne Peau toxique, ou pour le sacrifier contre une créature à Contre-attaque et libérer un emplacement.
 
@@ -110,7 +111,9 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Main de départ** : 5 cartes, sans mulligan.
 
-**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps.
+**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire : une fois l’attaque en cours entièrement résolue (riposte, morts, avancée automatique), à la fin de la phase de combat, ou à la fin du tour, selon le moment où le compteur progresse. Plus rien ne se passe ensuite : une victoire par la Paix arrive donc avant le poison de la fin de tour. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps : si cela arrivait, le match serait nul.
+
+**Matchs nuls** : un affrontement ne doit se terminer que par une victoire ou une défaite. Un match nul (limite de tours, ou deux conditions remplies en même temps) est un bug : on étudie ce qui l’a permis pour revoir les règles ou les interactions des cartes, et la partie devient un cas de test.
 
 **Limite de tours** : au-delà de 200 tours (100 par joueur), le match est déclaré nul. Cette limite ne devrait jamais être atteinte : si elle l’est, c’est sans doute une boucle d’interactions imprévue, à corriger.
 
@@ -286,10 +289,12 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
 | Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
 
-- Seuls les dégâts de la phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide qui blesse une créature pendant la phase de combat la brise.
+- Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
+- La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
 - Une attaque qui inflige au moins 1 dégât à une créature (donc pas à un artéfact) suffit à bloquer la Paix. Blesser un jeton Têtard la bloque aussi, puisque c’est une créature.
 - Les jetons Têtard comptent comme créatures contrôlées, mais n’en donnent pas de compteur Conquête quand ils meurent.
 - Une créature tuée rapporte un compteur Conquête si elle meurt d’une attaque ou d’une riposte, quel que soit le tour ; pas si elle meurt d’un sort, même en phase de combat, ni du poison.
+- Adversaire sans créature : la condition se vérifie à la fin de votre phase de combat, et le compteur Conquête tombe à la fin de votre tour.
 - Le départ au 2e tour adverse évite une Paix gratuite au premier tour, où l’adversaire n’a qu’1 ressource.
 - Les deux objectifs ne peuvent pas se remplir au même tour : sans créature, les Pacifistes ne gagnent pas de Paix.
 
@@ -300,7 +305,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Aigle royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 - Axolotl régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
 - Troubadour Batracien : il peut payer son dernier PV, et en meurt.
-- Curée : sort de race Oiseau. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
+- Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
 - Prêtresse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
 
 **Dedans**

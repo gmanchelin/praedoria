@@ -28,9 +28,13 @@ func test_a_spell_pays_its_cost_resolves_then_goes_to_the_discard() -> void:
 	var order: Array[String] = []
 	game.events.spell_cast.connect(func(_p: int, _c: CardInstance, _t: EffectTargets) -> void: order.append("lancé"))
 	game.events.damage_dealt.connect(
-		func(_p: int, _t: CardInstance, amount: int, source: CardInstance, kind: MatchEvents.DamageKind) -> void:
+		func(
+			_p: int, _t: CardInstance, amount: int, source: CardInstance, kind: MatchEvents.DamageKind,
+			dealer: int
+		) -> void:
 			assert_eq(source, claws)
 			assert_eq(kind, MatchEvents.DamageKind.EFFECT)
+			assert_eq(dealer, FIRST_PLAYER, "les dégâts viennent du lanceur")
 			order.append("%d dégâts" % amount)
 	)
 	game.events.spell_resolved.connect(func(_p: int, _c: CardInstance) -> void: order.append("résolu"))

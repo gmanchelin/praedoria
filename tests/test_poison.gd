@@ -52,8 +52,9 @@ func test_an_artifact_is_never_poisoned() -> void:
 func test_poison_deals_1_damage_at_the_end_of_each_turn_including_the_opponent() -> void:
 	var damages: Array[MatchEvents.DamageKind] = []
 	game.events.damage_dealt.connect(
-		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, kind: MatchEvents.DamageKind) -> void:
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, kind: MatchEvents.DamageKind, dealer: int) -> void:
 			damages.append(kind)
+			assert_eq(dealer, -1, "le poison ne vient d'aucun joueur")
 	)
 	var victim := fixture.put(second, MatchFixture.creature(0, 9, 9), Board.Line.FRONT, 0)
 	victim.poisoned = true
@@ -105,7 +106,7 @@ func test_poison_strikes_first_at_the_end_of_the_turn() -> void:
 	second.resources = 10
 	var order: Array[String] = []
 	game.events.damage_dealt.connect(
-		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind) -> void:
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind, _dealer: int) -> void:
 			order.append("poison")
 	)
 	game.events.decision_required.connect(
