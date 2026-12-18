@@ -1,9 +1,12 @@
 class_name CardInstance
 extends RefCounted
-## Un exemplaire d'une carte. Les exemplaires d'une même carte partagent son CardData ;
-## l'état propre à chacun (dégâts, engagement…) viendra avec les tickets du match.
+## Un exemplaire d'une carte. Les exemplaires d'une même carte partagent son CardData ; chacun a son
+## propre état en jeu.
 
 var data: CardData
+## Engagée (tap) : la carte a attaqué, changé de ligne ou produit un effet « Engager : ». Elle se
+## dégage au début du tour de son propriétaire.
+var tapped: bool = false
 
 
 func _init(card_data: CardData) -> void:

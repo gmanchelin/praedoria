@@ -7,8 +7,9 @@ extends RefCounted
 ## s'intercalerait au milieu de celle en cours. L'IA, par exemple, joue dans sa propre boucle.
 ##
 ## Ordre au début du match : match_started, puis les card_drawn des mains de départ (phase encore
-## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, resources_changed (la recharge
-## précède la pioche), phase_changed(DRAW), card_drawn, phase_changed(MAIN)… jusqu'à turn_ended.
+## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, entity_untapped,
+## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn,
+## phase_changed(MAIN)… jusqu'à turn_ended.
 
 @warning_ignore_start("unused_signal")
 
@@ -22,6 +23,10 @@ signal resources_changed(player_index: int, resources: int, max_resources: int)
 ## Le joueur a trop de cartes en main en fin de tour : il doit en défausser `count` de son choix.
 signal hand_limit_discard_required(player_index: int, count: int)
 signal card_discarded(player_index: int, card: CardInstance)
+## Une créature ou un artéfact arrive en jeu, depuis la main.
+signal entity_summoned(player_index: int, entity: CardInstance, line: Board.Line, slot: int)
+## Au début du tour de son propriétaire.
+signal entity_untapped(player_index: int, entity: CardInstance)
 signal turn_ended(player_index: int, turn_number: int)
 ## winner_index vaut -1 en cas de match nul.
 signal match_ended(outcome: MatchState.Outcome, winner_index: int)

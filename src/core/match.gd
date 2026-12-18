@@ -82,6 +82,63 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 	return ActionResult.accepted()
 
 
+## Pendant sa phase principale, le joueur actif invoque une créature de sa main, ou pose un artéfact,
+## sur un emplacement libre de la ligne choisie, en payant son coût (GDD, Plateau ; Portée et lignes).
+func summon(player_index: int, card: CardInstance, line: Board.Line, slot: int) -> ActionResult:
+	var why_not: String = _why_player_cannot_act(player_index)
+	if why_not == "":
+		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = state.active_player()
+	_spend_resources(player, card.data.cost)
+	player.hand.erase(card)
+	player.board.place(card, line, slot)
+	events.entity_summoned.emit(player.index, card, line, slot)
+	return ActionResult.accepted()
+
+
+func _why_card_cannot_be_summoned(
+	player: PlayerState, card: CardInstance, line: Board.Line, slot: int
+) -> String:
+	if state.phase != MatchState.Phase.MAIN:
+		return "On n'invoque que pendant sa phase principale."
+	if not player.hand.has(card):
+		return "Cette carte n'est pas dans votre main."
+	if card.data.is_spell():
+		return "Un sort ne s'invoque pas : il se lance."
+	if not Board.is_valid_slot(slot):
+		return "Cet emplacement n'existe pas."
+	if card.data.is_artifact() and line != Board.Line.BACK:
+		return "Un artéfact se pose en ligne arrière."
+	if card.data.cost > player.resources:
+		return "Pas assez de ressources : cette carte coûte %d, vous en avez %d." % [
+			card.data.cost, player.resources
+		]
+	if not player.board.is_free(line, slot):
+		return "Cet emplacement est occupé."
+	if (
+		card.data.is_creature()
+		and line == Board.Line.BACK
+		and not player.board.has_creature_in(Board.Line.FRONT)
+	):
+		return "Il faut au moins une créature en ligne de front pour invoquer en ligne arrière."
+	return ""
+
+
+func _spend_resources(player: PlayerState, amount: int) -> void:
+	player.resources -= amount
+	events.resources_changed.emit(player.index, player.resources, player.max_resources)
+
+
+## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire.
+func _untap_entities(player: PlayerState) -> void:
+	for entity: CardInstance in player.board.entities():
+		if entity.tapped:
+			entity.tapped = false
+			events.entity_untapped.emit(player.index, entity)
+
+
 func _why_player_cannot_act(player_index: int) -> String:
 	if state.phase == MatchState.Phase.NOT_STARTED:
 		return "Le match n'a pas encore commencé."
@@ -101,6 +158,7 @@ func _start_turn() -> void:
 	var player: PlayerState = state.active_player()
 	player.turns_started += 1
 	events.turn_started.emit(player.index, state.turn_number)
+	_untap_entities(player)
 	_refill_resources(player)
 	_enter_phase(MatchState.Phase.DRAW)
 	_draw_card(player)
