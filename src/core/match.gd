@@ -14,6 +14,10 @@ extends RefCounted
 ## tour), ou de choisir la nouvelle cible d'une attaque. Un joueur qui n'a aucun sort rapide jouable
 ## passe d'office : le moteur ne l'attend pas. C'est à l'UI et à l'IA de ne pas le trahir (l'IA prend
 ## le même temps après chaque action, qu'elle ait un sort rapide ou non).
+##
+## Le terrain donne ses bonus aux créatures de sa race, et peut proposer un jeton au début de chaque
+## phase principale (le Têtard du Marécage). Chaque joueur poursuit l'objectif que lui donne le
+## scénario : le match se termine dès qu'un compteur atteint son seuil.
 
 var state: MatchState = MatchState.new()
 var events: MatchEvents = MatchEvents.new()
@@ -22,7 +26,13 @@ var _rng: MatchRng
 var _tokens: Dictionary[String, CardData] = {}
 ## Les races, par nom exact, avec les traits qu'elles donnent à leurs créatures.
 var _races: Dictionary[String, RaceData] = {}
-var _terrain_id: String = ""
+## Le terrain du match, ou null ; son bonus, permanent, pour les créatures de sa race.
+var _terrain: TerrainData = null
+var _terrain_bonus: StatModifier = null
+## L'objectif de chaque joueur, par index ; vide pour un match sans objectif.
+var _objectives: Array[Objective] = []
+## Le terrain propose son jeton au joueur actif, qui ne l'a pas encore invoqué ni refusé.
+var _terrain_token_offered: bool = false
 
 ## Le sort lancé qui attend la réponse éventuelle de l'adversaire avant de se résoudre.
 var _pending_spell: PendingSpell = null
@@ -73,9 +83,9 @@ func _init(setup: MatchSetup) -> void:
 	assert(setup.decks.size() == RulesConfig.PLAYER_COUNT, "un match se joue avec un deck par joueur.")
 	assert(setup.first_player_index >= 0 and setup.first_player_index < RulesConfig.PLAYER_COUNT)
 	_rng = MatchRng.new(setup.seed_value)
-	_terrain_id = setup.terrain_id
 	for token: CardData in setup.tokens:
 		_tokens[token.id] = token
+	_set_terrain(setup.terrain)
 	for race: RaceData in setup.races:
 		assert(not _races.has(race.race_name), "race « %s » décrite deux fois." % race.race_name)
 		_races[race.race_name] = race
@@ -83,6 +93,7 @@ func _init(setup: MatchSetup) -> void:
 		state.players.append(PlayerState.new(player_index, setup.decks[player_index]))
 	state.active_player_index = setup.first_player_index
 	_assert_every_race_is_described(setup)
+	_create_objectives(setup.objectives)
 
 
 ## Mélange les decks, distribue les mains de départ (sans mulligan) et lance le premier tour.
@@ -110,6 +121,8 @@ func awaited_decision() -> MatchState.Decision:
 		return MatchState.Decision.RESPOND
 	if _phase_window_open:
 		return MatchState.Decision.PHASE_WINDOW
+	if _terrain_token_offered:
+		return MatchState.Decision.TERRAIN_TOKEN
 	if pending_hand_discards() > 0:
 		return MatchState.Decision.HAND_DISCARD
 	return MatchState.Decision.PLAY
@@ -152,7 +165,7 @@ func end_phase(player_index: int) -> ActionResult:
 	if state.phase == MatchState.Phase.MAIN:
 		_enter_phase(MatchState.Phase.COMBAT)
 	else:
-		_enter_end_phase()
+		_end_combat_phase()
 	return ActionResult.accepted()
 
 
@@ -245,13 +258,31 @@ func create_token(player_index: int, token_id: String, line: Board.Line, slot: i
 	if not _tokens.has(token_id):
 		return ActionResult.refused("Jeton inconnu : « %s »." % token_id)
 	var player: PlayerState = state.players[player_index]
-	var token := CardInstance.new(_tokens[token_id])
-	token.is_token = true
-	var why_not: String = _why_entity_cannot_go_there(player.board, token.data, line, slot)
+	var why_not: String = _why_entity_cannot_go_there(player.board, _tokens[token_id], line, slot)
 	if why_not != "":
 		return ActionResult.refused(why_not)
-	player.board.place(token, line, slot)
-	events.token_created.emit(player_index, token, line, slot)
+	_place_token(player, _tokens[token_id], line, slot)
+	return ActionResult.accepted()
+
+
+## Au début de sa phase principale, le joueur actif peut invoquer le jeton que propose le terrain (le
+## Têtard du Marécage), sur un emplacement libre de son choix, aux mêmes conditions qu'une invocation ;
+## ou y renoncer avec pass_priority (GDD, Terrain). Ses autres actions attendent cette décision. Comme
+## après une invocation, son adversaire peut ensuite jouer un sort rapide. Un joueur dont le plateau
+## n'a plus de place ne se voit rien proposer.
+func summon_terrain_token(player_index: int, line: Board.Line, slot: int) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and player_index != state.active_player_index:
+		why_not = "Ce n'est pas votre tour."
+	if why_not == "" and awaited_decision() != MatchState.Decision.TERRAIN_TOKEN:
+		why_not = "Le terrain ne vous propose pas de jeton maintenant."
+	if why_not == "":
+		why_not = _why_entity_cannot_go_there(state.active_player().board, _terrain_token(), line, slot)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	_terrain_token_offered = false
+	_place_token(state.active_player(), _terrain_token(), line, slot)
+	_offer_window_after_action()
 	return ActionResult.accepted()
 
 
@@ -291,7 +322,7 @@ func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = 
 
 
 ## Le joueur qui pourrait répondre, ou jouer un sort rapide dans la fenêtre de phase, choisit de ne
-## pas le faire.
+## pas le faire. Au début de sa phase principale, le joueur actif renonce ainsi au jeton du terrain.
 func pass_priority(player_index: int) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not != "":
@@ -308,6 +339,10 @@ func pass_priority(player_index: int) -> ActionResult:
 			if player_index == _window_priority:
 				_window_passes += 1
 				_run_phase_window(state.opponent_of(player_index))
+				return ActionResult.accepted()
+		MatchState.Decision.TERRAIN_TOKEN:
+			if player_index == state.active_player_index:
+				_terrain_token_offered = false
 				return ActionResult.accepted()
 	return ActionResult.refused("Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
 
@@ -445,8 +480,16 @@ func range_of(entity: CardInstance) -> int:
 	return value
 
 
+## PV maximum : ceux de la carte, plus ses bonus (Marécage : +1 PV aux Batraciens).
+func max_hp_of(entity: CardInstance) -> int:
+	var value: int = entity.data.hp
+	for modifier: StatModifier in _modifiers_of(entity):
+		value += modifier.hp
+	return value
+
+
 func remaining_hp_of(entity: CardInstance) -> int:
-	return entity.data.hp - entity.damage
+	return max_hp_of(entity) - entity.damage
 
 
 ## GDD, Anatomie des cartes : une carte a les traits écrits sur elle ; une créature a aussi ceux de
@@ -468,9 +511,16 @@ func owner_index_of(entity: CardInstance) -> int:
 	return owner.index if owner != null else -1
 
 
-## Le terrain du match, par son id (voir MatchSetup.terrain_id).
+## Le terrain du match, par son id (CardIds.SWAMP_TERRAIN pour le Marécage) ; vide sans terrain.
 func terrain_id() -> String:
-	return _terrain_id
+	return _terrain.id if _terrain != null else ""
+
+
+## L'objectif de ce joueur (son compteur, son seuil, ses noms), ou null dans un match sans objectif.
+func objective_of(player_index: int) -> Objective:
+	if player_index < 0 or player_index >= _objectives.size():
+		return null
+	return _objectives[player_index]
 
 
 ## Curée : les dégâts de plus que les créatures de ce joueur infligent ce tour-ci aux créatures déjà
@@ -699,6 +749,7 @@ func _end_attack(fought: bool) -> void:
 		events.attack_missed.emit(pending.attacker_owner.index, pending.attacker, pending.target)
 	events.attack_ended.emit(pending.attacker_owner.index, pending.attacker, pending.target)
 	_advance_empty_front_lines()
+	_end_match_if_objective_met()
 
 
 ## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Faucon pèlerin). Contre une
@@ -746,7 +797,8 @@ func _context_of(owner: PlayerState, source: CardInstance) -> EffectContext:
 	return EffectContext.new(self, owner, source, EffectTargets.none())
 
 
-## Les bonus temporaires de l'entité, puis ceux que lui donnent les effets continus des cartes en jeu.
+## Les bonus temporaires de l'entité, puis ceux que lui donnent les effets continus des cartes en jeu,
+## et enfin celui du terrain.
 func _modifiers_of(entity: CardInstance) -> Array[StatModifier]:
 	var result: Array[StatModifier] = entity.modifiers.duplicate()
 	if _owner_of(entity) == null:
@@ -757,7 +809,15 @@ func _modifiers_of(entity: CardInstance) -> Array[StatModifier]:
 			var bonus: StatModifier = effect.continuous_bonus(self, source, entity) if effect != null else null
 			if bonus != null:
 				result.append(bonus)
+	if _has_terrain_bonus(entity):
+		result.append(_terrain_bonus)
 	return result
+
+
+## GDD, Terrain : toute créature en jeu de la race du terrain a son bonus, quelle que soit son
+## allégeance. Nom exact : un Têtard (Bébé Batracien) n'a pas le bonus des Batraciens.
+func _has_terrain_bonus(entity: CardInstance) -> bool:
+	return _terrain_bonus != null and entity.data.is_creature() and entity.data.is_of_race(_terrain.bonus_race)
 
 
 ## GDD, Combat : une créature qui attaque une créature à Peau toxique, ou qu'une créature à Peau
@@ -1043,6 +1103,8 @@ func _why_waiting_for_another_decision(wanted: MatchState.Decision) -> String:
 			return "Choisissez d'abord la nouvelle cible de l'attaque."
 		MatchState.Decision.HAND_DISCARD:
 			return "Défaussez d'abord jusqu'à n'avoir que %d cartes en main." % RulesConfig.MAX_HAND_SIZE
+		MatchState.Decision.TERRAIN_TOKEN:
+			return "Le terrain vous propose un %s : invoquez-le, ou passez." % _terrain_token().display_name
 	return "Ce n'est pas le moment."
 
 
@@ -1200,7 +1262,7 @@ func _close_phase_window() -> void:
 	_phase_window_open = false
 	_window_priority = -1
 	if state.phase == MatchState.Phase.DRAW:
-		_enter_phase(MatchState.Phase.MAIN)
+		_enter_main_phase()
 	elif state.phase == MatchState.Phase.END:
 		_finish_end_phase()
 
@@ -1257,6 +1319,28 @@ func _enter_phase(phase: MatchState.Phase) -> void:
 	events.phase_changed.emit(state.active_player_index, phase)
 
 
+## La phase principale commence : le terrain propose d'abord son jeton au joueur actif, s'il a de la
+## place pour le poser (GDD, Terrain).
+func _enter_main_phase() -> void:
+	_enter_phase(MatchState.Phase.MAIN)
+	var token: CardData = _terrain_token()
+	if token != null and _has_free_place_for(state.active_player(), token):
+		_terrain_token_offered = true
+		events.decision_required.emit(state.active_player_index, MatchState.Decision.TERRAIN_TOKEN)
+
+
+## La phase de combat du joueur actif se termine : les objectifs comptent les créatures de chaque
+## joueur (Paix, Conquête). Puis la fin de tour commence, sauf si le match vient de se terminer.
+func _end_combat_phase() -> void:
+	var creatures_controlled: Array[int] = []
+	for player: PlayerState in state.players:
+		creatures_controlled.append(_creature_count(player))
+	events.combat_phase_ended.emit(state.active_player_index, creatures_controlled)
+	if _end_match_if_objective_met():
+		return
+	_enter_end_phase()
+
+
 ## Fin de tour : le poison frappe en premier, avant tout autre effet ; puis une fenêtre où les joueurs
 ## peuvent jouer des sorts rapides, puis la suite de la fin de tour (voir _finish_end_phase).
 func _enter_end_phase() -> void:
@@ -1280,6 +1364,8 @@ func _finish_end_phase() -> void:
 
 func _pass_turn() -> void:
 	events.turn_ended.emit(state.active_player_index, state.turn_number)
+	if _end_match_if_objective_met():
+		return
 	state.active_player_index = (state.active_player_index + 1) % RulesConfig.PLAYER_COUNT
 	_start_turn()
 
@@ -1288,3 +1374,88 @@ func _end_match(outcome: MatchState.Outcome, winner_index: int) -> void:
 	state.outcome = outcome
 	state.winner_index = winner_index
 	events.match_ended.emit(outcome, winner_index)
+
+
+# --- Terrain et objectifs -------------------------------------------------------------------------
+
+
+func _set_terrain(terrain: TerrainData) -> void:
+	_terrain = terrain
+	if terrain == null:
+		return
+	assert(
+		terrain.main_phase_token_id == "" or _tokens.has(terrain.main_phase_token_id),
+		"jeton « %s » du terrain absent de setup.tokens." % terrain.main_phase_token_id
+	)
+	if terrain.bonus_race != "":
+		_terrain_bonus = StatModifier.new()
+		_terrain_bonus.attack = terrain.bonus_attack
+		_terrain_bonus.defense = terrain.bonus_defense
+		_terrain_bonus.hp = terrain.bonus_hp
+
+
+## Le jeton que le terrain propose au début de chaque phase principale, ou null.
+func _terrain_token() -> CardData:
+	if _terrain == null or _terrain.main_phase_token_id == "":
+		return null
+	return _tokens[_terrain.main_phase_token_id]
+
+
+func _has_free_place_for(player: PlayerState, data: CardData) -> bool:
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			if _why_entity_cannot_go_there(player.board, data, line, slot) == "":
+				return true
+	return false
+
+
+func _place_token(player: PlayerState, data: CardData, line: Board.Line, slot: int) -> void:
+	var token := CardInstance.new(data)
+	token.is_token = true
+	player.board.place(token, line, slot)
+	events.token_created.emit(player.index, token, line, slot)
+
+
+## Les créatures que contrôle le joueur, jetons compris (GDD, Périmètre du POC).
+func _creature_count(player: PlayerState) -> int:
+	var count: int = 0
+	for entity: CardInstance in player.board.entities():
+		if entity.data.is_creature():
+			count += 1
+	return count
+
+
+func _create_objectives(objectives: Array[ObjectiveData]) -> void:
+	assert(
+		objectives.is_empty() or objectives.size() == RulesConfig.PLAYER_COUNT,
+		"un objectif par joueur, ou aucun."
+	)
+	for player_index: int in objectives.size():
+		var objective: Objective = ObjectiveFactory.create(objectives[player_index], player_index)
+		assert(objective != null, "type d'objectif inconnu : « %s »." % objectives[player_index].type)
+		objective.listen_to(events)
+		objective.progressed.connect(_on_objective_progressed)
+		_objectives.append(objective)
+
+
+func _on_objective_progressed(player_index: int, counter: int, threshold: int) -> void:
+	events.objective_progressed.emit(player_index, counter, threshold)
+
+
+## GDD, Fin de partie : le match se termine dès qu'une allégeance remplit sa condition de victoire.
+## Vérifié là où les objectifs du POC progressent : à la fin d'une attaque (créature tuée), à la fin
+## d'une phase de combat (Paix) et à la fin d'un tour (adversaire sans créature). Un nouveau type
+## d'objectif qui progresserait ailleurs demandera d'appeler cette fonction là aussi. Les conditions
+## d'un scénario ne se remplissent jamais en même temps ; si c'était le cas, le match serait nul.
+func _end_match_if_objective_met() -> bool:
+	var winners: Array[int] = []
+	for objective: Objective in _objectives:
+		if objective.is_met():
+			winners.append(objective.owner_index)
+	if winners.is_empty():
+		return false
+	if winners.size() == 1:
+		_end_match(MatchState.Outcome.VICTORY, winners[0])
+	else:
+		_end_match(MatchState.Outcome.TIE, -1)
+	return true

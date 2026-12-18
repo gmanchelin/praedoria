@@ -254,6 +254,9 @@ race.
 - Quand le moteur attend le joueur pour un sort rapide (`awaited_decision()`), une fenêtre lui
   demande : « Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en
   main. Voulez-vous répondre ? » (GDD, Quand jouer un sort rapide).
+- Sur le Marécage, au début de sa phase principale, le moteur propose un Têtard au joueur
+  (`TERRAIN_TOKEN`) : choisir son emplacement, ou passer.
+- Compteurs d'objectif : `objective_of()` (compteur, seuil, noms) et l'événement `objective_progressed`.
 - Mode « deux joueurs humains sur le même écran » pour tester sans IA.
 
 **Critères d'acceptation**
@@ -274,6 +277,7 @@ race.
   ce que le moteur révèle de la main du joueur (il ne l'attend que s'il a un sort rapide jouable).
 - Stratégie simple, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
   peut tuer, bloquer la Paix adverse quand c'est possible.
+- Elle décide aussi du Têtard que lui propose le Marécage (`TERRAIN_TOKEN`).
 - Mode simulation : IA contre IA en headless, N parties, taux de victoire par allégeance.
 
 **Critères d'acceptation**

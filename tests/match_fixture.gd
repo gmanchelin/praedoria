@@ -9,8 +9,13 @@ const SECOND_PLAYER: int = 0
 const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
+const TERRAINS_PATH: String = "res://data/terrains.csv"
 ## Garde-fou des boucles qui font avancer le match.
 const MAX_STEPS: int = 50
+## Les décisions auxquelles un joueur peut renoncer avec pass_priority.
+const PASSABLE_DECISIONS: Array[MatchState.Decision] = [
+	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
+]
 
 var game: Match
 var first: PlayerState
@@ -18,8 +23,9 @@ var second: PlayerState
 var _cards: Dictionary[String, CardData] = {}
 
 
-## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut.
-func _init(terrain_id: String = "") -> void:
+## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut. `objectives` : celui
+## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut.
+func _init(terrain_id: String = "", objectives: Array[ObjectiveData] = []) -> void:
 	for path: String in DECK_PATHS:
 		for card: CardData in CardLoader.new().load_file(path):
 			_cards[card.id] = card
@@ -32,7 +38,10 @@ func _init(terrain_id: String = "") -> void:
 	setup.tokens = TokenLoader.new().load_file(TOKENS_PATH)
 	setup.races = RaceLoader.new().load_file(RACES_PATH)
 	setup.first_player_index = FIRST_PLAYER
-	setup.terrain_id = terrain_id
+	if terrain_id != "":
+		setup.terrain = TerrainLoader.find(TerrainLoader.new().load_file(TERRAINS_PATH), terrain_id)
+		assert(setup.terrain != null, "terrain « %s » absent de %s." % [terrain_id, TERRAINS_PATH])
+	setup.objectives = objectives
 	game = Match.new(setup)
 	first = game.state.players[FIRST_PLAYER]
 	second = game.state.players[SECOND_PLAYER]
@@ -121,11 +130,11 @@ static func artifact(defense: int, hp: int) -> CardData:
 	return data
 
 
-## Passe tant qu'un joueur peut répondre ou jouer dans une fenêtre de phase.
+## Passe tant qu'un joueur peut répondre, jouer dans une fenêtre de phase, ou invoquer le jeton du
+## terrain.
 func pass_all() -> void:
 	for _step: int in MAX_STEPS:
-		var decision: MatchState.Decision = game.awaited_decision()
-		if decision != MatchState.Decision.RESPOND and decision != MatchState.Decision.PHASE_WINDOW:
+		if not PASSABLE_DECISIONS.has(game.awaited_decision()):
 			return
 		game.pass_priority(game.awaited_player())
 
@@ -141,7 +150,7 @@ func end_turn() -> void:
 		match game.awaited_decision():
 			MatchState.Decision.PLAY:
 				game.end_phase(player_index)
-			MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW:
+			MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN:
 				game.pass_priority(game.awaited_player())
 			MatchState.Decision.HAND_DISCARD:
 				game.discard_for_hand_limit(player_index, game.state.active_player().hand[0])

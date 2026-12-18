@@ -17,3 +17,8 @@ const SHARP_TALONS_TRAIT: String = "Serres coupantes"
 const TADPOLE_TOKEN: String = "tetard"
 ## Le terrain Marécage, celui du scénario du POC (Balbuzard pêcheur y a +1/0).
 const SWAMP_TERRAIN: String = "marecage"
+## Les types d'objectifs de data/scenarios.csv (voir ObjectiveFactory).
+## Contenir l'invasion : les Pacifistes gagnent des compteurs Paix.
+const CONTAIN_INVASION_OBJECTIVE: String = "contenir_l_invasion"
+## Décimer l'ennemi : l'Armée des prédateurs gagne des compteurs Conquête.
+const DECIMATE_OBJECTIVE: String = "decimer_l_ennemi"

@@ -19,6 +19,8 @@ const COLUMN_LABELS: Dictionary[String, String] = {
 	"range": "portée",
 	"race": "race",
 	"allegiance": "allégeance",
+	"threshold": "seuil",
+	"from_opponent_turn": "tour adverse de départ",
 }
 
 var errors: Array[String] = []

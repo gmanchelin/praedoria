@@ -6,6 +6,9 @@ const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://dat
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TRAITS_PATH: String = "res://data/traits.csv"
+const TERRAINS_PATH: String = "res://data/terrains.csv"
+const SCENARIOS_PATH: String = "res://data/scenarios.csv"
+const COMMANDERS_PATH: String = "res://data/commanders.csv"
 
 
 func test_every_race_used_by_a_card_or_a_token_is_described_in_races_csv() -> void:
@@ -29,6 +32,43 @@ func test_every_trait_of_a_card_a_token_or_a_race_is_described_in_traits_csv() -
 	for race: RaceData in _load_races():
 		for trait_name: String in race.traits:
 			assert_has(described, trait_name, "race %s : trait absent de %s" % [race.race_name, TRAITS_PATH])
+
+
+func test_the_race_and_the_token_of_every_terrain_are_described() -> void:
+	var races: Array[String] = []
+	for race: RaceData in _load_races():
+		races.append(race.race_name)
+	var tokens: Array[String] = []
+	for token: CardData in TokenLoader.new().load_file(TOKENS_PATH):
+		tokens.append(token.id)
+	for terrain: TerrainData in _load_terrains():
+		if terrain.bonus_race != "":
+			assert_has(races, terrain.bonus_race, "%s : race absente de %s" % [terrain.id, RACES_PATH])
+		if terrain.main_phase_token_id != "":
+			assert_has(tokens, terrain.main_phase_token_id, "%s : jeton absent de %s" % [terrain.id, TOKENS_PATH])
+
+
+func test_the_terrain_and_the_peoples_of_every_scenario_are_described() -> void:
+	var terrains: Array[String] = []
+	for terrain: TerrainData in _load_terrains():
+		terrains.append(terrain.id)
+	var peoples: Array[String] = []
+	for commander: CommanderData in CommanderLoader.new().load_file(COMMANDERS_PATH):
+		peoples.append(commander.people)
+	var loader := ScenarioLoader.new()
+	var scenarios := loader.load_file(SCENARIOS_PATH)
+	assert_false(loader.has_errors(), "\n".join(PackedStringArray(loader.errors)))
+	for scenario: ScenarioData in scenarios:
+		assert_has(terrains, scenario.terrain_id, "%s : terrain absent de %s" % [scenario.id, TERRAINS_PATH])
+		for side: ScenarioSide in scenario.sides:
+			assert_has(peoples, side.people, "%s : peuple sans commandant dans %s" % [scenario.id, COMMANDERS_PATH])
+
+
+func _load_terrains() -> Array[TerrainData]:
+	var loader := TerrainLoader.new()
+	var terrains := loader.load_file(TERRAINS_PATH)
+	assert_false(loader.has_errors(), "\n".join(PackedStringArray(loader.errors)))
+	return terrains
 
 
 func _load_races() -> Array[RaceData]:
