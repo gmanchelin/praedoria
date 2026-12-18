@@ -12,6 +12,8 @@ var tokens: Array[CardData] = []
 ## Les races et leurs traits (voir RaceLoader). Chaque race des decks et des jetons doit y être,
 ## même sans trait : sinon ses créatures perdraient leurs traits sans erreur.
 var races: Array[RaceData] = []
+## Le terrain du match, par son id (CardIds.SWAMP_TERRAIN pour le Marécage) ; vide sans terrain.
+var terrain_id: String = ""
 ## Le joueur qui commence, décidé par le scénario.
 var first_player_index: int = 0
 ## La graine de l'aléatoire du match : la même graine donne le même match.

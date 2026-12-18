@@ -11,5 +11,9 @@ const FLYING_TRAIT: String = "Vol"
 const COUNTER_ATTACK_TRAIT: String = "Contre-attaque"
 ## Une créature qui attaque celle-ci, ou qu'elle attaque, est empoisonnée.
 const TOXIC_SKIN_TRAIT: String = "Peau toxique"
+## À l'issue d'un combat, la créature attaquée subit Hémorragie : elle ne peut plus être soignée.
+const SHARP_TALONS_TRAIT: String = "Serres coupantes"
 ## Le jeton Têtard, dans data/tokens.csv.
 const TADPOLE_TOKEN: String = "tetard"
+## Le terrain Marécage, celui du scénario du POC (Balbuzard pêcheur y a +1/0).
+const SWAMP_TERRAIN: String = "marecage"

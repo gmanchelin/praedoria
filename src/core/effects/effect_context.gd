@@ -26,6 +26,10 @@ func opponent() -> PlayerState:
 	return game.state.opponent_of(controller.index)
 
 
+func turn_number() -> int:
+	return game.state.turn_number
+
+
 ## Le numéro du tour en cours : un bonus « jusqu'à la fin du tour » dure jusqu'à la fin de ce tour.
 func end_of_this_turn() -> int:
 	return game.state.turn_number
@@ -61,3 +65,28 @@ func boost(creature: CardInstance, attack: int, defense: int, attack_range: int,
 	modifier.attack_range = attack_range
 	modifier.last_turn = last_turn
 	game._add_modifier(creature, modifier)
+
+
+## Soigne la créature, sans dépasser ses PV ; sans effet sur une créature qui subit Hémorragie.
+func heal(target: CardInstance, amount: int) -> void:
+	game._heal(target, amount)
+
+
+## Crée un jeton du contrôleur sur cet emplacement, déjà vérifié libre par les règles de ciblage.
+func create_token(token_id: String, place: BoardPlace) -> void:
+	game.create_token(controller.index, token_id, place.line, place.slot)
+
+
+func draw_card() -> void:
+	game._draw_card(controller)
+
+
+## Dégage la carte, qui retrouve ses actions de combat (Aigle royal).
+func untap(entity: CardInstance) -> void:
+	game._untap_by_effect(entity)
+
+
+## Jusqu'à la fin du tour, les créatures du contrôleur infligent `amount` dégâts de plus aux créatures
+## déjà blessées (Curée).
+func add_bonus_damage_to_wounded(amount: int) -> void:
+	game._add_bonus_damage_to_wounded(controller, amount)

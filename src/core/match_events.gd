@@ -11,23 +11,28 @@ extends RefCounted
 ## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn, la fenêtre de
 ## pioche (decision_required(PHASE_WINDOW) et les sorts rapides, si un joueur peut en lancer), puis
 ## phase_changed(MAIN), phase_changed(COMBAT), phase_changed(END), les dégâts du poison, avant tout
-## le reste (damage_dealt(POISON), entity_destroyed(POISON)), la fenêtre de fin de tour, la fin des
-## bonus du tour
+## le reste (damage_dealt(POISON), entity_destroyed(POISON)), la fenêtre de fin de tour, les effets
+## « Fin de votre tour » (entity_healed de l'Axolotl régénérant), la fin des bonus du tour
 ## (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin turn_ended.
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
-## entity_poisoned, entity_destroyed, attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne
-## de front s'est vidée. Une attaque ratée émet attack_missed au lieu des dégâts ; un replay émet
-## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
+## les statuts (entity_poisoned, entity_hemorrhaging), entity_destroyed, les effets d'une mort au
+## combat (card_drawn de la Pie-grièche, entity_untapped de l'Aigle royal), attack_ended, et enfin
+## entity_moved(AUTO_ADVANCE) si une ligne de front s'est vidée. Une attaque ratée émet attack_missed
+## au lieu des dégâts ; un replay émet decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
 ##
 ## Ordre d'un sort : resources_changed, spell_cast, la réponse éventuelle (qui se résout d'abord),
 ## puis les effets du sort et spell_resolved (ou spell_fizzled s'il n'a plus de cible valide).
+##
+## Ordre d'une capacité « Engager : » : entity_tapped, le coût en PV éventuel (damage_dealt(COST)),
+## ability_activated, puis ses effets. Personne ne peut y répondre.
 
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
 ## rapportent un compteur Conquête.
 enum DestructionCause {
-	## Détruite pour payer un coût : le Têtard de Batramorphose.
+	## Détruite pour payer un coût : le Têtard de Batramorphose ou de l'Axolotl régénérant, le
+	## Troubadour Batracien qui perd son dernier PV.
 	COST,
 	## Tuée par une attaque ou par une riposte.
 	COMBAT,
@@ -45,6 +50,8 @@ enum DamageKind {
 	EFFECT,
 	## Le poison, en fin de tour : la source vaut null.
 	POISON,
+	## Un coût payé en PV (Troubadour Batracien) : la source est la créature elle-même.
+	COST,
 }
 
 enum MoveCause {
@@ -68,7 +75,10 @@ signal resources_changed(player_index: int, resources: int, max_resources: int)
 ## Le joueur a trop de cartes en main en fin de tour : il doit en défausser `count` de son choix.
 signal hand_limit_discard_required(player_index: int, count: int)
 signal card_discarded(player_index: int, card: CardInstance)
-## Une créature ou un artéfact arrive en jeu, depuis la main.
+## La carte quitte la défausse pour être invoquée (Axolotl régénérant).
+signal card_left_discard(player_index: int, card: CardInstance)
+## Une créature ou un artéfact arrive en jeu, depuis la main ou depuis la défausse (Axolotl
+## régénérant, précédé alors de card_left_discard).
 signal entity_summoned(player_index: int, entity: CardInstance, line: Board.Line, slot: int)
 ## Un jeton créé par un effet arrive en jeu.
 signal token_created(player_index: int, token: CardInstance, line: Board.Line, slot: int)
@@ -103,6 +113,12 @@ signal spell_cast(player_index: int, card: CardInstance, targets: EffectTargets)
 signal spell_resolved(player_index: int, card: CardInstance)
 ## Ses cibles n'étaient plus valides : le sort part en défausse sans effet, son coût reste payé.
 signal spell_fizzled(player_index: int, card: CardInstance)
+## Une capacité « Engager : » a été activée, ses coûts payés ; ses effets suivent.
+signal ability_activated(player_index: int, source: CardInstance, targets: EffectTargets)
+## La créature récupère `amount` PV (toujours au moins 1).
+signal entity_healed(player_index: int, entity: CardInstance, amount: int)
+## La créature subit Hémorragie (Serres coupantes) : elle ne peut plus être soignée.
+signal entity_hemorrhaging(player_index: int, entity: CardInstance)
 ## La créature est empoisonnée (Peau toxique).
 signal entity_poisoned(player_index: int, entity: CardInstance)
 ## Un bonus temporaire a été ajouté à l'entité, ou a expiré : ses caractéristiques ont changé.

@@ -22,6 +22,7 @@ var _rng: MatchRng
 var _tokens: Dictionary[String, CardData] = {}
 ## Les races, par nom exact, avec les traits qu'elles donnent à leurs créatures.
 var _races: Dictionary[String, RaceData] = {}
+var _terrain_id: String = ""
 
 ## Le sort lancé qui attend la réponse éventuelle de l'adversaire avant de se résoudre.
 var _pending_spell: PendingSpell = null
@@ -72,6 +73,7 @@ func _init(setup: MatchSetup) -> void:
 	assert(setup.decks.size() == RulesConfig.PLAYER_COUNT, "un match se joue avec un deck par joueur.")
 	assert(setup.first_player_index >= 0 and setup.first_player_index < RulesConfig.PLAYER_COUNT)
 	_rng = MatchRng.new(setup.seed_value)
+	_terrain_id = setup.terrain_id
 	for token: CardData in setup.tokens:
 		_tokens[token.id] = token
 	for race: RaceData in setup.races:
@@ -200,6 +202,33 @@ func summon(
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
+	_announce_continuous_bonus_change(player, card)
+	_advance_empty_front_lines()
+	_offer_window_after_action()
+	return ActionResult.accepted()
+
+
+## Pendant sa phase principale, le joueur actif invoque une carte de sa défausse qui le permet
+## (Axolotl régénérant), sans payer de ressources, en détruisant l'un de ses jetons Têtard (GDD,
+## Précisions sur les cartes). Comme pour Batramorphose, le Têtard est détruit avant que la créature
+## soit posée, et libère son emplacement.
+func summon_from_discard(
+	player_index: int, card: CardInstance, line: Board.Line, slot: int, sacrificed_tadpole: CardInstance
+) -> ActionResult:
+	var why_not: String = _why_player_cannot_play(player_index)
+	if why_not == "":
+		why_not = _why_card_cannot_be_summoned_from_discard(
+			state.active_player(), card, line, slot, sacrificed_tadpole
+		)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = state.active_player()
+	_destroy_entity(player, sacrificed_tadpole, MatchEvents.DestructionCause.COST)
+	player.discard.erase(card)
+	events.card_left_discard.emit(player.index, card)
+	player.board.place(card, line, slot)
+	events.entity_summoned.emit(player.index, card, line, slot)
+	_announce_continuous_bonus_change(player, card)
 	_advance_empty_front_lines()
 	_offer_window_after_action()
 	return ActionResult.accepted()
@@ -283,17 +312,49 @@ func pass_priority(player_index: int) -> ActionResult:
 	return ActionResult.refused("Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
 
 
-## Toutes les cibles valides d'un sort de la main de ce joueur : vide si le sort n'en a aucune (ou si
-## la carte n'est pas dans sa main), et une seule entrée sans cible pour un sort qui ne cible rien.
+## Toutes les cibles valides d'un sort de la main de ce joueur, s'il peut le lancer maintenant : une
+## seule entrée sans cible pour un sort qui ne cible rien, et rien si le sort n'est pas jouable (pas
+## de cible, pas le moment, pas assez de ressources, ou pas un sort).
 func valid_targets(player_index: int, card: CardInstance) -> Array[EffectTargets]:
-	if player_index < 0 or player_index >= state.players.size() or card == null:
-		return []
-	if not state.players[player_index].hand.has(card):
+	if _why_player_cannot_cast(player_index, card) != "":
 		return []
 	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
-	if effect == null:
-		return []
 	return TargetRules.valid_targets(self, effect, state.players[player_index], card)
+
+
+## Pendant sa phase principale ou sa phase de combat (entre deux attaques), le joueur actif active la
+## capacité « Engager : » de l'une de ses entités dégagées : elle s'engage, paie son coût éventuel en
+## PV, puis l'effet se produit aussitôt. Personne ne peut y répondre (GDD, Engagement ; Réponses).
+## Une créature qui s'engage ainsi ne peut plus attaquer ni changer de ligne ce tour-là.
+func activate(player_index: int, source: CardInstance, targets: EffectTargets = null) -> ActionResult:
+	var chosen: EffectTargets = targets.copy() if targets != null else EffectTargets.none()
+	var why_not: String = _why_player_cannot_play(player_index)
+	if why_not == "":
+		why_not = _why_ability_cannot_be_activated(state.active_player(), source)
+	if why_not == "":
+		var check := EffectContext.new(self, state.active_player(), source, chosen)
+		why_not = TargetRules.why_invalid(self, _effect_of(source), check)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = state.active_player()
+	var ability: CardEffect = _effect_of(source)
+	_tap(player, source)
+	_pay_hp_cost(player, source, ability.activation_hp_cost())
+	events.ability_activated.emit(player.index, source, chosen)
+	ability.resolve(EffectContext.new(self, player, source, chosen))
+	_advance_empty_front_lines()
+	_offer_window_after_action()
+	return ActionResult.accepted()
+
+
+## Toutes les cibles valides de la capacité « Engager : » de cette entité, si le joueur peut l'activer
+## maintenant : rien sinon (pas son tour, entité engagée, pas de capacité, pas de cible).
+func valid_ability_targets(player_index: int, source: CardInstance) -> Array[EffectTargets]:
+	if _why_player_cannot_play(player_index) != "":
+		return []
+	if _why_ability_cannot_be_activated(state.active_player(), source) != "":
+		return []
+	return TargetRules.valid_targets(self, _effect_of(source), state.active_player(), source)
 
 
 ## En phase de combat, une créature du joueur actif attaque une entité adverse à sa portée, et
@@ -361,25 +422,25 @@ func change_line(player_index: int, creature: CardInstance, slot: int) -> Action
 	return ActionResult.accepted()
 
 
-## Caractéristiques d'une entité en jeu, bonus temporaires compris. L'Attaque et la Défense ne
-## descendent jamais sous 0 (GDD, Combat).
+## Caractéristiques d'une entité en jeu, bonus temporaires et effets continus compris (Grande
+## Salamandre ancestrale…). L'Attaque et la Défense ne descendent jamais sous 0 (GDD, Combat).
 func attack_of(entity: CardInstance) -> int:
 	var value: int = entity.data.attack
-	for modifier: StatModifier in entity.modifiers:
+	for modifier: StatModifier in _modifiers_of(entity):
 		value += modifier.attack
 	return maxi(value, 0)
 
 
 func defense_of(entity: CardInstance) -> int:
 	var value: int = entity.data.defense
-	for modifier: StatModifier in entity.modifiers:
+	for modifier: StatModifier in _modifiers_of(entity):
 		value += modifier.defense
 	return maxi(value, 0)
 
 
 func range_of(entity: CardInstance) -> int:
 	var value: int = entity.data.attack_range
-	for modifier: StatModifier in entity.modifiers:
+	for modifier: StatModifier in _modifiers_of(entity):
 		value += modifier.attack_range
 	return value
 
@@ -405,6 +466,22 @@ func has_trait(card: CardInstance, trait_name: String) -> bool:
 func owner_index_of(entity: CardInstance) -> int:
 	var owner: PlayerState = _owner_of(entity)
 	return owner.index if owner != null else -1
+
+
+## Le terrain du match, par son id (voir MatchSetup.terrain_id).
+func terrain_id() -> String:
+	return _terrain_id
+
+
+## Curée : les dégâts de plus que les créatures de ce joueur infligent ce tour-ci aux créatures déjà
+## blessées.
+func bonus_damage_to_wounded_of(player_index: int) -> int:
+	if player_index < 0 or player_index >= state.players.size():
+		return 0
+	var player: PlayerState = state.players[player_index]
+	if player.bonus_damage_to_wounded_turn != state.turn_number:
+		return 0
+	return player.bonus_damage_to_wounded
 
 
 # --- Opérations des effets (appelées par EffectContext) -------------------------------------------
@@ -439,6 +516,32 @@ func _add_modifier(creature: CardInstance, modifier: StatModifier) -> void:
 	events.entity_stats_changed.emit(owner_index_of(creature), creature)
 
 
+func _heal(target: CardInstance, amount: int) -> void:
+	var owner: PlayerState = _owner_of(target)
+	if owner == null or target.hemorrhaging:
+		return
+	var healed: int = mini(amount, target.damage)
+	if healed <= 0:
+		return
+	target.damage -= healed
+	events.entity_healed.emit(owner.index, target, healed)
+
+
+func _untap_by_effect(entity: CardInstance) -> void:
+	var owner: PlayerState = _owner_of(entity)
+	if owner == null or not entity.tapped:
+		return
+	entity.untap()
+	events.entity_untapped.emit(owner.index, entity)
+
+
+
+
+func _add_bonus_damage_to_wounded(player: PlayerState, amount: int) -> void:
+	player.bonus_damage_to_wounded = bonus_damage_to_wounded_of(player.index) + amount
+	player.bonus_damage_to_wounded_turn = state.turn_number
+
+
 # --- Règles internes ------------------------------------------------------------------------------
 
 
@@ -457,9 +560,21 @@ func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, ta
 	return _why_target_cannot_be_attacked(player, attacker, target)
 
 
-## La cible peut-elle être choisie pour cette attaque ? À la déclaration et au replay.
+## La cible peut-elle être choisie pour cette attaque ? À la déclaration et au replay. Une créature
+## adverse qui doit être attaquée en priorité (Crapaud-buffle), si elle est à portée, doit être visée.
 func _why_target_cannot_be_attacked(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
-	return _why_target_out_of_reach(player, attacker, target)
+	var why_not: String = _why_target_out_of_reach(player, attacker, target)
+	if why_not != "" or _must_be_attacked_first(target):
+		return why_not
+	for entity: CardInstance in state.opponent_of(player.index).board.entities():
+		if _must_be_attacked_first(entity) and _why_target_out_of_reach(player, attacker, entity) == "":
+			return "%s doit être attaqué en priorité : il est à portée." % entity.data.display_name
+	return ""
+
+
+func _must_be_attacked_first(entity: CardInstance) -> bool:
+	var effect: CardEffect = _effect_of(entity)
+	return effect != null and effect.must_be_attacked_first()
 
 
 ## La cible est-elle toujours atteignable : sur le plateau adverse, et à portée ? Sinon, après une
@@ -558,15 +673,22 @@ func _attackable_targets(player: PlayerState, attacker: CardInstance) -> Array[C
 	return targets
 
 
-## Les dégâts de l'attaque, la riposte, le poison de Peau toxique, puis les morts.
+## Les dégâts de l'attaque, la riposte, les statuts (Peau toxique, Serres coupantes), puis les morts.
 func _fight(player: PlayerState, attacker: CardInstance, target: CardInstance) -> void:
 	var defender: PlayerState = state.opponent_of(player.index)
 	_deal_combat_damage(defender, target, attacker, MatchEvents.DamageKind.ATTACK)
 	if _is_alive(target) and has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
 		_deal_combat_damage(player, attacker, target, MatchEvents.DamageKind.RIPOSTE)
 	_apply_toxic_skin(player, attacker, defender, target)
+	_apply_sharp_talons(attacker, defender, target)
+	var target_killed: bool = not _is_alive(target)
+	var attacker_killed: bool = not _is_alive(attacker)
 	_destroy_if_dead(defender, target)
 	_destroy_if_dead(player, attacker)
+	if target_killed and target.data.is_creature():
+		_trigger_combat_kill(player, attacker, target)
+	if attacker_killed:
+		_trigger_combat_kill(defender, target, attacker)
 
 
 func _end_attack(fought: bool) -> void:
@@ -579,14 +701,63 @@ func _end_attack(fought: bool) -> void:
 	_advance_empty_front_lines()
 
 
+## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Faucon pèlerin). Contre une
+## créature déjà blessée, le bonus de Curée s'y ajoute, si l'attaque fait au moins 1 dégât : une
+## attaque inférieure ou égale à la Défense ne fait aucun dégât (GDD, Combat).
 func _deal_combat_damage(
 	target_owner: PlayerState, target: CardInstance, source: CardInstance, kind: MatchEvents.DamageKind
 ) -> void:
-	var amount: int = CombatRules.damage(attack_of(source), defense_of(target))
+	var source_owner: PlayerState = state.opponent_of(target_owner.index)
+	var source_effect: CardEffect = _effect_of(source)
+	var attack_value: int = attack_of(source)
+	if kind == MatchEvents.DamageKind.ATTACK and source_effect != null:
+		attack_value += source_effect.attack_bonus_when_attacking(source)
+	var amount: int = CombatRules.damage(attack_value, defense_of(target))
+	if amount > 0 and target.data.is_creature() and target.damage > 0:
+		amount += bonus_damage_to_wounded_of(source_owner.index)
 	if amount == 0:
 		return
 	target.damage += amount
 	events.damage_dealt.emit(target_owner.index, target, amount, source, kind)
+
+
+## La créature `killer` vient de tuer `victim` au combat : son effet déclenché, si elle est toujours en
+## jeu (Pie-grièche écorcheuse, Aigle royal).
+func _trigger_combat_kill(killer_owner: PlayerState, killer: CardInstance, victim: CardInstance) -> void:
+	var effect: CardEffect = _effect_of(killer)
+	if effect != null and killer_owner.board.contains(killer):
+		effect.on_combat_kill(_context_of(killer_owner, killer), victim)
+
+
+## « Fin de votre tour : … » : les effets des cartes en jeu du joueur dont le tour se termine.
+func _trigger_end_of_turn(player: PlayerState) -> void:
+	for entity: CardInstance in player.board.entities():
+		var effect: CardEffect = _effect_of(entity)
+		if effect != null:
+			effect.on_end_of_owner_turn(_context_of(player, entity))
+
+
+func _effect_of(card: CardInstance) -> CardEffect:
+	return EffectRegistry.effect_of(card.data.id) if card != null else null
+
+
+## Le contexte d'un effet continu ou déclenché : la carte en jeu et son propriétaire, sans cible.
+func _context_of(owner: PlayerState, source: CardInstance) -> EffectContext:
+	return EffectContext.new(self, owner, source, EffectTargets.none())
+
+
+## Les bonus temporaires de l'entité, puis ceux que lui donnent les effets continus des cartes en jeu.
+func _modifiers_of(entity: CardInstance) -> Array[StatModifier]:
+	var result: Array[StatModifier] = entity.modifiers.duplicate()
+	if _owner_of(entity) == null:
+		return result
+	for player: PlayerState in state.players:
+		for source: CardInstance in player.board.entities():
+			var effect: CardEffect = _effect_of(source)
+			var bonus: StatModifier = effect.continuous_bonus(self, source, entity) if effect != null else null
+			if bonus != null:
+				result.append(bonus)
+	return result
 
 
 ## GDD, Combat : une créature qui attaque une créature à Peau toxique, ou qu'une créature à Peau
@@ -598,6 +769,17 @@ func _apply_toxic_skin(
 		_poison(attacker_owner, attacker)
 	if has_trait(attacker, CardIds.TOXIC_SKIN_TRAIT) and target.data.is_creature():
 		_poison(defender, target)
+
+
+## Serres coupantes (Milan dépeceur) : à l'issue d'un combat, la créature attaquée subit Hémorragie.
+## Comme Peau toxique, même si l'attaque ne fait aucun dégât ; pas un artéfact, ni une créature morte.
+func _apply_sharp_talons(attacker: CardInstance, defender: PlayerState, target: CardInstance) -> void:
+	if not has_trait(attacker, CardIds.SHARP_TALONS_TRAIT) or not target.data.is_creature():
+		return
+	if not _is_alive(target) or target.hemorrhaging:
+		return
+	target.hemorrhaging = true
+	events.entity_hemorrhaging.emit(defender.index, target)
 
 
 func _poison(owner: PlayerState, creature: CardInstance) -> void:
@@ -684,6 +866,34 @@ func _why_card_cannot_be_summoned(
 	return _why_entity_cannot_go_there(player.board, card.data, line, slot, batramorphosis_tadpole)
 
 
+func _why_card_cannot_be_summoned_from_discard(
+	player: PlayerState, card: CardInstance, line: Board.Line, slot: int, sacrificed_tadpole: CardInstance
+) -> String:
+	if state.phase != MatchState.Phase.MAIN:
+		return "On n'invoque que pendant sa phase principale."
+	if not player.discard.has(card):
+		return "Cette carte n'est pas dans votre défausse."
+	var effect: CardEffect = _effect_of(card)
+	if effect == null or not effect.can_be_summoned_from_discard():
+		return "Cette carte ne s'invoque pas depuis la défausse."
+	if sacrificed_tadpole == null or not _is_tadpole_of(player, sacrificed_tadpole):
+		return "Pour l'invoquer depuis la défausse, détruisez l'un de vos jetons Têtard en jeu."
+	return _why_entity_cannot_go_there(player.board, card.data, line, slot, sacrificed_tadpole)
+
+
+## Le moteur attend que le joueur actif joue (phase principale ou de combat) : seule l'entité reste à
+## vérifier.
+func _why_ability_cannot_be_activated(player: PlayerState, source: CardInstance) -> String:
+	if source == null or not player.board.contains(source):
+		return "Cette entité n'est pas sur votre plateau."
+	var effect: CardEffect = _effect_of(source)
+	if effect == null or not effect.is_activated_ability():
+		return "Cette entité n'a pas de capacité « Engager : »."
+	if source.tapped:
+		return "Cette entité est engagée : elle ne peut pas activer sa capacité."
+	return ""
+
+
 ## Les règles de placement, communes aux invocations et aux jetons. `leaving` est l'entité qui aura
 ## quitté le plateau au moment de poser la nouvelle (le Têtard de Batramorphose) : son emplacement
 ## compte comme libre, et elle ne compte plus comme créature de front.
@@ -725,6 +935,17 @@ func _spend_resources(player: PlayerState, amount: int) -> void:
 	events.resources_changed.emit(player.index, player.resources, player.max_resources)
 
 
+## Troubadour Batracien : perdre des PV pour activer sa capacité. Permis même avec son dernier PV ;
+## il meurt alors, et l'effet se produit quand même.
+func _pay_hp_cost(player: PlayerState, source: CardInstance, amount: int) -> void:
+	if amount <= 0:
+		return
+	source.damage += amount
+	events.damage_dealt.emit(player.index, source, amount, source, MatchEvents.DamageKind.COST)
+	if not _is_alive(source):
+		_destroy_entity(player, source, MatchEvents.DestructionCause.COST)
+
+
 ## L'entité quitte le plateau : une carte va en défausse, un jeton disparaît (GDD, Vocabulaire).
 func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEvents.DestructionCause) -> void:
 	player.board.remove(entity)
@@ -732,6 +953,18 @@ func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEven
 	if not entity.is_token:
 		player.discard.append(entity)
 	events.entity_destroyed.emit(player.index, entity, cause)
+	_announce_continuous_bonus_change(player, entity)
+
+
+## Une carte dont l'effet continu touche d'autres entités (Grande Salamandre ancestrale) arrive en jeu
+## ou le quitte : les caractéristiques des autres entités de son propriétaire ont pu changer.
+func _announce_continuous_bonus_change(player: PlayerState, entity: CardInstance) -> void:
+	var effect: CardEffect = _effect_of(entity)
+	if effect == null or not effect.affects_other_entities():
+		return
+	for other: CardInstance in player.board.entities():
+		if other != entity:
+			events.entity_stats_changed.emit(player.index, other)
 
 
 ## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire, et oublient leurs
@@ -1032,9 +1265,11 @@ func _enter_end_phase() -> void:
 	_open_phase_window()
 
 
-## La fin des bonus « jusqu'à la fin du tour ». Ensuite, au-delà de 8 cartes en main, le joueur actif
-## défausse jusqu'à 8 : le tour attend ses choix.
+## Les effets « Fin de votre tour : … » (le poison a déjà frappé, en premier), puis la fin des bonus
+## « jusqu'à la fin du tour ». Ensuite, au-delà de 8 cartes en main, le joueur actif défausse jusqu'à
+## 8 : le tour attend ses choix.
 func _finish_end_phase() -> void:
+	_trigger_end_of_turn(state.active_player())
 	_expire_modifiers()
 	var discard_count: int = pending_hand_discards()
 	if discard_count > 0:
