@@ -4,8 +4,14 @@ extends RefCounted
 ## ce que fait sa carte ; par défaut, un effet ne cible rien et ne fait rien.
 ##
 ## Un effet ne garde aucun état : il est partagé par tous les exemplaires de la carte, et ce qui
-## change en jeu vit dans CardInstance. Pendant sa résolution, il agit sur le match à travers un
-## EffectContext.
+## change en jeu vit dans CardInstance. Il agit sur le match à travers un EffectContext.
+##
+## Selon la carte, l'effet est :
+## - celui d'un sort, qui se résout quand on le lance (resolve) ;
+## - une capacité « Engager : » (voir ActivatedAbility), qui se résout quand on l'active ;
+## - un effet continu, actif tant que la carte est en jeu (continuous_bonus…) ;
+## - un effet déclenché par un événement du match (on_combat_kill…). Le moteur appelle ces fonctions
+##   avec un contexte dont la source est la carte en jeu, et le contrôleur son propriétaire.
 
 ## La créature que l'effet cible : aucune, l'une des siennes, une adverse, ou n'importe laquelle.
 enum CreatureTarget { NONE, OWN, ENEMY, ANY }
@@ -37,4 +43,64 @@ func why_targets_rejected(context: EffectContext) -> String:
 ## Ce que fait le sort, une fois ses cibles vérifiées.
 @warning_ignore("unused_parameter")
 func resolve(context: EffectContext) -> void:
+	pass
+
+
+# --- Capacité « Engager : » -----------------------------------------------------------------------
+
+
+## La carte a une capacité « Engager : » : elle s'active avec Match.activate().
+func is_activated_ability() -> bool:
+	return false
+
+
+## Les PV que la créature perd, en plus de s'engager, pour activer sa capacité (Troubadour Batracien).
+func activation_hp_cost() -> int:
+	return 0
+
+
+# --- Effets continus ------------------------------------------------------------------------------
+
+
+## Le bonus que `source`, en jeu, donne à `entity` (elle-même ou une autre entité) tant qu'elle y
+## reste, ou null (Grande Salamandre ancestrale, Balbuzard pêcheur).
+@warning_ignore("unused_parameter")
+func continuous_bonus(game: Match, source: CardInstance, entity: CardInstance) -> StatModifier:
+	return null
+
+
+## Le bonus d'Attaque de `attacker` pour l'attaque qu'elle est en train de faire (Faucon pèlerin).
+@warning_ignore("unused_parameter")
+func attack_bonus_when_attacking(attacker: CardInstance) -> int:
+	return 0
+
+
+## Les créatures adverses qui peuvent attaquer cette créature doivent la viser (Crapaud-buffle).
+func must_be_attacked_first() -> bool:
+	return false
+
+
+## La carte peut s'invoquer depuis la défausse en détruisant un jeton Têtard (Axolotl régénérant).
+func can_be_summoned_from_discard() -> bool:
+	return false
+
+
+# --- Effets déclenchés ----------------------------------------------------------------------------
+
+
+## La créature source vient de tuer `victim`, une créature, par une attaque ou une riposte.
+@warning_ignore("unused_parameter")
+func on_combat_kill(context: EffectContext, victim: CardInstance) -> void:
+	pass
+
+
+## La créature source vient d'infliger des dégâts de combat (au moins 1) à `victim`.
+@warning_ignore("unused_parameter")
+func on_combat_damage_dealt(context: EffectContext, victim: CardInstance) -> void:
+	pass
+
+
+## Le tour du propriétaire de la carte se termine (« Fin de votre tour : … »).
+@warning_ignore("unused_parameter")
+func on_end_of_owner_turn(context: EffectContext) -> void:
 	pass

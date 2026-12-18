@@ -1,0 +1,24 @@
+class_name HealCreatureEffect
+extends CardEffect
+## Soignez N PV à l'une de vos créatures (Prêtresse de la Couveuse). Une créature blessée par le Milan
+## dépeceur ne peut plus être soignée : elle ne peut pas être ciblée.
+
+var amount: int
+
+
+func _init(heal_amount: int) -> void:
+	amount = heal_amount
+
+
+func creature_target() -> CreatureTarget:
+	return CreatureTarget.OWN
+
+
+func why_targets_rejected(context: EffectContext) -> String:
+	if context.targets.creature.cannot_be_healed:
+		return "Cette créature ne peut plus être soignée."
+	return ""
+
+
+func resolve(context: EffectContext) -> void:
+	context.heal(context.targets.creature, amount)

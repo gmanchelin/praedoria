@@ -77,7 +77,7 @@ static func _why_token_places_invalid(board: Board, places: Array[BoardPlace], c
 	if why_not != "":
 		return why_not
 	var has_front_creature: bool = board.has_creature_in(Board.Line.FRONT)
-	for place: BoardPlace in _front_first(places):
+	for place: BoardPlace in front_first(places):
 		if not board.is_free(place.line, place.slot):
 			return "Cet emplacement est occupé."
 		if place.line == Board.Line.BACK and not has_front_creature:
@@ -119,7 +119,8 @@ static func _why_places_malformed(places: Array[BoardPlace]) -> String:
 	return ""
 
 
-static func _front_first(places: Array[BoardPlace]) -> Array[BoardPlace]:
+## Les emplacements, ligne de front d'abord : c'est l'ordre dans lequel les jetons se posent.
+static func front_first(places: Array[BoardPlace]) -> Array[BoardPlace]:
 	var sorted: Array[BoardPlace] = places.duplicate()
 	sorted.sort_custom(
 		func(a: BoardPlace, b: BoardPlace) -> bool:

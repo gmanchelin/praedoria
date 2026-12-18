@@ -18,7 +18,8 @@ var second: PlayerState
 var _cards: Dictionary[String, CardData] = {}
 
 
-func _init() -> void:
+## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut.
+func _init(terrain_id: String = "") -> void:
 	for path: String in DECK_PATHS:
 		for card: CardData in CardLoader.new().load_file(path):
 			_cards[card.id] = card
@@ -31,6 +32,7 @@ func _init() -> void:
 	setup.tokens = TokenLoader.new().load_file(TOKENS_PATH)
 	setup.races = RaceLoader.new().load_file(RACES_PATH)
 	setup.first_player_index = FIRST_PLAYER
+	setup.terrain_id = terrain_id
 	game = Match.new(setup)
 	first = game.state.players[FIRST_PLAYER]
 	second = game.state.players[SECOND_PLAYER]

@@ -1,0 +1,271 @@
+extends GutTest
+## Les effets des cartes du Peuple des Prédateurs Aériens (T05b). Serres lacérantes est testé avec les
+## sorts (T05a).
+
+const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
+const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
+const FRONT: Board.Line = Board.Line.FRONT
+const BACK: Board.Line = Board.Line.BACK
+
+var fixture: MatchFixture
+var game: Match
+var first: PlayerState
+var second: PlayerState
+
+
+func before_each() -> void:
+	fixture = MatchFixture.new()
+	game = fixture.game
+	first = fixture.first
+	second = fixture.second
+	game.start()
+	first.resources = 10
+	second.resources = 10
+
+
+# --- Pie-grièche écorcheuse -----------------------------------------------------------------------
+
+
+func test_the_shrike_draws_a_card_when_it_kills_a_creature_in_combat() -> void:
+	var shrike := fixture.put_card(first, "pie_grieche_ecorcheuse", FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 0, 2), FRONT, 0)
+	var hand_size: int = first.hand.size()
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, shrike, prey)
+	assert_false(second.board.contains(prey))
+	assert_eq(first.hand.size(), hand_size + 1)
+
+
+func test_the_shrike_draws_nothing_when_its_target_survives() -> void:
+	var shrike := fixture.put_card(first, "pie_grieche_ecorcheuse", FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 0, 5), FRONT, 0)
+	var hand_size: int = first.hand.size()
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, shrike, prey)
+	assert_eq(first.hand.size(), hand_size)
+
+
+## Elle tue une créature, pas un artéfact. Le Nid de guet lui donne la portée de l'atteindre.
+func test_the_shrike_draws_nothing_when_it_destroys_an_artifact() -> void:
+	var shrike := fixture.put_card(first, "pie_grieche_ecorcheuse", FRONT, 0)
+	var nest := fixture.put_card(first, "nid_de_guet", BACK, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	var artifact := fixture.put(second, MatchFixture.artifact(0, 1), BACK, 0)
+	game.activate(FIRST_PLAYER, nest, EffectTargets.on(shrike))
+	var hand_size: int = first.hand.size()
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, shrike, artifact).ok)
+	assert_false(second.board.contains(artifact))
+	assert_eq(first.hand.size(), hand_size)
+
+
+# --- Faucon pèlerin -------------------------------------------------------------------------------
+
+
+func test_the_falcon_gets_2_0_for_an_attack_after_changing_line() -> void:
+	var falcon := fixture.put_card(first, "faucon_pelerin", BACK, 0)
+	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var target := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.change_line(FIRST_PLAYER, falcon, 1).ok)
+	assert_true(game.attack(FIRST_PLAYER, falcon, target).ok, "Vol : il attaque après avoir changé de ligne")
+	assert_eq(target.damage, 2, "3 + 2 − 3")
+	assert_eq(game.attack_of(falcon), 3, "le bonus ne vaut que pour cette attaque")
+
+
+func test_the_falcon_has_no_bonus_without_changing_line() -> void:
+	var falcon := fixture.put_card(first, "faucon_pelerin", FRONT, 0)
+	var target := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, falcon, target)
+	assert_eq(target.damage, 0)
+
+
+# --- Balbuzard pêcheur ----------------------------------------------------------------------------
+
+
+func test_the_osprey_has_1_0_on_the_swamp_only() -> void:
+	var swamp := MatchFixture.new(CardIds.SWAMP_TERRAIN)
+	var osprey_on_swamp := swamp.put_card(swamp.first, "balbuzard_pecheur", FRONT, 0)
+	assert_eq(swamp.game.attack_of(osprey_on_swamp), 4)
+	var osprey := fixture.put_card(first, "balbuzard_pecheur", FRONT, 0)
+	assert_eq(game.attack_of(osprey), 3, "sans terrain Marécage")
+
+
+# --- Chouette tacticienne -------------------------------------------------------------------------
+
+
+func test_the_owl_taps_to_move_an_enemy_creature_to_its_other_line() -> void:
+	var owl := fixture.put_card(first, "chouette_tacticienne", FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	var enemy := fixture.put_card(second, "rainette_lanceuse", BACK, 1)
+	var result := game.activate(FIRST_PLAYER, owl, EffectTargets.moving(enemy, BoardPlace.new(FRONT, 1)))
+	assert_true(result.ok, result.reason)
+	assert_eq(second.board.entity_at(FRONT, 1), enemy)
+	assert_true(owl.tapped)
+	assert_false(enemy.tapped, "déplacée par un effet, elle ne s'engage pas")
+
+
+func test_the_owl_moves_only_an_enemy_creature() -> void:
+	var owl := fixture.put_card(first, "chouette_tacticienne", FRONT, 0)
+	var mine := fixture.put_card(first, "buse_chasseresse", FRONT, 1)
+	_assert_refused(
+		game.activate(FIRST_PLAYER, owl, EffectTargets.moving(mine, BoardPlace.new(BACK, 0))),
+		"Ciblez une créature adverse."
+	)
+
+
+# --- Milan dépeceur -------------------------------------------------------------------------------
+
+
+## L'Axolotl blessé par le Milan ne récupère plus de PV, et la Prêtresse ne peut plus le soigner.
+func test_a_creature_wounded_by_the_kite_can_no_longer_be_healed() -> void:
+	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
+	var axolotl := fixture.put_card(second, "axolotl_regenerant", FRONT, 0)
+	var priestess := fixture.put_card(second, "pretresse_de_la_couveuse", FRONT, 1)
+	var forbidden: Array[CardInstance] = []
+	game.events.entity_healing_forbidden.connect(
+		func(_p: int, entity: CardInstance) -> void: forbidden.append(entity)
+	)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, kite, axolotl)
+	assert_eq(axolotl.damage, 2, "3 − 1")
+	assert_eq_deep(forbidden, [axolotl])
+	fixture.end_turn()
+	_assert_refused(
+		game.activate(SECOND_PLAYER, priestess, EffectTargets.on(axolotl)), "Cette créature ne peut plus être soignée."
+	)
+	fixture.end_turn()
+	assert_eq(axolotl.damage, 2, "pas de PV récupéré à la fin de son tour")
+
+
+func test_the_kite_forbids_nothing_when_it_deals_no_damage() -> void:
+	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
+	var salamander := fixture.put_card(second, "salamandre_gardienne", FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, kite, salamander)
+	assert_eq(salamander.damage, 0, "3 − 3")
+	assert_false(salamander.cannot_be_healed)
+
+
+# --- Aigle royal ----------------------------------------------------------------------------------
+
+
+## Critère T05b : l'Aigle royal ne se dégage qu'une fois par tour en tuant une créature.
+func test_the_royal_eagle_untaps_only_once_per_turn_when_it_kills() -> void:
+	var eagle := fixture.put_card(first, "aigle_royal", FRONT, 0)
+	var preys: Array[CardInstance] = []
+	for slot: int in RulesConfig.SLOTS_PER_LINE:
+		preys.append(fixture.put(second, MatchFixture.creature(0, 0, 1), FRONT, slot))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, eagle, preys[0])
+	assert_false(eagle.tapped, "il a tué : il se dégage")
+	assert_true(game.attack(FIRST_PLAYER, eagle, preys[1]).ok, "dégagé, il attaque de nouveau")
+	assert_true(eagle.tapped, "pas une deuxième fois ce tour")
+	_assert_refused(game.attack(FIRST_PLAYER, eagle, preys[2]), "Cette créature a déjà attaqué.")
+	fixture.end_turn()
+	fixture.end_turn()
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, eagle, preys[2])
+	assert_false(eagle.tapped, "un nouveau tour : il se dégage de nouveau")
+
+
+# --- Nid de guet ----------------------------------------------------------------------------------
+
+
+func test_the_watch_nest_gives_1_range_until_the_end_of_the_turn() -> void:
+	var nest := fixture.put_card(first, "nid_de_guet", BACK, 0)
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	var behind := fixture.put(second, MatchFixture.creature(0, 0, 9), BACK, 0)
+	assert_true(game.activate(FIRST_PLAYER, nest, EffectTargets.on(bird)).ok)
+	assert_eq(game.range_of(bird), 2)
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, bird, behind).ok, "la ligne arrière adverse est à distance 2")
+	fixture.end_turn()
+	assert_eq(game.range_of(bird), 1)
+
+
+# --- Autel des Serres Lacérantes ------------------------------------------------------------------
+
+
+func test_the_altar_gives_1_0_until_the_end_of_the_turn() -> void:
+	var altar := fixture.put_card(first, "autel_des_serres_lacerantes", BACK, 0)
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	game.activate(FIRST_PLAYER, altar, EffectTargets.on(bird))
+	assert_eq(game.attack_of(bird), 4)
+	fixture.end_turn()
+	assert_eq(game.attack_of(bird), 3)
+
+
+# --- Cri de chasse --------------------------------------------------------------------------------
+
+
+func test_the_hunting_cry_gives_2_0_to_one_of_your_birds_until_the_end_of_the_turn() -> void:
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var frog := fixture.put_card(first, "grenouille_sentinelle", FRONT, 1)
+	var cry := fixture.to_hand(first, "cri_de_chasse")
+	_assert_refused(
+		game.cast_spell(FIRST_PLAYER, cry, EffectTargets.on(frog)), "Ce sort ne cible qu'une créature de race Oiseau."
+	)
+	assert_true(game.cast_spell(FIRST_PLAYER, cry, EffectTargets.on(bird)).ok)
+	assert_eq(game.attack_of(bird), 5)
+	fixture.end_turn()
+	assert_eq(game.attack_of(bird), 3)
+
+
+# --- Ombre des ailes ------------------------------------------------------------------------------
+
+
+func test_the_wing_shadow_taps_an_enemy_creature_that_skips_its_next_untap() -> void:
+	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), FRONT, 0)
+	var shadow := fixture.to_hand(first, "ombre_des_ailes")
+	assert_true(game.cast_spell(FIRST_PLAYER, shadow, EffectTargets.on(enemy)).ok)
+	assert_true(enemy.tapped)
+	fixture.end_turn()
+	assert_true(enemy.tapped, "elle ne se dégage pas au début du prochain tour de son propriétaire")
+
+
+# --- Curée ----------------------------------------------------------------------------------------
+
+
+func test_the_quarry_adds_1_damage_against_already_wounded_creatures_this_turn() -> void:
+	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9), FRONT, 0)
+	var other_hunter := fixture.put(first, MatchFixture.creature(3, 0, 9), FRONT, 1)
+	var wounded := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 0)
+	var healthy := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 1)
+	wounded.damage = 1
+	assert_true(game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee")).ok)
+	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 1)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, hunter, wounded)
+	game.attack(FIRST_PLAYER, other_hunter, healthy)
+	assert_eq(wounded.damage, 1 + (3 - 2) + 1)
+	assert_eq(healthy.damage, 3 - 2, "pas blessée avant l'attaque")
+	fixture.end_turn()
+	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 0, "jusqu'à la fin du tour seulement")
+
+
+## Choix à valider : le dégât de plus s'ajoute même à une attaque qui n'en ferait aucun.
+func test_the_quarry_adds_its_damage_even_to_an_attack_that_deals_none() -> void:
+	var hunter := fixture.put(first, MatchFixture.creature(1, 0, 9), FRONT, 0)
+	var wounded := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
+	wounded.damage = 1
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, hunter, wounded)
+	assert_eq(wounded.damage, 2)
+
+
+func test_two_quarries_in_the_same_turn_add_up() -> void:
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	assert_eq(game.bonus_damage_to_wounded_of(FIRST_PLAYER), 2)
+
+
+# --- Outils ---------------------------------------------------------------------------------------
+
+
+func _assert_refused(result: ActionResult, reason: String) -> void:
+	assert_false(result.ok, "l'action aurait dû être refusée : " + reason)
+	assert_eq(result.reason, reason)

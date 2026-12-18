@@ -13,3 +13,5 @@ const COUNTER_ATTACK_TRAIT: String = "Contre-attaque"
 const TOXIC_SKIN_TRAIT: String = "Peau toxique"
 ## Le jeton Têtard, dans data/tokens.csv.
 const TADPOLE_TOKEN: String = "tetard"
+## Le terrain Marécage, celui du scénario du POC (Balbuzard pêcheur y a +1/0).
+const SWAMP_TERRAIN: String = "marecage"

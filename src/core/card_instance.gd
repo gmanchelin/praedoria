@@ -9,7 +9,7 @@ var is_token: bool = false
 ## Engagée (tap) : la carte a attaqué, changé de ligne ou produit un effet « Engager : ». Elle se
 ## dégage au début du tour de son propriétaire.
 var tapped: bool = false
-## Dégâts reçus. Ils restent jusqu'à la mort de la créature : pas de soin en fin de tour.
+## Dégâts reçus. Ils restent jusqu'à la mort de la créature, sauf si un effet la soigne.
 var damage: int = 0
 ## La créature a attaqué, ou changé de ligne, depuis qu'elle s'est dégagée. Vol permet de faire les
 ## deux en s'engageant une seule fois (GDD, Vol). Remis à zéro quand elle se dégage et au début du
@@ -24,6 +24,10 @@ var poisoned: bool = false
 ## Engagée par un effet comme Brume du marais : elle ne se dégage pas au début du prochain tour de
 ## son propriétaire.
 var stays_tapped: bool = false
+## Blessée par le Milan dépeceur : elle ne peut plus être soignée.
+var cannot_be_healed: bool = false
+## Le tour où son effet « une fois par tour » a servi (Aigle royal), ou -1.
+var once_per_turn_used_on_turn: int = -1
 
 
 func _init(card_data: CardData) -> void:
@@ -51,3 +55,5 @@ func leave_play() -> void:
 	modifiers.clear()
 	poisoned = false
 	stays_tapped = false
+	cannot_be_healed = false
+	once_per_turn_used_on_turn = -1
