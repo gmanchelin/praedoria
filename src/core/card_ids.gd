@@ -9,5 +9,7 @@ const BATRAMORPHOSIS_TRAIT: String = "Batramorphose"
 const FLYING_TRAIT: String = "Vol"
 ## Le défenseur qui survit riposte avec le même calcul de dégâts.
 const COUNTER_ATTACK_TRAIT: String = "Contre-attaque"
+## Une créature qui attaque celle-ci, ou qu'elle attaque, est empoisonnée.
+const TOXIC_SKIN_TRAIT: String = "Peau toxique"
 ## Le jeton Têtard, dans data/tokens.csv.
 const TADPOLE_TOKEN: String = "tetard"

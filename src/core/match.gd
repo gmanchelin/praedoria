@@ -7,6 +7,12 @@ extends RefCounted
 ## Déroulement d'un tour (GDD) : pioche → phase principale → phase de combat → fin de tour.
 ## La pioche et la fin de tour se déroulent d'elles-mêmes ; le joueur actif clôt sa phase principale
 ## et sa phase de combat avec end_phase().
+##
+## Le moteur attend toujours une décision d'un joueur précis : awaited_decision() dit laquelle, et
+## awaited_player() de qui. Hors du jeu libre du joueur actif, il s'agit de répondre à un sort ou à
+## une attaque, de jouer un sort rapide pendant la pioche ou la fin de tour, ou de choisir la nouvelle
+## cible d'une attaque. Un joueur qui n'a aucun sort rapide jouable passe d'office : le moteur ne
+## l'attend pas.
 
 var state: MatchState = MatchState.new()
 var events: MatchEvents = MatchEvents.new()
@@ -15,6 +21,49 @@ var _rng: MatchRng
 var _tokens: Dictionary[String, CardData] = {}
 ## Les races, par nom exact, avec les traits qu'elles donnent à leurs créatures.
 var _races: Dictionary[String, RaceData] = {}
+
+## Le sort lancé qui attend la réponse éventuelle de l'adversaire avant de se résoudre.
+var _pending_spell: PendingSpell = null
+## L'attaque déclarée qui attend la réponse éventuelle du défenseur, ou sa nouvelle cible (replay).
+var _pending_attack: PendingAttack = null
+## Le joueur qui peut répondre au sort ou à l'attaque en cours ; null hors fenêtre de réponse.
+var _responder: PlayerState = null
+## Replay : l'attaquant doit choisir une nouvelle cible.
+var _awaiting_new_target: bool = false
+## Fenêtre de phase (pioche, fin de tour) : chaque joueur peut y jouer des sorts rapides. Elle se
+## ferme quand les deux joueurs ont passé l'un après l'autre.
+var _phase_window_open: bool = false
+var _window_priority: int = -1
+var _window_passes: int = 0
+
+
+## Un sort dans la zone de résolution.
+class PendingSpell:
+	var caster: PlayerState
+	var card: CardInstance
+	var targets: EffectTargets
+
+	func _init(spell_caster: PlayerState, spell_card: CardInstance, spell_targets: EffectTargets) -> void:
+		caster = spell_caster
+		card = spell_card
+		targets = spell_targets
+
+
+## Une attaque déclarée, pas encore résolue.
+class PendingAttack:
+	var attacker_owner: PlayerState
+	var attacker: CardInstance
+	var target: CardInstance
+	## La ligne visée, et les créatures qui s'y trouvaient à la déclaration : si une réponse y en
+	## amène une nouvelle, l'attaque est rejouée (GDD, Cible qui change pendant une attaque).
+	var target_line: Board.Line
+	var creatures_on_target_line: Array[CardInstance] = []
+
+	func _init(owner: PlayerState, attacking: CardInstance, attacked: CardInstance, line: Board.Line) -> void:
+		attacker_owner = owner
+		attacker = attacking
+		target = attacked
+		target_line = line
 
 
 func _init(setup: MatchSetup) -> void:
@@ -47,11 +96,45 @@ func start() -> ActionResult:
 	return ActionResult.accepted()
 
 
+## La décision que le moteur attend (voir MatchState.Decision).
+func awaited_decision() -> MatchState.Decision:
+	if state.phase == MatchState.Phase.NOT_STARTED or state.is_over():
+		return MatchState.Decision.NONE
+	if _awaiting_new_target:
+		return MatchState.Decision.NEW_ATTACK_TARGET
+	if _responder != null:
+		return MatchState.Decision.RESPOND
+	if _phase_window_open:
+		return MatchState.Decision.PHASE_WINDOW
+	if pending_hand_discards() > 0:
+		return MatchState.Decision.HAND_DISCARD
+	return MatchState.Decision.PLAY
+
+
+## Le joueur dont le moteur attend la décision, ou -1 s'il n'attend rien.
+func awaited_player() -> int:
+	match awaited_decision():
+		MatchState.Decision.NONE:
+			return -1
+		MatchState.Decision.RESPOND:
+			return _responder.index
+		MatchState.Decision.PHASE_WINDOW:
+			return _window_priority
+		MatchState.Decision.NEW_ATTACK_TARGET:
+			return _pending_attack.attacker_owner.index
+	return state.active_player_index
+
+
 ## Cartes que le joueur actif doit encore défausser en fin de tour pour revenir à 8 en main. Tant
 ## qu'il en reste, le tour attend ses choix. Le compte suit la main : si elle change pendant
 ## l'attente, il change aussi.
 func pending_hand_discards() -> int:
-	if state.phase != MatchState.Phase.END or state.is_over():
+	if (
+		state.phase != MatchState.Phase.END
+		or state.is_over()
+		or _phase_window_open
+		or _responder != null
+	):
 		return 0
 	return maxi(state.active_player().hand.size() - RulesConfig.MAX_HAND_SIZE, 0)
 
@@ -59,13 +142,9 @@ func pending_hand_discards() -> int:
 ## Le joueur actif termine sa phase principale (place au combat) ou sa phase de combat (place à la
 ## fin de tour).
 func end_phase(player_index: int) -> ActionResult:
-	var why_not: String = _why_player_cannot_act(player_index)
+	var why_not: String = _why_player_cannot_play(player_index)
 	if why_not != "":
 		return ActionResult.refused(why_not)
-	if pending_hand_discards() > 0:
-		return ActionResult.refused(
-			"Défaussez d'abord jusqu'à n'avoir que %d cartes en main." % RulesConfig.MAX_HAND_SIZE
-		)
 	if state.phase == MatchState.Phase.MAIN:
 		_enter_phase(MatchState.Phase.COMBAT)
 	else:
@@ -76,11 +155,13 @@ func end_phase(player_index: int) -> ActionResult:
 ## En fin de tour, le joueur actif qui a plus de 8 cartes en main défausse celles de son choix, une
 ## par une. Dès qu'il revient à 8, le tour passe à l'adversaire.
 func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResult:
-	var why_not: String = _why_player_cannot_act(player_index)
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and player_index != state.active_player_index:
+		why_not = "Ce n'est pas votre tour."
+	if why_not == "" and pending_hand_discards() == 0:
+		why_not = "Vous n'avez aucune carte à défausser."
 	if why_not != "":
 		return ActionResult.refused(why_not)
-	if pending_hand_discards() == 0:
-		return ActionResult.refused("Vous n'avez aucune carte à défausser.")
 	var player: PlayerState = state.active_player()
 	if not player.hand.has(card):
 		return ActionResult.refused("Cette carte n'est pas dans votre main.")
@@ -103,7 +184,7 @@ func summon(
 	player_index: int, card: CardInstance, line: Board.Line, slot: int,
 	batramorphosis_tadpole: CardInstance = null
 ) -> ActionResult:
-	var why_not: String = _why_player_cannot_act(player_index)
+	var why_not: String = _why_player_cannot_play(player_index)
 	if why_not == "":
 		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot, batramorphosis_tadpole)
 	if why_not != "":
@@ -142,28 +223,105 @@ func create_token(player_index: int, token_id: String, line: Board.Line, slot: i
 	return ActionResult.accepted()
 
 
+## Lance un sort de sa main, en payant son coût : il passe dans la zone de résolution, l'adversaire
+## peut y répondre par un sort rapide, puis il produit son effet et part en défausse (GDD, Plateau).
+##
+## Sort normal : pendant sa phase principale. Sort rapide : à tout moment de son tour où l'on a la
+## main, en réponse à un sort ou à une attaque adverse, ou pendant la pioche et la fin de tour. Une
+## réponse se résout aussitôt, avant le sort ou l'attaque auquel elle répond ; on ne peut pas y
+## répondre.
+func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = null) -> ActionResult:
+	var chosen: EffectTargets = targets if targets != null else EffectTargets.none()
+	var why_not: String = _why_player_cannot_cast(player_index, card)
+	if why_not == "":
+		why_not = _why_spell_targets_invalid(state.players[player_index], card, chosen)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var caster: PlayerState = state.players[player_index]
+	var is_response: bool = _responder == caster
+	_spend_resources(caster, card.data.cost)
+	caster.hand.erase(card)
+	state.resolution_zone.append(card)
+	events.spell_cast.emit(caster.index, card, chosen)
+	var spell := PendingSpell.new(caster, card, chosen)
+	if is_response:
+		_responder = null
+		_resolve_spell(spell)
+		_resolve_pending_action()
+	else:
+		_pending_spell = spell
+		_offer_response(state.opponent_of(caster.index))
+	return ActionResult.accepted()
+
+
+## Le joueur qui pourrait répondre, ou jouer un sort rapide dans la fenêtre de phase, choisit de ne
+## pas le faire.
+func pass_priority(player_index: int) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	match awaited_decision():
+		MatchState.Decision.RESPOND:
+			if player_index == _responder.index:
+				_resolve_pending_action()
+				return ActionResult.accepted()
+		MatchState.Decision.PHASE_WINDOW:
+			if player_index == _window_priority:
+				_window_passes += 1
+				_run_phase_window(state.opponent_of(player_index))
+				return ActionResult.accepted()
+	return ActionResult.refused("Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
+
+
+## Toutes les cibles valides d'un sort de la main de ce joueur : vide si le sort n'en a aucune, et une
+## seule entrée sans cible pour un sort qui ne cible rien.
+func valid_targets(player_index: int, card: CardInstance) -> Array[EffectTargets]:
+	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
+	if effect == null:
+		return []
+	return TargetRules.valid_targets(self, effect, state.players[player_index], card)
+
+
 ## En phase de combat, une créature du joueur actif attaque une entité adverse à sa portée, et
-## s'engage. La cible perd Attaque − Défense PV. Si elle survit et a Contre-attaque, elle riposte avec
-## le même calcul, même engagée et quelle que soit la portée (GDD, Combat). Les morts vont en défausse,
-## puis, l'attaque terminée, une ligne de front vidée laisse avancer la ligne arrière.
+## s'engage. Le défenseur peut répondre par un sort rapide. Puis la cible perd Attaque − Défense PV ;
+## si elle survit et a Contre-attaque, elle riposte avec le même calcul, même engagée et quelle que
+## soit la portée (GDD, Combat). Les morts vont en défausse, puis, l'attaque terminée, une ligne de
+## front vidée laisse avancer la ligne arrière.
 func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> ActionResult:
-	var why_not: String = _why_player_cannot_act(player_index)
+	var why_not: String = _why_player_cannot_play(player_index)
 	if why_not == "":
 		why_not = _why_creature_cannot_attack(state.active_player(), attacker, target)
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var player: PlayerState = state.active_player()
-	var opponent: PlayerState = state.opponent_of(player.index)
+	var defender: PlayerState = state.opponent_of(player.index)
 	attacker.has_attacked = true
 	_tap(player, attacker)
 	events.attack_declared.emit(player.index, attacker, target)
-	_deal_combat_damage(opponent, target, attacker, MatchEvents.DamageKind.ATTACK)
-	if _is_alive(target) and has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
-		_deal_combat_damage(player, attacker, target, MatchEvents.DamageKind.RIPOSTE)
-	_destroy_if_dead(opponent, target)
-	_destroy_if_dead(player, attacker)
-	events.attack_ended.emit(player.index, attacker, target)
-	_advance_empty_front_lines()
+	var target_line: Board.Line = defender.board.line_of(target)
+	_pending_attack = PendingAttack.new(player, attacker, target, target_line)
+	_pending_attack.creatures_on_target_line = defender.board.entities_in(target_line)
+	_offer_response(defender)
+	return ActionResult.accepted()
+
+
+## Replay : une réponse a amené une créature sur la ligne visée, l'attaquant choisit sa nouvelle cible
+## parmi les entités adverses éligibles (GDD, Cible qui change pendant une attaque).
+func choose_new_target(player_index: int, target: CardInstance) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and awaited_decision() != MatchState.Decision.NEW_ATTACK_TARGET:
+		why_not = "Aucune attaque n'attend de nouvelle cible."
+	if why_not == "" and player_index != _pending_attack.attacker_owner.index:
+		why_not = "Ce n'est pas votre attaque."
+	if why_not == "":
+		why_not = _why_target_cannot_be_attacked(_pending_attack.attacker_owner, _pending_attack.attacker, target)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	_awaiting_new_target = false
+	_pending_attack.target = target
+	events.attack_retargeted.emit(player_index, _pending_attack.attacker, target)
+	_fight(_pending_attack.attacker_owner, _pending_attack.attacker, target)
+	_end_attack(true)
 	return ActionResult.accepted()
 
 
@@ -172,7 +330,7 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 ## dernière créature de la ligne de front. Sans Vol, elle n'attaque pas ce tour-là (GDD, Portée et
 ## lignes).
 func change_line(player_index: int, creature: CardInstance, slot: int) -> ActionResult:
-	var why_not: String = _why_player_cannot_act(player_index)
+	var why_not: String = _why_player_cannot_play(player_index)
 	if why_not == "":
 		why_not = _why_creature_cannot_change_line(state.active_player(), creature, slot)
 	if why_not != "":
@@ -188,18 +346,27 @@ func change_line(player_index: int, creature: CardInstance, slot: int) -> Action
 	return ActionResult.accepted()
 
 
-## Caractéristiques d'une entité en jeu. Les bonus (terrain, effets) s'y ajouteront ; l'Attaque et la
-## Défense ne descendent jamais sous 0 (GDD, Combat).
+## Caractéristiques d'une entité en jeu, bonus temporaires compris. L'Attaque et la Défense ne
+## descendent jamais sous 0 (GDD, Combat).
 func attack_of(entity: CardInstance) -> int:
-	return maxi(entity.data.attack, 0)
+	var value: int = entity.data.attack
+	for modifier: StatModifier in entity.modifiers:
+		value += modifier.attack
+	return maxi(value, 0)
 
 
 func defense_of(entity: CardInstance) -> int:
-	return maxi(entity.data.defense, 0)
+	var value: int = entity.data.defense
+	for modifier: StatModifier in entity.modifiers:
+		value += modifier.defense
+	return maxi(value, 0)
 
 
 func range_of(entity: CardInstance) -> int:
-	return entity.data.attack_range
+	var value: int = entity.data.attack_range
+	for modifier: StatModifier in entity.modifiers:
+		value += modifier.attack_range
+	return value
 
 
 func remaining_hp_of(entity: CardInstance) -> int:
@@ -219,6 +386,45 @@ func has_trait(card: CardInstance, trait_name: String) -> bool:
 	return race != null and race.traits.has(trait_name)
 
 
+## Le joueur dont l'entité est sur le plateau, ou -1 si elle n'est pas en jeu.
+func owner_index_of(entity: CardInstance) -> int:
+	var owner: PlayerState = _owner_of(entity)
+	return owner.index if owner != null else -1
+
+
+# --- Opérations des effets (appelées par EffectContext) -------------------------------------------
+
+
+func _deal_effect_damage(target: CardInstance, amount: int, source: CardInstance) -> void:
+	var owner: PlayerState = _owner_of(target)
+	if owner == null or amount <= 0:
+		return
+	target.damage += amount
+	events.damage_dealt.emit(owner.index, target, amount, source, MatchEvents.DamageKind.EFFECT)
+	if not _is_alive(target):
+		_destroy_entity(owner, target, MatchEvents.DestructionCause.EFFECT)
+
+
+func _tap_and_lock(target: CardInstance) -> void:
+	_tap(_owner_of(target), target)
+	target.stays_tapped = true
+
+
+func _move_by_effect(creature: CardInstance, place: BoardPlace) -> void:
+	var owner: PlayerState = _owner_of(creature)
+	owner.board.remove(creature)
+	owner.board.place(creature, place.line, place.slot)
+	events.entity_moved.emit(owner.index, creature, place.line, place.slot, MatchEvents.MoveCause.EFFECT)
+
+
+func _add_modifier(creature: CardInstance, modifier: StatModifier) -> void:
+	creature.modifiers.append(modifier)
+	events.entity_stats_changed.emit(owner_index_of(creature), creature)
+
+
+# --- Règles internes ------------------------------------------------------------------------------
+
+
 func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
 	if state.phase != MatchState.Phase.COMBAT:
 		return "On n'attaque qu'en phase de combat."
@@ -231,6 +437,17 @@ func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, ta
 	)
 	if why_not != "":
 		return why_not
+	return _why_target_cannot_be_attacked(player, attacker, target)
+
+
+## La cible peut-elle être choisie pour cette attaque ? À la déclaration et au replay.
+func _why_target_cannot_be_attacked(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
+	return _why_target_out_of_reach(player, attacker, target)
+
+
+## La cible est-elle toujours atteignable : sur le plateau adverse, et à portée ? Sinon, après une
+## réponse, l'attaque est ratée.
+func _why_target_out_of_reach(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
 	var opponent: PlayerState = state.opponent_of(player.index)
 	if not opponent.board.contains(target):
 		return "Cette cible n'est pas sur le plateau adverse."
@@ -286,6 +503,65 @@ func _why_combat_action_is_spent(
 	return ""
 
 
+## L'attaque déclarée, la réponse éventuelle résolue : elle est ratée si l'attaquant a quitté le
+## plateau ou si sa cible n'est plus à portée ; rejouée si une créature est arrivée sur la ligne visée.
+func _resolve_attack() -> void:
+	var pending: PendingAttack = _pending_attack
+	var player: PlayerState = pending.attacker_owner
+	if not player.board.contains(pending.attacker):
+		_end_attack(false)
+		return
+	if _new_creature_on_target_line(pending):
+		if _attackable_targets(player, pending.attacker).is_empty():
+			_end_attack(false)
+			return
+		_awaiting_new_target = true
+		events.decision_required.emit(player.index, MatchState.Decision.NEW_ATTACK_TARGET)
+		return
+	if _why_target_out_of_reach(player, pending.attacker, pending.target) != "":
+		_end_attack(false)
+		return
+	_fight(player, pending.attacker, pending.target)
+	_end_attack(true)
+
+
+func _new_creature_on_target_line(pending: PendingAttack) -> bool:
+	var defender: PlayerState = state.opponent_of(pending.attacker_owner.index)
+	for entity: CardInstance in defender.board.entities_in(pending.target_line):
+		if entity.data.is_creature() and not pending.creatures_on_target_line.has(entity):
+			return true
+	return false
+
+
+func _attackable_targets(player: PlayerState, attacker: CardInstance) -> Array[CardInstance]:
+	var targets: Array[CardInstance] = []
+	for entity: CardInstance in state.opponent_of(player.index).board.entities():
+		if _why_target_cannot_be_attacked(player, attacker, entity) == "":
+			targets.append(entity)
+	return targets
+
+
+## Les dégâts de l'attaque, la riposte, le poison de Peau toxique, puis les morts.
+func _fight(player: PlayerState, attacker: CardInstance, target: CardInstance) -> void:
+	var defender: PlayerState = state.opponent_of(player.index)
+	_deal_combat_damage(defender, target, attacker, MatchEvents.DamageKind.ATTACK)
+	if _is_alive(target) and has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
+		_deal_combat_damage(player, attacker, target, MatchEvents.DamageKind.RIPOSTE)
+	_apply_toxic_skin(player, attacker, defender, target)
+	_destroy_if_dead(defender, target)
+	_destroy_if_dead(player, attacker)
+
+
+func _end_attack(fought: bool) -> void:
+	var pending: PendingAttack = _pending_attack
+	_pending_attack = null
+	_awaiting_new_target = false
+	if not fought:
+		events.attack_missed.emit(pending.attacker_owner.index, pending.attacker, pending.target)
+	events.attack_ended.emit(pending.attacker_owner.index, pending.attacker, pending.target)
+	_advance_empty_front_lines()
+
+
 func _deal_combat_damage(
 	target_owner: PlayerState, target: CardInstance, source: CardInstance, kind: MatchEvents.DamageKind
 ) -> void:
@@ -294,6 +570,40 @@ func _deal_combat_damage(
 		return
 	target.damage += amount
 	events.damage_dealt.emit(target_owner.index, target, amount, source, kind)
+
+
+## GDD, Combat : une créature qui attaque une créature à Peau toxique, ou qu'une créature à Peau
+## toxique attaque, est empoisonnée, même si l'attaque ne fait aucun dégât. Pas un artéfact.
+func _apply_toxic_skin(
+	attacker_owner: PlayerState, attacker: CardInstance, defender: PlayerState, target: CardInstance
+) -> void:
+	if has_trait(target, CardIds.TOXIC_SKIN_TRAIT):
+		_poison(attacker_owner, attacker)
+	if has_trait(attacker, CardIds.TOXIC_SKIN_TRAIT) and target.data.is_creature():
+		_poison(defender, target)
+
+
+func _poison(owner: PlayerState, creature: CardInstance) -> void:
+	if creature.poisoned:
+		return
+	creature.poisoned = true
+	events.entity_poisoned.emit(owner.index, creature)
+
+
+## GDD, Combat : une créature empoisonnée subit 1 dégât à la fin du tour de chaque joueur, jusqu'à
+## sa mort. Ces dégâts ignorent la Défense.
+func _apply_poison() -> void:
+	for player: PlayerState in state.players:
+		for entity: CardInstance in player.board.entities():
+			if not entity.poisoned:
+				continue
+			entity.damage += RulesConfig.POISON_DAMAGE
+			events.damage_dealt.emit(
+				player.index, entity, RulesConfig.POISON_DAMAGE, null, MatchEvents.DamageKind.POISON
+			)
+			if not _is_alive(entity):
+				_destroy_entity(player, entity, MatchEvents.DestructionCause.POISON)
+	_advance_empty_front_lines()
 
 
 func _is_alive(entity: CardInstance) -> bool:
@@ -310,6 +620,13 @@ func _tap(player: PlayerState, entity: CardInstance) -> void:
 		return
 	entity.tapped = true
 	events.entity_tapped.emit(player.index, entity)
+
+
+func _owner_of(entity: CardInstance) -> PlayerState:
+	for player: PlayerState in state.players:
+		if player.board.contains(entity):
+			return player
+	return null
 
 
 ## GDD, avancée automatique : dès que la ligne de front d'un joueur est vide, ses créatures de ligne
@@ -401,13 +718,29 @@ func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEven
 
 
 ## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire, et oublient leurs
-## actions de combat du tour précédent (même celles qu'un effet empêche de se dégager).
+## actions de combat du tour précédent (même celles qu'un effet empêche de se dégager). Une carte
+## engagée par Brume du marais saute ce dégagement-là.
 func _untap_entities(player: PlayerState) -> void:
 	for entity: CardInstance in player.board.entities():
 		entity.reset_combat_actions()
+		if entity.stays_tapped:
+			entity.stays_tapped = false
+			continue
 		if entity.tapped:
 			entity.untap()
 			events.entity_untapped.emit(player.index, entity)
+
+
+## Les bonus « jusqu'à la fin du tour » disparaissent à la fin du tour indiqué.
+func _expire_modifiers() -> void:
+	for player: PlayerState in state.players:
+		for entity: CardInstance in player.board.entities():
+			var kept: Array[StatModifier] = entity.modifiers.filter(
+				func(modifier: StatModifier) -> bool: return modifier.last_turn > state.turn_number
+			)
+			if kept.size() != entity.modifiers.size():
+				entity.modifiers = kept
+				events.entity_stats_changed.emit(player.index, entity)
 
 
 ## Une race absente de setup.races priverait ses créatures de leurs traits sans aucune erreur : un
@@ -424,14 +757,179 @@ func _assert_every_race_is_described(setup: MatchSetup) -> void:
 		)
 
 
-func _why_player_cannot_act(player_index: int) -> String:
+# --- Sorts, réponses et fenêtres de phase ---------------------------------------------------------
+
+
+func _why_match_not_running() -> String:
 	if state.phase == MatchState.Phase.NOT_STARTED:
 		return "Le match n'a pas encore commencé."
 	if state.is_over():
 		return "Le match est terminé."
+	return ""
+
+
+## Les actions libres du joueur actif (invoquer, attaquer, changer de ligne, finir sa phase) : il
+## faut que ce soit son tour, et que le moteur n'attende rien d'autre.
+func _why_player_cannot_play(player_index: int) -> String:
+	var why_not: String = _why_match_not_running()
+	if why_not != "":
+		return why_not
 	if player_index != state.active_player_index:
 		return "Ce n'est pas votre tour."
+	return _why_waiting_for_another_decision(MatchState.Decision.PLAY)
+
+
+## Le message à afficher quand le moteur attend une autre décision que celle demandée.
+func _why_waiting_for_another_decision(wanted: MatchState.Decision) -> String:
+	var decision: MatchState.Decision = awaited_decision()
+	if decision == wanted:
+		return ""
+	match decision:
+		MatchState.Decision.RESPOND:
+			return "L'adversaire peut répondre : attendez sa décision."
+		MatchState.Decision.PHASE_WINDOW:
+			return "Attendez la fin de la phase : les joueurs peuvent encore y jouer des sorts rapides."
+		MatchState.Decision.NEW_ATTACK_TARGET:
+			return "Choisissez d'abord la nouvelle cible de l'attaque."
+		MatchState.Decision.HAND_DISCARD:
+			return "Défaussez d'abord jusqu'à n'avoir que %d cartes en main." % RulesConfig.MAX_HAND_SIZE
+	return "Ce n'est pas le moment."
+
+
+func _why_player_cannot_cast(player_index: int, card: CardInstance) -> String:
+	var why_not: String = _why_match_not_running()
+	if why_not != "":
+		return why_not
+	if player_index < 0 or player_index >= state.players.size():
+		return "Joueur inconnu : %d." % player_index
+	var player: PlayerState = state.players[player_index]
+	if not player.hand.has(card):
+		return "Cette carte n'est pas dans votre main."
+	if not card.data.is_spell():
+		return "Seul un sort se lance : une créature ou un artéfact s'invoque."
+	var is_fast: bool = card.data.spell_speed == CardData.SpellSpeed.FAST
+	match awaited_decision():
+		MatchState.Decision.PLAY:
+			if not is_fast and (player_index != state.active_player_index or state.phase != MatchState.Phase.MAIN):
+				return "Un sort normal ne se lance que pendant votre phase principale."
+			if player_index != state.active_player_index:
+				return "Pendant le tour adverse, un sort rapide se joue en réponse, ou pendant la pioche et la fin de tour."
+		MatchState.Decision.RESPOND:
+			if player != _responder:
+				return "L'adversaire peut répondre : attendez sa décision."
+			if not is_fast:
+				return "On ne répond qu'avec un sort rapide."
+		MatchState.Decision.PHASE_WINDOW:
+			if player_index != _window_priority:
+				return "Attendez que l'adversaire joue ou passe."
+			if not is_fast:
+				return "Un sort normal ne se lance que pendant votre phase principale."
+		_:
+			return _why_waiting_for_another_decision(MatchState.Decision.PLAY)
+	if card.data.cost > player.resources:
+		return "Pas assez de ressources : ce sort coûte %d, vous en avez %d." % [card.data.cost, player.resources]
+	if EffectRegistry.effect_of(card.data.id) == null:
+		return "L'effet de cette carte n'est pas encore programmé."
 	return ""
+
+
+func _why_spell_targets_invalid(caster: PlayerState, card: CardInstance, targets: EffectTargets) -> String:
+	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
+	return TargetRules.why_invalid(self, effect, EffectContext.new(self, caster, card, targets))
+
+
+## Le joueur a-t-il un sort rapide qu'il pourrait lancer tout de suite (ressources et cibles) ? Sinon,
+## il passe d'office : le moteur n'attend pas sa décision.
+func _has_castable_fast_spell(player: PlayerState) -> bool:
+	for card: CardInstance in player.hand:
+		if not card.data.is_spell() or card.data.spell_speed != CardData.SpellSpeed.FAST:
+			continue
+		if card.data.cost > player.resources:
+			continue
+		var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
+		if effect != null and not TargetRules.valid_targets(self, effect, player, card).is_empty():
+			return true
+	return false
+
+
+## Un sort vient d'être lancé, ou une attaque déclarée : le joueur qui peut y répondre a la main. S'il
+## n'a aucun sort rapide jouable, l'action se résout tout de suite.
+func _offer_response(responder: PlayerState) -> void:
+	if _has_castable_fast_spell(responder):
+		_responder = responder
+		events.decision_required.emit(responder.index, MatchState.Decision.RESPOND)
+	else:
+		_resolve_pending_action()
+
+
+## La fenêtre de réponse est close (réponse résolue, ou passée) : le sort ou l'attaque en attente se
+## résout.
+func _resolve_pending_action() -> void:
+	_responder = null
+	if _pending_spell != null:
+		var spell: PendingSpell = _pending_spell
+		_pending_spell = null
+		_resolve_spell(spell)
+		_after_spell_chain()
+	elif _pending_attack != null:
+		_resolve_attack()
+
+
+## Le sort produit son effet si ses cibles sont toujours valides (sinon, il n'en a aucun), puis part
+## en défausse.
+func _resolve_spell(spell: PendingSpell) -> void:
+	var effect: CardEffect = EffectRegistry.effect_of(spell.card.data.id)
+	var context := EffectContext.new(self, spell.caster, spell.card, spell.targets)
+	var fizzles: bool = TargetRules.why_invalid(self, effect, context) != ""
+	if not fizzles:
+		effect.resolve(context)
+	state.resolution_zone.erase(spell.card)
+	spell.caster.discard.append(spell.card)
+	if fizzles:
+		events.spell_fizzled.emit(spell.caster.index, spell.card)
+	else:
+		events.spell_resolved.emit(spell.caster.index, spell.card)
+
+
+## Le sort et sa réponse éventuelle sont résolus : l'avancée automatique s'applique, puis, dans une
+## fenêtre de phase, la main revient au joueur actif.
+func _after_spell_chain() -> void:
+	_advance_empty_front_lines()
+	if _phase_window_open:
+		_window_passes = 0
+		_run_phase_window(state.active_player())
+
+
+func _open_phase_window() -> void:
+	_phase_window_open = true
+	_window_passes = 0
+	_run_phase_window(state.active_player())
+
+
+## Donne la main au premier joueur, à partir de `player`, qui a un sort rapide jouable. Les autres
+## passent d'office. Quand les deux joueurs ont passé l'un après l'autre, la fenêtre se ferme.
+func _run_phase_window(player: PlayerState) -> void:
+	var current: PlayerState = player
+	while _window_passes < RulesConfig.PLAYER_COUNT:
+		if _has_castable_fast_spell(current):
+			_window_priority = current.index
+			events.decision_required.emit(current.index, MatchState.Decision.PHASE_WINDOW)
+			return
+		_window_passes += 1
+		current = state.opponent_of(current.index)
+	_close_phase_window()
+
+
+func _close_phase_window() -> void:
+	_phase_window_open = false
+	_window_priority = -1
+	if state.phase == MatchState.Phase.DRAW:
+		_enter_phase(MatchState.Phase.MAIN)
+	elif state.phase == MatchState.Phase.END:
+		_finish_end_phase()
+
+
+# --- Déroulement du tour --------------------------------------------------------------------------
 
 
 ## GDD, limite de tours : au-delà de 200 tours (100 par joueur), le match est déclaré nul.
@@ -447,7 +945,8 @@ func _start_turn() -> void:
 	_refill_resources(player)
 	_enter_phase(MatchState.Phase.DRAW)
 	_draw_card(player)
-	_enter_phase(MatchState.Phase.MAIN)
+	# Pioche faite, les joueurs peuvent jouer des sorts rapides avant la phase principale.
+	_open_phase_window()
 
 
 ## GDD : on gagne 1 point de ressource par tour, jusqu'à 10 ; les points se rechargent au début du
@@ -482,10 +981,18 @@ func _enter_phase(phase: MatchState.Phase) -> void:
 	events.phase_changed.emit(state.active_player_index, phase)
 
 
-## Fin de tour : les effets de fin de tour (poison…) viendront avec leurs tickets. Ensuite, au-delà
-## de 8 cartes en main, le joueur actif défausse jusqu'à 8 : le tour attend ses choix.
+## Fin de tour : d'abord une fenêtre où les joueurs peuvent jouer des sorts rapides, puis les effets
+## de fin de tour (voir _finish_end_phase).
 func _enter_end_phase() -> void:
 	_enter_phase(MatchState.Phase.END)
+	_open_phase_window()
+
+
+## Les effets de fin de tour (poison), puis la fin des bonus « jusqu'à la fin du tour ». Ensuite, au-
+## delà de 8 cartes en main, le joueur actif défausse jusqu'à 8 : le tour attend ses choix.
+func _finish_end_phase() -> void:
+	_apply_poison()
+	_expire_modifiers()
 	var discard_count: int = pending_hand_discards()
 	if discard_count > 0:
 		events.hand_limit_discard_required.emit(state.active_player_index, discard_count)

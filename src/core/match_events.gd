@@ -11,22 +11,36 @@ extends RefCounted
 ## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn,
 ## phase_changed(MAIN)… jusqu'à turn_ended.
 ##
-## Ordre d'une attaque : entity_tapped, attack_declared, damage_dealt (attaque, puis riposte),
-## entity_destroyed, attack_ended, puis entity_moved(AUTO_ADVANCE) si une ligne de front s'est vidée.
+## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
+## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
+## entity_poisoned, entity_destroyed, attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne
+## de front s'est vidée. Une attaque ratée émet attack_missed au lieu des dégâts ; un replay émet
+## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
+##
+## Ordre d'un sort : resources_changed, spell_cast, la réponse éventuelle (qui se résout d'abord),
+## puis les effets du sort et spell_resolved (ou spell_fizzled s'il n'a plus de cible valide).
 
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
-## rapportent un compteur Conquête. Les effets (T05) ajouteront leurs causes.
+## rapportent un compteur Conquête.
 enum DestructionCause {
 	## Détruite pour payer un coût : le Têtard de Batramorphose.
 	COST,
 	## Tuée par une attaque ou par une riposte.
 	COMBAT,
+	## Tuée par un sort ou un effet de carte.
+	EFFECT,
+	## Tuée par le poison, en fin de tour.
+	POISON,
 }
 
 enum DamageKind {
 	ATTACK,
 	## Contre-attaque : le défenseur qui survit riposte.
 	RIPOSTE,
+	## Un sort ou un effet de carte : ces dégâts ignorent la Défense.
+	EFFECT,
+	## Le poison, en fin de tour : la source vaut null.
+	POISON,
 }
 
 enum MoveCause {
@@ -34,6 +48,8 @@ enum MoveCause {
 	LINE_CHANGE,
 	## La ligne de front s'est vidée : la ligne arrière avance d'elle-même.
 	AUTO_ADVANCE,
+	## Un effet de carte l'a déplacée (Repli dans l'étang…).
+	EFFECT,
 }
 
 @warning_ignore_start("unused_signal")
@@ -55,7 +71,7 @@ signal token_created(player_index: int, token: CardInstance, line: Board.Line, s
 ## L'entité a quitté le plateau : en défausse, ou disparue si c'est un jeton.
 signal entity_destroyed(player_index: int, entity: CardInstance, cause: DestructionCause)
 signal entity_tapped(player_index: int, entity: CardInstance)
-## Au début du tour de son propriétaire.
+## Au début du tour de son propriétaire, ou par un effet.
 signal entity_untapped(player_index: int, entity: CardInstance)
 ## La créature arrive sur ce nouvel emplacement.
 signal entity_moved(player_index: int, entity: CardInstance, line: Board.Line, slot: int, cause: MoveCause)
@@ -65,8 +81,25 @@ signal attack_declared(player_index: int, attacker: CardInstance, target: CardIn
 signal damage_dealt(
 	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind
 )
+## Après une réponse, la cible n'est plus éligible : l'attaque est ratée, l'attaquant reste engagé.
+signal attack_missed(player_index: int, attacker: CardInstance, target: CardInstance)
+## Replay : l'attaquant a choisi sa nouvelle cible.
+signal attack_retargeted(player_index: int, attacker: CardInstance, target: CardInstance)
 ## L'attaque est résolue, riposte et morts comprises. L'avancée automatique vient ensuite.
 signal attack_ended(player_index: int, attacker: CardInstance, target: CardInstance)
+## Le moteur attend une décision de ce joueur, autre que jouer librement son tour : répondre, jouer
+## dans une fenêtre de phase, ou choisir la nouvelle cible d'une attaque (MatchState.Decision).
+signal decision_required(player_index: int, decision: MatchState.Decision)
+## Le sort quitte la main pour la zone de résolution ; ses ressources sont déjà dépensées.
+signal spell_cast(player_index: int, card: CardInstance, targets: EffectTargets)
+## Le sort a produit son effet, puis est parti en défausse.
+signal spell_resolved(player_index: int, card: CardInstance)
+## Ses cibles n'étaient plus valides : le sort part en défausse sans effet, son coût reste payé.
+signal spell_fizzled(player_index: int, card: CardInstance)
+## La créature est empoisonnée (Peau toxique).
+signal entity_poisoned(player_index: int, entity: CardInstance)
+## Un bonus temporaire a été ajouté à l'entité, ou a expiré : ses caractéristiques ont changé.
+signal entity_stats_changed(player_index: int, entity: CardInstance)
 signal turn_ended(player_index: int, turn_number: int)
 ## winner_index vaut -1 en cas de match nul.
 signal match_ended(outcome: MatchState.Outcome, winner_index: int)
