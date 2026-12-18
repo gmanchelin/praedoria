@@ -374,7 +374,7 @@ func _instruction() -> String:
 	match game.awaited_decision():
 		MatchState.Decision.PLAY:
 			if game.state.phase == MatchState.Phase.COMBAT:
-				return "%s : attaquez, changez de ligne, activez une capacité ou terminez la phase." % who
+				return "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase." % who
 			return "%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase." % who
 		MatchState.Decision.RESPOND:
 			return "%s peut répondre avec un sort rapide, ou passer." % who

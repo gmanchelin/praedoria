@@ -96,14 +96,16 @@ func test_an_ability_on_its_own_source_is_played_by_clicking_it_twice() -> void:
 	assert_same(action.targets.creature, priestess)
 
 
-## Le Troubadour Batracien peut attaquer une créature, ou l'engager avec sa capacité : les mêmes clics
+## Une créature qui peut attaquer une cible, ou viser la même avec sa capacité : les mêmes clics
 ## désignent les deux actions, et aucun clic ne peut plus les départager.
 func test_an_attack_and_an_ability_on_the_same_target_are_left_undecided() -> void:
 	fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
 	var troubadour := fixture.put_card(first, "troubadour_batracien", BACK, 1)
 	var hawk := fixture.put_card(second, "buse_chasseresse", FRONT, 1)
 	game.end_phase(FIRST_PLAYER)
-	var picker := _picker()
+	var actions := ActionCatalog.legal_actions(game, FIRST_PLAYER)
+	actions.append(_combat_ability(troubadour, hawk))
+	var picker := ActionPicker.new(actions, game)
 	picker.click(ActionKeys.card(troubadour))
 	assert_true(picker.undecided_actions().is_empty(), "la cible n'est pas encore choisie")
 	assert_null(picker.click(ActionKeys.card(hawk)))
@@ -115,17 +117,15 @@ func test_an_attack_and_an_ability_on_the_same_target_are_left_undecided() -> vo
 
 
 ## Tant qu'un clic peut encore départager les actions, rien n'est demandé ; recliquer la cible demande
-## entre celles qu'elle complète. Aucune carte du POC n'a cette forme : la capacité avec un emplacement
-## en plus est construite à la main (le sélecteur ne connaît pas les règles).
+## entre celles qu'elle complète. Ici, la même capacité existe aussi avec un emplacement en plus.
 func test_the_choice_waits_until_no_click_can_decide() -> void:
 	fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
 	var troubadour := fixture.put_card(first, "troubadour_batracien", BACK, 1)
 	var hawk := fixture.put_card(second, "buse_chasseresse", FRONT, 1)
 	game.end_phase(FIRST_PLAYER)
 	var actions := ActionCatalog.legal_actions(game, FIRST_PLAYER)
-	var wider := MatchAction.new(MatchAction.Kind.ACTIVATE, FIRST_PLAYER)
-	wider.card = troubadour
-	wider.targets = EffectTargets.on(hawk)
+	actions.append(_combat_ability(troubadour, hawk))
+	var wider := _combat_ability(troubadour, hawk)
 	wider.targets.places.append(BoardPlace.new(BACK, 0))
 	wider.targets_places_owner = SECOND_PLAYER
 	actions.append(wider)
@@ -233,6 +233,15 @@ func test_every_action_of_a_busy_board_can_be_reached_by_clicks() -> void:
 
 func _picker() -> ActionPicker:
 	return ActionPicker.new(ActionCatalog.legal_actions(game, FIRST_PLAYER), game)
+
+
+## Une capacité de créature qui, par son texte, se jouerait en phase de combat : aucune dans le POC,
+## l'action est construite à la main (le sélecteur ne connaît pas les règles).
+func _combat_ability(source: CardInstance, target: CardInstance) -> MatchAction:
+	var action := MatchAction.new(MatchAction.Kind.ACTIVATE, FIRST_PLAYER)
+	action.card = source
+	action.targets = EffectTargets.on(target)
+	return action
 
 
 func _use_busy_board() -> void:

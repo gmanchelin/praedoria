@@ -75,8 +75,8 @@ func test_clicking_the_elements_of_an_action_plays_it() -> void:
 	assert_not_null(screen.game.state.players[BIRDS].board.entity_at(Board.Line.FRONT, 1), "le Têtard du Marécage")
 
 
-## Le Troubadour Batracien peut attaquer la Buse, ou l'engager avec sa capacité : après les clics,
-## l'écran demande laquelle.
+## Une créature peut attaquer une cible, ou viser la même avec sa capacité : après les clics, l'écran
+## demande laquelle.
 func test_the_screen_asks_which_action_when_the_clicks_designate_several() -> void:
 	var troubadour := _click_troubadour_and_target()
 	var choices: Array[MatchAction] = screen.choice_actions()
@@ -188,8 +188,9 @@ func _play_like_a_player(action: MatchAction) -> void:
 	assert_same(performed_actions[-1], action, "le clic joue l'action choisie, pas une autre")
 
 
-## Le Troubadour Batracien (prêté aux oiseaux), en combat, puis une grenouille qu'il peut attaquer,
-## ou engager avec sa capacité.
+## Le Troubadour Batracien (prêté aux oiseaux), en combat, puis une grenouille qu'il peut attaquer.
+## Sa capacité ne se joue qu'en phase principale : une capacité qui se jouerait en combat, sur la même
+## cible (aucune dans le POC), est ajoutée à la main aux actions de l'écran.
 func _click_troubadour_and_target() -> CardInstance:
 	var game: Match = screen.game
 	var birds: PlayerState = game.state.players[BIRDS]
@@ -201,6 +202,12 @@ func _click_troubadour_and_target() -> CardInstance:
 	screen.click_key(ActionKeys.PASS_BUTTON)
 	screen.click_key(ActionKeys.END_PHASE_BUTTON)
 	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
+	var ability := MatchAction.new(MatchAction.Kind.ACTIVATE, BIRDS)
+	ability.card = troubadour
+	ability.targets = EffectTargets.on(target)
+	var actions: Array[MatchAction] = screen.picker.actions.duplicate()
+	actions.append(ability)
+	screen.picker = ActionPicker.new(actions, game)
 	screen.click_key(ActionKeys.card(troubadour))
 	screen.click_key(ActionKeys.card(target))
 	return troubadour

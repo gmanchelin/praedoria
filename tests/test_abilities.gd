@@ -42,11 +42,29 @@ func test_an_ability_resolves_at_once_then_the_opponent_gets_the_hand() -> void:
 	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
 
 
-func test_an_ability_can_be_activated_in_the_combat_phase() -> void:
+func test_an_artifact_ability_can_be_activated_in_the_combat_phase() -> void:
 	var altar := fixture.put_card(first, "autel_des_serres_lacerantes", Board.Line.BACK, 0)
 	var bird := fixture.put_card(first, "buse_chasseresse", Board.Line.FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	assert_true(game.activate(FIRST_PLAYER, altar, EffectTargets.on(bird)).ok)
+
+
+## GDD, Engagement : sauf si son effet dit explicitement qu'elle se joue en phase de combat, une
+## créature n'active sa capacité que pendant la phase principale.
+func test_a_creature_ability_cannot_be_activated_in_the_combat_phase() -> void:
+	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var troubadour := fixture.put_card(first, "troubadour_batracien", Board.Line.BACK, 1)
+	var hawk := fixture.put_card(second, "buse_chasseresse", Board.Line.FRONT, 1)
+	assert_false(game.valid_ability_targets(FIRST_PLAYER, troubadour).is_empty(), "en phase principale")
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.valid_ability_targets(FIRST_PLAYER, troubadour).is_empty())
+	_assert_refused(
+		game.activate(FIRST_PLAYER, troubadour, EffectTargets.on(hawk)),
+		"Une créature n'active sa capacité « Engager : » que pendant la phase principale."
+	)
+	assert_false(troubadour.tapped)
+	assert_false(hawk.tapped)
+	assert_true(game.attack(FIRST_PLAYER, troubadour, hawk).ok, "il peut encore attaquer")
 
 
 func test_a_tapped_entity_cannot_activate_its_ability() -> void:

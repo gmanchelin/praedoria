@@ -84,9 +84,10 @@ func is_selected(key: String) -> bool:
 
 ## Les actions entre lesquelles le joueur doit choisir : plusieurs désignent exactement les éléments
 ## choisis, et aucun clic ne peut plus les départager, soit qu'il n'en reste pas d'autre, soit que le
-## joueur vienne de recliquer un élément choisi. Par exemple, le Troubadour Batracien peut attaquer
-## une créature, ou l'engager avec sa capacité. Vide sinon, et tant que rien n'est choisi : une
-## décision qui ne se clique pas (l'ordre des cartes à remettre sur le deck) se prend dans la liste.
+## joueur vienne de recliquer un élément choisi. Par exemple, une créature dont la capacité se
+## jouerait en phase de combat pourrait attaquer une cible, ou viser la même avec sa capacité. Vide
+## sinon, et tant que rien n'est choisi : une décision qui ne se clique pas (l'ordre des cartes à
+## remettre sur le deck) se prend dans la liste.
 func undecided_actions() -> Array[MatchAction]:
 	if selected.is_empty():
 		return []
