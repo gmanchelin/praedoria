@@ -62,6 +62,15 @@ func test_no_damage_when_attack_is_not_above_defense() -> void:
 	assert_true(damages.is_empty())
 
 
+## Aucune carte n'a de valeur négative, mais les malus (T05) pourront en produire.
+func test_attack_and_defense_never_go_below_zero() -> void:
+	var attacker := _put(first, _creature(2, -3, 5), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(-1, -1, 5, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.FRONT, 0)
+	game.attack(FIRST_PLAYER, attacker, defender)
+	assert_eq(defender.damage, 2, "Défense -1 comptée comme 0 : 2 - 0")
+	assert_eq(attacker.damage, 0, "Attaque -1 comptée comme 0 : la riposte ne blesse pas")
+
+
 func test_damage_persists_and_small_creatures_bring_down_a_big_one() -> void:
 	var big := _put(second, _creature(0, 0, 3), Board.Line.FRONT, 0)
 	var small := _put(first, _creature(2, 0, 1), Board.Line.FRONT, 0)
@@ -388,6 +397,15 @@ func test_an_artifact_cannot_attack() -> void:
 		game.attack(FIRST_PLAYER, altar, _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)),
 		"Un artéfact n'attaque pas."
 	)
+
+
+func test_an_empty_slot_can_neither_attack_nor_be_attacked() -> void:
+	var attacker := _put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)
+	_assert_refused(game.attack(FIRST_PLAYER, attacker, null), "Cette cible n'est pas sur le plateau adverse.")
+	_assert_refused(game.attack(FIRST_PLAYER, null, defender), "Cette créature n'est pas sur votre plateau.")
+	_assert_refused(game.change_line(FIRST_PLAYER, null, 0), "Cette créature n'est pas sur votre plateau.")
+	assert_false(attacker.tapped)
 
 
 func test_the_opponent_cannot_attack_during_my_turn() -> void:

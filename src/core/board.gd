@@ -46,8 +46,9 @@ func remove(entity: CardInstance) -> void:
 			slots_of(line)[slot] = null
 
 
+## Un emplacement vide (null) n'est pas une entité : contains(null) est toujours faux.
 func contains(entity: CardInstance) -> bool:
-	return front.has(entity) or back.has(entity)
+	return entity != null and (front.has(entity) or back.has(entity))
 
 
 ## La ligne d'une entité du plateau.

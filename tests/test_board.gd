@@ -33,6 +33,10 @@ func test_place_and_remove_an_entity() -> void:
 	assert_false(board.contains(frog))
 
 
+func test_an_empty_slot_is_not_an_entity_of_the_board() -> void:
+	assert_false(board.contains(null))
+
+
 func test_entities_skip_free_slots_and_list_the_front_line_first() -> void:
 	var back_frog := _entity(CardData.CardType.CREATURE)
 	var front_frog := _entity(CardData.CardType.CREATURE)
