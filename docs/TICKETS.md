@@ -176,8 +176,9 @@ race.
 **Objectif** : chaque carte des deux decks du POC fait ce que dit son texte.
 
 **Périmètre**
-- Capacités « Engager : » des créatures et des artéfacts : pendant sa phase principale et pendant sa
-  phase de combat, entre deux attaques ; on ne peut pas y répondre (GDD, Réponses).
+- Capacités « Engager : » des créatures et des artéfacts : pendant sa phase principale, et pour les
+  artéfacts aussi pendant sa phase de combat, entre deux attaques (règle précisée pendant T08a) ; on
+  ne peut pas y répondre (GDD, Réponses).
 - Effets déclenchés (créature tuée au combat, fin de tour), effets continus (bonus tant que la carte
   est en jeu), invocation depuis la défausse (Axolotl régénérant).
 - Implémenter les effets de toutes les cartes des deux decks du POC.

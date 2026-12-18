@@ -116,6 +116,25 @@ func test_a_new_state_closes_the_question() -> void:
 	assert_eq(performed.size(), count, "une réponse périmée ne joue rien")
 
 
+## Un clic qui change les éléments choisis ferme la question : elle ne propose plus rien de choisi.
+func test_another_click_closes_the_question() -> void:
+	_click_troubadour_and_target()
+	assert_false(screen.choice_actions().is_empty())
+	var hawk: CardInstance = screen.game.state.players[BIRDS].board.entity_at(Board.Line.FRONT, 0)
+	screen.click_key(ActionKeys.card(hawk))
+	assert_eq_deep(screen.picker.selected, [ActionKeys.card(hawk)])
+	assert_true(screen.choice_actions().is_empty())
+
+
+func test_the_question_takes_the_keyboard_focus() -> void:
+	_click_troubadour_and_target()
+	var focused: Button = screen.get_viewport().gui_get_focus_owner() as Button
+	assert_not_null(focused, "un bouton du bas ne reste pas sous la question")
+	if focused != null:
+		assert_eq(focused.text, ActionLabels.of(screen.choice_actions()[0], screen.game))
+
+
+## GDD, Quand jouer un sort rapide : la question posée au joueur qui a un sort rapide jouable.
 func test_a_player_with_a_fast_spell_is_asked_whether_to_respond() -> void:
 	var game: Match = screen.game
 	var batrachians: PlayerState = game.state.players[BATRACHIANS]

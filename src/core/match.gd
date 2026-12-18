@@ -412,7 +412,8 @@ func activate(player_index: int, source: CardInstance, targets: EffectTargets = 
 
 
 ## Toutes les cibles valides de la capacité « Engager : » de cette entité, si le joueur peut l'activer
-## maintenant : rien sinon (pas son tour, entité engagée, pas de capacité, pas de cible).
+## maintenant : rien sinon (pas son tour, entité engagée, pas de capacité, créature hors de la phase
+## principale, pas de cible).
 func valid_ability_targets(player_index: int, source: CardInstance) -> Array[EffectTargets]:
 	if _why_player_cannot_play(player_index) != "":
 		return []

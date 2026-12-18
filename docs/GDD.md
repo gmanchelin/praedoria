@@ -187,7 +187,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Une créature arrive en jeu dégagée : elle peut attaquer ou changer de ligne dès la phase de combat du tour où elle est invoquée.
 - Attaquer ou changer de ligne en phase de combat engage la créature.
 - Une capacité activée « engager : … » engage aussi : une créature soigneuse qui soigne ne pourra ni attaquer ni changer de ligne ce tour-là.
-- Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, l’effet d’une créature ne se joue qu’en phase principale : seulement s’il le dit explicitement, il peut se jouer en phase de combat.
+- Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, la capacité « Engager : » d’une créature ne s’active qu’en phase principale : seulement si son effet le dit explicitement, elle peut s’activer en phase de combat.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
 - Une créature qui se dégage pendant le tour, grâce à un effet (Aigle royal, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.

@@ -141,7 +141,9 @@ func click_key(key: String) -> void:
 	_notice = "" if useful else "Rien à faire avec cet élément maintenant."
 	_update_view()
 	var undecided: Array[MatchAction] = picker.undecided_actions()
-	if not undecided.is_empty():
+	if undecided.is_empty():
+		_choice_panel.close()
+	else:
 		_open_choice(undecided)
 
 
@@ -709,6 +711,7 @@ func _open_choice(actions: Array[MatchAction]) -> void:
 	_choice_actions = actions
 	for child: Node in _choice_box.get_children():
 		child.queue_free()
+	var first_button: Button = null
 	for action: MatchAction in actions:
 		var button := Button.new()
 		button.text = ActionLabels.of(action, game)
@@ -716,7 +719,11 @@ func _open_choice(actions: Array[MatchAction]) -> void:
 		button.custom_minimum_size = Vector2(560, 36)
 		button.pressed.connect(choose.bind(action))
 		_choice_box.add_child(button)
+		if first_button == null:
+			first_button = button
 	_choice_panel.open()
+	# Le clavier ne doit pas presser, sous la question, un bouton cliqué avant elle.
+	first_button.grab_focus()
 
 
 func _on_new_match_pressed() -> void:
