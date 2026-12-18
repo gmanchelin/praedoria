@@ -82,7 +82,7 @@ func free_slot_count() -> int:
 
 
 ## `ignored` permet de vérifier le plateau tel qu'il sera après le départ d'une entité : le Têtard
-## détruit par Croissance, par exemple.
+## détruit par Batramorphose, par exemple.
 func has_creature_in(line: Line, ignored: CardInstance = null) -> bool:
 	return entities_in(line).any(
 		func(entity: CardInstance) -> bool: return entity != ignored and entity.data.is_creature()

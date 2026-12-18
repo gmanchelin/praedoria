@@ -17,7 +17,7 @@ extends RefCounted
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
 ## rapportent un compteur Conquête. Les effets (T05) ajouteront leurs causes.
 enum DestructionCause {
-	## Détruite pour payer un coût : le Têtard de Croissance.
+	## Détruite pour payer un coût : le Têtard de Batramorphose.
 	COST,
 	## Tuée par une attaque ou par une riposte.
 	COMBAT,

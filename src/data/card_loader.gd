@@ -5,7 +5,7 @@ extends CsvDataLoader
 
 const COLUMNS: Array[String] = [
 	"id", "name", "copies", "type", "cost", "attack", "defense", "hp", "range",
-	"race", "allegiance", "keywords", "effect",
+	"race", "allegiance", "traits", "effect",
 ]
 
 const TYPE_CREATURE: String = "Créature"
@@ -61,7 +61,7 @@ func _parse_card(row: Dictionary, line: int, source_name: String, seen_ids: Dict
 			% [card.copies, RulesConfig.MAX_COPIES_PER_CARD]
 		)
 	card.cost = _read_int(row, "cost", 0, problems)
-	card.keywords = _split_keywords(row["keywords"])
+	card.traits = _split_traits(row["traits"])
 	card.effect_text = row["effect"]
 	if _read_type(row["type"], card, problems):
 		_read_fields_of_type(row, card, problems)

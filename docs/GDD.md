@@ -21,8 +21,9 @@ La signature du jeu : chaque bataille impose ses propres conditions de victoire,
 ## Vocabulaire
 
 - **Peuple** : vit sur un territoire du continent de Praedoria et se compose d'une ou plusieurs races. Les Charognards, par exemple, réunissent des races variées (Oiseau, Canidé).
-- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales. Un sort peut aussi porter une race : il ne peut alors cibler qu'une créature de cette race.
+- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales, et des traits valables pour toutes ses créatures. Un sort peut aussi porter une race : il ne peut alors cibler qu'une créature de cette race. Une race se reconnaît à son nom exact : un effet qui vise les Oiseaux ne viserait pas une race Oiseau Charognard, et un Bébé Batracien n'est pas un Batracien.
 - **Allégeance** : indiquée sur chaque carte Créature, à côté de sa race. Elle porte les archétypes et peut relier des races et des peuples différents. Un sort peut aussi porter une allégeance : il ne peut alors cibler qu'une créature de cette allégeance. Tous les membres d'une allégeance défendent la même cause : dans un match, deux allégeances s'affrontent.
+- **Trait** : un effet récurrent, désigné par un nom court (Vol, Peau toxique…). Une carte liste ses propres traits ; ceux de sa race s'y ajoutent. Le texte complet d'un trait s'affiche en infobulle au survol.
 - **Territoire** : le lieu où vit un peuple.
 - **Terrain** : le lieu d'une bataille, choisi par le scénario. Il peut accorder des bonus à certaines races.
 - **Entité** : une créature ou un artéfact posé sur un emplacement du plateau.
@@ -141,7 +142,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Portée 1 : la créature n’atteint que la ligne la plus proche, c’est-à-dire la ligne de front adverse depuis sa propre ligne de front.
 - Portée 2 : depuis la ligne arrière, elle atteint la ligne de front adverse ; depuis la ligne de front, elle atteint aussi la ligne arrière adverse, même si notre ligne de front est occupée.
 - **Distance entre lignes** : de sa ligne de front à la ligne de front adverse, 1 ; de sa ligne de front à la ligne arrière adverse, 2 ; de sa ligne arrière à la ligne de front adverse, 2 ; de sa ligne arrière à la ligne arrière adverse, 3. Une créature atteint les lignes adverses dont la distance ne dépasse pas sa portée. Une ligne vide ne raccourcit pas la distance.
-- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…), une fois sa résolution terminée ; pendant une attaque, elle attend la fin de l’attaque. Un coût qui vide la ligne de front (le Têtard détruit par Croissance, par exemple) ne fait avancer la ligne arrière que si la ligne de front est toujours vide à la fin de la résolution. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
+- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…), une fois sa résolution terminée ; pendant une attaque, elle attend la fin de l’attaque. Un coût qui vide la ligne de front (le Têtard détruit par Batramorphose, par exemple) ne fait avancer la ligne arrière que si la ligne de front est toujours vide à la fin de la résolution. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
 - On ne peut pas invoquer de créature en ligne arrière sans au moins une créature en ligne de front. Un artéfact, lui, peut toujours être posé en ligne arrière.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
 - La dernière créature de la ligne de front ne peut pas reculer : sinon, une seule action ferait avancer toute la ligne arrière, dégagée et prête à attaquer.
@@ -193,26 +194,26 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 
 **Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
 
-**Coûts.** Comme à Yu-Gi-Oh, les coûts d’une invocation ou d’une activation (ressources, Têtard détruit par Croissance) se paient au moment de l’activation, avant toute réponse : si l’adversaire annule l’invocation, ils restent payés. Le Têtard détruit libère son emplacement, et l’invocation se fait sur le plateau tel qu’il est après ce paiement : si ce Têtard était la seule créature de la ligne de front, la créature est forcément invoquée en ligne de front.
+**Coûts.** Comme à Yu-Gi-Oh, les coûts d’une invocation ou d’une activation (ressources, Têtard détruit par Batramorphose) se paient au moment de l’activation, avant toute réponse : si l’adversaire annule l’invocation, ils restent payés. Le Têtard détruit libère son emplacement, et l’invocation se fait sur le plateau tel qu’il est après ce paiement : si ce Têtard était la seule créature de la ligne de front, la créature est forcément invoquée en ligne de front.
 
 **Artéfacts.** Ils ont des PV et une Défense mais pas d’attaque : les créatures peuvent les cibler. En ligne arrière, ils sont plus difficiles à atteindre (portée 2 depuis la ligne de front). Leurs effets doivent être assez puissants pour justifier la place qu’ils prennent. Exemples : Grappe d’Œufs du Grand-Étang (biologique), Église du Saint-Prédateur (religieux), Catapulte (technologique).
 
 ### Anatomie des cartes
 
-- **Race** (Batracien, Oiseau…) : porte les synergies principales.
-- **Allégeance** (Pacifistes, Dévot du Grand-Prédateur, Armée de la Paix…) : porte les archétypes et relie des races différentes. Un deck d’alliance mammifères + batraciens jouera par exemple l’Armée de la Paix plutôt que les jetons Têtard.
+- **Race** (Batracien, Oiseau…) : porte les synergies principales et ses propres traits. Au survol de la race, une infobulle décrit ses traits.
+- **Allégeance** (Pacifistes, Dévot du Grand-Prédateur, Armée de la Paix…) : porte les archétypes et relie des races différentes. Un deck d’alliance mammifères + batraciens jouera par exemple l’Armée de la Paix plutôt que les jetons Têtard. Au survol de l’allégeance, une infobulle donne 2 ou 3 lignes de lore.
 - **Effets** : 2 au maximum par carte, passifs (« tant que cette créature est en jeu, les créatures adverses ont −1/0 ») ou actifs (« engager : soignez 3 PV à l’une de vos créatures »).
-- **Mots-clés** : un effet récurrent porte un nom court sur la carte, et son texte complet s’affiche en infobulle au survol.
+- **Traits** : un effet récurrent porte un nom court, et son texte complet s’affiche en infobulle au survol. La carte liste ses propres traits dans son encadré de texte ; ceux de sa race n’y sont pas répétés.
 
-| Mot-clé | Race | Effet |
+| Trait | Porté par | Effet |
 | --- | --- | --- |
-| Vol | Oiseau | En s’engageant en phase de combat, attaquer et/ou changer de ligne, dans l’ordre de son choix |
-| Croissance (nom provisoire) | Batracien | Détruire 1 de vos jetons Têtard en jeu pour réduire de 1 le coût d’invocation de cette créature. Facultatif, un Têtard par invocation depuis la main ; le coût ne descend pas sous 0 |
-| Contre-attaque | — | Si le défenseur survit, il riposte avec le même calcul de dégâts |
-| Peau toxique | — | Une créature qui attaque celle-ci, ou qu’elle attaque, est empoisonnée |
-| Empoisonné | — | La créature subit 1 dégât à la fin du tour de chaque joueur |
+| Vol | Race Oiseau | En s’engageant en phase de combat, attaquer et/ou changer de ligne, dans l’ordre de son choix |
+| Batramorphose | Race Batracien | Détruire 1 de vos jetons Têtard en jeu pour réduire de 1 le coût d’invocation de cette créature. Facultatif, un Têtard par invocation depuis la main ; le coût ne descend pas sous 0 |
+| Contre-attaque | Carte | Si le défenseur survit, il riposte avec le même calcul de dégâts |
+| Peau toxique | Carte | Une créature qui attaque celle-ci, ou qu’elle attaque, est empoisonnée |
+| Empoisonné | État d’une créature | La créature subit 1 dégât à la fin du tour de chaque joueur |
 
-Toutes les créatures de race Batracien ont Croissance, et toutes celles de race Oiseau ont le Vol. Les artéfacts n’ont pas d’allégeance.
+Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de race Oiseau ont Vol, sans que leur carte le répète. Exemple : le Crapaud à peau toxique affiche « Batracien – Pacifistes », avec Peau toxique dans son encadré de texte ; le survol de « Batracien » décrit Batramorphose. Les artéfacts n’ont pas d’allégeance.
 
 **Exemple : Troubadour Batracien** (allégeance Armée de la Paix)
 
