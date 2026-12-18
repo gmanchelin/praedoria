@@ -179,7 +179,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 | --- | --- | --- |
 | Créature | Un emplacement de ligne de front ou arrière | Nom, coût, Attaque, Défense, PV, portée, race, allégeance, 1 ou 2 effets |
 | Artéfact | Un emplacement de la ligne arrière uniquement, jamais déplacé | Nom, coût, Défense, PV, type (biologique, religieux, technologique…), 1 ou 2 effets ; pas d’attaque |
-| Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse) |
+| Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse). Le texte de l’effet précise sa fenêtre d’activation (phases, condition) ; sans précision, il se joue n’importe quand, y compris pendant la pioche et la fin de tour |
 
 Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien).
 
