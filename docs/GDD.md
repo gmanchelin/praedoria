@@ -219,6 +219,10 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 | Contre-attaque | Carte | Si le défenseur survit, il riposte avec le même calcul de dégâts |
 | Peau toxique | Carte | Une créature qui attaque celle-ci, ou qu’elle attaque, est empoisonnée |
 | Empoisonné | État d’une créature | La créature subit 1 dégât à la fin du tour de chaque joueur |
+| Serres coupantes | Carte | À l’issue d’un combat, la créature attaquée subit Hémorragie, même si l’attaque ne fait aucun dégât |
+| Hémorragie | État d’une créature | La créature ne peut plus être soignée |
+
+Poison et Hémorragie sont des statuts : ils restent sur la créature tant qu’elle est en jeu, et une même créature peut avoir les deux. Sur la carte, chaque statut a son marqueur : un crâne pour le poison, une goutte de sang pour l’hémorragie.
 
 Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de race Oiseau ont Vol, sans que leur carte le répète. Exemple : le Crapaud à peau toxique affiche « Batracien – Pacifistes », avec Peau toxique dans son encadré de texte ; le survol de « Batracien » décrit Batramorphose. Les artéfacts n’ont pas d’allégeance.
 
@@ -294,6 +298,10 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Crapaud-buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
 - Axolotl régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
 - Aigle royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
+- Axolotl régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
+- Troubadour Batracien : il peut payer son dernier PV, et en meurt.
+- Curée : deux Curées se cumulent.
+- Prêtresse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
 
 **Dedans**
 

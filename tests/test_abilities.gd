@@ -20,22 +20,26 @@ func before_each() -> void:
 	second.resources = 10
 
 
-## L'adversaire a un sort rapide jouable : il ne peut pourtant pas répondre à une capacité.
-func test_an_ability_taps_its_source_then_resolves_at_once_without_response() -> void:
+## L'adversaire a un sort rapide jouable : il ne peut pas répondre à la capacité, qui se résout
+## aussitôt ; il a la main seulement après, comme après toute action.
+func test_an_ability_resolves_at_once_then_the_opponent_gets_the_hand() -> void:
 	var altar := fixture.put_card(first, "autel_des_serres_lacerantes", Board.Line.BACK, 0)
 	var bird := fixture.put_card(first, "buse_chasseresse", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "brume_du_marais")
+	fixture.to_hand(second, "ombre_des_ailes")
 	var order: Array[String] = []
 	game.events.entity_tapped.connect(func(_p: int, _e: CardInstance) -> void: order.append("engagée"))
 	game.events.ability_activated.connect(
 		func(_p: int, _s: CardInstance, _t: EffectTargets) -> void: order.append("activée")
 	)
 	game.events.entity_stats_changed.connect(func(_p: int, _e: CardInstance) -> void: order.append("bonus"))
+	game.events.decision_required.connect(
+		func(player_index: int, _d: MatchState.Decision) -> void: order.append("main à %d" % player_index)
+	)
 	assert_true(game.activate(FIRST_PLAYER, altar, EffectTargets.on(bird)).ok)
-	assert_eq_deep(order, ["engagée", "activée", "bonus"])
+	assert_eq_deep(order, ["engagée", "activée", "bonus", "main à %d" % SECOND_PLAYER])
 	assert_true(altar.tapped)
 	assert_eq(game.attack_of(bird), 4)
-	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY, "personne ne répond à une capacité")
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
 
 
 func test_an_ability_can_be_activated_in_the_combat_phase() -> void:
@@ -88,7 +92,7 @@ func test_an_ability_waits_while_the_opponent_may_respond_to_a_spell() -> void:
 	var altar := fixture.put_card(first, "autel_des_serres_lacerantes", Board.Line.BACK, 0)
 	var bird := fixture.put_card(first, "buse_chasseresse", Board.Line.FRONT, 0)
 	var enemy := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "repli_dans_l_etang")
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(enemy))
 	_assert_refused(
 		game.activate(FIRST_PLAYER, altar, EffectTargets.on(bird)), "L'adversaire peut répondre : attendez sa décision."

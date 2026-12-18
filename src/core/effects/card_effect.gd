@@ -100,12 +100,6 @@ func on_combat_kill(context: EffectContext, victim: CardInstance) -> void:
 	pass
 
 
-## La créature source vient d'infliger des dégâts de combat (au moins 1) à `victim`.
-@warning_ignore("unused_parameter")
-func on_combat_damage_dealt(context: EffectContext, victim: CardInstance) -> void:
-	pass
-
-
 ## Le tour du propriétaire de la carte se termine (« Fin de votre tour : … »).
 @warning_ignore("unused_parameter")
 func on_end_of_owner_turn(context: EffectContext) -> void:

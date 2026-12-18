@@ -17,11 +17,10 @@ extends RefCounted
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
-## chacun suivi de son effet déclenché éventuel (entity_healing_forbidden du Milan dépeceur),
-## entity_poisoned, entity_destroyed, les effets d'une mort au combat (card_drawn de la Pie-grièche,
-## entity_untapped de l'Aigle royal), attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne
-## de front s'est vidée. Une attaque ratée émet attack_missed au lieu des dégâts ; un replay émet
-## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
+## les statuts (entity_poisoned, entity_hemorrhaging), entity_destroyed, les effets d'une mort au
+## combat (card_drawn de la Pie-grièche, entity_untapped de l'Aigle royal), attack_ended, et enfin
+## entity_moved(AUTO_ADVANCE) si une ligne de front s'est vidée. Une attaque ratée émet attack_missed
+## au lieu des dégâts ; un replay émet decision_required(NEW_ATTACK_TARGET), puis attack_retargeted.
 ##
 ## Ordre d'un sort : resources_changed, spell_cast, la réponse éventuelle (qui se résout d'abord),
 ## puis les effets du sort et spell_resolved (ou spell_fizzled s'il n'a plus de cible valide).
@@ -118,8 +117,8 @@ signal spell_fizzled(player_index: int, card: CardInstance)
 signal ability_activated(player_index: int, source: CardInstance, targets: EffectTargets)
 ## La créature récupère `amount` PV (toujours au moins 1).
 signal entity_healed(player_index: int, entity: CardInstance, amount: int)
-## La créature, blessée par le Milan dépeceur, ne peut plus être soignée.
-signal entity_healing_forbidden(player_index: int, entity: CardInstance)
+## La créature subit Hémorragie (Serres coupantes) : elle ne peut plus être soignée.
+signal entity_hemorrhaging(player_index: int, entity: CardInstance)
 ## La créature est empoisonnée (Peau toxique).
 signal entity_poisoned(player_index: int, entity: CardInstance)
 ## Un bonus temporaire a été ajouté à l'entité, ou a expiré : ses caractéristiques ont changé.

@@ -4,3 +4,5 @@ Batramorphose,Détruisez 1 de vos jetons Têtard en jeu pour réduire de 1 le co
 Contre-attaque,"Si cette créature survit à une attaque, elle riposte avec le même calcul de dégâts (Attaque − Défense)."
 Peau toxique,"Une créature qui attaque celle-ci, ou qu'elle attaque, est empoisonnée."
 Empoisonné,La créature subit 1 dégât à la fin du tour de chaque joueur.
+Serres coupantes,"À l'issue d'un combat, la créature attaquée subit Hémorragie."
+Hémorragie,La créature ne peut plus être soignée.

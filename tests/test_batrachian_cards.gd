@@ -1,5 +1,5 @@
 extends GutTest
-## Les effets des cartes du Peuple du Grand-Étang (T05b). Brume du marais et Repli dans l'étang sont
+## Les effets des cartes du Peuple du Grand-Étang (T05b). Brume du marais et Repli dans le Grand-Étang sont
 ## testés avec les sorts et les réponses (T05a).
 
 const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
@@ -35,14 +35,27 @@ func test_the_axolotl_heals_1_hp_at_the_end_of_your_turn_only() -> void:
 	assert_eq(axolotl.damage, 1, "pas à la fin du tour adverse")
 
 
-## L'Axolotl récupère son PV avant que le poison frappe : à 1 PV, il survit.
-func test_the_axolotl_heals_before_the_poison() -> void:
+## Décision de Gabriel : le poison frappe en premier. À 1 PV, l'Axolotl empoisonné meurt avant de
+## récupérer son PV.
+func test_the_poison_strikes_before_the_axolotl_heals() -> void:
 	var axolotl := fixture.put_card(first, "axolotl_regenerant", FRONT, 0)
 	axolotl.damage = 2
 	axolotl.poisoned = true
+	var causes: Array[MatchEvents.DestructionCause] = []
+	game.events.entity_destroyed.connect(
+		func(_p: int, _e: CardInstance, cause: MatchEvents.DestructionCause) -> void: causes.append(cause)
+	)
 	fixture.end_turn()
-	assert_true(first.board.contains(axolotl))
-	assert_eq(axolotl.damage, 2, "+1 PV, puis 1 dégât de poison")
+	assert_true(first.discard.has(axolotl))
+	assert_eq_deep(causes, [MatchEvents.DestructionCause.POISON])
+
+
+func test_a_poisoned_axolotl_with_hp_to_spare_heals_after_the_poison() -> void:
+	var axolotl := fixture.put_card(first, "axolotl_regenerant", FRONT, 0)
+	axolotl.damage = 1
+	axolotl.poisoned = true
+	fixture.end_turn()
+	assert_eq(axolotl.damage, 1, "1 dégât de poison, puis +1 PV")
 
 
 func test_the_axolotl_is_summoned_from_the_discard_by_destroying_a_tadpole() -> void:
@@ -86,6 +99,16 @@ func test_only_the_axolotl_is_summoned_from_the_discard() -> void:
 		game.summon_from_discard(FIRST_PLAYER, axolotl_in_hand, FRONT, 0, tadpole),
 		"Cette carte n'est pas dans votre défausse."
 	)
+
+
+func test_after_a_summon_from_the_discard_the_opponent_may_cast_a_fast_spell() -> void:
+	var axolotl := _to_discard(first, "axolotl_regenerant")
+	var tadpole := fixture.tadpole(first, FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	game.summon_from_discard(FIRST_PLAYER, axolotl, FRONT, 0, tadpole)
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
+	assert_eq(game.awaited_player(), SECOND_PLAYER)
 
 
 func test_the_axolotl_is_summoned_from_the_discard_only_in_the_main_phase() -> void:
@@ -198,7 +221,7 @@ func test_a_buffalo_toad_out_of_range_does_not_constrain_the_attack() -> void:
 func test_a_replay_must_target_the_buffalo_toad_brought_on_the_targeted_line() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	var buffalo := fixture.put_card(second, "crapaud_buffle", BACK, 1)
-	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(9, 0, 9), FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, attacker, target)

@@ -247,6 +247,8 @@ race.
   deck et défausse à droite, ressources et compteurs d'objectif au-dessus et en dessous.
 - Cartes = rectangles avec du texte (nom, coût, stats, race, allégeance, traits, effets). Infobulles
   au survol : un trait affiche son effet, une race ses traits, une allégeance quelques lignes de lore.
+- Statuts en marqueurs sur la carte : un crâne pour le poison, une goutte de sang pour
+  l'hémorragie.
 - Zone de résolution des sorts.
 - Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer.
 - Quand le moteur attend le joueur pour un sort rapide (`awaited_decision()`), une fenêtre lui

@@ -24,8 +24,9 @@ var poisoned: bool = false
 ## Engagée par un effet comme Brume du marais : elle ne se dégage pas au début du prochain tour de
 ## son propriétaire.
 var stays_tapped: bool = false
-## Blessée par le Milan dépeceur : elle ne peut plus être soignée.
-var cannot_be_healed: bool = false
+## Hémorragie (Serres coupantes du Milan dépeceur) : elle ne peut plus être soignée. Comme le poison,
+## ce statut reste jusqu'à ce qu'elle quitte le jeu.
+var hemorrhaging: bool = false
 ## Le tour où son effet « une fois par tour » a servi (Aigle royal), ou -1.
 var once_per_turn_used_on_turn: int = -1
 
@@ -55,5 +56,5 @@ func leave_play() -> void:
 	modifiers.clear()
 	poisoned = false
 	stays_tapped = false
-	cannot_be_healed = false
+	hemorrhaging = false
 	once_per_turn_used_on_turn = -1

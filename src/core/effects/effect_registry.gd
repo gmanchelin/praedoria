@@ -58,8 +58,6 @@ static func _register_birds() -> void:
 	_effects["chouette_tacticienne"] = ActivatedAbility.new(
 		MoveCreatureEffect.new(CardEffect.CreatureTarget.ENEMY, 0)
 	)
-	# « Les créatures blessées par cette créature ne peuvent plus être soignées. »
-	_effects["milan_depeceur"] = ForbidHealingEffect.new()
 	# « Une fois par tour, quand cette créature tue une créature au combat, elle se dégage. »
 	_effects["aigle_royal"] = UntapOnCombatKillEffect.new()
 	# « Engager : l'une de vos créatures gagne +1 de portée jusqu'à la fin du tour. »

@@ -136,47 +136,57 @@ func test_the_owl_moves_only_an_enemy_creature() -> void:
 # --- Milan dépeceur -------------------------------------------------------------------------------
 
 
-## L'Axolotl blessé par le Milan ne récupère plus de PV, et la Prêtresse ne peut plus le soigner.
-func test_a_creature_wounded_by_the_kite_can_no_longer_be_healed() -> void:
+## Serres coupantes : la créature attaquée par le Milan subit Hémorragie. L'Axolotl ne récupère plus de
+## PV, et la Prêtresse ne peut plus le soigner.
+func test_a_creature_attacked_by_the_kite_bleeds_and_can_no_longer_be_healed() -> void:
 	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
 	var axolotl := fixture.put_card(second, "axolotl_regenerant", FRONT, 0)
 	var priestess := fixture.put_card(second, "pretresse_de_la_couveuse", FRONT, 1)
-	var forbidden: Array[CardInstance] = []
-	game.events.entity_healing_forbidden.connect(
-		func(_p: int, entity: CardInstance) -> void: forbidden.append(entity)
-	)
+	var bleeding: Array[CardInstance] = []
+	game.events.entity_hemorrhaging.connect(func(_p: int, entity: CardInstance) -> void: bleeding.append(entity))
+	assert_true(game.has_trait(kite, CardIds.SHARP_TALONS_TRAIT))
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, kite, axolotl)
 	assert_eq(axolotl.damage, 2, "3 − 1")
-	assert_eq_deep(forbidden, [axolotl])
+	assert_true(axolotl.hemorrhaging)
+	assert_eq_deep(bleeding, [axolotl])
 	fixture.end_turn()
 	_assert_refused(
-		game.activate(SECOND_PLAYER, priestess, EffectTargets.on(axolotl)), "Cette créature ne peut plus être soignée."
+		game.activate(SECOND_PLAYER, priestess, EffectTargets.on(axolotl)),
+		"Cette créature subit Hémorragie : elle ne peut plus être soignée."
 	)
 	fixture.end_turn()
 	assert_eq(axolotl.damage, 2, "pas de PV récupéré à la fin de son tour")
 
 
-func test_the_kite_forbids_nothing_to_a_creature_it_kills() -> void:
-	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
-	var prey := fixture.put(second, MatchFixture.creature(0, 1, 2), FRONT, 0)
-	var forbidden: Array[CardInstance] = []
-	game.events.entity_healing_forbidden.connect(
-		func(_p: int, entity: CardInstance) -> void: forbidden.append(entity)
-	)
-	game.end_phase(FIRST_PLAYER)
-	game.attack(FIRST_PLAYER, kite, prey)
-	assert_false(second.board.contains(prey))
-	assert_eq_deep(forbidden, [] as Array[CardInstance])
-
-
-func test_the_kite_forbids_nothing_when_it_deals_no_damage() -> void:
+## Comme Peau toxique, Serres coupantes agit même si l'attaque ne fait aucun dégât.
+func test_the_kite_inflicts_hemorrhage_even_without_damage() -> void:
 	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
 	var salamander := fixture.put_card(second, "salamandre_gardienne", FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, kite, salamander)
 	assert_eq(salamander.damage, 0, "3 − 3")
-	assert_false(salamander.cannot_be_healed)
+	assert_true(salamander.hemorrhaging)
+
+
+func test_the_kite_inflicts_nothing_on_a_creature_it_kills() -> void:
+	var kite := fixture.put_card(first, "milan_depeceur", FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 1, 2), FRONT, 0)
+	var bleeding: Array[CardInstance] = []
+	game.events.entity_hemorrhaging.connect(func(_p: int, entity: CardInstance) -> void: bleeding.append(entity))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, kite, prey)
+	assert_false(second.board.contains(prey))
+	assert_eq_deep(bleeding, [] as Array[CardInstance])
+
+
+## La créature attaquée seulement : le Milan attaqué n'inflige rien à son attaquant.
+func test_the_kite_inflicts_nothing_on_its_attacker() -> void:
+	var kite := fixture.put_card(second, "milan_depeceur", FRONT, 0)
+	var attacker := fixture.put(first, MatchFixture.creature(1, 0, 5), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, kite)
+	assert_false(attacker.hemorrhaging)
 
 
 # --- Aigle royal ----------------------------------------------------------------------------------

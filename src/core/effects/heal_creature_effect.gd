@@ -1,7 +1,7 @@
 class_name HealCreatureEffect
 extends CardEffect
-## Soignez N PV à l'une de vos créatures (Prêtresse de la Couveuse). Une créature blessée par le Milan
-## dépeceur ne peut plus être soignée : elle ne peut pas être ciblée.
+## Soignez N PV à l'une de vos créatures (Prêtresse de la Couveuse). Une créature qui subit Hémorragie
+## ne peut plus être soignée : elle ne peut pas être ciblée.
 
 var amount: int
 
@@ -15,8 +15,8 @@ func creature_target() -> CreatureTarget:
 
 
 func why_targets_rejected(context: EffectContext) -> String:
-	if context.targets.creature.cannot_be_healed:
-		return "Cette créature ne peut plus être soignée."
+	if context.targets.creature.hemorrhaging:
+		return "Cette créature subit Hémorragie : elle ne peut plus être soignée."
 	return ""
 
 

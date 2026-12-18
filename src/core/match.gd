@@ -230,6 +230,7 @@ func summon_from_discard(
 	events.entity_summoned.emit(player.index, card, line, slot)
 	_announce_continuous_bonus_change(player, card)
 	_advance_empty_front_lines()
+	_offer_window_after_action()
 	return ActionResult.accepted()
 
 
@@ -342,6 +343,7 @@ func activate(player_index: int, source: CardInstance, targets: EffectTargets = 
 	events.ability_activated.emit(player.index, source, chosen)
 	ability.resolve(EffectContext.new(self, player, source, chosen))
 	_advance_empty_front_lines()
+	_offer_window_after_action()
 	return ActionResult.accepted()
 
 
@@ -516,7 +518,7 @@ func _add_modifier(creature: CardInstance, modifier: StatModifier) -> void:
 
 func _heal(target: CardInstance, amount: int) -> void:
 	var owner: PlayerState = _owner_of(target)
-	if owner == null or target.cannot_be_healed:
+	if owner == null or target.hemorrhaging:
 		return
 	var healed: int = mini(amount, target.damage)
 	if healed <= 0:
@@ -533,12 +535,6 @@ func _untap_by_effect(entity: CardInstance) -> void:
 	events.entity_untapped.emit(owner.index, entity)
 
 
-func _forbid_healing(creature: CardInstance) -> void:
-	var owner: PlayerState = _owner_of(creature)
-	if owner == null or creature.cannot_be_healed or not _is_alive(creature):
-		return
-	creature.cannot_be_healed = true
-	events.entity_healing_forbidden.emit(owner.index, creature)
 
 
 func _add_bonus_damage_to_wounded(player: PlayerState, amount: int) -> void:
@@ -677,13 +673,14 @@ func _attackable_targets(player: PlayerState, attacker: CardInstance) -> Array[C
 	return targets
 
 
-## Les dégâts de l'attaque, la riposte, le poison de Peau toxique, puis les morts.
+## Les dégâts de l'attaque, la riposte, les statuts (Peau toxique, Serres coupantes), puis les morts.
 func _fight(player: PlayerState, attacker: CardInstance, target: CardInstance) -> void:
 	var defender: PlayerState = state.opponent_of(player.index)
 	_deal_combat_damage(defender, target, attacker, MatchEvents.DamageKind.ATTACK)
 	if _is_alive(target) and has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
 		_deal_combat_damage(player, attacker, target, MatchEvents.DamageKind.RIPOSTE)
 	_apply_toxic_skin(player, attacker, defender, target)
+	_apply_sharp_talons(attacker, defender, target)
 	var target_killed: bool = not _is_alive(target)
 	var attacker_killed: bool = not _is_alive(attacker)
 	_destroy_if_dead(defender, target)
@@ -722,8 +719,6 @@ func _deal_combat_damage(
 		return
 	target.damage += amount
 	events.damage_dealt.emit(target_owner.index, target, amount, source, kind)
-	if source_effect != null:
-		source_effect.on_combat_damage_dealt(_context_of(source_owner, source), target)
 
 
 ## La créature `killer` vient de tuer `victim` au combat : son effet déclenché, si elle est toujours en
@@ -774,6 +769,17 @@ func _apply_toxic_skin(
 		_poison(attacker_owner, attacker)
 	if has_trait(attacker, CardIds.TOXIC_SKIN_TRAIT) and target.data.is_creature():
 		_poison(defender, target)
+
+
+## Serres coupantes (Milan dépeceur) : à l'issue d'un combat, la créature attaquée subit Hémorragie.
+## Comme Peau toxique, même si l'attaque ne fait aucun dégât ; pas un artéfact, ni une créature morte.
+func _apply_sharp_talons(attacker: CardInstance, defender: PlayerState, target: CardInstance) -> void:
+	if not has_trait(attacker, CardIds.SHARP_TALONS_TRAIT) or not target.data.is_creature():
+		return
+	if not _is_alive(target) or target.hemorrhaging:
+		return
+	target.hemorrhaging = true
+	events.entity_hemorrhaging.emit(defender.index, target)
 
 
 func _poison(owner: PlayerState, creature: CardInstance) -> void:

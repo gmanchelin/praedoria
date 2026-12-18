@@ -67,8 +67,7 @@ func boost(creature: CardInstance, attack: int, defense: int, attack_range: int,
 	game._add_modifier(creature, modifier)
 
 
-## Soigne la créature, sans dépasser ses PV ; sans effet sur une créature qui ne peut plus être
-## soignée (Milan dépeceur).
+## Soigne la créature, sans dépasser ses PV ; sans effet sur une créature qui subit Hémorragie.
 func heal(target: CardInstance, amount: int) -> void:
 	game._heal(target, amount)
 
@@ -85,10 +84,6 @@ func draw_card() -> void:
 ## Dégage la carte, qui retrouve ses actions de combat (Aigle royal).
 func untap(entity: CardInstance) -> void:
 	game._untap_by_effect(entity)
-
-
-func forbid_healing(creature: CardInstance) -> void:
-	game._forbid_healing(creature)
 
 
 ## Jusqu'à la fin du tour, les créatures du contrôleur infligent `amount` dégâts de plus aux créatures
