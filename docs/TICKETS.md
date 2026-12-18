@@ -1,6 +1,6 @@
 # Praedoria — Tickets du POC
 
-Ordre de réalisation : T01 → T10. Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par
+Ordre de réalisation : T01 → T10, avec T04b entre T04 et T05. Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par
 des tests. Chaque critère d'acceptation doit devenir au moins un test.
 
 Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
@@ -16,7 +16,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Modèles : `CardData` (commun), avec type Créature / Artéfact / Sort et sous-type (Sort normal ou
   rapide ; Artéfact biologique, technologique…), et `CommanderData`.
 - Champs : id, nom, exemplaires, type, coût, attaque, défense, PV, portée, race, allégeance,
-  mots-clés (liste), texte d'effet.
+  traits (liste), texte d'effet.
 - Chargeur : lit un CSV et produit une liste de `CardData` ; construit un deck (liste d'instances
   selon les exemplaires).
 - Fichier de constantes de règles (voir CLAUDE.md).
@@ -24,7 +24,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Critères d'acceptation**
 - [ ] Le deck du Peuple du Grand-Étang et celui du Peuple des Prédateurs Aériens se chargent et font
       chacun exactement 30 cartes.
-- [ ] Les mots-clés sont parsés en liste (« Peau toxique, Croissance » → 2 mots-clés).
+- [ ] Les traits sont parsés en liste (« Peau toxique, Contre-attaque » → 2 traits).
 - [ ] Une carte Sort ou Artéfact sans attaque, portée, race ou allégeance se charge sans erreur
       (valeurs nulles gérées).
 - [ ] Un CSV mal formé produit une erreur claire, pas un plantage silencieux.
@@ -69,15 +69,15 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Artéfacts : ligne arrière uniquement, jamais déplacés.
 - Engagement (tap) / dégagement au début du tour de son propriétaire.
 - Jetons Têtard : 0/0, 1 PV, race Bébé Batracien, ne comptent pas comme Batraciens.
-- **Croissance** : détruire 1 de ses jetons Têtard pour réduire de 1 le coût d'invocation de la créature.
+- **Batramorphose** : détruire 1 de ses jetons Têtard pour réduire de 1 le coût d'invocation de la créature.
 
 **Critères d'acceptation**
 - [ ] Impossible d'invoquer sans assez de ressources ou sur un emplacement occupé.
 - [ ] Impossible d'invoquer en ligne arrière quand la ligne de front n'a aucune créature.
 - [ ] Impossible de poser un artéfact en ligne de front.
 - [ ] Les cartes engagées se dégagent au début du tour de leur propriétaire, pas avant.
-- [ ] Croissance réduit le coût de 1 et détruit exactement 1 Têtard.
-- [ ] Croissance : le Têtard détruit libère son emplacement ; s'il était la seule créature de front,
+- [ ] Batramorphose réduit le coût de 1 et détruit exactement 1 Têtard.
+- [ ] Batramorphose : le Têtard détruit libère son emplacement ; s'il était la seule créature de front,
       la créature est invoquée en ligne de front.
 - [ ] Un jeton détruit disparaît : il ne va pas en défausse.
 - [ ] Un artéfact peut être posé en ligne arrière même sans créature de front.
@@ -110,6 +110,27 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Une créature sans Vol ne peut pas changer de ligne et attaquer dans la même phase.
 - [ ] La dernière créature de la ligne de front ne peut pas reculer.
 - [ ] Une créature dégagée par un effet retrouve ses actions de combat.
+
+---
+
+## T04b — Traits
+
+**Objectif** : les effets récurrents des cartes deviennent des traits, portés par la carte ou par sa
+race.
+
+**Périmètre**
+- Vocabulaire : « trait » remplace « mot-clé » ; Croissance devient Batramorphose.
+- `data/traits.csv` : le nom et l'effet de chaque trait (le texte des infobulles).
+- `data/races.csv` : les traits de chaque race (Batracien : Batramorphose ; Oiseau : Vol).
+- Une créature a les traits écrits sur sa carte et ceux de sa race, retrouvée par son nom exact.
+- Les decks ne répètent plus les traits de race.
+
+**Critères d'acceptation**
+- [ ] Un Batracien a Batramorphose et un Oiseau a Vol par leur race, sans que leur carte l'écrive.
+- [ ] Un Têtard (Bébé Batracien) n'a pas Batramorphose ; une race « Oiseau Charognard » n'aurait pas
+      les traits des Oiseaux.
+- [ ] Chaque race des decks et des jetons est décrite dans `races.csv`, chaque trait dans
+      `traits.csv`.
 
 ---
 
@@ -204,7 +225,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Périmètre**
 - Plateau conforme au schéma du GDD : 2 lignes × 3 emplacements par joueur, commandants à gauche,
   deck et défausse à droite, ressources et compteurs d'objectif au-dessus et en dessous.
-- Cartes = rectangles avec du texte (nom, coût, stats, mots-clés, effets) ; mots-clés en infobulle.
+- Cartes = rectangles avec du texte (nom, coût, stats, race, allégeance, traits, effets). Infobulles
+  au survol : un trait affiche son effet, une race ses traits, une allégeance quelques lignes de lore.
 - Zone de résolution des sorts.
 - Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer.
 - Mode « deux joueurs humains sur le même écran » pour tester sans IA.

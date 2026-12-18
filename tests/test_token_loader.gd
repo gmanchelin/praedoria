@@ -2,7 +2,7 @@ extends GutTest
 ## TokenLoader : chargement des jetons depuis data/tokens.csv.
 
 const TOKENS_PATH: String = "res://data/tokens.csv"
-const HEADER: String = "id,name,attack,defense,hp,range,race,allegiance,keywords,effect\n"
+const HEADER: String = "id,name,attack,defense,hp,range,race,allegiance,traits,effect\n"
 
 var loader: TokenLoader
 

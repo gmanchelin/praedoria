@@ -9,6 +9,8 @@ extends RefCounted
 var decks: Array[Array] = []
 ## Les jetons que les effets peuvent créer (voir TokenLoader).
 var tokens: Array[CardData] = []
+## Les races et leurs traits (voir RaceLoader). Une race absente ne donne aucun trait.
+var races: Array[RaceData] = []
 ## Le joueur qui commence, décidé par le scénario.
 var first_player_index: int = 0
 ## La graine de l'aléatoire du match : la même graine donne le même match.

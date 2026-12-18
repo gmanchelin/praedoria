@@ -30,7 +30,9 @@ var attack_range: int = 0
 var race: String = ""
 ## Même logique que la race.
 var allegiance: String = ""
-var keywords: Array[String] = []
+## Les traits écrits sur la carte (Peau toxique…). Ceux de sa race s'y ajoutent en jeu : voir
+## Match.has_trait.
+var traits: Array[String] = []
 var effect_text: String = ""
 
 
@@ -44,10 +46,6 @@ func is_artifact() -> bool:
 
 func is_spell() -> bool:
 	return card_type == CardType.SPELL
-
-
-func has_keyword(keyword: String) -> bool:
-	return keywords.has(keyword)
 
 
 ## Comparaison exacte du nom de la race : un Bébé Batracien n'est pas un Batracien, et un Oiseau

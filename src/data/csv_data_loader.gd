@@ -6,8 +6,8 @@ extends RefCounted
 ## Un chargement qui a rencontré une erreur ne renvoie aucune donnée : jamais de deck à moitié lu.
 
 const ID_PATTERN: String = "^[a-z0-9]+(_[a-z0-9]+)*$"
-## Sépare les mots-clés d'une même cellule : « Peau toxique, Croissance ».
-const KEYWORD_SEPARATOR: String = ","
+## Sépare les traits d'une même cellule : « Peau toxique, Contre-attaque ».
+const TRAIT_SEPARATOR: String = ","
 
 ## Nom des colonnes dans les messages d'erreur.
 const COLUMN_LABELS: Dictionary[String, String] = {
@@ -100,10 +100,24 @@ func _read_int(row: Dictionary, column: String, minimum: int, problems: Array[St
 	return value
 
 
-static func _split_keywords(text: String) -> Array[String]:
-	var keywords: Array[String] = []
-	for part: String in text.split(KEYWORD_SEPARATOR):
-		var keyword := part.strip_edges()
-		if not keyword.is_empty():
-			keywords.append(keyword)
-	return keywords
+## Lit un nom qui sert d'identifiant (une race, un trait) : obligatoire, et unique dans le fichier.
+func _read_unique_name(
+	row: Dictionary, column: String, line: int, seen_names: Dictionary, problems: Array[String]
+) -> String:
+	var value: String = row[column]
+	if value.is_empty():
+		problems.append("le nom est vide.")
+	elif seen_names.has(value):
+		problems.append("« %s » est déjà décrit ligne %d." % [value, seen_names[value]])
+	else:
+		seen_names[value] = line
+	return value
+
+
+static func _split_traits(text: String) -> Array[String]:
+	var traits: Array[String] = []
+	for part: String in text.split(TRAIT_SEPARATOR):
+		var trait_name := part.strip_edges()
+		if not trait_name.is_empty():
+			traits.append(trait_name)
+	return traits

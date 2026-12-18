@@ -17,7 +17,7 @@ const VALID_CREATURE: Dictionary[String, String] = {
 	"range": "1",
 	"race": "Batracien",
 	"allegiance": "Pacifistes",
-	"keywords": "",
+	"traits": "",
 	"effect": "",
 }
 const VALID_ARTIFACT_CHANGES: Dictionary[String, String] = {
@@ -59,19 +59,22 @@ func test_aerial_predators_deck_loads_with_30_cards() -> void:
 	assert_eq(DeckBuilder.build(cards).size(), RulesConfig.DECK_SIZE)
 
 
-# --- Critère T01 : les mots-clés sont parsés en liste ---
+# --- Critère T01 : les traits sont parsés en liste ---
 
 
-func test_keywords_are_parsed_into_a_list() -> void:
+func test_traits_are_parsed_into_a_list() -> void:
+	var cards := loader.parse(_csv_with({"traits": "Peau toxique, Contre-attaque"}), "test.csv")
+	assert_eq_deep(cards[0].traits, ["Peau toxique", "Contre-attaque"])
+
+
+func test_traits_of_the_real_deck_are_read() -> void:
 	var cards := loader.load_file(GRAND_ETANG_DECK_PATH)
-	var toad := _find(cards, "crapaud_a_peau_toxique")
-	assert_eq_deep(toad.keywords, ["Peau toxique", "Croissance"])
-	assert_true(toad.has_keyword("Peau toxique"))
+	assert_eq_deep(_find(cards, "crapaud_a_peau_toxique").traits, ["Peau toxique"])
 
 
-func test_no_keyword_gives_an_empty_list() -> void:
+func test_no_trait_gives_an_empty_list() -> void:
 	var cards := loader.parse(_csv_with({}), "test.csv")
-	assert_eq(cards[0].keywords.size(), 0)
+	assert_eq(cards[0].traits.size(), 0)
 
 
 # --- Critère T01 : sorts et artéfacts sans attaque ni portée ---
@@ -136,12 +139,12 @@ func test_effect_text_keeps_its_commas() -> void:
 	assert_string_contains(axolotl.effect_text, "en détruisant un jeton Têtard.")
 
 
-func test_aerial_predators_are_birds_with_flight() -> void:
+## Le Vol leur vient de leur race (voir test_traits.gd).
+func test_aerial_predators_are_birds() -> void:
 	var cards := loader.load_file(AERIAL_PREDATORS_DECK_PATH)
 	for card: CardData in cards:
 		if card.is_creature():
 			assert_eq(card.race, "Oiseau", card.id)
-			assert_true(card.has_keyword("Vol"), card.id)
 
 
 # --- Critère T01 : un CSV mal formé produit une erreur claire ---
@@ -156,7 +159,7 @@ func test_non_integer_value_gives_a_clear_error() -> void:
 
 
 func test_missing_column_gives_a_clear_error() -> void:
-	var csv := "id,name,copies,type,cost,attack,defense,range,race,allegiance,keywords,effect\n"
+	var csv := "id,name,copies,type,cost,attack,defense,range,race,allegiance,traits,effect\n"
 	var cards := loader.parse(csv, "test.csv")
 	assert_eq(cards.size(), 0)
 	assert_eq_deep(loader.errors, [

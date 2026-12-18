@@ -1,10 +1,13 @@
 extends GutTest
-## Match : invocation, artéfacts, engagement, jetons Têtard et Croissance (T03).
+## Match : invocation, artéfacts, engagement, jetons Têtard et Batramorphose (T03).
 
 ## Comme dans le scénario du POC, c'est le second joueur de la liste qui commence.
 const FIRST_PLAYER: int = 1
 const SECOND_PLAYER: int = 0
 const TOKENS_PATH: String = "res://data/tokens.csv"
+const RACES_PATH: String = "res://data/races.csv"
+## Sa race donne Batramorphose (data/races.csv).
+const BATRACHIAN_RACE: String = "Batracien"
 
 var game: Match
 var first: PlayerState
@@ -17,6 +20,7 @@ func before_each() -> void:
 		filler.copies = RulesConfig.DECK_SIZE
 		setup.decks.append(DeckBuilder.build([filler]))
 	setup.tokens = TokenLoader.new().load_file(TOKENS_PATH)
+	setup.races = RaceLoader.new().load_file(RACES_PATH)
 	setup.first_player_index = FIRST_PLAYER
 	game = Match.new(setup)
 	game.start()
@@ -217,10 +221,10 @@ func test_the_board_counts_its_free_slots() -> void:
 	assert_eq(first.board.free_slot_count(), 2 * RulesConfig.SLOTS_PER_LINE - 2)
 
 
-# --- Croissance -----------------------------------------------------------------------------------
+# --- Batramorphose --------------------------------------------------------------------------------
 
 
-func test_growth_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole() -> void:
+func test_batramorphose_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole() -> void:
 	var destroyed: Array[Array] = []
 	game.events.entity_destroyed.connect(
 		func(player_index: int, entity: CardInstance, cause: MatchEvents.DestructionCause) -> void:
@@ -228,7 +232,7 @@ func test_growth_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole() -> v
 	)
 	var kept := _tadpole(Board.Line.FRONT, 0)
 	var sacrificed := _tadpole(Board.Line.FRONT, 1)
-	var frog := _growth_creature_in_hand(2)
+	var frog := _batrachian_in_hand(2)
 	assert_true(game.summon(FIRST_PLAYER, frog, Board.Line.FRONT, 2, sacrificed).ok)
 	assert_eq(first.resources, 4, "coût 2 - 1")
 	assert_true(first.board.contains(kept))
@@ -239,10 +243,10 @@ func test_growth_reduces_the_cost_by_one_and_destroys_exactly_one_tadpole() -> v
 	assert_eq_deep(destroyed, expected)
 
 
-func test_growth_never_brings_the_cost_below_zero() -> void:
+func test_batramorphose_never_brings_the_cost_below_zero() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	first.resources = 0
-	var frog := _growth_creature_in_hand(0)
+	var frog := _batrachian_in_hand(0)
 	assert_true(game.summon(FIRST_PLAYER, frog, Board.Line.FRONT, 1, tadpole).ok)
 	assert_eq(first.resources, 0)
 
@@ -251,20 +255,20 @@ func test_the_creature_can_take_the_slot_of_the_destroyed_tadpole() -> void:
 	var tadpoles: Array[CardInstance] = []
 	for slot: int in RulesConfig.SLOTS_PER_LINE:
 		tadpoles.append(_tadpole(Board.Line.FRONT, slot))
-	var frog := _growth_creature_in_hand(2)
+	var frog := _batrachian_in_hand(2)
 	_assert_refused(game.summon(FIRST_PLAYER, frog, Board.Line.FRONT, 1), "Cet emplacement est occupé.")
 	assert_true(game.summon(FIRST_PLAYER, frog, Board.Line.FRONT, 1, tadpoles[1]).ok)
 	assert_eq(first.board.entity_at(Board.Line.FRONT, 1), frog)
 
 
 ## Le scénario du GDD (Coûts) : un seul Têtard devant, une créature derrière. Le Têtard détruit par
-## Croissance vide la ligne de front : la créature y est forcément invoquée, et la créature arrière
+## Batramorphose vide la ligne de front : la créature y est forcément invoquée, et la créature arrière
 ## n'avance pas, puisque la ligne de front n'est plus vide à la fin de l'invocation.
 func test_when_the_destroyed_tadpole_was_the_only_front_creature_the_creature_goes_in_front() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	var guard := _creature_in_hand(1)
 	assert_true(game.summon(FIRST_PLAYER, guard, Board.Line.BACK, 0).ok, "le Têtard compte comme créature de front")
-	var frog := _growth_creature_in_hand(2)
+	var frog := _batrachian_in_hand(2)
 	_assert_refused(
 		game.summon(FIRST_PLAYER, frog, Board.Line.BACK, 1, tadpole),
 		"Il faut au moins une créature en ligne de front pour invoquer en ligne arrière."
@@ -275,32 +279,32 @@ func test_when_the_destroyed_tadpole_was_the_only_front_creature_the_creature_go
 	assert_eq(first.board.entity_at(Board.Line.BACK, 0), guard)
 
 
-func test_growth_needs_the_keyword() -> void:
+func test_batramorphose_needs_the_trait() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	_assert_refused(
 		game.summon(FIRST_PLAYER, _creature_in_hand(2), Board.Line.FRONT, 1, tadpole),
-		"Cette créature n'a pas Croissance."
+		"Cette créature n'a pas Batramorphose."
 	)
 
 
-func test_growth_needs_one_of_your_own_tadpoles() -> void:
+func test_batramorphose_needs_one_of_your_own_tadpoles() -> void:
 	var guard := _creature_in_hand(1)
 	game.summon(FIRST_PLAYER, guard, Board.Line.FRONT, 0)
 	game.create_token(SECOND_PLAYER, CardIds.TADPOLE_TOKEN, Board.Line.FRONT, 0)
 	var opponent_tadpole: CardInstance = game.state.players[SECOND_PLAYER].board.entity_at(Board.Line.FRONT, 0)
-	var frog := _growth_creature_in_hand(2)
+	var frog := _batrachian_in_hand(2)
 	for not_my_tadpole: CardInstance in [guard, opponent_tadpole]:
 		_assert_refused(
 			game.summon(FIRST_PLAYER, frog, Board.Line.FRONT, 1, not_my_tadpole),
-			"Croissance demande de détruire l'un de vos jetons Têtard en jeu."
+			"Batramorphose demande de détruire l'un de vos jetons Têtard en jeu."
 		)
 
 
-func test_a_refused_growth_summon_destroys_nothing() -> void:
+func test_a_refused_batramorphose_summon_destroys_nothing() -> void:
 	var tadpole := _tadpole(Board.Line.FRONT, 0)
 	first.resources = 0
 	_assert_refused(
-		game.summon(FIRST_PLAYER, _growth_creature_in_hand(2), Board.Line.FRONT, 1, tadpole),
+		game.summon(FIRST_PLAYER, _batrachian_in_hand(2), Board.Line.FRONT, 1, tadpole),
 		"Pas assez de ressources : cette carte coûte 1, vous en avez 0."
 	)
 	assert_true(first.board.contains(tadpole))
@@ -315,9 +319,10 @@ func _tadpole(line: Board.Line, slot: int) -> CardInstance:
 	return first.board.entity_at(line, slot)
 
 
-func _growth_creature_in_hand(cost: int) -> CardInstance:
+## Une créature de race Batracien : Batramorphose lui vient de sa race, pas de sa carte.
+func _batrachian_in_hand(cost: int) -> CardInstance:
 	var frog := _creature_in_hand(cost)
-	frog.data.keywords = [CardIds.GROWTH_KEYWORD]
+	frog.data.race = BATRACHIAN_RACE
 	return frog
 
 

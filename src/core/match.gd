@@ -13,6 +13,8 @@ var events: MatchEvents = MatchEvents.new()
 var _rng: MatchRng
 ## Les jetons que les effets peuvent créer, par id.
 var _tokens: Dictionary[String, CardData] = {}
+## Les races, par nom exact, avec les traits qu'elles donnent à leurs créatures.
+var _races: Dictionary[String, RaceData] = {}
 
 
 func _init(setup: MatchSetup) -> void:
@@ -21,6 +23,8 @@ func _init(setup: MatchSetup) -> void:
 	_rng = MatchRng.new(setup.seed_value)
 	for token: CardData in setup.tokens:
 		_tokens[token.id] = token
+	for race: RaceData in setup.races:
+		_races[race.race_name] = race
 	for player_index: int in setup.decks.size():
 		state.players.append(PlayerState.new(player_index, setup.decks[player_index]))
 	state.active_player_index = setup.first_player_index
@@ -89,24 +93,25 @@ func discard_for_hand_limit(player_index: int, card: CardInstance) -> ActionResu
 ## Pendant sa phase principale, le joueur actif invoque une créature de sa main, ou pose un artéfact,
 ## sur un emplacement libre de la ligne choisie, en payant son coût (GDD, Plateau ; Portée et lignes).
 ##
-## Croissance : `growth_tadpole` est l'un de ses jetons Têtard, détruit pour réduire le coût de 1.
-## Comme tout coût, il se paie avant que la créature soit posée : le Têtard libère son emplacement,
-## et l'invocation se fait sur le plateau tel qu'il est après ce paiement (GDD, Coûts).
+## Batramorphose (trait de la race Batracien) : `batramorphose_tadpole` est l'un de ses jetons Têtard,
+## détruit pour réduire le coût de 1. Comme tout coût, il se paie avant que la créature soit posée :
+## le Têtard libère son emplacement, et l'invocation se fait sur le plateau tel qu'il est après ce
+## paiement (GDD, Coûts).
 func summon(
 	player_index: int, card: CardInstance, line: Board.Line, slot: int,
-	growth_tadpole: CardInstance = null
+	batramorphose_tadpole: CardInstance = null
 ) -> ActionResult:
 	var why_not: String = _why_player_cannot_act(player_index)
 	if why_not == "":
-		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot, growth_tadpole)
+		why_not = _why_card_cannot_be_summoned(state.active_player(), card, line, slot, batramorphose_tadpole)
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var player: PlayerState = state.active_player()
-	_spend_resources(player, _summon_cost(card, growth_tadpole != null))
-	if growth_tadpole != null:
+	_spend_resources(player, _summon_cost(card, batramorphose_tadpole != null))
+	if batramorphose_tadpole != null:
 		# La ligne de front peut être vide entre ce paiement et la pose de la créature : l'avancée
 		# automatique (T04) se vérifie à la fin de la résolution, pas sur cet événement.
-		_destroy_entity(player, growth_tadpole, MatchEvents.DestructionCause.COST)
+		_destroy_entity(player, batramorphose_tadpole, MatchEvents.DestructionCause.COST)
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
@@ -151,7 +156,7 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 	_tap(player, attacker)
 	events.attack_declared.emit(player.index, attacker, target)
 	_deal_combat_damage(opponent, target, attacker, MatchEvents.DamageKind.ATTACK)
-	if _is_alive(target) and target.data.has_keyword(CardIds.COUNTER_ATTACK_KEYWORD):
+	if _is_alive(target) and has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
 		_deal_combat_damage(player, attacker, target, MatchEvents.DamageKind.RIPOSTE)
 	_destroy_if_dead(opponent, target)
 	_destroy_if_dead(player, attacker)
@@ -197,6 +202,16 @@ func range_of(entity: CardInstance) -> int:
 
 func remaining_hp_of(entity: CardInstance) -> int:
 	return entity.data.hp - entity.damage
+
+
+## GDD, Anatomie des cartes : une carte a les traits écrits sur elle et ceux de sa race. La race est
+## retrouvée par son nom exact : un Bébé Batracien n'a pas les traits des Batraciens. Les traits
+## qu'un effet donne ou retire s'ajouteront ici.
+func has_trait(card: CardInstance, trait_name: String) -> bool:
+	if card.data.traits.has(trait_name):
+		return true
+	var race: RaceData = _races.get(card.data.race)
+	return race != null and race.traits.has(trait_name)
 
 
 func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
@@ -261,7 +276,7 @@ func _why_combat_action_is_spent(
 		return done_message
 	if not other_done:
 		return "Cette créature est engagée."
-	if not creature.data.has_keyword(CardIds.FLYING_KEYWORD):
+	if not has_trait(creature, CardIds.FLYING_TRAIT):
 		return "Sans Vol, une créature ne peut pas attaquer et changer de ligne dans la même phase."
 	return ""
 
@@ -311,7 +326,7 @@ func _advance_empty_front_lines() -> void:
 
 
 func _why_card_cannot_be_summoned(
-	player: PlayerState, card: CardInstance, line: Board.Line, slot: int, growth_tadpole: CardInstance
+	player: PlayerState, card: CardInstance, line: Board.Line, slot: int, batramorphose_tadpole: CardInstance
 ) -> String:
 	if state.phase != MatchState.Phase.MAIN:
 		return "On n'invoque que pendant sa phase principale."
@@ -319,19 +334,19 @@ func _why_card_cannot_be_summoned(
 		return "Cette carte n'est pas dans votre main."
 	if card.data.is_spell():
 		return "Un sort ne s'invoque pas : il se lance."
-	if growth_tadpole != null:
-		if not card.data.has_keyword(CardIds.GROWTH_KEYWORD):
-			return "Cette créature n'a pas Croissance."
-		if not _is_tadpole_of(player, growth_tadpole):
-			return "Croissance demande de détruire l'un de vos jetons Têtard en jeu."
-	var cost: int = _summon_cost(card, growth_tadpole != null)
+	if batramorphose_tadpole != null:
+		if not has_trait(card, CardIds.BATRAMORPHOSE_TRAIT):
+			return "Cette créature n'a pas Batramorphose."
+		if not _is_tadpole_of(player, batramorphose_tadpole):
+			return "Batramorphose demande de détruire l'un de vos jetons Têtard en jeu."
+	var cost: int = _summon_cost(card, batramorphose_tadpole != null)
 	if cost > player.resources:
 		return "Pas assez de ressources : cette carte coûte %d, vous en avez %d." % [cost, player.resources]
-	return _why_entity_cannot_go_there(player.board, card.data, line, slot, growth_tadpole)
+	return _why_entity_cannot_go_there(player.board, card.data, line, slot, batramorphose_tadpole)
 
 
 ## Les règles de placement, communes aux invocations et aux jetons. `leaving` est l'entité qui aura
-## quitté le plateau au moment de poser la nouvelle (le Têtard de Croissance) : son emplacement
+## quitté le plateau au moment de poser la nouvelle (le Têtard de Batramorphose) : son emplacement
 ## compte comme libre, et elle ne compte plus comme créature de front.
 func _why_entity_cannot_go_there(
 	board: Board, data: CardData, line: Board.Line, slot: int, leaving: CardInstance = null
@@ -356,11 +371,11 @@ func _is_tadpole_of(player: PlayerState, entity: CardInstance) -> bool:
 	return entity.is_token and entity.data.id == CardIds.TADPOLE_TOKEN and player.board.contains(entity)
 
 
-## GDD, Croissance : le coût baisse de 1 et ne descend pas sous 0.
-func _summon_cost(card: CardInstance, uses_growth: bool) -> int:
+## GDD, Batramorphose : le coût baisse de 1 et ne descend pas sous 0.
+func _summon_cost(card: CardInstance, uses_batramorphose: bool) -> int:
 	var cost: int = card.data.cost
-	if uses_growth:
-		cost -= RulesConfig.GROWTH_COST_REDUCTION
+	if uses_batramorphose:
+		cost -= RulesConfig.BATRAMORPHOSE_COST_REDUCTION
 	return maxi(cost, 0)
 
 

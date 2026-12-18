@@ -5,6 +5,8 @@ extends GutTest
 ## Comme dans le scénario du POC, c'est le second joueur de la liste qui commence.
 const FIRST_PLAYER: int = 1
 const SECOND_PLAYER: int = 0
+## Une race qui donne Vol à toutes ses créatures, comme les Oiseaux.
+const FLYING_RACE: String = "Oiseau"
 
 var game: Match
 var first: PlayerState
@@ -17,6 +19,10 @@ func before_each() -> void:
 		var filler := _creature(1, 1, 1)
 		filler.copies = RulesConfig.DECK_SIZE
 		setup.decks.append(DeckBuilder.build([filler]))
+	var birds := RaceData.new()
+	birds.race_name = FLYING_RACE
+	birds.traits = [CardIds.FLYING_TRAIT]
+	setup.races = [birds]
 	setup.first_player_index = FIRST_PLAYER
 	game = Match.new(setup)
 	game.start()
@@ -42,7 +48,7 @@ func test_a_3_2_attacking_a_4_2_deals_1_damage() -> void:
 func test_counter_attack_ripostes_with_the_same_calculation() -> void:
 	var damages := _record_damages()
 	var attacker := _put(first, _creature(3, 2, 5), Board.Line.FRONT, 0)
-	var defender := _put(second, _creature(4, 2, 5, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(4, 2, 5, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.FRONT, 0)
 	game.attack(FIRST_PLAYER, attacker, defender)
 	assert_eq(defender.damage, 1)
 	assert_eq(attacker.damage, 2, "4 - 2")
@@ -65,7 +71,7 @@ func test_no_damage_when_attack_is_not_above_defense() -> void:
 ## Aucune carte n'a de valeur négative, mais les malus (T05) pourront en produire.
 func test_attack_and_defense_never_go_below_zero() -> void:
 	var attacker := _put(first, _creature(2, -3, 5), Board.Line.FRONT, 0)
-	var defender := _put(second, _creature(-1, -1, 5, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(-1, -1, 5, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.FRONT, 0)
 	game.attack(FIRST_PLAYER, attacker, defender)
 	assert_eq(defender.damage, 2, "Défense -1 comptée comme 0 : 2 - 0")
 	assert_eq(attacker.damage, 0, "Attaque -1 comptée comme 0 : la riposte ne blesse pas")
@@ -107,7 +113,7 @@ func test_a_killed_token_disappears() -> void:
 
 func test_an_attacker_killed_by_the_riposte_goes_to_the_discard() -> void:
 	var attacker := _put(first, _creature(1, 0, 2), Board.Line.FRONT, 0)
-	var defender := _put(second, _creature(3, 0, 5, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(3, 0, 5, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.FRONT, 0)
 	game.attack(FIRST_PLAYER, attacker, defender)
 	assert_false(first.board.contains(attacker))
 	assert_true(first.discard.has(attacker))
@@ -115,7 +121,7 @@ func test_an_attacker_killed_by_the_riposte_goes_to_the_discard() -> void:
 
 func test_a_defender_that_dies_does_not_riposte() -> void:
 	var attacker := _put(first, _creature(5, 0, 2), Board.Line.FRONT, 0)
-	var defender := _put(second, _creature(3, 0, 2, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(3, 0, 2, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.FRONT, 0)
 	game.attack(FIRST_PLAYER, attacker, defender)
 	assert_eq(attacker.damage, 0)
 
@@ -123,7 +129,7 @@ func test_a_defender_that_dies_does_not_riposte() -> void:
 func test_the_riposte_ignores_range_and_works_even_if_the_defender_is_tapped() -> void:
 	var attacker := _put(first, _creature(1, 0, 5, 2), Board.Line.FRONT, 0)
 	_put(second, _creature(0, 0, 1), Board.Line.FRONT, 0)
-	var defender := _put(second, _creature(2, 0, 5, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.BACK, 0)
+	var defender := _put(second, _creature(2, 0, 5, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.BACK, 0)
 	defender.tapped = true
 	assert_true(game.attack(FIRST_PLAYER, attacker, defender).ok)
 	assert_eq(attacker.damage, 2, "portée 1 en ligne arrière, et engagée : elle riposte quand même")
@@ -225,7 +231,7 @@ func test_when_the_last_front_creature_dies_the_back_line_advances_at_the_end_of
 func test_the_attacker_side_advances_too_when_the_riposte_kills_its_last_front_creature() -> void:
 	var attacker := _put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
 	var back := _put(first, _creature(1, 0, 1), Board.Line.BACK, 2)
-	var defender := _put(second, _creature(3, 0, 5, 1, [CardIds.COUNTER_ATTACK_KEYWORD]), Board.Line.FRONT, 0)
+	var defender := _put(second, _creature(3, 0, 5, 1, [CardIds.COUNTER_ATTACK_TRAIT]), Board.Line.FRONT, 0)
 	game.attack(FIRST_PLAYER, attacker, defender)
 	assert_eq(first.board.entity_at(Board.Line.FRONT, 2), back)
 
@@ -243,7 +249,7 @@ func test_the_last_front_creature_cannot_retreat() -> void:
 
 
 func test_the_last_front_creature_cannot_retreat_even_with_an_empty_back_line() -> void:
-	var scout := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.FRONT, 0)
+	var scout := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_TRAIT]), Board.Line.FRONT, 0)
 	_assert_refused(
 		game.change_line(FIRST_PLAYER, scout, 0), "Votre dernière créature de ligne de front ne peut pas reculer."
 	)
@@ -343,19 +349,29 @@ func test_a_creature_without_flying_cannot_change_line_and_attack_in_the_same_ph
 func test_flying_allows_one_line_change_and_one_attack_in_either_order() -> void:
 	var defender := _put(second, _creature(0, 0, 9), Board.Line.FRONT, 0)
 	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
-	var diver := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.BACK, 0)
+	var diver := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_TRAIT]), Board.Line.BACK, 0)
 	assert_true(game.change_line(FIRST_PLAYER, diver, 1).ok)
 	assert_true(game.attack(FIRST_PLAYER, diver, defender).ok, "Vol : elle attaque après avoir avancé")
 	_assert_refused(game.change_line(FIRST_PLAYER, diver, 0), "Cette créature a déjà changé de ligne.")
 	_assert_refused(game.attack(FIRST_PLAYER, diver, defender), "Cette créature a déjà attaqué.")
 
-	var hunter := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.FRONT, 2)
+	var hunter := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_TRAIT]), Board.Line.FRONT, 2)
 	assert_true(game.attack(FIRST_PLAYER, hunter, defender).ok)
 	assert_true(game.change_line(FIRST_PLAYER, hunter, 2).ok, "Vol : elle recule après avoir attaqué")
 
 
+func test_a_creature_can_get_flying_from_its_race() -> void:
+	var defender := _put(second, _creature(0, 0, 9), Board.Line.FRONT, 0)
+	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
+	var bird_data := _creature(1, 0, 1)
+	bird_data.race = FLYING_RACE
+	var bird := _put(first, bird_data, Board.Line.BACK, 0)
+	assert_true(game.change_line(FIRST_PLAYER, bird, 1).ok)
+	assert_true(game.attack(FIRST_PLAYER, bird, defender).ok, "Vol, venu de sa race")
+
+
 func test_a_flying_creature_tapped_by_something_else_cannot_act() -> void:
-	var bird := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.FRONT, 0)
+	var bird := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_TRAIT]), Board.Line.FRONT, 0)
 	bird.tapped = true  # engagée par une capacité « Engager : »
 	_assert_refused(
 		game.attack(FIRST_PLAYER, bird, _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)),
@@ -376,7 +392,7 @@ func test_a_creature_untapped_by_an_effect_can_attack_again() -> void:
 func test_a_flying_creature_untapped_by_an_effect_gets_both_actions_back() -> void:
 	var defender := _put(second, _creature(0, 0, 9), Board.Line.FRONT, 0)
 	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
-	var bird := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_KEYWORD]), Board.Line.FRONT, 1)
+	var bird := _put(first, _creature(1, 0, 1, 1, [CardIds.FLYING_TRAIT]), Board.Line.FRONT, 1)
 	game.attack(FIRST_PLAYER, bird, defender)
 	game.change_line(FIRST_PLAYER, bird, 1)
 	bird.untap()
@@ -446,7 +462,7 @@ func test_the_opponent_cannot_attack_during_my_turn() -> void:
 
 
 func _creature(
-	attack: int, defense: int, hp: int, attack_range: int = 1, keywords: Array[String] = []
+	attack: int, defense: int, hp: int, attack_range: int = 1, traits: Array[String] = []
 ) -> CardData:
 	var data := CardData.new()
 	data.id = "creature_testee"
@@ -456,7 +472,7 @@ func _creature(
 	data.defense = defense
 	data.hp = hp
 	data.attack_range = attack_range
-	data.keywords = keywords
+	data.traits = traits
 	return data
 
 

@@ -4,7 +4,7 @@ extends CsvDataLoader
 ## (GDD, Vocabulaire) : il n'a ni coût ni nombre d'exemplaires.
 
 const COLUMNS: Array[String] = [
-	"id", "name", "attack", "defense", "hp", "range", "race", "allegiance", "keywords", "effect",
+	"id", "name", "attack", "defense", "hp", "range", "race", "allegiance", "traits", "effect",
 ]
 
 
@@ -45,7 +45,7 @@ func _parse_token(row: Dictionary, line: int, source_name: String, seen_ids: Dic
 	token.attack_range = _read_int(row, "range", 1, problems)
 	token.race = _read_required_text(row, "race", "un jeton a une race.", problems)
 	token.allegiance = row["allegiance"]
-	token.keywords = _split_keywords(row["keywords"])
+	token.traits = _split_traits(row["traits"])
 	token.effect_text = row["effect"]
 	if not problems.is_empty():
 		_report_row(source_name, line, token.id, problems)
