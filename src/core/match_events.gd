@@ -8,8 +8,11 @@ extends RefCounted
 ##
 ## Ordre au début du match : match_started, puis les card_drawn des mains de départ (phase encore
 ## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, entity_untapped,
-## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn,
-## phase_changed(MAIN)… jusqu'à turn_ended.
+## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn, la fenêtre de
+## pioche (decision_required(PHASE_WINDOW) et les sorts rapides, si un joueur peut en lancer), puis
+## phase_changed(MAIN), phase_changed(COMBAT), phase_changed(END), la fenêtre de fin de tour, les
+## dégâts du poison (damage_dealt(POISON), entity_destroyed(POISON)), la fin des bonus du tour
+## (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin turn_ended.
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
@@ -73,6 +76,9 @@ signal entity_destroyed(player_index: int, entity: CardInstance, cause: Destruct
 signal entity_tapped(player_index: int, entity: CardInstance)
 ## Au début du tour de son propriétaire, ou par un effet.
 signal entity_untapped(player_index: int, entity: CardInstance)
+## Un effet (Brume du marais) empêche l'entité, engagée, de se dégager au début du prochain tour de son
+## propriétaire. Elle saute ce dégagement sans événement entity_untapped.
+signal entity_untap_skipped_next_turn(player_index: int, entity: CardInstance)
 ## La créature arrive sur ce nouvel emplacement.
 signal entity_moved(player_index: int, entity: CardInstance, line: Board.Line, slot: int, cause: MoveCause)
 ## player_index : le joueur qui attaque ; la cible appartient à son adversaire.

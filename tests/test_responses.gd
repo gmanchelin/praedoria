@@ -265,6 +265,74 @@ func test_no_new_target_is_awaited_without_a_replay() -> void:
 	_assert_refused(game.choose_new_target(FIRST_PLAYER, null), "Aucune attaque n'attend de nouvelle cible.")
 
 
+# --- Cas limites ---------------------------------------------------------------------------------
+
+
+## Aucune carte du POC ne tue l'attaquant en réponse : un Serres lacérantes rendu rapide pour le test
+## le fait ici. L'attaque est ratée.
+func test_an_attacker_killed_by_a_response_misses_its_attack() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var fast_claws_data := fixture.spell_copy("serres_lacerantes")
+	fast_claws_data.spell_speed = CardData.SpellSpeed.FAST
+	var fast_claws := CardInstance.new(fast_claws_data)
+	second.hand.append(fast_claws)
+	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 2), Board.Line.FRONT, 0)
+	var missed: Array[CardInstance] = []
+	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, target)
+	assert_true(game.cast_spell(SECOND_PLAYER, fast_claws, EffectTargets.on(attacker)).ok)
+	assert_false(first.board.contains(attacker), "tuée par la réponse")
+	assert_eq(target.damage, 0)
+	assert_eq_deep(missed, [attacker])
+	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
+func test_a_move_without_a_chosen_place_is_refused() -> void:
+	var frog := fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	_assert_refused(
+		game.cast_spell(FIRST_PLAYER, retreat, EffectTargets.moving(frog, null)), "Choisissez un emplacement."
+	)
+
+
+## Le sort se résout sur la cible annoncée, même si l'appelant change ensuite ses propres cibles.
+func test_a_pending_spell_keeps_the_targets_it_was_cast_with() -> void:
+	var announced := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 0)
+	var other := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 1)
+	fixture.to_hand(second, "repli_dans_l_etang")
+	var targets := EffectTargets.on(announced)
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), targets)
+	targets.creature = other
+	game.pass_priority(SECOND_PLAYER)
+	assert_eq(announced.damage, 2)
+	assert_eq(other.damage, 0)
+
+
+func test_a_player_who_is_not_awaited_is_told_to_wait() -> void:
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var newcomer := fixture.put_card(second, "salamandre_gardienne", Board.Line.BACK, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var second_retreat := fixture.to_hand(second, "repli_dans_l_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(7, 0, 9), Board.Line.FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, attacker, target)
+	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(newcomer, BoardPlace.new(Board.Line.FRONT, 1)))
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	_assert_refused(
+		game.cast_spell(SECOND_PLAYER, second_retreat, _to_back(target, 0)), "Attendez la décision de l'adversaire."
+	)
+
+
+func test_valid_targets_is_empty_for_a_card_that_is_not_in_the_hand() -> void:
+	fixture.put_card(first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var retreat := fixture.to_hand(first, "repli_dans_l_etang")
+	assert_false(game.valid_targets(FIRST_PLAYER, retreat).is_empty())
+	assert_true(game.valid_targets(SECOND_PLAYER, retreat).is_empty(), "pas dans sa main")
+	assert_true(game.valid_targets(-1, retreat).is_empty())
+	assert_true(game.valid_targets(FIRST_PLAYER, null).is_empty())
+
+
 # --- Outils ---------------------------------------------------------------------------------------
 
 

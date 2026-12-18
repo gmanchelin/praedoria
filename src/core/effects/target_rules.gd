@@ -88,7 +88,9 @@ static func _why_token_places_invalid(board: Board, places: Array[BoardPlace], c
 
 
 ## Une créature que l'effet déplace : elle va sur un emplacement libre de son autre ligne.
-static func _why_destination_invalid(game: Match, creature: CardInstance, places: Array[BoardPlace]) -> String:
+static func _why_destination_invalid(
+	game: Match, creature: CardInstance, places: Array[BoardPlace]
+) -> String:
 	if places.size() != 1:
 		return "Choisissez l'emplacement où va la créature."
 	var why_not: String = _why_places_malformed(places)
@@ -107,6 +109,8 @@ static func _why_destination_invalid(game: Match, creature: CardInstance, places
 
 static func _why_places_malformed(places: Array[BoardPlace]) -> String:
 	for index: int in places.size():
+		if places[index] == null:
+			return "Choisissez un emplacement."
 		if not Board.is_valid_slot(places[index].slot):
 			return "Cet emplacement n'existe pas."
 		for previous: int in index:
@@ -124,7 +128,9 @@ static func _front_first(places: Array[BoardPlace]) -> Array[BoardPlace]:
 	return sorted
 
 
-static func _creature_options(game: Match, effect: CardEffect, controller: PlayerState) -> Array[CardInstance]:
+static func _creature_options(
+	game: Match, effect: CardEffect, controller: PlayerState
+) -> Array[CardInstance]:
 	var scope: CardEffect.CreatureTarget = effect.creature_target()
 	var options: Array[CardInstance] = []
 	if scope == CardEffect.CreatureTarget.NONE:

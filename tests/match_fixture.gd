@@ -42,6 +42,23 @@ func card(id: String) -> CardData:
 	return _cards[id]
 
 
+## Un sort des decks du POC qu'un test peut modifier (le rendre rapide, lui donner une allégeance) :
+## son effet reste celui de la carte, retrouvé par son id.
+func spell_copy(id: String) -> CardData:
+	var source: CardData = card(id)
+	assert(source.is_spell(), "« %s » n'est pas un sort." % id)
+	var data := CardData.new()
+	data.id = source.id
+	data.display_name = source.display_name
+	data.card_type = source.card_type
+	data.spell_speed = source.spell_speed
+	data.cost = source.cost
+	data.race = source.race
+	data.allegiance = source.allegiance
+	data.effect_text = source.effect_text
+	return data
+
+
 func to_hand(player: PlayerState, id: String) -> CardInstance:
 	var instance := CardInstance.new(card(id))
 	player.hand.append(instance)

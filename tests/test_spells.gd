@@ -207,6 +207,25 @@ func test_a_player_without_a_castable_fast_spell_is_not_waited_for() -> void:
 	assert_eq(game.state.active_player_index, SECOND_PLAYER, "pas assez de ressources : personne n'attend")
 
 
+## Aucun sort du POC ne porte d'allégeance : un Serres lacérantes de l'Armée des prédateurs, fabriqué
+## pour le test.
+func test_a_spell_with_an_allegiance_targets_only_creatures_of_that_allegiance() -> void:
+	game.start()
+	first.resources = 10
+	var frog := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var bird := fixture.put_card(first, "buse_chasseresse", Board.Line.FRONT, 0)
+	var claws_data := fixture.spell_copy("serres_lacerantes")
+	claws_data.allegiance = "Armée des prédateurs"
+	var claws := CardInstance.new(claws_data)
+	first.hand.append(claws)
+	_assert_refused(
+		game.cast_spell(FIRST_PLAYER, claws, EffectTargets.on(frog)),
+		"Ce sort ne cible qu'une créature de l'allégeance Armée des prédateurs."
+	)
+	assert_true(game.cast_spell(FIRST_PLAYER, claws, EffectTargets.on(bird)).ok)
+	assert_eq(bird.damage, 2)
+
+
 # --- Brume du marais ------------------------------------------------------------------------------
 
 
@@ -221,6 +240,20 @@ func test_mist_taps_an_enemy_creature_that_skips_its_next_untap() -> void:
 	fixture.end_turn()
 	fixture.end_turn()
 	assert_false(enemy.tapped, "elle se dégage au tour suivant de son propriétaire")
+
+
+func test_mist_announces_that_the_creature_will_skip_its_next_untap() -> void:
+	game.start()
+	first.resources = 5
+	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), Board.Line.FRONT, 0)
+	var locked: Array[CardInstance] = []
+	game.events.entity_untap_skipped_next_turn.connect(
+		func(player_index: int, entity: CardInstance) -> void:
+			assert_eq(player_index, SECOND_PLAYER)
+			locked.append(entity)
+	)
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "brume_du_marais"), EffectTargets.on(enemy))
+	assert_eq_deep(locked, [enemy])
 
 
 func test_mist_targets_only_an_enemy_creature() -> void:

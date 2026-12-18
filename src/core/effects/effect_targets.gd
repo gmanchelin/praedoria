@@ -17,6 +17,13 @@ static func on(target: CardInstance) -> EffectTargets:
 	return targets
 
 
+func copy() -> EffectTargets:
+	var result := EffectTargets.new()
+	result.creature = creature
+	result.places = places.duplicate()
+	return result
+
+
 ## Une créature et l'emplacement où l'effet l'envoie (Repli dans l'étang).
 static func moving(target: CardInstance, place: BoardPlace) -> EffectTargets:
 	var targets := EffectTargets.on(target)

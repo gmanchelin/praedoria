@@ -242,8 +242,9 @@ func cast_spell(player_index: int, card: CardInstance, targets: EffectTargets = 
 	_spend_resources(caster, card.data.cost)
 	caster.hand.erase(card)
 	state.resolution_zone.append(card)
-	events.spell_cast.emit(caster.index, card, chosen)
-	var spell := PendingSpell.new(caster, card, chosen)
+	# Le sort garde sa copie des cibles annoncées : l'appelant peut réutiliser les siennes.
+	var spell := PendingSpell.new(caster, card, chosen.copy())
+	events.spell_cast.emit(caster.index, card, spell.targets)
 	if is_response:
 		_responder = null
 		_resolve_spell(spell)
@@ -273,9 +274,13 @@ func pass_priority(player_index: int) -> ActionResult:
 	return ActionResult.refused("Il n'y a rien à passer : le moteur n'attend pas votre réponse.")
 
 
-## Toutes les cibles valides d'un sort de la main de ce joueur : vide si le sort n'en a aucune, et une
-## seule entrée sans cible pour un sort qui ne cible rien.
+## Toutes les cibles valides d'un sort de la main de ce joueur : vide si le sort n'en a aucune (ou si
+## la carte n'est pas dans sa main), et une seule entrée sans cible pour un sort qui ne cible rien.
 func valid_targets(player_index: int, card: CardInstance) -> Array[EffectTargets]:
+	if player_index < 0 or player_index >= state.players.size() or card == null:
+		return []
+	if not state.players[player_index].hand.has(card):
+		return []
 	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
 	if effect == null:
 		return []
@@ -406,8 +411,10 @@ func _deal_effect_damage(target: CardInstance, amount: int, source: CardInstance
 
 
 func _tap_and_lock(target: CardInstance) -> void:
-	_tap(_owner_of(target), target)
+	var owner: PlayerState = _owner_of(target)
+	_tap(owner, target)
 	target.stays_tapped = true
+	events.entity_untap_skipped_next_turn.emit(owner.index, target)
 
 
 func _move_by_effect(creature: CardInstance, place: BoardPlace) -> void:
@@ -810,10 +817,16 @@ func _why_player_cannot_cast(player_index: int, card: CardInstance) -> String:
 	var is_fast: bool = card.data.spell_speed == CardData.SpellSpeed.FAST
 	match awaited_decision():
 		MatchState.Decision.PLAY:
-			if not is_fast and (player_index != state.active_player_index or state.phase != MatchState.Phase.MAIN):
+			var is_own_main_phase: bool = (
+				player_index == state.active_player_index and state.phase == MatchState.Phase.MAIN
+			)
+			if not is_fast and not is_own_main_phase:
 				return "Un sort normal ne se lance que pendant votre phase principale."
 			if player_index != state.active_player_index:
-				return "Pendant le tour adverse, un sort rapide se joue en réponse, ou pendant la pioche et la fin de tour."
+				return (
+					"Pendant le tour adverse, un sort rapide se joue en réponse, ou pendant la pioche et"
+					+ " la fin de tour."
+				)
 		MatchState.Decision.RESPOND:
 			if player != _responder:
 				return "L'adversaire peut répondre : attendez sa décision."
@@ -825,6 +838,8 @@ func _why_player_cannot_cast(player_index: int, card: CardInstance) -> String:
 			if not is_fast:
 				return "Un sort normal ne se lance que pendant votre phase principale."
 		_:
+			if player_index != awaited_player():
+				return "Attendez la décision de l'adversaire."
 			return _why_waiting_for_another_decision(MatchState.Decision.PLAY)
 	if card.data.cost > player.resources:
 		return "Pas assez de ressources : ce sort coûte %d, vous en avez %d." % [card.data.cost, player.resources]
