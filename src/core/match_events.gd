@@ -1,0 +1,29 @@
+class_name MatchEvents
+extends RefCounted
+## Les événements émis par le moteur (CLAUDE.md, règle 3). Objectifs, effets et UI s'y abonnent
+## au lieu de fouiller l'état du match. C'est Match qui les émet.
+##
+## Un abonné ne doit pas appeler l'API du match pendant qu'il reçoit un événement : l'action
+## s'intercalerait au milieu de celle en cours. L'IA, par exemple, joue dans sa propre boucle.
+##
+## Ordre au début du match : match_started, puis les card_drawn des mains de départ (phase encore
+## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, resources_changed (la recharge
+## précède la pioche), phase_changed(DRAW), card_drawn, phase_changed(MAIN)… jusqu'à turn_ended.
+
+@warning_ignore_start("unused_signal")
+
+signal match_started
+signal turn_started(player_index: int, turn_number: int)
+signal phase_changed(player_index: int, phase: MatchState.Phase)
+signal card_drawn(player_index: int, card: CardInstance)
+## Le deck était vide au moment de piocher : la défausse a été mélangée pour former un nouveau deck.
+signal deck_reshuffled(player_index: int)
+signal resources_changed(player_index: int, resources: int, max_resources: int)
+## Le joueur a trop de cartes en main en fin de tour : il doit en défausser `count` de son choix.
+signal hand_limit_discard_required(player_index: int, count: int)
+signal card_discarded(player_index: int, card: CardInstance)
+signal turn_ended(player_index: int, turn_number: int)
+## winner_index vaut -1 en cas de match nul.
+signal match_ended(outcome: MatchState.Outcome, winner_index: int)
+
+@warning_ignore_restore("unused_signal")
