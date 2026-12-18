@@ -317,16 +317,14 @@ func test_a_back_line_attacker_also_replays_when_its_target_retreats() -> void:
 	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [other])
 
 
-## Le GDD ne dit rien d'une réponse qui réduirait la portée de l'attaquant (aucune dans le POC,
-## simulée ici) : en attendant que la règle soit écrite, l'option par défaut garde la règle d'avant,
-## l'attaque est ratée. Le replay reste réservé aux cas écrits (cible déplacée ou détruite).
-func test_an_attacker_losing_range_misses_without_replay() -> void:
-	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
+## GDD, La portée de l'attaquant change : une créature de portée 2 en ligne de front visait la ligne
+## arrière adverse ; sa portée baisse pendant l'attaque (aucune réponse du POC ne le fait, simulée
+## ici) : replay, pour viser une créature de la ligne de front adverse.
+func test_an_attacker_losing_range_replays_its_attack_on_the_line_now_in_reach() -> void:
+	var front := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 0)
 	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9, 2), Board.Line.FRONT, 0)
-	var missed: Array[CardInstance] = []
-	game.events.attack_missed.connect(func(_p: int, a: CardInstance, _t: CardInstance) -> void: missed.append(a))
 	game.end_phase(FIRST_PLAYER)
 	assert_true(game.attack(FIRST_PLAYER, attacker, target).ok)
 	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
@@ -335,9 +333,25 @@ func test_an_attacker_losing_range_misses_without_replay() -> void:
 	shorter.last_turn = 99
 	attacker.modifiers.append(shorter)
 	game.pass_priority(SECOND_PLAYER)
-	assert_eq_deep(missed, [attacker])
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [front])
 	assert_eq(target.damage, 0)
-	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
+
+
+## Portée exacte : une cible qui se rapproche peut aussi sortir de portée. La créature de portée 2 en
+## ligne de front visait la ligne arrière ; la cible repliée en ligne de front n'est plus à distance 2.
+func test_a_target_moving_closer_can_leave_the_range_too() -> void:
+	fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 0)
+	var other := fixture.put_card(second, "grenouille_sentinelle", Board.Line.BACK, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 9, 2), Board.Line.FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, attacker, target).ok)
+	var forward := EffectTargets.moving(target, BoardPlace.new(Board.Line.FRONT, 1))
+	assert_true(game.cast_spell(SECOND_PLAYER, retreat, forward).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [other])
 
 
 ## L'exemple du GDD : la cible était la dernière créature de front. L'attaque est ratée, puis la ligne

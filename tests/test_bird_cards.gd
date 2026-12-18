@@ -195,7 +195,8 @@ func test_the_kite_inflicts_nothing_on_its_attacker() -> void:
 
 ## Critère T05b : l'Aigle royal ne se dégage qu'une fois par tour en tuant une créature.
 func test_the_royal_eagle_untaps_only_once_per_turn_when_it_kills() -> void:
-	var eagle := fixture.put_card(first, "aigle_royal", FRONT, 0)
+	fixture.put(first, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	var eagle := fixture.put_card(first, "aigle_royal", BACK, 0)
 	var preys: Array[CardInstance] = []
 	for slot: int in RulesConfig.SLOTS_PER_LINE:
 		preys.append(fixture.put(second, MatchFixture.creature(0, 0, 1), FRONT, slot))
@@ -218,11 +219,14 @@ func test_the_royal_eagle_untaps_only_once_per_turn_when_it_kills() -> void:
 func test_the_watch_nest_gives_1_range_until_the_end_of_the_turn() -> void:
 	var nest := fixture.put_card(first, "nid_de_guet", BACK, 0)
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
-	fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	var front := fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
 	var behind := fixture.put(second, MatchFixture.creature(0, 0, 9), BACK, 0)
 	assert_true(game.activate(FIRST_PLAYER, nest, EffectTargets.on(bird)).ok)
 	assert_eq(game.range_of(bird), 2)
 	game.end_phase(FIRST_PLAYER)
+	_assert_refused(
+		game.attack(FIRST_PLAYER, bird, front), "Cible hors de portée : elle est à distance 1, la portée est de 2."
+	)
 	assert_true(game.attack(FIRST_PLAYER, bird, behind).ok, "la ligne arrière adverse est à distance 2")
 	fixture.end_turn()
 	assert_eq(game.range_of(bird), 1)

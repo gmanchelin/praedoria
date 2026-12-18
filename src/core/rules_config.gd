@@ -15,6 +15,8 @@ const SLOTS_PER_LINE: int = 3
 ## Réduction du coût d'invocation quand Batramorphose détruit un Têtard (le coût ne descend pas
 ## sous 0).
 const BATRAMORPHOSIS_COST_REDUCTION: int = 1
+## Portée minimum d'une créature : aucun effet ne la fait descendre plus bas.
+const MIN_ATTACK_RANGE: int = 1
 ## Dégâts du poison à la fin du tour de chaque joueur ; ils ignorent la Défense.
 const POISON_DAMAGE: int = 1
 ## Nombre de cartes d'un deck.

@@ -620,11 +620,12 @@ func defense_of(entity: CardInstance) -> int:
 	return maxi(value, 0)
 
 
+## La portée, bonus et malus compris ; jamais sous 1 (GDD, Portée et lignes).
 func range_of(entity: CardInstance) -> int:
 	var value: int = entity.data.attack_range
 	for modifier: StatModifier in _modifiers_of(entity):
 		value += modifier.attack_range
-	return value
+	return maxi(value, RulesConfig.MIN_ATTACK_RANGE)
 
 
 ## PV maximum : ceux de la carte, plus ses bonus (Marécage : +1 PV aux Batraciens).
@@ -974,28 +975,16 @@ func _resolve_attack() -> void:
 		_awaiting_new_target = true
 		events.decision_required.emit(player.index, MatchState.Decision.NEW_ATTACK_TARGET)
 		return
-	if _why_target_out_of_reach(player, pending.attacker, pending.target) != "":
-		_end_attack(false)
-		return
 	_fight(player, pending.attacker, pending.target)
 	_end_attack(true)
 
 
-## Une réponse a ôté la cible à l'attaquant : elle a quitté le plateau (« La cible est détruite »), ou
-## changé de ligne hors de portée (« La cible sort de portée »). Dans ce second cas, elle a reculé de
-## la ligne de front, la seule que l'attaquant atteignait : il ne peut plus viser que les autres
-## créatures de cette ligne, les artéfacts restant en ligne arrière. Une cible restée sur sa ligne
-## mais hors de portée (une réponse réduirait la portée de l'attaquant : aucune dans le POC) n'est pas
-## un cas du GDD : l'attaque est alors ratée, comme avant (question ouverte).
+## Une réponse a ôté la cible à l'attaquant : elle a quitté le plateau (« La cible est détruite »),
+## changé de ligne hors de portée (« La cible sort de portée »), ou la portée de l'attaquant a changé
+## (« La portée de l'attaquant change »).
 func _target_lost(pending: PendingAttack) -> bool:
-	var player: PlayerState = pending.attacker_owner
-	var defender_board: Board = state.opponent_of(player.index).board
-	if not defender_board.contains(pending.target):
-		return true
-	return (
-		defender_board.line_of(pending.target) != pending.target_line
-		and _why_target_out_of_reach(player, pending.attacker, pending.target) != ""
-	)
+	return _why_target_out_of_reach(pending.attacker_owner, pending.attacker, pending.target) != ""
+
 
 
 func _new_creature_on_target_line(pending: PendingAttack) -> bool:
