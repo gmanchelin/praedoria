@@ -109,16 +109,17 @@ func start_new_match(new_seed: int) -> void:
 		panel.close()
 	game = _factory.create_poc(new_seed)
 	if game == null:
-		_instruction_label.text = "Impossible de monter le match :\n" + "\n".join(_factory.errors)
+		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
 	_names.clear()
 	for side: ScenarioSide in _factory.scenario.sides:
 		_names.append(side.people)
 	match_log = MatchLog.new(game, _names)
 	match_log.line_added.connect(_on_log_line)
-	_header_label.text = "%s — %s\nGraine : %d" % [
-		_factory.scenario.display_name, _factory.terrain.display_name, seed_value
-	]
+	var title: String = _factory.scenario.display_name
+	if _factory.terrain != null:
+		title += " — " + _factory.terrain.display_name
+	_header_label.text = "%s\nGraine : %d" % [title, seed_value]
 	game.start()
 	_refresh()
 
@@ -127,17 +128,20 @@ func start_new_match(new_seed: int) -> void:
 func click_key(key: String) -> void:
 	if game == null or game.state.is_over():
 		return
-	var known: bool = picker.clickable_keys().has(key) or picker.is_selected(key)
+	var before: Array[String] = picker.selected.duplicate()
 	var action: MatchAction = picker.click(key)
 	if action != null:
 		perform(action)
 		return
-	_notice = "" if known else "Rien à faire avec cet élément maintenant."
+	var useful: bool = picker.selected != before or picker.is_selected(key)
+	_notice = "" if useful else "Rien à faire avec cet élément maintenant."
 	_update_view()
 
 
 ## Joue cette action par l'API du match, puis affiche le nouvel état.
 func perform(action: MatchAction) -> void:
+	if game == null:
+		return
 	var result: ActionResult = action.perform(game)
 	_notice = "" if result.ok else result.reason
 	_response_answered = false
@@ -148,7 +152,8 @@ func perform(action: MatchAction) -> void:
 func cancel_selection() -> void:
 	picker.cancel()
 	_notice = ""
-	_update_view()
+	if game != null:
+		_update_view()
 
 
 ## Le joueur choisit de répondre : la question se ferme, il choisit son sort rapide.
@@ -291,7 +296,8 @@ func _update_highlights() -> void:
 	for view: CardView in _keyed_views:
 		view.set_highlight(_highlight_of(view.key, clickable))
 	for view: CardView in _viewer_hand_views:
-		view.set_dimmed(not clickable.has(view.key) and not picker.is_selected(view.key))
+		var usable: bool = picker.is_source(view.key) or clickable.has(view.key) or picker.is_selected(view.key)
+		view.set_dimmed(not usable)
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		var any_clickable: bool = false
 		for card: CardInstance in game.state.players[player_index].discard:
@@ -349,6 +355,7 @@ func _instruction() -> String:
 		MatchState.Decision.PHASE_WINDOW:
 			return "%s peut jouer un sort rapide, ou passer." % who
 		MatchState.Decision.TERRAIN_TOKEN:
+			# Seul un terrain propose un jeton : il y en a donc un.
 			return "Le %s propose un Têtard à %s : choisissez son emplacement, ou refusez-le." % [
 				_factory.terrain.display_name, who
 			]
@@ -417,6 +424,8 @@ func _update_panels() -> void:
 
 
 func _on_view_clicked(view: CardView) -> void:
+	if game == null:
+		return
 	if _discard_views.has(view):
 		_open_discard(_discard_views.find(view))
 		return
@@ -443,6 +452,17 @@ func _open_discard(player_index: int) -> void:
 		view.clicked.connect(_on_discard_card_clicked)
 		_discard_grid.add_child(view)
 	_discard_panel.open()
+
+
+## Le match n'a pas pu être monté : l'écran le dit, et ne propose plus rien.
+func _show_failure(message: String) -> void:
+	picker = ActionPicker.new()
+	for child: Node in _choices_box.get_children():
+		child.queue_free()
+	for button: Button in [_end_phase_button, _swap_button, _pass_button, _cancel_button]:
+		button.disabled = true
+	_header_label.text = ""
+	_instruction_label.text = message
 
 
 func _on_pass_response() -> void:

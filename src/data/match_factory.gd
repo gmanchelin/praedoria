@@ -79,6 +79,8 @@ func _load_deck(people: String) -> Array[CardData]:
 	var loader := CardLoader.new()
 	cards = loader.load_file(DECK_PATHS[people])
 	_collect_errors(loader)
+	if cards.is_empty() and not loader.has_errors():
+		errors.append("%s : deck vide." % DECK_PATHS[people])
 	return cards
 
 

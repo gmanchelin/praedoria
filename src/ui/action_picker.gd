@@ -4,8 +4,10 @@ extends RefCounted
 ## chaque clic ne fait que trier les actions par les éléments qu'elles désignent (ActionKeys).
 ##
 ## Le premier clic choisit l'élément qui agit (une carte de la main, une entité, un commandant). Les
-## clics suivants choisissent ses cibles : les actions qui restent sont celles qui contiennent tous les
-## éléments choisis. Dès qu'il n'en reste qu'une et que tous ses éléments sont choisis, elle est jouée.
+## clics suivants choisissent ses cibles : les actions qui restent sont celles de cet élément qui
+## contiennent tous les éléments choisis. Cliquer un autre élément qui peut agir, et qui n'est pas une
+## de ces cibles, le choisit à la place. Dès qu'il ne reste qu'une action et que tous ses éléments
+## sont choisis, elle est jouée.
 ## Une action qui ne demande que l'élément qui agit (un sort sans cible, une capacité, un commandant)
 ## attend un second clic sur lui, pour qu'un clic seul ne lance rien par mégarde ; une décision
 ## imposée (défausser, choisir la nouvelle cible, placer le Têtard du terrain) et un bouton se jouent
@@ -39,7 +41,7 @@ func click(key: String) -> MatchAction:
 	if not selected.is_empty() and not _candidates_with(extended).is_empty():
 		selected = extended
 		return _unique_complete(false)
-	if _is_source(key):
+	if is_source(key):
 		selected = [key]
 		return _unique_complete(true)
 	return null
@@ -64,7 +66,7 @@ func clickable_keys() -> Dictionary[String, bool]:
 			continue
 		if selected.is_empty():
 			result[keys[0]] = true
-		elif _contains_all(keys, selected):
+		elif _matches(keys, selected):
 			for key: String in keys:
 				result[key] = true
 	return result
@@ -74,10 +76,22 @@ func is_selected(key: String) -> bool:
 	return selected.has(key)
 
 
-## Les clés de cette action (voir ActionKeys.of).
+## Cet élément agit dans au moins une action : une carte jouable, une entité ou un commandant qui peut
+## agir, un bouton.
+func is_source(key: String) -> bool:
+	for keys: Array in _keys:
+		if not keys.is_empty() and keys[0] == key:
+			return true
+	return false
+
+
+## Les clés de cette action (voir ActionKeys.of), qui doit être l'une de `actions`.
 func keys_of(action: MatchAction) -> Array[String]:
 	var keys: Array[String] = []
-	keys.assign(_keys[actions.find(action)])
+	var index: int = actions.find(action)
+	assert(index >= 0, "cette action n'est pas l'une de celles du sélecteur.")
+	if index >= 0:
+		keys.assign(_keys[index])
 	return keys
 
 
@@ -104,7 +118,7 @@ func _unique_complete(first_click: bool) -> MatchAction:
 func _complete_candidates() -> Array[MatchAction]:
 	var result: Array[MatchAction] = []
 	for index: int in actions.size():
-		if _keys[index].size() == selected.size() and _contains_all(_keys[index], selected):
+		if _keys[index].size() == selected.size() and _matches(_keys[index], selected):
 			result.append(actions[index])
 	return result
 
@@ -112,16 +126,17 @@ func _complete_candidates() -> Array[MatchAction]:
 func _candidates_with(chosen: Array[String]) -> Array[MatchAction]:
 	var result: Array[MatchAction] = []
 	for index: int in actions.size():
-		if _contains_all(_keys[index], chosen):
+		if _matches(_keys[index], chosen):
 			result.append(actions[index])
 	return result
 
 
-func _is_source(key: String) -> bool:
-	for keys: Array in _keys:
-		if not keys.is_empty() and keys[0] == key:
-			return true
-	return false
+## L'action a ces éléments, le premier choisi étant celui qui agit : une carte choisie pour agir n'est
+## jamais prise pour la cible d'une autre.
+static func _matches(keys: Array, chosen: Array[String]) -> bool:
+	if chosen.is_empty():
+		return true
+	return not keys.is_empty() and keys[0] == chosen[0] and _contains_all(keys, chosen)
 
 
 static func _contains_all(keys: Array, chosen: Array[String]) -> bool:

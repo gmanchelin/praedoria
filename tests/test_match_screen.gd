@@ -12,6 +12,7 @@ const MAX_ACTIONS: int = 3000
 
 var screen: MatchScreen
 var performed: Array[ActionResult] = []
+var performed_actions: Array[MatchAction] = []
 
 
 func before_each() -> void:
@@ -19,8 +20,11 @@ func before_each() -> void:
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	performed.clear()
+	performed_actions.clear()
 	screen.action_performed.connect(
-		func(_action: MatchAction, result: ActionResult) -> void: performed.append(result)
+		func(action: MatchAction, result: ActionResult) -> void:
+			performed.append(result)
+			performed_actions.append(action)
 	)
 
 
@@ -46,6 +50,22 @@ func test_a_card_that_cannot_be_played_is_dimmed_and_its_click_explained() -> vo
 	screen.click_key(hand[0].key)
 	assert_true(performed.is_empty())
 	assert_string_contains(screen.notice_text(), "Rien à faire")
+
+
+func test_choosing_another_playable_card_is_not_an_error() -> void:
+	var birds: PlayerState = screen.game.state.players[BIRDS]
+	birds.resources = 10
+	birds.hand.append(CardInstance.new(_card("res://data/deck_birds.csv", "faucon_pelerin")))
+	birds.hand.append(CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse")))
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	var hand: Array[CardView] = screen.hand_views(BIRDS)
+	var falcon: CardView = hand[-2]
+	var hawk: CardView = hand[-1]
+	screen.click_key(falcon.key)
+	assert_eq(hawk.modulate, Color.WHITE, "la Buse reste jouable pendant que le Faucon est choisi")
+	screen.click_key(hawk.key)
+	assert_eq_deep(screen.picker.selected, [hawk.key])
+	assert_eq(screen.notice_text(), "")
 
 
 func test_clicking_the_elements_of_an_action_plays_it() -> void:
@@ -123,6 +143,7 @@ func _play_like_a_player(action: MatchAction) -> void:
 	if performed.size() == count:
 		screen.cancel_selection()
 		screen.perform(action)
+	assert_same(performed_actions[-1], action, "le clic joue l'action choisie, pas une autre")
 
 
 func _action_casting(spell: CardInstance, target: CardInstance) -> MatchAction:

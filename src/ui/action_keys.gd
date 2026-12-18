@@ -7,13 +7,13 @@ extends RefCounted
 ## Un emplacement occupé se clique par sa carte : l'emplacement du Têtard détruit par Batramorphose,
 ## où la créature peut prendre sa place, se désigne donc en cliquant le Têtard.
 
-const END_PHASE_BUTTON: String = "bouton:fin_de_phase"
-const PASS_BUTTON: String = "bouton:passer"
-const SWAP_BUTTON: String = "bouton:echange"
+const END_PHASE_BUTTON: String = "button:end_phase"
+const PASS_BUTTON: String = "button:pass"
+const SWAP_BUTTON: String = "button:swap_commanders"
 
 
 static func card(instance: CardInstance) -> String:
-	return "carte:%d" % instance.get_instance_id()
+	return "card:%d" % instance.get_instance_id()
 
 
 static func place(player_index: int, line: Board.Line, slot: int) -> String:
@@ -21,11 +21,12 @@ static func place(player_index: int, line: Board.Line, slot: int) -> String:
 
 
 static func commander(player_index: int, line: Board.Line) -> String:
-	return "commandant:%d:%d" % [player_index, line]
+	return "commander:%d:%d" % [player_index, line]
 
 
-## Les clés à cliquer pour cette action, dans l'ordre. Vide pour une action qui ne se choisit que dans
-## la liste (l'ordre des cartes remises sur le deck).
+## Les clés à cliquer pour cette action, dans l'ordre, chacune une fois : une capacité qui vise
+## l'entité qui l'active se joue en recliquant cette entité. Vide pour une action qui ne se choisit
+## que dans la liste (l'ordre des cartes remises sur le deck).
 static func of(action: MatchAction, game: Match) -> Array[String]:
 	var keys: Array[String] = []
 	var player: int = action.player_index
@@ -58,7 +59,11 @@ static func of(action: MatchAction, game: Match) -> Array[String]:
 			keys.append(END_PHASE_BUTTON)
 		MatchAction.Kind.PASS:
 			keys.append(PASS_BUTTON)
-	return keys
+	var unique: Array[String] = []
+	for key: String in keys:
+		if not unique.has(key):
+			unique.append(key)
+	return unique
 
 
 static func _append_targets(keys: Array[String], game: Match, action: MatchAction) -> void:

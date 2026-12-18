@@ -69,6 +69,33 @@ func test_another_source_replaces_the_selection() -> void:
 	assert_eq_deep(picker.selected, [ActionKeys.card(hawk)])
 
 
+## La carte choisie pour agir n'est jamais prise pour la cible d'une autre : cliquer ensuite un sort
+## qui pourrait la viser choisit ce sort, sans rien lancer.
+func test_a_card_clicked_after_the_source_becomes_the_new_source() -> void:
+	var owl := fixture.put_card(first, "chouette_tacticienne", FRONT, 0)
+	var claws := fixture.to_hand(first, "serres_lacerantes")
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	var picker := _picker()
+	picker.click(ActionKeys.card(owl))
+	assert_null(picker.click(ActionKeys.card(claws)), "les Serres ne visent pas la Chouette d'office")
+	assert_eq_deep(picker.selected, [ActionKeys.card(claws)])
+	var action: MatchAction = picker.click(ActionKeys.card(owl))
+	assert_not_null(action, "choisies d'abord, les Serres peuvent viser la Chouette")
+	assert_same(action.targets.creature, owl)
+
+
+## Une capacité qui vise l'entité qui l'active se joue en recliquant cette entité.
+func test_an_ability_on_its_own_source_is_played_by_clicking_it_twice() -> void:
+	var priestess := fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 0)
+	priestess.damage = 1
+	var picker := _picker()
+	assert_null(picker.click(ActionKeys.card(priestess)))
+	var action: MatchAction = picker.click(ActionKeys.card(priestess))
+	assert_not_null(action)
+	assert_eq(action.kind, MatchAction.Kind.ACTIVATE)
+	assert_same(action.targets.creature, priestess)
+
+
 ## Un clic seul ne lance rien par mégarde : un sort sans cible attend un second clic.
 func test_a_spell_without_target_is_cast_on_a_second_click() -> void:
 	var quarry := fixture.to_hand(first, "curee")

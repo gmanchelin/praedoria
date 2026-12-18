@@ -28,6 +28,8 @@ const DAMAGE_KINDS: Dictionary[MatchEvents.DamageKind, String] = {
 
 var lines: Array[String] = []
 var _game: Match
+## Le premier tour a commencé : les mains de départ, piochées avant, ne sont pas annoncées.
+var _first_turn_started: bool = false
 ## Le nom de chaque joueur, dans l'ordre des joueurs.
 var _names: Array[String] = []
 
@@ -72,6 +74,7 @@ func _add(text: String) -> void:
 
 
 func _on_turn_started(player_index: int, turn_number: int) -> void:
+	_first_turn_started = true
 	_add("— Tour %d : %s —" % [turn_number, _names[player_index]])
 
 
@@ -82,7 +85,7 @@ func _on_phase_changed(_player_index: int, phase: MatchState.Phase) -> void:
 
 
 func _on_card_drawn(player_index: int, _card: CardInstance) -> void:
-	if _game.state.phase != MatchState.Phase.NOT_STARTED:
+	if _first_turn_started:
 		_add("%s pioche une carte." % _names[player_index])
 
 
