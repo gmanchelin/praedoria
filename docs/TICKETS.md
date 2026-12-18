@@ -93,7 +93,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Périmètre**
 - En phase de combat, chaque créature dégagée peut, en s'engageant : attaquer une cible éligible
   **ou** changer de ligne. **Vol** : attaquer et/ou changer de ligne, dans l'ordre choisi.
-- Portée : 1 = ligne la plus proche ; 2 = une ligne plus loin (voir GDD, « Portée et lignes »).
+- Portée : 1 = ligne la plus proche ; 2 = une ligne plus loin, et seulement elle : la portée est une
+  distance exacte (règle précisée pendant T08a ; voir GDD, « Portée et lignes »).
 - Dégâts = Attaque de l'attaquant − Défense du défenseur (0 si négatif). Les dégâts persistent.
 - Créature à 0 PV : détruite, va à la défausse (événement « créature tuée au combat »).
 - **Contre-attaque** : si le défenseur survit, il riposte avec le même calcul.
@@ -107,6 +108,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Une créature de portée 1 ne peut pas cibler la ligne arrière adverse.
 - [ ] Une créature de front de portée 2 peut cibler la ligne arrière adverse, même si notre ligne de
       front est occupée.
+- [ ] Une créature de front de portée 2 ne peut pas cibler la ligne de front adverse (précisé pendant
+      T08a).
 - [ ] Dernière créature de front tuée → la ligne arrière avance à la fin du combat, pas avant.
 - [ ] Une créature sans Vol ne peut pas changer de ligne et attaquer dans la même phase.
 - [ ] La dernière créature de la ligne de front ne peut pas reculer.
@@ -154,8 +157,8 @@ race.
   ci-dessous) → l'attaque est ratée, l'attaquant reste engagé, puis fin du combat et avancée
   automatique éventuelle.
 - Replay : une réponse amène une créature sur la ligne visée, ou détruit la cible, ou la met hors de
-  portée alors que d'autres créatures sont à portée (règle précisée pendant T08a) → l'attaquant
-  choisit à nouveau sa cible, ou y renonce.
+  portée, ou change la portée de l'attaquant, alors que d'autres cibles sont à portée (règle précisée
+  pendant T08a) → l'attaquant choisit à nouveau sa cible, ou y renonce.
 - Poison : « Peau toxique » empoisonne ; une créature empoisonnée subit 1 dégât à la fin du tour de
   chaque joueur.
 - Le mécanisme des effets de cartes (`src/core/effects/`, retrouvés par id), testé avec trois cartes :

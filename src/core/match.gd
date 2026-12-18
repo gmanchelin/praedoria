@@ -562,8 +562,9 @@ func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> 
 
 
 ## Replay : une réponse a amené une créature sur la ligne visée, ou détruit la cible, ou l'a mise hors
-## de portée ; l'attaquant choisit sa nouvelle cible parmi les entités adverses éligibles (GDD, Cible
-## qui change pendant une attaque). Il peut aussi y renoncer (pass_priority).
+## de portée, ou a changé la portée de l'attaquant ; l'attaquant choisit sa nouvelle cible parmi les
+## entités adverses éligibles (GDD, Cible qui change pendant une attaque). Il peut aussi y renoncer
+## (pass_priority).
 func choose_new_target(player_index: int, target: CardInstance) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not == "" and awaited_decision() != MatchState.Decision.NEW_ATTACK_TARGET:
@@ -620,11 +621,12 @@ func defense_of(entity: CardInstance) -> int:
 	return maxi(value, 0)
 
 
+## La portée, bonus et malus compris ; jamais sous 1 (GDD, Portée et lignes).
 func range_of(entity: CardInstance) -> int:
 	var value: int = entity.data.attack_range
 	for modifier: StatModifier in _modifiers_of(entity):
 		value += modifier.attack_range
-	return value
+	return maxi(value, RulesConfig.MIN_ATTACK_RANGE)
 
 
 ## PV maximum : ceux de la carte, plus ses bonus (Marécage : +1 PV aux Batraciens).
@@ -974,28 +976,15 @@ func _resolve_attack() -> void:
 		_awaiting_new_target = true
 		events.decision_required.emit(player.index, MatchState.Decision.NEW_ATTACK_TARGET)
 		return
-	if _why_target_out_of_reach(player, pending.attacker, pending.target) != "":
-		_end_attack(false)
-		return
 	_fight(player, pending.attacker, pending.target)
 	_end_attack(true)
 
 
-## Une réponse a ôté la cible à l'attaquant : elle a quitté le plateau (« La cible est détruite »), ou
-## changé de ligne hors de portée (« La cible sort de portée »). Dans ce second cas, elle a reculé de
-## la ligne de front, la seule que l'attaquant atteignait : il ne peut plus viser que les autres
-## créatures de cette ligne, les artéfacts restant en ligne arrière. Une cible restée sur sa ligne
-## mais hors de portée (une réponse réduirait la portée de l'attaquant : aucune dans le POC) n'est pas
-## un cas du GDD : l'attaque est alors ratée, comme avant (question ouverte).
+## Après la réponse, la cible n'est plus atteignable, quelle qu'en soit la raison : elle a quitté le
+## plateau (« La cible est détruite »), changé de ligne hors de portée (« La cible sort de portée »),
+## ou la portée de l'attaquant a changé (« La portée de l'attaquant change »).
 func _target_lost(pending: PendingAttack) -> bool:
-	var player: PlayerState = pending.attacker_owner
-	var defender_board: Board = state.opponent_of(player.index).board
-	if not defender_board.contains(pending.target):
-		return true
-	return (
-		defender_board.line_of(pending.target) != pending.target_line
-		and _why_target_out_of_reach(player, pending.attacker, pending.target) != ""
-	)
+	return _why_target_out_of_reach(pending.attacker_owner, pending.attacker, pending.target) != ""
 
 
 func _new_creature_on_target_line(pending: PendingAttack) -> bool:

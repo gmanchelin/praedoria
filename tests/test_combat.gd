@@ -179,6 +179,39 @@ func test_a_front_creature_with_range_2_reaches_the_enemy_back_line_even_if_our_
 	assert_eq(back.damage, 3)
 
 
+## GDD, Portée et lignes : portée 2 = distance 2 exactement. Depuis la ligne de front, elle n'atteint
+## pas la ligne de front adverse.
+func test_a_front_creature_with_range_2_cannot_target_the_enemy_front_line() -> void:
+	var attacker := _put(first, _creature(3, 0, 3, 2), Board.Line.FRONT, 0)
+	var front := _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)
+	_assert_refused(
+		game.attack(FIRST_PLAYER, attacker, front), "Cible hors de portée : elle est à distance 1, la portée est de 2."
+	)
+
+
+func test_a_back_creature_with_range_1_reaches_nothing() -> void:
+	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
+	var attacker := _put(first, _creature(3, 0, 3), Board.Line.BACK, 0)
+	var front := _put(second, _creature(0, 0, 5), Board.Line.FRONT, 0)
+	var back := _put(second, _creature(0, 0, 5), Board.Line.BACK, 0)
+	_assert_refused(
+		game.attack(FIRST_PLAYER, attacker, front), "Cible hors de portée : elle est à distance 2, la portée est de 1."
+	)
+	_assert_refused(
+		game.attack(FIRST_PLAYER, attacker, back), "Cible hors de portée : elle est à distance 3, la portée est de 1."
+	)
+
+
+## GDD, Portée et lignes : la portée ne descend jamais sous 1.
+func test_range_never_goes_below_1() -> void:
+	var attacker := _put(first, _creature(3, 0, 3), Board.Line.FRONT, 0)
+	var malus := StatModifier.new()
+	malus.attack_range = -2
+	malus.last_turn = 99
+	attacker.modifiers.append(malus)
+	assert_eq(game.range_of(attacker), 1)
+
+
 func test_a_back_creature_with_range_2_reaches_only_the_enemy_front_line() -> void:
 	_put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)
 	var archer := _put(first, _creature(1, 0, 3, 2), Board.Line.BACK, 0)

@@ -15,9 +15,10 @@ static func distance(attacker_line: Board.Line, target_line: Board.Line) -> int:
 	return lines_between
 
 
-## Une créature atteint les lignes adverses dont la distance ne dépasse pas sa portée.
+## Une créature n'atteint que la ligne adverse dont la distance est exactement sa portée : une portée
+## de 2 atteint la distance 2, pas la distance 1 (GDD, Portée et lignes).
 static func is_in_range(attacker_line: Board.Line, target_line: Board.Line, attack_range: int) -> bool:
-	return distance(attacker_line, target_line) <= attack_range
+	return distance(attacker_line, target_line) == attack_range
 
 
 ## Dégâts infligés = Attaque de l'attaquant − Défense du défenseur ; jamais négatifs.

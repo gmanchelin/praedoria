@@ -102,7 +102,7 @@ func _read_fields_of_type(row: Dictionary, card: CardData, problems: Array[Strin
 			card.attack = _read_int(row, "attack", 0, problems)
 			card.defense = _read_int(row, "defense", 0, problems)
 			card.hp = _read_int(row, "hp", 1, problems)
-			card.attack_range = _read_int(row, "range", 1, problems)
+			card.attack_range = _read_int(row, "range", RulesConfig.MIN_ATTACK_RANGE, problems)
 			card.race = _read_required_text(row, "race", "une créature a une race.", problems)
 			card.allegiance = _read_required_text(
 				row, "allegiance", "une créature a une allégeance.", problems
