@@ -144,7 +144,7 @@ func _on_damage_dealt(
 
 
 func _on_attack_missed(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
-	_add("L'attaque de %s est ratée : %s n'est plus une cible possible." % [
+	_add("L'attaque de %s sur %s est ratée." % [
 		attacker.data.display_name, target.data.display_name
 	])
 

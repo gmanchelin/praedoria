@@ -118,8 +118,8 @@ signal damage_dealt(
 	player_index: int, target: CardInstance, amount: int, source: CardInstance, kind: DamageKind,
 	dealer_index: int
 )
-## Après une réponse, il ne reste aucune cible éligible : l'attaque est ratée, l'attaquant reste
-## engagé.
+## Après une réponse, l'attaquant a quitté le plateau, ou il ne lui reste aucune cible éligible :
+## l'attaque est ratée, l'attaquant reste engagé.
 signal attack_missed(player_index: int, attacker: CardInstance, target: CardInstance)
 ## Replay : l'attaquant a choisi sa nouvelle cible.
 signal attack_retargeted(player_index: int, attacker: CardInstance, target: CardInstance)

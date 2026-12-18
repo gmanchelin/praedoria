@@ -950,9 +950,10 @@ func _why_combat_action_is_spent(
 
 
 ## L'attaque déclarée, la réponse éventuelle résolue (GDD, Cible qui change pendant une attaque).
-## Elle est rejouée si une créature est arrivée sur la ligne visée, ou si la cible est sortie de
-## portée : l'attaquant choisit à nouveau sa cible, et l'attaque est ratée s'il n'en reste aucune.
-## Elle est ratée aussi si l'attaquant ou la cible a quitté le plateau.
+## Elle est rejouée si une créature est arrivée sur la ligne visée, ou si la cible a changé de ligne
+## et n'est plus à portée : l'attaquant choisit à nouveau sa cible, et l'attaque est ratée s'il n'en
+## reste aucune. Elle est ratée aussi si l'attaquant a quitté le plateau, ou si la cible l'a quitté
+## sans qu'une créature arrive sur la ligne visée.
 func _resolve_attack() -> void:
 	var pending: PendingAttack = _pending_attack
 	var player: PlayerState = pending.attacker_owner
@@ -973,13 +974,15 @@ func _resolve_attack() -> void:
 	_end_attack(true)
 
 
-## La cible est toujours sur le plateau adverse, mais une réponse l'a mise hors de portée. Elle a
-## alors reculé de la ligne de front, la seule que l'attaquant atteignait : il ne peut plus viser que
-## les autres créatures de cette ligne, les artéfacts restant en ligne arrière.
+## Une réponse a fait changer la cible de ligne, hors de portée (GDD : « La cible sort de portée »).
+## Elle a alors reculé de la ligne de front, la seule que l'attaquant atteignait : il ne peut plus
+## viser que les autres créatures de cette ligne, les artéfacts restant en ligne arrière.
 func _target_moved_out_of_range(pending: PendingAttack) -> bool:
 	var player: PlayerState = pending.attacker_owner
+	var defender_board: Board = state.opponent_of(player.index).board
 	return (
-		state.opponent_of(player.index).board.contains(pending.target)
+		defender_board.contains(pending.target)
+		and defender_board.line_of(pending.target) != pending.target_line
 		and _why_target_out_of_reach(player, pending.attacker, pending.target) != ""
 	)
 
