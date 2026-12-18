@@ -6,6 +6,16 @@ extends RefCounted
 enum Phase { NOT_STARTED, DRAW, MAIN, COMBAT, END }
 ## TIE : match nul, quand la limite de tours est dépassée.
 enum Outcome { IN_PROGRESS, VICTORY, TIE }
+## Ce que le moteur attend, et de qui (voir Match.awaited_decision) :
+## - PLAY : le joueur actif agit librement (invoquer, lancer un sort, attaquer, finir sa phase…) ;
+## - RESPOND : l'adversaire du joueur actif peut jouer un sort rapide, ou passer. Soit en réponse au
+##   sort ou à l'attaque en cours, avant leur résolution ; soit juste après une autre action du joueur
+##   actif (invocation, capacité, changement de ligne) ;
+## - PHASE_WINDOW : pendant la pioche ou la fin de tour, un joueur peut jouer un sort rapide, ou passer ;
+## - NEW_ATTACK_TARGET : une réponse a amené une créature sur la ligne visée, l'attaquant choisit à
+##   nouveau sa cible (replay) ;
+## - HAND_DISCARD : le joueur actif défausse jusqu'à 8 cartes en fin de tour.
+enum Decision { NONE, PLAY, RESPOND, PHASE_WINDOW, NEW_ATTACK_TARGET, HAND_DISCARD }
 
 var players: Array[PlayerState] = []
 var active_player_index: int = 0
@@ -15,6 +25,8 @@ var phase: Phase = Phase.NOT_STARTED
 var outcome: Outcome = Outcome.IN_PROGRESS
 ## -1 tant qu'il n'y a pas de vainqueur, et en cas de match nul.
 var winner_index: int = -1
+## Les sorts en cours de résolution : celui qu'on vient de lancer, et la réponse éventuelle.
+var resolution_zone: Array[CardInstance] = []
 
 
 func active_player() -> PlayerState:

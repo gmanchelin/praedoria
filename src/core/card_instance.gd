@@ -16,6 +16,14 @@ var damage: int = 0
 ## tour de son propriétaire.
 var has_attacked: bool = false
 var has_changed_line: bool = false
+## Bonus temporaires donnés par des effets (Repli dans le Grand-Étang…), retirés à la fin de leur tour.
+var modifiers: Array[StatModifier] = []
+## Empoisonnée : elle subit 1 dégât à la fin du tour de chaque joueur, jusqu'à sa mort. Le poison ne
+## se cumule pas (GDD, Combat).
+var poisoned: bool = false
+## Engagée par un effet comme Brume du marais : elle ne se dégage pas au début du prochain tour de
+## son propriétaire.
+var stays_tapped: bool = false
 
 
 func _init(card_data: CardData) -> void:
@@ -40,3 +48,6 @@ func leave_play() -> void:
 	tapped = false
 	damage = 0
 	reset_combat_actions()
+	modifiers.clear()
+	poisoned = false
+	stays_tapped = false

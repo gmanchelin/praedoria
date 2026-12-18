@@ -1,7 +1,8 @@
 # Praedoria — Tickets du POC
 
-Ordre de réalisation : T01 → T10, avec T04b entre T04 et T05. Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par
-des tests. Chaque critère d'acceptation doit devenir au moins un test.
+Ordre de réalisation : T01 → T10, avec T04b entre T04 et T05, et T05 découpé en T05a puis T05b.
+Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par des tests.
+Chaque critère d'acceptation doit devenir au moins un test.
 
 Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
@@ -134,12 +135,13 @@ race.
 
 ---
 
-## T05 — Sorts, réponses, attaque ratée et replay
+## T05a — Sorts, réponses, attaque ratée, replay et poison
 
 **Objectif** : jouer des sorts, y compris pendant le tour adverse.
 
 **Périmètre**
-- Sort joué → zone de résolution → effet → défausse.
+- Sort joué → zone de résolution → effet → défausse. Un sort dont la cible n'est plus valide à sa
+  résolution n'a pas d'effet ; son coût reste payé.
 - Sort normal : jouable pendant sa phase principale. Sort rapide : jouable n'importe quand, en réponse
   ou sous la condition indiquée sur la carte. Sans fenêtre précisée dans son texte, il se joue à
   n'importe quelle phase, pioche et fin de tour comprises : ces phases doivent alors laisser aux
@@ -153,18 +155,36 @@ race.
 - Replay : une réponse amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
 - Poison : « Peau toxique » empoisonne ; une créature empoisonnée subit 1 dégât à la fin du tour de
   chaque joueur.
-- Implémenter les effets de toutes les cartes des deux decks du POC.
+- Le mécanisme des effets de cartes (`src/core/effects/`, retrouvés par id), testé avec trois cartes :
+  Serres lacérantes, Brume du marais, Repli dans le Grand-Étang.
+- Le moteur dit à tout moment quelle décision il attend, et de quel joueur (pour l'UI et l'IA).
 
 **Critères d'acceptation**
 - [ ] Un sort normal ne peut être joué que pendant la phase principale de son lanceur.
 - [ ] Un sort rapide sans fenêtre précisée peut être joué pendant la pioche et pendant la fin de
       tour.
 - [ ] Impossible de répondre à une réponse.
-- [ ] Repli dans l'étang (race Batracien) ne peut pas cibler un Têtard.
+- [ ] Repli dans le Grand-Étang (race Batracien) ne peut pas cibler un Têtard.
+- [ ] Repli dans le Grand-Étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
+- [ ] Une réponse qui amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
+- [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
+
+---
+
+## T05b — Effets des cartes
+
+**Objectif** : chaque carte des deux decks du POC fait ce que dit son texte.
+
+**Périmètre**
+- Capacités « Engager : » des créatures et des artéfacts : pendant sa phase principale et pendant sa
+  phase de combat, entre deux attaques ; on ne peut pas y répondre (GDD, Réponses).
+- Effets déclenchés (créature tuée au combat, fin de tour), effets continus (bonus tant que la carte
+  est en jeu), invocation depuis la défausse (Axolotl régénérant).
+- Implémenter les effets de toutes les cartes des deux decks du POC.
+
+**Critères d'acceptation**
 - [ ] Éclosion n'est jouable qu'avec 2 emplacements libres ; la Grappe d'Œufs ne peut pas s'engager
       si le plateau est plein.
-- [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
-- [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
 - [ ] L'Aigle royal ne se dégage qu'une fois par tour en tuant une créature.
 - [ ] Chaque carte des deux decks a au moins un test de son effet.
 
@@ -229,6 +249,9 @@ race.
   au survol : un trait affiche son effet, une race ses traits, une allégeance quelques lignes de lore.
 - Zone de résolution des sorts.
 - Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer.
+- Quand le moteur attend le joueur pour un sort rapide (`awaited_decision()`), une fenêtre lui
+  demande : « Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en
+  main. Voulez-vous répondre ? » (GDD, Quand jouer un sort rapide).
 - Mode « deux joueurs humains sur le même écran » pour tester sans IA.
 
 **Critères d'acceptation**
@@ -244,6 +267,9 @@ race.
 
 **Périmètre**
 - L'IA joue via la même API que le joueur.
+- Après chaque action du joueur, l'IA prend le même bref délai (moins d'une seconde), qu'elle ait un
+  sort rapide jouable ou non : son temps de réflexion ne trahit pas sa main. Elle ne se sert pas de
+  ce que le moteur révèle de la main du joueur (il ne l'attend que s'il a un sort rapide jouable).
 - Stratégie simple, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
   peut tuer, bloquer la Paix adverse quand c'est possible.
 - Mode simulation : IA contre IA en headless, N parties, taux de victoire par allégeance.
