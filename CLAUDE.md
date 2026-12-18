@@ -78,3 +78,15 @@ Règles d'architecture, non négociables :
 - Ne jamais modifier `docs/GDD.md` ni `data/` sans le demander.
 - À la fin d'un ticket : résumer ce qui a été fait, les choix pris, et les questions de règles restées
   ouvertes.
+
+## Branches
+
+- `main` : la version définitive, sanctuarisée. `develop` : ce qui marche vraiment. `epic/poc` : tout
+  le POC.
+- Chaque ticket a sa branche, tirée de `epic/poc` : `feature/T01-chargement-cartes`,
+  `feature/T02-deroulement-tour`…
+- Ticket terminé (tous les tests passent) : pousser la branche, ouvrir une pull request vers
+  `epic/poc`, lancer `/code-review`. Gabriel relit et merge en squash : l'epic garde un commit par
+  ticket.
+- Fin du POC : `epic/poc` est mergée dans `develop` quand tout marche, puis `develop` dans `main`.
+- Ne jamais commiter directement sur `main` ni sur `develop`.
