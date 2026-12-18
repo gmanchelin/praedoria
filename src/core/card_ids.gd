@@ -1,7 +1,7 @@
 class_name CardIds
 extends RefCounted
-## Les identifiants et traits de data/ que les règles du moteur citent par leur nom. S'ils changent
-## dans les données, c'est ici qu'il faut les changer.
+## Les identifiants et traits de data/ que le code cite par leur nom (les règles du moteur, et l'UI
+## pour les statuts). S'ils changent dans les données, c'est ici qu'il faut les changer.
 
 ## Trait de la race Batracien : détruire un de ses jetons Têtard réduit le coût d'invocation.
 const BATRAMORPHOSIS_TRAIT: String = "Batramorphose"
@@ -13,6 +13,10 @@ const COUNTER_ATTACK_TRAIT: String = "Contre-attaque"
 const TOXIC_SKIN_TRAIT: String = "Peau toxique"
 ## À l'issue d'un combat, la créature attaquée subit Hémorragie : elle ne peut plus être soignée.
 const SHARP_TALONS_TRAIT: String = "Serres coupantes"
+## Les statuts d'une créature, décrits dans data/traits.csv : leur marqueur sur la carte affiche
+## leur effet en infobulle.
+const POISONED_STATUS: String = "Empoisonné"
+const HEMORRHAGE_STATUS: String = "Hémorragie"
 ## Le jeton Têtard, dans data/tokens.csv.
 const TADPOLE_TOKEN: String = "tetard"
 ## Le terrain Marécage, celui du scénario du POC (Balbuzard pêcheur y a +1/0).

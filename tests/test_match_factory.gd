@@ -33,6 +33,30 @@ func test_each_player_plays_the_deck_of_his_people() -> void:
 	assert_eq(game.state.players[BIRDS].deck[0].data.race, "Oiseau")
 
 
+func test_the_factory_loads_the_texts_of_the_tooltips() -> void:
+	assert_not_null(factory.create_poc(SEED), ", ".join(factory.errors))
+	var traits: Array[String] = []
+	for trait_data: TraitData in factory.traits:
+		traits.append(trait_data.trait_name)
+	assert_has(traits, CardIds.FLYING_TRAIT)
+	var races: Array[String] = []
+	for race: RaceData in factory.races:
+		races.append(race.race_name)
+	assert_has(races, "Batracien")
+	var allegiances: Array[String] = []
+	for allegiance: AllegianceData in factory.allegiances:
+		allegiances.append(allegiance.allegiance_name)
+	assert_has(allegiances, factory.scenario.sides[BATRACHIANS].allegiance)
+
+
+func test_a_match_that_cannot_be_built_leaves_no_tooltip_text() -> void:
+	factory.create_poc(SEED)
+	assert_null(factory.create("bataille_inconnue", SEED))
+	assert_eq(factory.traits.size(), 0)
+	assert_eq(factory.races.size(), 0)
+	assert_eq(factory.allegiances.size(), 0)
+
+
 func test_the_same_seed_gives_the_same_match() -> void:
 	assert_eq_deep(_starting_hand(SEED), _starting_hand(SEED))
 	assert_ne(_starting_hand(SEED), _starting_hand(SEED + 1), "une autre graine, une autre main")

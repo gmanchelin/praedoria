@@ -1,7 +1,8 @@
 class_name MatchFactory
 extends RefCounted
 ## Monte un match depuis data/ : le scénario (terrain, premier joueur, objectifs, commandants), le deck
-## du peuple de chaque camp, les jetons et les races. Les joueurs suivent l'ordre des camps du
+## du peuple de chaque camp, les jetons et les races. Il charge aussi les textes que l'UI affiche en
+## infobulle : les traits, les races et les allégeances. Les joueurs suivent l'ordre des camps du
 ## scénario : dans celui du POC, le Peuple du Grand-Étang est le joueur 0, les Prédateurs Aériens le
 ## joueur 1, et ce sont eux qui commencent.
 ##
@@ -13,6 +14,8 @@ const TERRAINS_PATH: String = "res://data/terrains.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
+const TRAITS_PATH: String = "res://data/traits.csv"
+const ALLEGIANCES_PATH: String = "res://data/allegiances.csv"
 ## Le deck de chaque peuple, par son nom dans data/scenarios.csv.
 const DECK_PATHS: Dictionary[String, String] = {
 	"Peuple du Grand-Étang": "res://data/deck_batrachians.csv",
@@ -23,6 +26,12 @@ var errors: Array[String] = []
 ## Le scénario et le terrain du dernier match monté, pour les afficher (peuples, allégeances, noms).
 var scenario: ScenarioData = null
 var terrain: TerrainData = null
+## Les traits, races et allégeances du dernier match monté, pour les infobulles des cartes. Les textes
+## des infobulles sont des données comme les autres : une erreur dans leurs fichiers empêche le match,
+## avec un message qui désigne la ligne fautive.
+var traits: Array[TraitData] = []
+var races: Array[RaceData] = []
+var allegiances: Array[AllegianceData] = []
 
 
 ## Le match de ce scénario, avant son début : l'UI s'abonne à ses événements, puis appelle start().
@@ -30,6 +39,9 @@ var terrain: TerrainData = null
 func create(scenario_id: String, seed_value: int) -> Match:
 	errors.clear()
 	terrain = null
+	traits = []
+	races = []
+	allegiances = []
 	scenario = _load_scenario(scenario_id)
 	if scenario == null:
 		return null
@@ -44,8 +56,15 @@ func create(scenario_id: String, seed_value: int) -> Match:
 	setup.tokens = token_loader.load_file(TOKENS_PATH)
 	_collect_errors(token_loader)
 	var race_loader := RaceLoader.new()
-	setup.races = race_loader.load_file(RACES_PATH)
+	races = race_loader.load_file(RACES_PATH)
 	_collect_errors(race_loader)
+	setup.races = races
+	var trait_loader := TraitLoader.new()
+	traits = trait_loader.load_file(TRAITS_PATH)
+	_collect_errors(trait_loader)
+	var allegiance_loader := AllegianceLoader.new()
+	allegiances = allegiance_loader.load_file(ALLEGIANCES_PATH)
+	_collect_errors(allegiance_loader)
 	terrain = _load_terrain(scenario.terrain_id)
 	var commander_loader := CommanderLoader.new()
 	var commanders: Array[CommanderData] = commander_loader.load_file(COMMANDERS_PATH)

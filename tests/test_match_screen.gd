@@ -134,6 +134,25 @@ func test_the_question_takes_the_keyboard_focus() -> void:
 		assert_eq(focused.text, ActionLabels.of(screen.choice_actions()[0], screen.game))
 
 
+## T08b : l'écran donne aux cartes les textes de data/ pour leurs infobulles.
+func test_the_cards_of_the_screen_explain_their_race() -> void:
+	var birds: PlayerState = screen.game.state.players[BIRDS]
+	birds.hand.append(CardInstance.new(_card("res://data/deck_birds.csv", "faucon_pelerin")))
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	await wait_process_frames(2)
+	var falcon: CardView = screen.hand_views(BIRDS)[-1]
+	var found: Array[String] = []
+	for x: int in range(0, int(falcon.size.x), 3):
+		for y: int in range(0, int(falcon.size.y), 3):
+			var tooltip: String = falcon.tooltip_at(Vector2(x, y))
+			if tooltip.begins_with("Oiseau\n") and not found.has(tooltip):
+				found.append(tooltip)
+	assert_eq(found.size(), 1, "le survol de la race")
+	if found.size() == 1:
+		assert_string_contains(found[0], "%s : " % CardIds.FLYING_TRAIT)
+		assert_false(found[0].contains(CardGlossary.MISSING_TEXT))
+
+
 ## GDD, Quand jouer un sort rapide : la question posée au joueur qui a un sort rapide jouable.
 func test_a_player_with_a_fast_spell_is_asked_whether_to_respond() -> void:
 	var game: Match = screen.game
