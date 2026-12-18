@@ -4,33 +4,45 @@ Dec 16, 2026 · @Gabriel
 
 ## Le pitch
 
-Un jeu de cartes à collectionner solo, avec deckbuilding et une histoire très présente, sur un continent peuplé d'animaux anthropomorphes. Le joueur incarne les batraciens, un peuple de proies qui ne cherche pas à abolir la prédation mais à l'encadrer : un rapport d'échange qui respecte leurs droits et leurs libertés.
+Un jeu de cartes à collectionner solo, avec deckbuilding et une histoire très présente, sur un continent peuplé d'animaux anthropomorphes. Le joueur incarne le Peuple du Grand-Étang, des batraciens : un peuple de proies qui ne cherche pas à abolir la prédation mais à l'encadrer, par un rapport d'échange qui respecte leurs droits et leurs libertés.
 
-La signature du jeu : chaque bataille impose ses propres conditions de victoire, différentes pour chaque camp, selon le moment du scénario et son contexte.
+La signature du jeu : chaque bataille impose ses propres conditions de victoire, différentes pour chaque allégeance, selon le moment du scénario et son contexte.
 
 **Titre** : *Praedoria*, du nom du continent (du latin *praeda*, la proie). Disponibilité du nom à vérifier.
 
 ## Univers et ton
 
-- **Le continent** : Praedoria, un grand territoire d'animaux anthropomorphes, organisés en pays et en espèces. Jeux de pouvoir, alliances et trahisons, dans l'esprit des Trois Royaumes.
+- **Le continent** : Praedoria, un grand territoire d'animaux anthropomorphes, organisés en peuples. Jeux de pouvoir, alliances et trahisons, dans l'esprit des Trois Royaumes.
 - **La prédation comme enjeu politique** : des peuples carnivores avides de pouvoir conquièrent les autres pour les asservir et en faire des réserves de nourriture.
 - **Les hommes, absents et idéalisés** : aucun humain ne vit sur le continent. Certains peuples les voient comme le prédateur suprême, seul légitime au sommet de la chaîne alimentaire.
 - **Le ton** : des dessins mignons au service d'une histoire mature (esclavage, sacrifice, nihilisme, contrat social).
 - **Une ambiguïté à exploiter** : les batraciens sont eux-mêmes prédateurs d'insectes. Leurs adversaires peuvent leur renvoyer cette contradiction.
 
+## Vocabulaire
+
+- **Peuple** : vit sur un territoire du continent de Praedoria et se compose d'une ou plusieurs races. Les Charognards, par exemple, réunissent des races variées (Oiseau, Canidé).
+- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales. Un sort peut aussi porter une race : il ne peut alors cibler qu'une créature de cette race.
+- **Allégeance** : indiquée sur chaque carte Créature, à côté de sa race. Elle porte les archétypes et peut relier des races et des peuples différents. Un sort peut aussi porter une allégeance : il ne peut alors cibler qu'une créature de cette allégeance. Tous les membres d'une allégeance défendent la même cause : dans un match, deux allégeances s'affrontent.
+- **Territoire** : le lieu où vit un peuple.
+- **Terrain** : le lieu d'une bataille, choisi par le scénario. Il peut accorder des bonus à certaines races.
+- **Entité** : une créature ou un artéfact posé sur un emplacement du plateau.
+- **Jeton** : une créature créée par un effet, hors deck. Les règles des créatures s'appliquent aux jetons, sauf mention contraire.
+
 ## Peuples
 
 | Peuple | Rôle dans l'histoire | Philosophie | Pistes de mécaniques |
 | --- | --- | --- | --- |
-| Batraciens (grenouilles, crapauds, salamandres, axolotls) | Peuple du joueur | Proies conscientes de leur condition, qui veulent faire société : une prédation encadrée, négociée, qui respecte leurs droits | Peau toxique qui punit l'attaquant, régénération (axolotls), métamorphose têtard → adulte, avantage amphibie (eau/terre), conviction |
-| Oiseaux chasseurs | Premiers antagonistes | Peuple carnivore en conquête permanente, qui asservit les proies | Agressivité, vitesse, vol (blocable seulement par certaines créatures), attaques en piqué |
+| Peuple du Grand-Étang : races Batracien (grenouilles, crapauds, salamandres, axolotls) et Bébé Batracien | Peuple du joueur | Proies conscientes de leur condition, qui veulent faire société : une prédation encadrée, négociée, qui respecte leurs droits | Peau toxique qui punit l'attaquant, régénération (axolotls), métamorphose têtard → adulte, avantage amphibie (eau/terre), conviction |
+| Peuple des Prédateurs Aériens (nom provisoire) : race Oiseau | Premiers antagonistes | Peuple carnivore en conquête permanente, qui asservit les proies | Agressivité, vitesse, vol, attaques en piqué |
 | Peuple dévot des hommes : petits mammifères (lapins, mulots…) | Allié potentiel des batraciens | Proies nihilistes : s'il faut un prédateur au sommet, seul l'homme en a la légitimité. Face à un prédateur du continent, ils préfèrent se détruire | Prières, sacrifice de ses créatures, défausse du dessus de son propre deck pour détruire des cartes adverses |
 
 Le peuple dévot est chassé par les mêmes rapaces que les batraciens, notamment les buses : l'ennemi commun rend l'alliance crédible. Une attaque des oiseaux suffit à déclencher leur mode kamikaze.
 
+**Batracien et Bébé Batracien.** La race Bébé Batracien ne regroupe que les jetons Têtard. La distinction est voulue : on peut renforcer les Batraciens sans renforcer les Têtards, des créatures faibles et inoffensives. Une race Poisson pourrait un jour rejoindre le Peuple du Grand-Étang ; le POC s'en tient à la race Batracien.
+
 ### Les charognards nécromanciens
 
-**Espèces** : corbeaux, hyènes, vautours, coyotes…
+**Peuple** : Charognards (prévu après le POC). **Races** : Oiseau (corbeaux, vautours…), Canidé (coyotes…), race des hyènes à définir. **Allégeance** : Culte de la Mort.
 
 Un peuple très puissant, retiré dans une zone reculée du continent. Ils savent qu’ils existeront toujours : la mort est un cycle naturel, et tant qu’il y aura des créatures pour mourir, ils prospéreront. Ils n’ont donc pas de volonté de conquête à proprement parler.
 
@@ -60,26 +72,28 @@ Un match se joue sur un plateau à deux lignes de trois emplacements par joueur,
 ### Ressources
 
 - On gagne 1 point de ressource par tour, jusqu’à 10 au maximum (comme le mana de Hearthstone). Les points se rechargent au début de chaque tour.
-- On peut garder des points pour jouer certaines cartes pendant le tour adverse, comme à Magic.
+- On peut garder des points pour jouer des sorts rapides pendant le tour adverse, comme à Magic.
 - Pas de système de couleurs : l’équilibrage repose d’abord sur les synergies de race, puis d’allégeance. Les alliances réunissent plusieurs peuples dans un deck ; il faudra éviter qu’une synergie (mammifères kamikazes + grenouilles, par exemple) rende inutiles les decks d’un seul peuple.
 
 ### Terrain
 
 Chaque bataille se déroule sur un terrain qui n’est pas une carte : il découle du lieu de l’affrontement choisi par le scénario.
 
-- Un terrain favorise souvent une espèce. Le peuple qui défend chez lui est à l’aise ; celui qui attaque à domicile est désavantagé.
-- Des terrains neutres existent quand les deux camps se déplacent.
+- Un terrain accorde des bonus à une ou plusieurs races : toute créature de ces races en jeu en bénéficie, quelle que soit son allégeance.
+- Des terrains neutres existent quand les deux allégeances se déplacent.
 - Certains effets peuvent annuler le terrain en place pendant X tours.
 
 **Marécage – le Grand-Étang.** Lieu sacré des Batraciens, où ils naissent tous. Les femelles pondent dans ce havre de paix ; les œufs sont abrités au plus profond de l’étang, dans la Couveuse (nom à redéfinir). La Grappe d’Œufs du Grand-Étang en provient.
 
-- Sur ce territoire, les Batraciens gagnent un bonus permanent de +1/+1 et +1 PV.
+- Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1/+1 et +1 PV.
 - Au début de sa phase principale, chaque joueur peut invoquer un jeton Têtard 0/0 (1 PV), y compris l’adversaire. Sans effet qui exploite ces jetons, l’envahisseur risque de remplir son terrain de créatures inutiles.
-- Les jetons Têtard sont de race **Bébé Batracien** : les créatures Bébé Batracien ne peuvent pas attaquer (l’envahisseur ne peut donc pas s’en servir pour attaquer chaque tour à moindre coût), et ils ne profitent pas des bonus des Batraciens (dont celui du marécage).
+- Les jetons Têtard sont de race **Bébé Batracien** : ils ne profitent pas des bonus des Batraciens (dont celui du marécage).
+- Un Têtard peut attaquer, mais avec 0 d’Attaque il ne blesse pas, donc il ne brise pas la Paix. Attaquer peut quand même servir : si un effet lui donne Peau toxique, ou pour le sacrifier contre une créature à Contre-attaque et libérer un emplacement.
 
 ### Deck
 
 - Decks de 30 cartes. Quand le deck est vide, la défausse est remélangée pour former un nouveau deck.
+- Si le deck et la défausse sont vides au moment de piocher, on ne pioche pas, sans autre pénalité.
 - Le deck out ne fait gagner ou perdre que si le scénario l’impose : autodestruction des kamikazes (auto-meule), ou meule du deck adverse (par exemple détruire les vivres d’une armée).
 
 ### Début et fin de partie
@@ -94,7 +108,9 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Main de départ** : 5 cartes, sans mulligan.
 
-**Fin de partie** : le match se termine dès qu’un camp remplit sa condition de victoire. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps.
+**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps.
+
+**Limite de tours** : au-delà de 200 tours, le match est déclaré nul. Cette limite ne devrait jamais être atteinte : si elle l’est, c’est sans doute une boucle d’interactions imprévue, à corriger.
 
 **Compteurs d’objectif** : affichés sur une ligne sous celle des ressources, éteints au départ, ils s’allument au fur et à mesure qu’on les gagne.
 
@@ -102,25 +118,31 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 1. **Pioche** : y compris pour le premier joueur, dès son premier tour
 2. **Phase principale** : dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu
-3. **Phase de combat** : chaque créature attaque une créature ennemie de son choix (dans sa portée) ou change de ligne. On peut aussi échanger la position de ses deux commandants.
-4. **Fin de tour** : effets de fin de tour (poison, compteurs…). Au-delà de 8 cartes en main, on se défausse jusqu’à en avoir 8.
+3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer des capacités « Engager : » et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
+4. **Fin de tour** : effets de fin de tour (poison, compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
 
 ### Combat
 
 Les créatures ont une attaque, une défense et des PV. Les dégâts infligés valent l’attaque de l’attaquant moins la défense du défenseur.
 
 - Exemple : une créature 3/2 attaque une 4/2. La 4/2 subit 3 − 2 = 1 dégât.
-- **Contre-attaque** : si le défenseur survit et possède ce pouvoir, il riposte avec le même calcul (ici 4 − 2 = 2 dégâts).
+- **Contre-attaque** : si le défenseur survit et possède ce pouvoir, il riposte avec le même calcul (ici 4 − 2 = 2 dégâts). La riposte ignore la portée, et elle fonctionne même si le défenseur est engagé.
 - Les dégâts restent jusqu’à la mort de la créature : pas de soin en fin de tour. Plusieurs petites créatures peuvent abattre une grosse.
+- Un soin ne fait pas dépasser les PV max. L’Attaque et la Défense ne descendent jamais sous 0.
+- Les dégâts qui ne viennent ni d’une attaque ni d’une riposte (sorts, poison) ignorent la Défense.
 - Chaque créature a une **portée** d’attaque.
-- **Vol** : la créature peut changer de ligne ET attaquer dans la même phase de combat.
-- **Attaque inférieure ou égale à la défense** : aucun dégât. Attaquer reste utile grâce aux pouvoirs : peau empoisonnée (1 dégât à la fin du tour de chaque joueur à la créature qui l’attaque ou qu’elle attaque), réduction de portée, destruction de la cible ou des deux combattants (kamikazes).
+- **Vol** : la créature peut changer de ligne ET attaquer dans la même phase de combat : au plus un changement de ligne et une attaque.
+- **Attaque inférieure ou égale à la défense** : aucun dégât. Attaquer reste utile grâce aux pouvoirs : Peau toxique (1 dégât à la fin du tour de chaque joueur à la créature qui l’attaque ou qu’elle attaque), réduction de portée, destruction de la cible ou des deux combattants (kamikazes).
+- **Poison** : Peau toxique empoisonne une créature, pas un artéfact, même si l’attaque ne fait aucun dégât. Une créature empoisonnée subit 1 dégât à la fin du tour de chaque joueur, jusqu’à sa mort. Le poison ne se cumule pas.
 
 ### Portée et lignes
 
 - Portée 1 : la créature n’atteint que la ligne la plus proche, c’est-à-dire la ligne de front adverse depuis sa propre ligne de front.
 - Portée 2 : depuis la ligne arrière, elle atteint la ligne de front adverse ; depuis la ligne de front, elle atteint aussi la ligne arrière adverse, même si notre ligne de front est occupée.
-- **Avancée automatique** : à la fin d’un combat, si la ligne de front d’un camp est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
+- **Distance entre lignes** : de sa ligne de front à la ligne de front adverse, 1 ; de sa ligne de front à la ligne arrière adverse, 2 ; de sa ligne arrière à la ligne de front adverse, 2 ; de sa ligne arrière à la ligne arrière adverse, 3. Une créature atteint les lignes adverses dont la distance ne dépasse pas sa portée. Une ligne vide ne raccourcit pas la distance.
+- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…) ; pendant une attaque, elle attend la fin de l’attaque. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
+- On ne peut pas invoquer en ligne arrière sans au moins une créature en ligne de front.
+- **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
 
 **Exemple de séquence.** L’adversaire a 1 créature devant et 3 derrière. Ma créature de front (portée 1) et une de mes créatures arrière (portée 2) abattent sa créature de front. Ses 3 créatures arrière avancent automatiquement et deviennent la cible de mes autres créatures arrière de portée 2, qui ne pouvaient pas les atteindre avant.
@@ -135,6 +157,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Deux commandants hors deck : un pour la ligne de front, un pour la ligne arrière. Ce sont des **cartes passives**, jamais invoquées sur le terrain : elles ne peuvent ni être attaquées ni mourir. Chaque commandant est un personnage de l’histoire ; s’il doit mourir, c’est à l’issue d’un scénario, pas d’un match.
 - Chaque peuple dispose de plusieurs commandants, un par personnage.
 - Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour.
+- L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
 - Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+2 aux Batraciens en jeu.
 
@@ -142,8 +165,10 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 
 Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début du tour de leur propriétaire.
 
+- Une créature arrive en jeu dégagée : elle peut attaquer ou changer de ligne dès la phase de combat du tour où elle est invoquée.
 - Attaquer ou changer de ligne en phase de combat engage la créature.
 - Une capacité activée « engager : … » engage aussi : une créature soigneuse qui soigne ne pourra ni attaquer ni changer de ligne ce tour-là.
+- Les capacités « Engager : » s’activent pendant sa phase principale et pendant sa phase de combat, entre deux attaques.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
 
@@ -153,30 +178,36 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 | --- | --- | --- |
 | Créature | Un emplacement de ligne de front ou arrière | Nom, coût, Attaque, Défense, PV, portée, race, allégeance, 1 ou 2 effets |
 | Artéfact | Un emplacement de la ligne arrière uniquement, jamais déplacé | Nom, coût, Défense, PV, type (biologique, religieux, technologique…), 1 ou 2 effets ; pas d’attaque |
-| Sort | Zone de résolution, puis défausse | Lancé pendant son tour ou celui de l’adversaire |
-| Jeton | Un emplacement de ligne | Créé par un effet, hors deck (ex. Têtard, race Bébé Batracien) |
+| Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse) |
+
+Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien).
+
+Un sort qui porte une race ne peut cibler qu’une créature de cette race ; de même pour l’allégeance. Repli dans l’étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
 Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se lire d’un coup d’œil, sans pile de cartes superposées.
 
 **Sorts et effets durables.** Un sort passe par la zone de résolution puis va à la défausse. Un effet qui doit durer devient un artéfact et prend un emplacement de la ligne arrière, ce qui oblige à choisir entre une créature et un effet permanent.
 
+**Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
+
 **Artéfacts.** Ils ont des PV et une Défense mais pas d’attaque : les créatures peuvent les cibler. En ligne arrière, ils sont plus difficiles à atteindre (portée 2 depuis la ligne de front). Leurs effets doivent être assez puissants pour justifier la place qu’ils prennent. Exemples : Grappe d’Œufs du Grand-Étang (biologique), Église du Saint-Prédateur (religieux), Catapulte (technologique).
 
 ### Anatomie des cartes
 
-- **Race** (Batracien, Oiseau de proie…) : porte les synergies principales.
-- **Allégeance** (Peuple pacifiste, Dévot du Grand-Prédateur, Armée de la Paix…) : porte les archétypes et relie des races différentes. Un deck d’alliance mammifères + batraciens jouera par exemple l’Armée de la Paix plutôt que les jetons Têtard.
-- **Classe** (guerrier, soigneur, kamikaze…) : à confirmer, peut-être une couche de complexité inutile.
+- **Race** (Batracien, Oiseau…) : porte les synergies principales.
+- **Allégeance** (Pacifistes, Dévot du Grand-Prédateur, Armée de la Paix…) : porte les archétypes et relie des races différentes. Un deck d’alliance mammifères + batraciens jouera par exemple l’Armée de la Paix plutôt que les jetons Têtard.
 - **Effets** : 2 au maximum par carte, passifs (« tant que cette créature est en jeu, les créatures adverses ont −1/0 ») ou actifs (« engager : soignez 3 PV à l’une de vos créatures »).
 - **Mots-clés** : un effet récurrent porte un nom court sur la carte, et son texte complet s’affiche en infobulle au survol.
 
 | Mot-clé | Race | Effet |
 | --- | --- | --- |
-| Vol | Oiseaux de proie | En s’engageant en phase de combat, attaquer et/ou changer de ligne, dans l’ordre de son choix |
-| Croissance (nom provisoire) | Batraciens | Détruire 1 jeton Têtard en jeu pour réduire de 1 le coût d’invocation de cette créature |
+| Vol | Oiseau | En s’engageant en phase de combat, attaquer et/ou changer de ligne, dans l’ordre de son choix |
+| Croissance (nom provisoire) | Batracien | Détruire 1 de vos jetons Têtard en jeu pour réduire de 1 le coût d’invocation de cette créature. Facultatif, un Têtard par invocation depuis la main ; le coût ne descend pas sous 0 |
 | Contre-attaque | — | Si le défenseur survit, il riposte avec le même calcul de dégâts |
+| Peau toxique | — | Une créature qui attaque celle-ci, ou qu’elle attaque, est empoisonnée |
+| Empoisonné | — | La créature subit 1 dégât à la fin du tour de chaque joueur |
 
-Tous les Batraciens ont Croissance, et tous les Oiseaux de proie ont le Vol. Les artéfacts n’ont pas d’allégeance.
+Toutes les créatures de race Batracien ont Croissance, et toutes celles de race Oiseau ont le Vol. Les artéfacts n’ont pas d’allégeance.
 
 **Exemple : Troubadour Batracien** (allégeance Armée de la Paix)
 
@@ -185,7 +216,7 @@ Tous les Batraciens ont Croissance, et tous les Oiseaux de proie ont le Vol. Les
 
 ## Système de combat : les objectifs de bataille
 
-Les conditions de victoire ne dépendent pas d'un peuple mais du moment de la bataille et de son contexte. Le scénario assigne à chaque camp ses objectifs avant le match. Un même peuple peut donc gagner de façons très différentes d'une bataille à l'autre.
+Les conditions de victoire ne dépendent pas d'un peuple mais du moment de la bataille et de son contexte. Le scénario assigne à chaque allégeance ses objectifs avant le match. Un même peuple peut donc gagner de façons très différentes d'une bataille à l'autre.
 
 **Objectifs paramétrables.** Chaque objectif porte ses chiffres (nombre de tours, de créatures, de marqueurs, de prières). Monter ces curseurs rend un combat plus dur ; les combats facultatifs les plus durs promettent de meilleures récompenses.
 
@@ -204,7 +235,7 @@ Les conditions de victoire ne dépendent pas d'un peuple mais du moment de la ba
 - **Scénarios facultatifs** : les objectifs sont inscrits explicitement.
 - **Quête principale** : l'oracle s'exprime par une prédiction plus floue (« Il nous faudra tenir face aux affrontements qui nous attendent »). On connaît la nature de l'objectif avant le deckbuilding ; les chiffres (par exemple le nombre de tours à tenir) sont révélés juste avant le combat.
 
-**Compteurs visibles.** Les objectifs des deux camps restent affichés pendant le match : chaque bataille est une course entre deux compteurs.
+**Compteurs visibles.** Les objectifs des deux allégeances restent affichés pendant le match : chaque bataille est une course entre deux compteurs.
 
 **Victoire par deck out.** C'est une course contre la montre : le deck se vide naturellement à chaque pioche de début de tour. Des cartes d'auto-meule appliquent des effets en jeu et accélèrent la victoire ; elles doivent avoir un coût. L'adversaire s'y oppose par des effets d'annulation, ou en remettant des cartes de la défausse dans le deck. La taille du deck devient un réglage d'équilibrage.
 
@@ -213,7 +244,7 @@ Les conditions de victoire ne dépendent pas d'un peuple mais du moment de la ba
 ## Boucle de jeu et campagne
 
 1. Le scénario amène une situation : invasion, ambassade, quête annexe.
-2. Une bataille se lance, avec des objectifs propres à chaque camp.
+2. Une bataille se lance, avec des objectifs propres à chaque allégeance.
 3. La victoire ou la défaite modifie l'histoire et rapporte des cartes.
 4. Le joueur ajuste ses decks avant la situation suivante.
 
@@ -231,27 +262,33 @@ Les conditions de victoire ne dépendent pas d'un peuple mais du moment de la ba
 
 Le POC doit répondre à une seule question : un match avec objectifs asymétriques est-il fun ?
 
-**Scénario du POC : l’invasion du Grand-Étang.** Les Oiseaux de proie attaquent les Batraciens chez eux, sur le terrain Marécage.
+**Scénario du POC : l’invasion du Grand-Étang.** Le Peuple des Prédateurs Aériens attaque le Peuple du Grand-Étang chez lui, sur le terrain Marécage. Les Prédateurs Aériens jouent en premier.
 
-| Camp | Objectif | Condition |
+| Allégeance | Objectif | Condition |
 | --- | --- | --- |
-| Batraciens | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Oiseaux de proie | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
+| Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
 
-- Seuls les dégâts de la phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort joué pendant la phase de combat (Serres lacérantes, par exemple) la brise.
-- Une attaque qui inflige au moins 1 dégât suffit à bloquer la Paix.
+- Seuls les dégâts de la phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide qui blesse une créature pendant la phase de combat la brise.
+- Une attaque qui inflige au moins 1 dégât à une créature (donc pas à un artéfact) suffit à bloquer la Paix. Blesser un jeton Têtard la bloque aussi, puisque c’est une créature.
 - Les jetons Têtard comptent comme créatures contrôlées, mais n’en donnent pas de compteur Conquête quand ils meurent.
+- Une créature tuée rapporte un compteur Conquête si elle meurt d’une attaque ou d’une riposte, quel que soit le tour ; pas si elle meurt d’un sort, même en phase de combat, ni du poison.
 - Le départ au 2e tour adverse évite une Paix gratuite au premier tour, où l’adversaire n’a qu’1 ressource.
-- Les deux objectifs ne peuvent pas se remplir au même tour : sans créature, les Batraciens ne gagnent pas de Paix.
+- Les deux objectifs ne peuvent pas se remplir au même tour : sans créature, les Pacifistes ne gagnent pas de Paix.
+
+**Précisions sur les cartes**
+
+- Crapaud-buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
+- Axolotl régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
 
 **Dedans**
 
-- Un match : batraciens contre oiseaux chasseurs
-- Le plateau à deux lignes, les ressources, le combat et un commandant de front et d’arrière par camp, selon les règles du match ; decks de 30 cartes avec un ou deux pouvoirs par peuple
+- Un match : Peuple du Grand-Étang contre Peuple des Prédateurs Aériens
+- Le plateau à deux lignes, les ressources, le combat et un commandant de front et d’arrière par allégeance, selon les règles du match ; decks de 30 cartes avec un ou deux pouvoirs par peuple
 - Le système d'objectifs avec 2 ou 3 types paramétrables : tenir N tours, vaincre N créatures, et si possible conviction ou prières
 - Une IA adverse basique, qui joue vers son objectif
 - Cartes en rectangles avec du texte, sans illustration
-- Cartes et objectifs décrits en données (Resources Godot)
+- Cartes et objectifs décrits en données (fichiers CSV de data/)
 - Tests automatiques de la logique de match
 
 **Dehors**
@@ -264,5 +301,4 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 ## Questions ouvertes
 
 - [ ] Quels autres peuples et terrains, et lesquels sont prédateurs ou proies ?
-- [ ] Faut-il une classe en plus de la race et de l’allégeance ?
 - [ ] Contenu : ajuster les deux decks de 30 cartes et les commandants (premier jet en cours)

@@ -4,10 +4,10 @@
 
 Praedoria est un jeu de cartes solo (TCG avec deckbuilding) très narratif, développé sous Godot.
 Des peuples d'animaux anthropomorphes s'affrontent sur le continent de Praedoria. Chaque bataille impose
-ses propres conditions de victoire, différentes pour chaque camp, selon le scénario.
+ses propres conditions de victoire, différentes pour chaque allégeance, selon le scénario.
 
-**Objectif actuel : le POC.** Un seul match jouable : Batraciens (joueur) contre Oiseaux de proie (IA),
-sur le terrain Marécage, scénario « L'invasion du Grand-Étang ». Pas de narration, pas d'art, pas de son.
+**Objectif actuel : le POC.** Un seul match jouable : le Peuple du Grand-Étang, des batraciens (joueur),
+contre le Peuple des Prédateurs Aériens, des oiseaux (IA), sur le terrain Marécage, scénario « L'invasion du Grand-Étang ». Pas de narration, pas d'art, pas de son.
 La seule question du POC : un match avec objectifs asymétriques est-il fun ?
 
 ## Sources de vérité

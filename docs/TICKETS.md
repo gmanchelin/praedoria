@@ -13,7 +13,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 **Périmètre**
 - Ajouter une colonne `id` (snake_case, stable) aux CSV des decks si elle manque — demander avant.
-- Modèles : `CardData` (commun), avec type Créature / Artéfact / Sort, et `CommanderData`.
+- Modèles : `CardData` (commun), avec type Créature / Artéfact / Sort et sous-type (Sort normal ou
+  rapide ; Artéfact biologique, technologique…), et `CommanderData`.
 - Champs : id, nom, exemplaires, type, coût, attaque, défense, PV, portée, race, allégeance,
   mots-clés (liste), texte d'effet.
 - Chargeur : lit un CSV et produit une liste de `CardData` ; construit un deck (liste d'instances
@@ -21,9 +22,11 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Fichier de constantes de règles (voir CLAUDE.md).
 
 **Critères d'acceptation**
-- [ ] Le deck Batraciens et le deck Oiseaux se chargent et font chacun exactement 30 cartes.
+- [ ] Le deck du Peuple du Grand-Étang et celui du Peuple des Prédateurs Aériens se chargent et font
+      chacun exactement 30 cartes.
 - [ ] Les mots-clés sont parsés en liste (« Peau toxique, Croissance » → 2 mots-clés).
-- [ ] Une carte Sort ou Artéfact sans attaque / portée se charge sans erreur (valeurs nulles gérées).
+- [ ] Une carte Sort ou Artéfact sans attaque, portée, race ou allégeance se charge sans erreur
+      (valeurs nulles gérées).
 - [ ] Un CSV mal formé produit une erreur claire, pas un plantage silencieux.
 
 **Hors périmètre** : effets des cartes, logique de match.
@@ -60,15 +63,16 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 **Périmètre**
 - Plateau : ligne de front et ligne arrière, 3 emplacements chacune, par joueur.
-- Invoquer une créature (payer son coût) sur un emplacement libre de la ligne choisie.
+- Invoquer une créature (payer son coût) sur un emplacement libre de la ligne choisie ; pas en ligne
+  arrière si la ligne de front n'a aucune créature.
 - Artéfacts : ligne arrière uniquement, jamais déplacés.
 - Engagement (tap) / dégagement au début du tour de son propriétaire.
-- Jetons Têtard : 0/0, 1 PV, race Bébé Batracien, ne peuvent pas attaquer, ne comptent pas comme
-  Batraciens.
-- **Croissance** : détruire 1 jeton Têtard en jeu pour réduire de 1 le coût d'invocation de la créature.
+- Jetons Têtard : 0/0, 1 PV, race Bébé Batracien, ne comptent pas comme Batraciens.
+- **Croissance** : détruire 1 de ses jetons Têtard pour réduire de 1 le coût d'invocation de la créature.
 
 **Critères d'acceptation**
 - [ ] Impossible d'invoquer sans assez de ressources ou sur un emplacement occupé.
+- [ ] Impossible d'invoquer en ligne arrière quand la ligne de front n'a aucune créature.
 - [ ] Impossible de poser un artéfact en ligne de front.
 - [ ] Les cartes engagées se dégagent au début du tour de leur propriétaire, pas avant.
 - [ ] Croissance réduit le coût de 1 et détruit exactement 1 Têtard.
@@ -88,8 +92,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Créature à 0 PV : détruite, va à la défausse (événement « créature tuée au combat »).
 - **Contre-attaque** : si le défenseur survit, il riposte avec le même calcul.
 - Les artéfacts sont des cibles valides (PV + Défense, pas d'attaque).
-- Avancée automatique : à la fin d'un combat, si une ligne de front est vide, la ligne arrière avance
-  (les artéfacts restent).
+- Avancée automatique : dès qu'une ligne de front est vide, la ligne arrière avance (les artéfacts
+  restent) ; pendant une attaque, à la fin de l'attaque (voir GDD, « Portée et lignes »).
 
 **Critères d'acceptation**
 - [ ] Une 3/2 qui attaque une 4/2 lui inflige 1 dégât ; avec Contre-attaque, la 4/2 riposte de 2.
@@ -108,8 +112,12 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 **Périmètre**
 - Sort joué → zone de résolution → effet → défausse.
-- Fenêtre de réponse : l'adversaire peut répondre par **un** sort « jouable en réponse » ; pas de
-  réponse à une réponse.
+- Sort normal : jouable pendant sa phase principale. Sort rapide : jouable n'importe quand, en réponse
+  ou sous la condition indiquée sur la carte.
+- Un sort qui porte une race ou une allégeance ne peut cibler qu'une créature de cette race ou de
+  cette allégeance.
+- Fenêtre de réponse : l'adversaire peut répondre par **un** sort rapide ; pas de réponse à une
+  réponse.
 - Attaque ratée : la cible n'est plus éligible après une réponse → l'attaque est ratée, l'attaquant
   reste engagé, puis fin du combat et avancée automatique éventuelle.
 - Replay : une réponse amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
@@ -118,8 +126,9 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Implémenter les effets de toutes les cartes des deux decks du POC.
 
 **Critères d'acceptation**
-- [ ] Un sort non « jouable en réponse » ne peut pas être joué pendant le tour adverse.
+- [ ] Un sort normal ne peut être joué que pendant la phase principale de son lanceur.
 - [ ] Impossible de répondre à une réponse.
+- [ ] Repli dans l'étang (race Batracien) ne peut pas cibler un Têtard.
 - [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
 - [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
 - [ ] Chaque carte des deux decks a au moins un test de son effet.
@@ -133,20 +142,21 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Périmètre**
 - Système d'objectifs : une classe par type, qui écoute les événements du moteur ; compteurs visibles.
 - Scénario « L'invasion du Grand-Étang » (voir GDD) :
-  - Batraciens, **Contenir l'invasion** : à partir du 2e tour adverse, si l'adversaire termine sa
+  - Pacifistes (Peuple du Grand-Étang), **Contenir l'invasion** : à partir du 2e tour adverse, si l'adversaire termine sa
     phase de combat sans avoir blessé leurs créatures, et s'ils contrôlent au moins une créature :
     +1 Paix. 3 Paix = victoire.
-  - Oiseaux, **Décimer l'ennemi** : +1 Conquête par créature ennemie non-jeton tuée au combat ; +1 à la
+  - Armée des prédateurs (Peuple des Prédateurs Aériens), **Décimer l'ennemi** : +1 Conquête par créature ennemie non-jeton tuée au combat ; +1 à la
     fin de leur tour si l'adversaire ne contrôle aucune créature à la fin de leur phase de combat.
     7 Conquête = victoire.
-- Terrain Marécage : Batraciens +1/+1 et +1 PV ; au début de sa phase principale, chaque joueur peut
+- Terrain Marécage : créatures de race Batracien +1/+1 et +1 PV ; au début de sa phase principale, chaque joueur peut
   invoquer un jeton Têtard.
 - Scénario décrit en données (premier joueur, terrain, objectifs et leurs paramètres).
 
 **Critères d'acceptation**
 - [ ] Une attaque qui inflige au moins 1 dégât en phase de combat bloque la Paix ce tour.
-- [ ] Poison ou sort de phase principale : ne bloque pas la Paix. Sort joué en phase de combat :
-      la bloque.
+- [ ] Poison ou sort de phase principale : ne bloque pas la Paix. Sort rapide qui blesse une créature
+      en phase de combat : la bloque.
+- [ ] Blesser un Têtard bloque la Paix.
 - [ ] Aucune Paix au 1er tour adverse.
 - [ ] Les jetons tués ne donnent pas de Conquête.
 - [ ] Le match se termine dès qu'un compteur atteint son seuil.
@@ -156,7 +166,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 ## T07 — Commandants
 
-**Objectif** : les deux commandants par camp.
+**Objectif** : les deux commandants par allégeance.
 
 **Périmètre**
 - Deux commandants hors deck : un de front, un d'arrière ; jamais sur le plateau, ni attaquables.
@@ -185,7 +195,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Mode « deux joueurs humains sur le même écran » pour tester sans IA.
 
 **Critères d'acceptation**
-- [ ] Un match complet se joue de bout en bout à la souris, jusqu'à la victoire d'un camp.
+- [ ] Un match complet se joue de bout en bout à la souris, jusqu'à la victoire d'une allégeance.
 - [ ] L'UI ne contient aucune règle : elle appelle l'API du moteur et affiche son état.
 - [ ] Les actions impossibles sont grisées ou refusées avec un message clair.
 
@@ -193,18 +203,18 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 ## T09 — IA adverse basique
 
-**Objectif** : jouer contre les Oiseaux.
+**Objectif** : jouer contre le Peuple des Prédateurs Aériens.
 
 **Périmètre**
 - L'IA joue via la même API que le joueur.
 - Stratégie simple, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
   peut tuer, bloquer la Paix adverse quand c'est possible.
-- Mode simulation : IA contre IA en headless, N parties, taux de victoire par camp.
+- Mode simulation : IA contre IA en headless, N parties, taux de victoire par allégeance.
 
 **Critères d'acceptation**
 - [ ] L'IA ne fait jamais d'action illégale.
 - [ ] Un match IA contre IA se termine toujours (pas de boucle infinie).
-- [ ] La simulation de 1 000 parties sort un taux de victoire par camp.
+- [ ] La simulation de 1 000 parties sort un taux de victoire par allégeance.
 
 ---
 

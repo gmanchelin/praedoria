@@ -1,5 +1,5 @@
-id,faction,name,front_effect,back_effect
-general_batracien,Batraciens,Général Batracien,"Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",Engager : vos Batraciens en jeu gagnent +1/+2 jusqu'à votre prochain tour.
-pretresse_du_grand_etang,Batraciens,Prêtresse du Grand-Étang,Engager : soignez 2 PV à l'une de vos créatures.,"Engager : piochez une carte, puis défaussez une carte."
-seigneur_des_serres,Oiseaux de proie,Seigneur des Serres,Engager : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour.,Engager : l'une de vos créatures qui a tué une créature ce tour se dégage.
-grand_duc_stratege,Oiseaux de proie,Grand-Duc stratège,Engager : regardez les 3 cartes du dessus de votre deck et remettez-les dans l'ordre de votre choix.,Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour.
+id,people,name,front_effect,back_effect
+general_batracien,Peuple du Grand-Étang,Général Batracien,"Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",Engager : vos Batraciens en jeu gagnent +1/+2 jusqu'à votre prochain tour.
+pretresse_du_grand_etang,Peuple du Grand-Étang,Prêtresse du Grand-Étang,Engager : soignez 2 PV à l'une de vos créatures.,"Engager : piochez une carte, puis défaussez une carte."
+seigneur_des_serres,Peuple des Prédateurs Aériens,Seigneur des Serres,Engager : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour.,Engager : l'une de vos créatures qui a tué une créature ce tour se dégage.
+grand_duc_stratege,Peuple des Prédateurs Aériens,Grand-Duc stratège,Engager : regardez les 3 cartes du dessus de votre deck et remettez-les dans l'ordre de votre choix.,Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour.
