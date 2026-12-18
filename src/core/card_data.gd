@@ -48,3 +48,9 @@ func is_spell() -> bool:
 
 func has_keyword(keyword: String) -> bool:
 	return keywords.has(keyword)
+
+
+## Comparaison exacte du nom de la race : un Bébé Batracien n'est pas un Batracien, et un Oiseau
+## Charognard ne serait pas un Oiseau. Tout effet qui vise une race passe par ici.
+func is_of_race(race_name: String) -> bool:
+	return race != "" and race == race_name

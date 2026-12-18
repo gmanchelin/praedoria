@@ -144,6 +144,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…), une fois sa résolution terminée ; pendant une attaque, elle attend la fin de l’attaque. Un coût qui vide la ligne de front (le Têtard détruit par Croissance, par exemple) ne fait avancer la ligne arrière que si la ligne de front est toujours vide à la fin de la résolution. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
 - On ne peut pas invoquer de créature en ligne arrière sans au moins une créature en ligne de front. Un artéfact, lui, peut toujours être posé en ligne arrière.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
+- La dernière créature de la ligne de front ne peut pas reculer : sinon, une seule action ferait avancer toute la ligne arrière, dégagée et prête à attaquer.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
 
 **Exemple de séquence.** L’adversaire a 1 créature devant et 3 derrière. Ma créature de front (portée 1) et une de mes créatures arrière (portée 2) abattent sa créature de front. Ses 3 créatures arrière avancent automatiquement et deviennent la cible de mes autres créatures arrière de portée 2, qui ne pouvaient pas les atteindre avant.
@@ -172,6 +173,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Les capacités « Engager : » s’activent pendant sa phase principale et pendant sa phase de combat, entre deux attaques.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
+- Une créature qui se dégage pendant le tour, grâce à un effet (Aigle royal, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
 
 ### Types de cartes
 
@@ -283,6 +285,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 
 - Crapaud-buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
 - Axolotl régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
+- Aigle royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 
 **Dedans**
 

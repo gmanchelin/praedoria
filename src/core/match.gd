@@ -110,6 +110,7 @@ func summon(
 	player.hand.erase(card)
 	player.board.place(card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
+	_advance_empty_front_lines()
 	return ActionResult.accepted()
 
 
@@ -132,6 +133,181 @@ func create_token(player_index: int, token_id: String, line: Board.Line, slot: i
 	player.board.place(token, line, slot)
 	events.token_created.emit(player_index, token, line, slot)
 	return ActionResult.accepted()
+
+
+## En phase de combat, une créature du joueur actif attaque une entité adverse à sa portée, et
+## s'engage. La cible perd Attaque − Défense PV. Si elle survit et a Contre-attaque, elle riposte avec
+## le même calcul, même engagée et quelle que soit la portée (GDD, Combat). Les morts vont en défausse,
+## puis, l'attaque terminée, une ligne de front vidée laisse avancer la ligne arrière.
+func attack(player_index: int, attacker: CardInstance, target: CardInstance) -> ActionResult:
+	var why_not: String = _why_player_cannot_act(player_index)
+	if why_not == "":
+		why_not = _why_creature_cannot_attack(state.active_player(), attacker, target)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = state.active_player()
+	var opponent: PlayerState = state.opponent_of(player.index)
+	attacker.has_attacked = true
+	_tap(player, attacker)
+	events.attack_declared.emit(player.index, attacker, target)
+	_deal_combat_damage(opponent, target, attacker, MatchEvents.DamageKind.ATTACK)
+	if _is_alive(target) and target.data.has_keyword(CardIds.COUNTER_ATTACK_KEYWORD):
+		_deal_combat_damage(player, attacker, target, MatchEvents.DamageKind.RIPOSTE)
+	_destroy_if_dead(opponent, target)
+	_destroy_if_dead(player, attacker)
+	events.attack_ended.emit(player.index, attacker, target)
+	_advance_empty_front_lines()
+	return ActionResult.accepted()
+
+
+## En phase de combat, une créature du joueur actif change de ligne : elle va sur l'emplacement libre
+## de son choix dans l'autre ligne, et s'engage. Impossible si cette ligne est pleine, ou si c'est la
+## dernière créature de la ligne de front. Sans Vol, elle n'attaque pas ce tour-là (GDD, Portée et
+## lignes).
+func change_line(player_index: int, creature: CardInstance, slot: int) -> ActionResult:
+	var why_not: String = _why_player_cannot_act(player_index)
+	if why_not == "":
+		why_not = _why_creature_cannot_change_line(state.active_player(), creature, slot)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = state.active_player()
+	var new_line: Board.Line = Board.other_line(player.board.line_of(creature))
+	player.board.remove(creature)
+	player.board.place(creature, new_line, slot)
+	creature.has_changed_line = true
+	_tap(player, creature)
+	events.entity_moved.emit(player.index, creature, new_line, slot, MatchEvents.MoveCause.LINE_CHANGE)
+	_advance_empty_front_lines()
+	return ActionResult.accepted()
+
+
+## Caractéristiques d'une entité en jeu. Les bonus (terrain, effets) s'y ajouteront ; l'Attaque et la
+## Défense ne descendent jamais sous 0 (GDD, Combat).
+func attack_of(entity: CardInstance) -> int:
+	return maxi(entity.data.attack, 0)
+
+
+func defense_of(entity: CardInstance) -> int:
+	return maxi(entity.data.defense, 0)
+
+
+func range_of(entity: CardInstance) -> int:
+	return entity.data.attack_range
+
+
+func remaining_hp_of(entity: CardInstance) -> int:
+	return entity.data.hp - entity.damage
+
+
+func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
+	if state.phase != MatchState.Phase.COMBAT:
+		return "On n'attaque qu'en phase de combat."
+	if not player.board.contains(attacker):
+		return "Cette créature n'est pas sur votre plateau."
+	if not attacker.data.is_creature():
+		return "Un artéfact n'attaque pas."
+	var why_not: String = _why_combat_action_is_spent(
+		attacker, attacker.has_attacked, attacker.has_changed_line, "Cette créature a déjà attaqué."
+	)
+	if why_not != "":
+		return why_not
+	var opponent: PlayerState = state.opponent_of(player.index)
+	if not opponent.board.contains(target):
+		return "Cette cible n'est pas sur le plateau adverse."
+	var attacker_line: Board.Line = player.board.line_of(attacker)
+	var target_line: Board.Line = opponent.board.line_of(target)
+	if not CombatRules.is_in_range(attacker_line, target_line, range_of(attacker)):
+		return "Cible hors de portée : elle est à distance %d, la portée est de %d." % [
+			CombatRules.distance(attacker_line, target_line), range_of(attacker)
+		]
+	return ""
+
+
+func _why_creature_cannot_change_line(player: PlayerState, creature: CardInstance, slot: int) -> String:
+	if state.phase != MatchState.Phase.COMBAT:
+		return "On ne change de ligne qu'en phase de combat."
+	if not player.board.contains(creature):
+		return "Cette créature n'est pas sur votre plateau."
+	if not creature.data.is_creature():
+		return "Un artéfact ne change jamais de ligne."
+	var why_not: String = _why_combat_action_is_spent(
+		creature, creature.has_changed_line, creature.has_attacked, "Cette créature a déjà changé de ligne."
+	)
+	if why_not != "":
+		return why_not
+	var current_line: Board.Line = player.board.line_of(creature)
+	if current_line == Board.Line.FRONT and not player.board.has_creature_in(Board.Line.FRONT, creature):
+		return "Votre dernière créature de ligne de front ne peut pas reculer."
+	var new_line: Board.Line = Board.other_line(current_line)
+	if player.board.is_full(new_line):
+		return "L'autre ligne est pleine."
+	if not Board.is_valid_slot(slot):
+		return "Cet emplacement n'existe pas."
+	if not player.board.is_free(new_line, slot):
+		return "Cet emplacement est occupé."
+	return ""
+
+
+## GDD, Engagement et Vol : attaquer ou changer de ligne engage la créature, qui ne peut alors plus
+## rien faire. Avec Vol, elle peut faire l'autre action en restant engagée : au plus une attaque et un
+## changement de ligne, dans l'ordre de son choix. `done` dit si l'action demandée est déjà faite,
+## `other_done` si l'autre l'est.
+func _why_combat_action_is_spent(
+	creature: CardInstance, done: bool, other_done: bool, done_message: String
+) -> String:
+	if not creature.tapped:
+		return ""
+	if done:
+		return done_message
+	if not other_done:
+		return "Cette créature est engagée."
+	if not creature.data.has_keyword(CardIds.FLYING_KEYWORD):
+		return "Sans Vol, une créature ne peut pas attaquer et changer de ligne dans la même phase."
+	return ""
+
+
+func _deal_combat_damage(
+	target_owner: PlayerState, target: CardInstance, source: CardInstance, kind: MatchEvents.DamageKind
+) -> void:
+	var amount: int = CombatRules.damage(attack_of(source), defense_of(target))
+	if amount == 0:
+		return
+	target.damage += amount
+	events.damage_dealt.emit(target_owner.index, target, amount, source, kind)
+
+
+func _is_alive(entity: CardInstance) -> bool:
+	return remaining_hp_of(entity) > 0
+
+
+func _destroy_if_dead(entity_owner: PlayerState, entity: CardInstance) -> void:
+	if not _is_alive(entity):
+		_destroy_entity(entity_owner, entity, MatchEvents.DestructionCause.COMBAT)
+
+
+func _tap(player: PlayerState, entity: CardInstance) -> void:
+	if entity.tapped:
+		return
+	entity.tapped = true
+	events.entity_tapped.emit(player.index, entity)
+
+
+## GDD, avancée automatique : dès que la ligne de front d'un joueur est vide, ses créatures de ligne
+## arrière passent en ligne de front, chacune sur l'emplacement en face du sien ; les artéfacts
+## restent. Appelée à la fin de chaque action, une fois sa résolution terminée.
+func _advance_empty_front_lines() -> void:
+	for player: PlayerState in state.players:
+		if not player.board.entities_in(Board.Line.FRONT).is_empty():
+			continue
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var entity: CardInstance = player.board.entity_at(Board.Line.BACK, slot)
+			if entity == null or not entity.data.is_creature():
+				continue
+			player.board.remove(entity)
+			player.board.place(entity, Board.Line.FRONT, slot)
+			events.entity_moved.emit(
+				player.index, entity, Board.Line.FRONT, slot, MatchEvents.MoveCause.AUTO_ADVANCE
+			)
 
 
 func _why_card_cannot_be_summoned(
@@ -198,17 +374,19 @@ func _spend_resources(player: PlayerState, amount: int) -> void:
 ## L'entité quitte le plateau : une carte va en défausse, un jeton disparaît (GDD, Vocabulaire).
 func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEvents.DestructionCause) -> void:
 	player.board.remove(entity)
-	entity.tapped = false
+	entity.leave_play()
 	if not entity.is_token:
 		player.discard.append(entity)
 	events.entity_destroyed.emit(player.index, entity, cause)
 
 
-## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire.
+## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire, et oublient leurs
+## actions de combat du tour précédent (même celles qu'un effet empêche de se dégager).
 func _untap_entities(player: PlayerState) -> void:
 	for entity: CardInstance in player.board.entities():
+		entity.reset_combat_actions()
 		if entity.tapped:
-			entity.tapped = false
+			entity.untap()
 			events.entity_untapped.emit(player.index, entity)
 
 

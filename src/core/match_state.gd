@@ -21,5 +21,9 @@ func active_player() -> PlayerState:
 	return players[active_player_index]
 
 
+func opponent_of(player_index: int) -> PlayerState:
+	return players[(player_index + 1) % RulesConfig.PLAYER_COUNT]
+
+
 func is_over() -> bool:
 	return outcome != Outcome.IN_PROGRESS

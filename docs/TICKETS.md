@@ -108,6 +108,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
       front est occupée.
 - [ ] Dernière créature de front tuée → la ligne arrière avance à la fin du combat, pas avant.
 - [ ] Une créature sans Vol ne peut pas changer de ligne et attaquer dans la même phase.
+- [ ] La dernière créature de la ligne de front ne peut pas reculer.
+- [ ] Une créature dégagée par un effet retrouve ses actions de combat.
 
 ---
 
@@ -142,6 +144,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
       si le plateau est plein.
 - [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
 - [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
+- [ ] L'Aigle royal ne se dégage qu'une fois par tour en tuant une créature.
 - [ ] Chaque carte des deux decks a au moins un test de son effet.
 
 ---
@@ -170,8 +173,6 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Blesser un Têtard bloque la Paix.
 - [ ] Aucune Paix au 1er tour adverse.
 - [ ] Le Marécage ne propose pas de Têtard à un joueur dont le plateau est plein.
-- [ ] Un Têtard ne reçoit pas le bonus Batracien du Marécage (le critère de T03, testé ici avec un vrai
-      bonus).
 - [ ] Les jetons tués ne donnent pas de Conquête.
 - [ ] Le match se termine dès qu'un compteur atteint son seuil.
 - [ ] Changer un seuil dans les données du scénario change la condition, sans toucher au code.
