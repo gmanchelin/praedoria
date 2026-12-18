@@ -64,6 +64,17 @@ func test_the_terrain_and_the_peoples_of_every_scenario_are_described() -> void:
 			assert_has(peoples, side.people, "%s : peuple sans commandant dans %s" % [scenario.id, COMMANDERS_PATH])
 
 
+func test_the_commanders_of_every_scenario_exist_and_belong_to_their_people() -> void:
+	var commanders := CommanderLoader.new().load_file(COMMANDERS_PATH)
+	for scenario: ScenarioData in ScenarioLoader.new().load_file(SCENARIOS_PATH):
+		for side: ScenarioSide in scenario.sides:
+			for commander_id: String in [side.front_commander_id, side.back_commander_id]:
+				var commander: CommanderData = CommanderLoader.find(commanders, commander_id)
+				assert_not_null(commander, "%s : commandant « %s » absent de %s" % [scenario.id, commander_id, COMMANDERS_PATH])
+				if commander != null:
+					assert_eq(commander.people, side.people, "%s : %s commande un autre peuple" % [scenario.id, commander_id])
+
+
 func _load_terrains() -> Array[TerrainData]:
 	var loader := TerrainLoader.new()
 	var terrains := loader.load_file(TERRAINS_PATH)

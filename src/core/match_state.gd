@@ -16,8 +16,15 @@ enum Outcome { IN_PROGRESS, VICTORY, TIE }
 ##   nouveau sa cible (replay) ;
 ## - HAND_DISCARD : le joueur actif défausse jusqu'à 8 cartes en fin de tour ;
 ## - TERRAIN_TOKEN : au début de sa phase principale, le joueur actif invoque le jeton que propose le
-##   terrain (le Têtard du Marécage), ou passe.
-enum Decision { NONE, PLAY, RESPOND, PHASE_WINDOW, NEW_ATTACK_TARGET, HAND_DISCARD, TERRAIN_TOKEN }
+##   terrain (le Têtard du Marécage), ou passe ;
+## - EFFECT_DISCARD : l'effet d'un commandant demande au joueur actif de défausser une carte de son
+##   choix (Prêtresse du Grand-Étang) ;
+## - DECK_ORDER : le joueur actif remet les cartes qu'il regarde sur son deck, dans l'ordre de son
+##   choix (Grand-Duc stratège).
+enum Decision {
+	NONE, PLAY, RESPOND, PHASE_WINDOW, NEW_ATTACK_TARGET, HAND_DISCARD, TERRAIN_TOKEN, EFFECT_DISCARD,
+	DECK_ORDER,
+}
 
 var players: Array[PlayerState] = []
 var active_player_index: int = 0

@@ -5,6 +5,8 @@ extends RefCounted
 
 var creature: CardInstance = null
 var places: Array[BoardPlace] = []
+## Pour un effet à choix (« … ou … », voir CardEffect.modes) : l'index de l'effet choisi.
+var mode: int = 0
 
 
 static func none() -> EffectTargets:
@@ -21,7 +23,14 @@ func copy() -> EffectTargets:
 	var result := EffectTargets.new()
 	result.creature = creature
 	result.places = places.duplicate()
+	result.mode = mode
 	return result
+
+
+## Choisit l'effet `index` d'un effet à choix : EffectTargets.at([place]).in_mode(0).
+func in_mode(index: int) -> EffectTargets:
+	mode = index
+	return self
 
 
 ## Une créature et l'emplacement où l'effet l'envoie (Repli dans le Grand-Étang).

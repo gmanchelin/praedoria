@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## Ordre au début du match : match_started, puis les card_drawn des mains de départ (phase encore
 ## NOT_STARTED), puis le premier tour. Ordre d'un tour : turn_started, entity_untapped,
-## resources_changed (la recharge précède la pioche), phase_changed(DRAW), card_drawn, la fenêtre de
+## commander_untapped, resources_changed (la recharge précède la pioche), phase_changed(DRAW),
+## card_drawn (et deck_reshuffled si le deck s'est vidé), la fenêtre de
 ## pioche (decision_required(PHASE_WINDOW) et les sorts rapides, si un joueur peut en lancer), puis
 ## phase_changed(MAIN) et, sur le Marécage, decision_required(TERRAIN_TOKEN) puis token_created si le
 ## joueur invoque son Têtard. Ensuite phase_changed(COMBAT), combat_phase_ended, phase_changed(END),
@@ -33,6 +34,10 @@ extends RefCounted
 ##
 ## Ordre d'une capacité « Engager : » : entity_tapped, le coût en PV éventuel (damage_dealt(COST)),
 ## ability_activated, puis ses effets. Personne ne peut y répondre.
+##
+## Ordre de l'effet d'un commandant : commander_activated, puis ses effets. S'il demande un choix,
+## decision_required(EFFECT_DISCARD) ou deck_top_looked puis decision_required(DECK_ORDER), et la
+## suite de l'effet une fois le choix fait (card_discarded, deck_reordered).
 
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
 ## rapportent un compteur Conquête.
@@ -75,8 +80,13 @@ signal match_started
 signal turn_started(player_index: int, turn_number: int)
 signal phase_changed(player_index: int, phase: MatchState.Phase)
 signal card_drawn(player_index: int, card: CardInstance)
-## Le deck était vide au moment de piocher : la défausse a été mélangée pour former un nouveau deck.
+## Le deck s'est vidé : la défausse a été mélangée pour former un nouveau deck.
 signal deck_reshuffled(player_index: int)
+## Le joueur regarde les cartes du dessus de son deck, celle du dessus d'abord (Grand-Duc stratège).
+## Information cachée : l'UI ne les montre qu'à lui.
+signal deck_top_looked(player_index: int, cards: Array[CardInstance])
+## Le joueur a remis les cartes regardées sur son deck, dans l'ordre de son choix.
+signal deck_reordered(player_index: int)
 signal resources_changed(player_index: int, resources: int, max_resources: int)
 ## Le joueur a trop de cartes en main en fin de tour : il doit en défausser `count` de son choix.
 signal hand_limit_discard_required(player_index: int, count: int)
@@ -124,6 +134,13 @@ signal spell_resolved(player_index: int, card: CardInstance)
 signal spell_fizzled(player_index: int, card: CardInstance)
 ## Une capacité « Engager : » a été activée, ses coûts payés ; ses effets suivent.
 signal ability_activated(player_index: int, source: CardInstance, targets: EffectTargets)
+## Le commandant de cette ligne s'est engagé pour produire son effet ; ses effets suivent.
+signal commander_activated(player_index: int, commander: Commander, line: Board.Line, targets: EffectTargets)
+## Au début du tour de son propriétaire.
+signal commander_untapped(player_index: int, commander: Commander)
+## Les deux commandants ont échangé leur position : voici les nouveaux commandants de front et
+## d'arrière.
+signal commanders_swapped(player_index: int, front_commander: Commander, back_commander: Commander)
 ## La créature récupère `amount` PV (toujours au moins 1).
 signal entity_healed(player_index: int, entity: CardInstance, amount: int)
 ## La créature subit Hémorragie (Serres coupantes) : elle ne peut plus être soignée.

@@ -17,7 +17,9 @@ extends RefCounted
 ##
 ## Le terrain donne ses bonus aux créatures de sa race, et peut proposer un jeton au début de chaque
 ## phase principale (le Têtard du Marécage). Chaque joueur poursuit l'objectif que lui donne le
-## scénario : le match se termine dès qu'un compteur atteint son seuil.
+## scénario : le match se termine dès qu'un compteur atteint son seuil. Ses deux commandants, hors du
+## plateau, produisent l'effet de leur ligne pendant sa phase principale, et peuvent échanger leur
+## position pendant sa phase de combat.
 
 var state: MatchState = MatchState.new()
 var events: MatchEvents = MatchEvents.new()
@@ -48,6 +50,8 @@ var _awaiting_new_target: bool = false
 var _phase_window_open: bool = false
 var _window_priority: int = -1
 var _window_passes: int = 0
+## Le choix qu'attend l'effet en cours (la carte à défausser, l'ordre des cartes regardées), ou null.
+var _pending_choice: PendingChoice = null
 
 
 ## Un sort dans la zone de résolution.
@@ -60,6 +64,20 @@ class PendingSpell:
 		caster = spell_caster
 		card = spell_card
 		targets = spell_targets
+
+
+## Un choix que l'effet en cours demande au joueur : il ne se termine qu'une fois le choix fait.
+class PendingChoice:
+	var player: PlayerState
+	var decision: MatchState.Decision
+	## EFFECT_DISCARD : les cartes qui restent à défausser.
+	var count: int = 0
+	## DECK_ORDER : les cartes regardées, celle du dessus du deck d'abord.
+	var cards: Array[CardInstance] = []
+
+	func _init(choosing_player: PlayerState, awaited: MatchState.Decision) -> void:
+		player = choosing_player
+		decision = awaited
 
 
 ## Une attaque déclarée, pas encore résolue.
@@ -94,6 +112,7 @@ func _init(setup: MatchSetup) -> void:
 	state.active_player_index = setup.first_player_index
 	_assert_every_race_is_described(setup)
 	_create_objectives(setup.objectives)
+	_create_commanders(setup)
 
 
 ## Mélange les decks, distribue les mains de départ (sans mulligan) et lance le premier tour.
@@ -117,6 +136,8 @@ func awaited_decision() -> MatchState.Decision:
 		return MatchState.Decision.NONE
 	if _awaiting_new_target:
 		return MatchState.Decision.NEW_ATTACK_TARGET
+	if _pending_choice != null:
+		return _pending_choice.decision
 	if _responder != null:
 		return MatchState.Decision.RESPOND
 	if _phase_window_open:
@@ -139,6 +160,8 @@ func awaited_player() -> int:
 			return _window_priority
 		MatchState.Decision.NEW_ATTACK_TARGET:
 			return _pending_attack.attacker_owner.index
+		MatchState.Decision.EFFECT_DISCARD, MatchState.Decision.DECK_ORDER:
+			return _pending_choice.player.index
 	return state.active_player_index
 
 
@@ -377,8 +400,7 @@ func activate(player_index: int, source: CardInstance, targets: EffectTargets = 
 	_pay_hp_cost(player, source, ability.activation_hp_cost())
 	events.ability_activated.emit(player.index, source, chosen)
 	ability.resolve(EffectContext.new(self, player, source, chosen))
-	_advance_empty_front_lines()
-	_offer_window_after_action()
+	_end_activation_unless_choice_pending()
 	return ActionResult.accepted()
 
 
@@ -390,6 +412,113 @@ func valid_ability_targets(player_index: int, source: CardInstance) -> Array[Eff
 	if _why_ability_cannot_be_activated(state.active_player(), source) != "":
 		return []
 	return TargetRules.valid_targets(self, _effect_of(source), state.active_player(), source)
+
+
+## Pendant sa phase principale, le joueur actif active le commandant de cette ligne, dégagé : il
+## s'engage, puis produit l'effet de sa ligne, sans coût en ressources (GDD, Commandants). Un seul
+## effet par commandant et par tour : engagé, il ne se dégage qu'au début du prochain tour de son
+## propriétaire. Comme après une capacité « Engager : », l'adversaire peut ensuite jouer un sort
+## rapide. Un effet qui demande un choix (la carte à défausser, l'ordre des cartes regardées) attend
+## ce choix avant de se terminer.
+func activate_commander(player_index: int, line: Board.Line, targets: EffectTargets = null) -> ActionResult:
+	var chosen: EffectTargets = targets.copy() if targets != null else EffectTargets.none()
+	var player: PlayerState = state.active_player()
+	var why_not: String = _why_player_cannot_play(player_index)
+	if why_not == "":
+		why_not = _why_commander_cannot_be_activated(player, line)
+	if why_not == "":
+		why_not = TargetRules.why_invalid(
+			self, _commander_effect(player, line), EffectContext.new(self, player, null, chosen)
+		)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var commander: Commander = player.commander_on(line)
+	commander.tapped = true
+	events.commander_activated.emit(player.index, commander, line, chosen)
+	_commander_effect(player, line).resolve(EffectContext.new(self, player, null, chosen))
+	_end_activation_unless_choice_pending()
+	return ActionResult.accepted()
+
+
+## Toutes les cibles valides de l'effet du commandant de cette ligne, si le joueur peut l'activer
+## maintenant : rien sinon (pas sa phase principale, commandant engagé, pas de cible).
+func valid_commander_targets(player_index: int, line: Board.Line) -> Array[EffectTargets]:
+	if _why_player_cannot_play(player_index) != "":
+		return []
+	var player: PlayerState = state.active_player()
+	if _why_commander_cannot_be_activated(player, line) != "":
+		return []
+	return TargetRules.valid_targets(self, _commander_effect(player, line), player, null)
+
+
+## Pendant sa phase de combat, entre deux attaques, le joueur actif échange la position de ses deux
+## commandants : une fois par tour, s'il en a au moins un dégagé. L'échange ne les engage pas ;
+## chacun produira désormais l'effet de sa nouvelle ligne (GDD, Commandants). L'adversaire ne peut
+## pas y répondre.
+func swap_commanders(player_index: int) -> ActionResult:
+	var why_not: String = _why_player_cannot_play(player_index)
+	if why_not == "":
+		why_not = _why_commanders_cannot_swap(state.active_player())
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = state.active_player()
+	player.swap_commanders()
+	player.commanders_swapped_on_turn = state.turn_number
+	events.commanders_swapped.emit(player.index, player.front_commander, player.back_commander)
+	return ActionResult.accepted()
+
+
+## L'effet d'un commandant demande au joueur de défausser une carte de son choix (EFFECT_DISCARD) :
+## il la choisit dans sa main. L'effet se termine quand il a défaussé tout ce qu'il devait.
+func discard_for_effect(player_index: int, card: CardInstance) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and awaited_decision() != MatchState.Decision.EFFECT_DISCARD:
+		why_not = "Aucun effet ne vous demande de défausser."
+	if why_not == "" and player_index != awaited_player():
+		why_not = "Ce n'est pas à vous de défausser."
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = _pending_choice.player
+	if not player.hand.has(card):
+		return ActionResult.refused("Cette carte n'est pas dans votre main.")
+	player.hand.erase(card)
+	player.discard.append(card)
+	events.card_discarded.emit(player.index, card)
+	_pending_choice.count -= 1
+	if _pending_choice.count == 0:
+		_pending_choice = null
+		_end_activation_unless_choice_pending()
+	return ActionResult.accepted()
+
+
+## Les cartes que le joueur regarde et doit remettre sur son deck (DECK_ORDER), celle du dessus
+## d'abord ; vide sinon. Seul ce joueur doit les voir.
+func cards_to_put_back() -> Array[CardInstance]:
+	if awaited_decision() != MatchState.Decision.DECK_ORDER:
+		return []
+	return _pending_choice.cards.duplicate()
+
+
+## Le joueur remet sur son deck les cartes qu'il regarde (DECK_ORDER), dans l'ordre de son choix :
+## `order` les donne toutes, la première sur le dessus du deck. L'effet se termine alors.
+func put_back_on_deck(player_index: int, order: Array[CardInstance]) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and awaited_decision() != MatchState.Decision.DECK_ORDER:
+		why_not = "Vous ne regardez aucune carte de votre deck."
+	if why_not == "" and player_index != awaited_player():
+		why_not = "Ce n'est pas à vous de remettre ces cartes."
+	if why_not == "":
+		why_not = _why_order_invalid(_pending_choice.cards, order)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = _pending_choice.player
+	player.deck.resize(player.deck.size() - order.size())
+	for index: int in range(order.size() - 1, -1, -1):
+		player.deck.append(order[index])
+	events.deck_reordered.emit(player.index)
+	_pending_choice = null
+	_end_activation_unless_choice_pending()
+	return ActionResult.accepted()
 
 
 ## En phase de combat, une créature du joueur actif attaque une entité adverse à sa portée, et
@@ -780,8 +909,11 @@ func _deal_combat_damage(
 ## La créature `killer` vient de tuer `victim` au combat : son effet déclenché, si elle est toujours en
 ## jeu (Pie-grièche écorcheuse, Aigle royal).
 func _trigger_combat_kill(killer_owner: PlayerState, killer: CardInstance, victim: CardInstance) -> void:
+	if not killer_owner.board.contains(killer):
+		return
+	killer.killed_on_turn = state.turn_number
 	var effect: CardEffect = _effect_of(killer)
-	if effect != null and killer_owner.board.contains(killer):
+	if effect != null:
 		effect.on_combat_kill(_context_of(killer_owner, killer), victim)
 
 
@@ -1110,6 +1242,10 @@ func _why_waiting_for_another_decision(wanted: MatchState.Decision) -> String:
 			return "Défaussez d'abord jusqu'à n'avoir que %d cartes en main." % RulesConfig.MAX_HAND_SIZE
 		MatchState.Decision.TERRAIN_TOKEN:
 			return "Le terrain vous propose un %s : invoquez-le, ou passez." % _terrain_token().display_name
+		MatchState.Decision.EFFECT_DISCARD:
+			return "Choisissez d'abord la carte à défausser."
+		MatchState.Decision.DECK_ORDER:
+			return "Remettez d'abord les cartes regardées sur votre deck, dans l'ordre de votre choix."
 	return "Ce n'est pas le moment."
 
 
@@ -1285,6 +1421,7 @@ func _start_turn() -> void:
 	player.turns_started += 1
 	events.turn_started.emit(player.index, state.turn_number)
 	_untap_entities(player)
+	_untap_commanders(player)
 	_refill_resources(player)
 	_enter_phase(MatchState.Phase.DRAW)
 	_draw_card(player)
@@ -1300,16 +1437,23 @@ func _refill_resources(player: PlayerState) -> void:
 	events.resources_changed.emit(player.index, player.resources, player.max_resources)
 
 
-## GDD : deck vide au moment de piocher, la défausse est remélangée pour former un nouveau deck ;
-## deck et défausse vides, on ne pioche pas, sans autre pénalité.
+## GDD, Deck : deck et défausse vides, on ne pioche pas, sans autre pénalité.
 func _draw_card(player: PlayerState) -> void:
+	_refill_deck_if_empty(player)
 	if player.deck.is_empty():
-		if player.discard.is_empty():
-			return
-		_reshuffle_discard_into_deck(player)
+		return
 	var card: CardInstance = player.deck.pop_back()
 	player.hand.append(card)
 	events.card_drawn.emit(player.index, card)
+	_refill_deck_if_empty(player)
+
+
+## GDD, Deck : le deck n'est jamais vide. Dès qu'il l'est, la défausse est remélangée pour former un
+## nouveau deck. Si la défausse est vide elle aussi, le deck le reste : on vérifie de nouveau avant de
+## piocher ou de regarder le dessus du deck.
+func _refill_deck_if_empty(player: PlayerState) -> void:
+	if player.deck.is_empty() and not player.discard.is_empty():
+		_reshuffle_discard_into_deck(player)
 
 
 func _reshuffle_discard_into_deck(player: PlayerState) -> void:
@@ -1465,3 +1609,103 @@ func _end_match_if_objective_met() -> bool:
 	else:
 		_end_match(MatchState.Outcome.TIE, -1)
 	return true
+
+
+# --- Commandants ----------------------------------------------------------------------------------
+
+
+func _create_commanders(setup: MatchSetup) -> void:
+	assert(
+		setup.front_commanders.size() == setup.back_commanders.size()
+		and (setup.front_commanders.is_empty() or setup.front_commanders.size() == RulesConfig.PLAYER_COUNT),
+		"deux commandants par joueur, ou aucun."
+	)
+	for player_index: int in setup.front_commanders.size():
+		var player: PlayerState = state.players[player_index]
+		player.front_commander = Commander.new(setup.front_commanders[player_index])
+		player.back_commander = Commander.new(setup.back_commanders[player_index])
+
+
+func _commander_effect(player: PlayerState, line: Board.Line) -> CardEffect:
+	var commander: Commander = player.commander_on(line)
+	return EffectRegistry.commander_effect_of(commander.data.id, line) if commander != null else null
+
+
+## GDD, Commandants : leurs effets ne se jouent que pendant la phase principale, un par commandant et
+## par tour.
+func _why_commander_cannot_be_activated(player: PlayerState, line: Board.Line) -> String:
+	if not player.has_commanders():
+		return "Vous n'avez pas de commandants."
+	if state.phase != MatchState.Phase.MAIN:
+		return "Les commandants n'agissent que pendant votre phase principale."
+	if player.commander_on(line).tapped:
+		return "Ce commandant est engagé : il a déjà produit son effet ce tour."
+	if _commander_effect(player, line) == null:
+		return "L'effet de ce commandant n'est pas encore programmé."
+	return ""
+
+
+func _why_commanders_cannot_swap(player: PlayerState) -> String:
+	if not player.has_commanders():
+		return "Vous n'avez pas de commandants."
+	if state.phase != MatchState.Phase.COMBAT:
+		return "Les commandants n'échangent leur position que pendant votre phase de combat."
+	if player.commanders_swapped_on_turn == state.turn_number:
+		return "Vos commandants ont déjà échangé leur position ce tour."
+	if player.front_commander.tapped and player.back_commander.tapped:
+		return "Vos deux commandants sont engagés : il en faut au moins un dégagé pour les échanger."
+	return ""
+
+
+## GDD, Engagement : les commandants se dégagent au début du tour de leur propriétaire.
+func _untap_commanders(player: PlayerState) -> void:
+	if not player.has_commanders():
+		return
+	for commander: Commander in [player.front_commander, player.back_commander]:
+		if commander.tapped:
+			commander.tapped = false
+			events.commander_untapped.emit(player.index, commander)
+
+
+## L'effet est produit : la ligne arrière avance si la ligne de front s'est vidée, puis l'adversaire
+## peut jouer un sort rapide. Sauf si l'effet attend encore un choix du joueur : cela se fera quand il
+## l'aura fait.
+func _end_activation_unless_choice_pending() -> void:
+	if _pending_choice != null:
+		return
+	_advance_empty_front_lines()
+	_offer_window_after_action()
+
+
+## Le joueur défausse `count` cartes de son choix (EFFECT_DISCARD), autant que sa main en contient.
+func _ask_effect_discard(player: PlayerState, count: int) -> void:
+	var discard_count: int = mini(count, player.hand.size())
+	if discard_count == 0:
+		return
+	_pending_choice = PendingChoice.new(player, MatchState.Decision.EFFECT_DISCARD)
+	_pending_choice.count = discard_count
+	events.decision_required.emit(player.index, MatchState.Decision.EFFECT_DISCARD)
+
+
+## Le joueur regarde les `count` cartes du dessus de son deck (moins s'il en reste moins), puis les
+## remet dans l'ordre de son choix (DECK_ORDER).
+func _ask_deck_order(player: PlayerState, count: int) -> void:
+	_refill_deck_if_empty(player)
+	if player.deck.is_empty():
+		return
+	_pending_choice = PendingChoice.new(player, MatchState.Decision.DECK_ORDER)
+	var first_looked: int = maxi(player.deck.size() - count, 0)
+	for index: int in range(player.deck.size() - 1, first_looked - 1, -1):
+		_pending_choice.cards.append(player.deck[index])
+	events.deck_top_looked.emit(player.index, _pending_choice.cards.duplicate())
+	events.decision_required.emit(player.index, MatchState.Decision.DECK_ORDER)
+
+
+## `order` doit contenir chacune des cartes regardées, une seule fois.
+func _why_order_invalid(looked: Array[CardInstance], order: Array[CardInstance]) -> String:
+	if order.size() != looked.size():
+		return "Remettez les %d cartes regardées, ni plus ni moins." % looked.size()
+	for card: CardInstance in looked:
+		if order.count(card) != 1:
+			return "Remettez chacune des cartes regardées, une seule fois."
+	return ""

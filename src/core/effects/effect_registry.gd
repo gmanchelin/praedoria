@@ -1,9 +1,12 @@
 class_name EffectRegistry
 extends RefCounted
-## Les effets des cartes, retrouvés par l'id de la carte (CLAUDE.md, règle 6). Une carte sans texte
-## d'effet n'y figure pas. Le texte de chaque carte est rappelé au-dessus de son enregistrement.
+## Les effets des cartes, retrouvés par l'id de la carte (CLAUDE.md, règle 6), et ceux des
+## commandants, par leur id et leur ligne. Une carte sans texte d'effet n'y figure pas. Le texte de
+## chaque carte est rappelé au-dessus de son enregistrement.
 
 static var _effects: Dictionary[String, CardEffect] = {}
+static var _front_effects: Dictionary[String, CardEffect] = {}
+static var _back_effects: Dictionary[String, CardEffect] = {}
 
 
 static func effect_of(card_id: String) -> CardEffect:
@@ -12,9 +15,18 @@ static func effect_of(card_id: String) -> CardEffect:
 	return _effects.get(card_id)
 
 
+## L'effet du commandant sur cette ligne, ou null.
+static func commander_effect_of(commander_id: String, line: Board.Line) -> CardEffect:
+	if _effects.is_empty():
+		_register_all()
+	var effects: Dictionary[String, CardEffect] = _front_effects if line == Board.Line.FRONT else _back_effects
+	return effects.get(commander_id)
+
+
 static func _register_all() -> void:
 	_register_batrachians()
 	_register_birds()
+	_register_commanders()
 
 
 static func _register_batrachians() -> void:
@@ -75,3 +87,32 @@ static func _register_birds() -> void:
 	# « Jusqu'à la fin du tour, vos créatures infligent 1 dégât de plus aux créatures déjà blessées. »
 	# (race Oiseau)
 	_effects["curee"] = BonusDamageToWoundedEffect.new(1)
+
+
+## Les commandants s'engagent pour produire leur effet : leurs effets ne sont donc pas enveloppés
+## dans une ActivatedAbility (voir Match.activate_commander).
+static func _register_commanders() -> void:
+	# Front : « Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour
+	# piocher une carte. »
+	_front_effects["general_batracien"] = ChooseOneEffect.new(
+		[CreateTadpolesEffect.new(1), SacrificeTadpoleToDrawEffect.new()] as Array[CardEffect]
+	)
+	# Arrière : « Engager : vos Batraciens en jeu gagnent +1/+2 jusqu'à votre prochain tour. »
+	_back_effects["general_batracien"] = RaceBoostEffect.new("Batracien", 1, 2)
+	# Front : « Engager : soignez 2 PV à l'une de vos créatures. »
+	_front_effects["pretresse_du_grand_etang"] = HealCreatureEffect.new(2)
+	# Arrière : « Engager : piochez une carte, puis défaussez une carte. »
+	_back_effects["pretresse_du_grand_etang"] = DrawThenDiscardEffect.new(1)
+	# Front : « Engager : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour. »
+	_front_effects["seigneur_des_serres"] = BuffCreatureEffect.new(
+		1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN
+	)
+	# Arrière : « Engager : l'une de vos créatures qui a tué une créature ce tour se dégage. »
+	_back_effects["seigneur_des_serres"] = UntapKillerEffect.new()
+	# Front : « Engager : regardez les 3 cartes du dessus de votre deck et remettez-les dans l'ordre de
+	# votre choix. »
+	_front_effects["grand_duc_stratege"] = LookAtTopOfDeckEffect.new(3)
+	# Arrière : « Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour. »
+	_back_effects["grand_duc_stratege"] = BuffCreatureEffect.new(
+		0, -1, 0, BuffCreatureEffect.Duration.THIS_TURN, CardEffect.CreatureTarget.ENEMY
+	)

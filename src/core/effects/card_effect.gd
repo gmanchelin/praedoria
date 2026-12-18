@@ -9,6 +9,7 @@ extends RefCounted
 ## Selon la carte, l'effet est :
 ## - celui d'un sort, qui se résout quand on le lance (resolve) ;
 ## - une capacité « Engager : » (voir ActivatedAbility), qui se résout quand on l'active ;
+## - l'effet d'un commandant sur l'une de ses lignes (voir Match.activate_commander) ;
 ## - un effet continu, actif tant que la carte est en jeu (continuous_bonus…) ;
 ## - un effet déclenché par un événement du match (on_combat_kill…). Le moteur appelle ces fonctions
 ##   avec un contexte dont la source est la carte en jeu, et le contrôleur son propriétaire.
@@ -31,6 +32,12 @@ func place_target() -> PlaceTarget:
 ## Nombre d'emplacements demandés, quand place_target() en demande.
 func place_count() -> int:
 	return 1 if place_target() != PlaceTarget.NONE else 0
+
+
+## Les effets entre lesquels on choisit (« … ou … ») : le choix est EffectTargets.mode, et les cibles
+## sont celles de l'effet choisi (voir ChooseOneEffect). Vide pour un effet sans choix.
+func modes() -> Array[CardEffect]:
+	return []
 
 
 ## Une condition de ciblage propre à la carte, vérifiée après les règles communes (TargetRules).

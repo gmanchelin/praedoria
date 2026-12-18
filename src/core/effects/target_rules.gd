@@ -6,6 +6,11 @@ extends RefCounted
 
 
 static func why_invalid(game: Match, effect: CardEffect, context: EffectContext) -> String:
+	var modes: Array[CardEffect] = effect.modes()
+	if not modes.is_empty():
+		if context.targets.mode < 0 or context.targets.mode >= modes.size():
+			return "Choisissez l'un des effets proposés."
+		return why_invalid(game, modes[context.targets.mode], context)
 	var why_not: String = _why_creature_invalid(game, effect, context)
 	if why_not == "":
 		why_not = _why_places_invalid(game, effect, context)
@@ -14,11 +19,18 @@ static func why_invalid(game: Match, effect: CardEffect, context: EffectContext)
 	return why_not
 
 
-## Toutes les cibles valides de l'effet, pour ce joueur et cette carte.
+## Toutes les cibles valides de l'effet, pour ce joueur et cette carte (null pour un commandant).
+## Pour un effet à choix, celles de chacun de ses effets, avec leur index (EffectTargets.mode).
 static func valid_targets(
 	game: Match, effect: CardEffect, controller: PlayerState, source: CardInstance
 ) -> Array[EffectTargets]:
 	var result: Array[EffectTargets] = []
+	var modes: Array[CardEffect] = effect.modes()
+	for index: int in modes.size():
+		for targets: EffectTargets in valid_targets(game, modes[index], controller, source):
+			result.append(targets.in_mode(index))
+	if not modes.is_empty():
+		return result
 	for creature: CardInstance in _creature_options(game, effect, controller):
 		for places: Array in _place_options(game, effect, controller, creature):
 			var targets := EffectTargets.new()
@@ -46,7 +58,9 @@ static func _why_creature_invalid(game: Match, effect: CardEffect, context: Effe
 	if scope == CardEffect.CreatureTarget.ENEMY and owner_index == context.controller.index:
 		return "Ciblez une créature adverse."
 	# GDD, Types de cartes : un sort qui porte une race ou une allégeance ne cible qu'une créature de
-	# cette race ou de cette allégeance (nom exact).
+	# cette race ou de cette allégeance (nom exact). L'effet d'un commandant n'a pas de carte source.
+	if context.source == null:
+		return ""
 	var source_data: CardData = context.source.data
 	if source_data.is_spell():
 		if source_data.race != "" and not target.data.is_of_race(source_data.race):

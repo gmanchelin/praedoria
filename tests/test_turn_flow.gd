@@ -172,6 +172,22 @@ func test_empty_deck_reshuffles_the_discard_and_the_draw_succeeds() -> void:
 	assert_true(second.discard.is_empty())
 
 
+func test_drawing_the_last_card_of_the_deck_reshuffles_the_discard_at_once() -> void:
+	var reshuffled: Array[int] = []
+	game.events.deck_reshuffled.connect(func(player_index: int) -> void: reshuffled.append(player_index))
+	game.start()
+	var second := _player(SECOND_PLAYER)
+	var last: CardInstance = second.deck.back()
+	second.discard.append_array(second.deck.slice(0, second.deck.size() - 1))
+	second.deck.assign([last])
+	var discard_size: int = second.discard.size()
+	_play_turn(game)
+	assert_has(second.hand, last)
+	assert_eq(second.deck.size(), discard_size, "le deck n'est jamais vide")
+	assert_true(second.discard.is_empty())
+	assert_eq_deep(reshuffled, [SECOND_PLAYER])
+
+
 func test_no_draw_and_no_penalty_when_deck_and_discard_are_empty() -> void:
 	game.start()
 	var second := _player(SECOND_PLAYER)
