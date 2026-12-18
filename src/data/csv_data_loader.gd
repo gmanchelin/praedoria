@@ -6,6 +6,20 @@ extends RefCounted
 ## Un chargement qui a rencontré une erreur ne renvoie aucune donnée : jamais de deck à moitié lu.
 
 const ID_PATTERN: String = "^[a-z0-9]+(_[a-z0-9]+)*$"
+## Sépare les mots-clés d'une même cellule : « Peau toxique, Croissance ».
+const KEYWORD_SEPARATOR: String = ","
+
+## Nom des colonnes dans les messages d'erreur.
+const COLUMN_LABELS: Dictionary[String, String] = {
+	"copies": "exemplaires",
+	"cost": "coût",
+	"attack": "attaque",
+	"defense": "défense",
+	"hp": "PV",
+	"range": "portée",
+	"race": "race",
+	"allegiance": "allégeance",
+}
 
 var errors: Array[String] = []
 
@@ -69,3 +83,27 @@ func _report_row(source_name: String, line: int, id: String, problems: Array[Str
 	var shown_id := id if not id.is_empty() else "sans id"
 	for problem: String in problems:
 		errors.append("%s, ligne %d (%s) : %s" % [source_name, line, shown_id, problem])
+
+
+func _read_int(row: Dictionary, column: String, minimum: int, problems: Array[String]) -> int:
+	var text: String = row[column]
+	var label: String = COLUMN_LABELS[column]
+	if text.is_empty():
+		problems.append("%s : valeur manquante." % label)
+		return 0
+	if not text.is_valid_int():
+		problems.append("%s : « %s » n'est pas un nombre entier." % [label, text])
+		return 0
+	var value := text.to_int()
+	if value < minimum:
+		problems.append("%s : %d, alors que le minimum est %d." % [label, value, minimum])
+	return value
+
+
+static func _split_keywords(text: String) -> Array[String]:
+	var keywords: Array[String] = []
+	for part: String in text.split(KEYWORD_SEPARATOR):
+		var keyword := part.strip_edges()
+		if not keyword.is_empty():
+			keywords.append(keyword)
+	return keywords

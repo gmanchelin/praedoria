@@ -8,6 +8,7 @@ var index: int
 var deck: Array[CardInstance] = []
 var hand: Array[CardInstance] = []
 var discard: Array[CardInstance] = []
+var board: Board = Board.new()
 ## Points de ressource disponibles. Ils ne se rechargent qu'au début du tour du joueur : ceux qu'il
 ## ne dépense pas restent disponibles pendant le tour adverse.
 var resources: int = 0
