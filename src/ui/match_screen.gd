@@ -91,6 +91,10 @@ var _discard_panel: ModalPanel
 var _discard_grid: GridContainer
 var _end_panel: ModalPanel
 var _end_label: Label
+## La question « Que voulez-vous faire ? », quand les éléments cliqués désignent plusieurs actions.
+var _choice_panel: ModalPanel
+var _choice_box: VBoxContainer
+var _choice_actions: Array[MatchAction] = []
 
 
 func _ready() -> void:
@@ -105,7 +109,7 @@ func start_new_match(new_seed: int) -> void:
 	_end_shown = false
 	_notice = ""
 	_log_text.clear()
-	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel]:
+	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel]:
 		panel.close()
 	game = _factory.create_poc(new_seed)
 	if game == null:
@@ -136,6 +140,11 @@ func click_key(key: String) -> void:
 	var useful: bool = picker.selected != before or picker.is_selected(key)
 	_notice = "" if useful else "Rien à faire avec cet élément maintenant."
 	_update_view()
+	var undecided: Array[MatchAction] = picker.undecided_actions()
+	if undecided.is_empty():
+		_choice_panel.close()
+	else:
+		_open_choice(undecided)
 
 
 ## Joue cette action par l'API du match, puis affiche le nouvel état.
@@ -149,7 +158,9 @@ func perform(action: MatchAction) -> void:
 	action_performed.emit(action, result)
 
 
+## Annule les éléments choisis, et la question « Que voulez-vous faire ? » si elle est ouverte.
 func cancel_selection() -> void:
+	_choice_panel.close()
 	picker.cancel()
 	_notice = ""
 	if game != null:
@@ -168,6 +179,19 @@ func is_response_question_open() -> bool:
 
 func is_end_panel_open() -> bool:
 	return _end_panel.visible
+
+
+## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
+func choice_actions() -> Array[MatchAction]:
+	if not _choice_panel.visible:
+		return []
+	return _choice_actions
+
+
+## Répond à la question « Que voulez-vous faire ? » par cette action, si elle la propose.
+func choose(action: MatchAction) -> void:
+	if choice_actions().has(action):
+		perform(action)
 
 
 ## Le message affiché après un clic qui ne mène à rien, ou une action refusée.
@@ -193,13 +217,17 @@ func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 	if right_click or event.is_action_pressed("ui_cancel"):
-		if _discard_panel.visible:
+		if _choice_panel.visible:
+			cancel_selection()
+		elif _discard_panel.visible:
 			_discard_panel.close()
 		elif not picker.selected.is_empty():
 			cancel_selection()
 
 
+## Un nouvel état : de nouvelles actions, et la question « Que voulez-vous faire ? » est fermée.
 func _refresh() -> void:
+	_choice_panel.close()
 	if game.awaited_player() >= 0:
 		viewer_index = game.awaited_player()
 	picker = ActionPicker.new(ActionCatalog.legal_actions(game, viewer_index), game)
@@ -348,7 +376,7 @@ func _instruction() -> String:
 	match game.awaited_decision():
 		MatchState.Decision.PLAY:
 			if game.state.phase == MatchState.Phase.COMBAT:
-				return "%s : attaquez, changez de ligne, activez une capacité ou terminez la phase." % who
+				return "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase." % who
 			return "%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase." % who
 		MatchState.Decision.RESPOND:
 			return "%s peut répondre avec un sort rapide, ou passer." % who
@@ -672,6 +700,30 @@ func _build_panels() -> void:
 	end_buttons[0].pressed.connect(_end_panel.close)
 	end_buttons[1].pressed.connect(_on_new_match_pressed)
 	add_child(_end_panel)
+	_choice_panel = ModalPanel.new("Que voulez-vous faire ?")
+	_choice_box = VBoxContainer.new()
+	_choice_panel.content.add_child(_choice_box)
+	_choice_panel.add_buttons(["Annuler"])[0].pressed.connect(cancel_selection)
+	add_child(_choice_panel)
+
+
+func _open_choice(actions: Array[MatchAction]) -> void:
+	_choice_actions = actions
+	for child: Node in _choice_box.get_children():
+		child.queue_free()
+	var first_button: Button = null
+	for action: MatchAction in actions:
+		var button := Button.new()
+		button.text = ActionLabels.of(action, game)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(560, 36)
+		button.pressed.connect(choose.bind(action))
+		_choice_box.add_child(button)
+		if first_button == null:
+			first_button = button
+	_choice_panel.open()
+	# Le clavier ne doit pas presser, sous la question, un bouton cliqué avant elle.
+	first_button.grab_focus()
 
 
 func _on_new_match_pressed() -> void:

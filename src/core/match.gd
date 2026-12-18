@@ -384,10 +384,11 @@ func valid_targets(player_index: int, card: CardInstance) -> Array[EffectTargets
 	return TargetRules.valid_targets(self, effect, state.players[player_index], card)
 
 
-## Pendant sa phase principale ou sa phase de combat (entre deux attaques), le joueur actif active la
-## capacité « Engager : » de l'une de ses entités dégagées : elle s'engage, paie son coût éventuel en
-## PV, puis l'effet se produit aussitôt. Personne ne peut y répondre (GDD, Engagement ; Réponses).
-## Une créature qui s'engage ainsi ne peut plus attaquer ni changer de ligne ce tour-là.
+## Pendant sa phase principale, le joueur actif active la capacité « Engager : » de l'une de ses
+## entités dégagées ; celle d'un artéfact, aussi pendant sa phase de combat (entre deux attaques).
+## L'entité s'engage, paie son coût éventuel en PV, puis l'effet se produit aussitôt. Personne ne peut
+## y répondre (GDD, Engagement ; Réponses). Une créature qui s'engage ainsi ne peut plus attaquer ni
+## changer de ligne ce tour-là.
 func activate(player_index: int, source: CardInstance, targets: EffectTargets = null) -> ActionResult:
 	var chosen: EffectTargets = targets.copy() if targets != null else EffectTargets.none()
 	var why_not: String = _why_player_cannot_play(player_index)
@@ -411,7 +412,8 @@ func activate(player_index: int, source: CardInstance, targets: EffectTargets = 
 
 
 ## Toutes les cibles valides de la capacité « Engager : » de cette entité, si le joueur peut l'activer
-## maintenant : rien sinon (pas son tour, entité engagée, pas de capacité, pas de cible).
+## maintenant : rien sinon (pas son tour, entité engagée, pas de capacité, créature hors de la phase
+## principale, pas de cible).
 func valid_ability_targets(player_index: int, source: CardInstance) -> Array[EffectTargets]:
 	if _why_player_cannot_play(player_index) != "":
 		return []
@@ -1216,8 +1218,9 @@ func _why_card_cannot_be_summoned_from_discard(
 	return _why_entity_cannot_go_there(player.board, card.data, line, slot, sacrificed_tadpole)
 
 
-## Le moteur attend que le joueur actif joue (phase principale ou de combat) : seule l'entité reste à
-## vérifier.
+## Le moteur attend que le joueur actif joue (phase principale ou de combat) : restent l'entité, et
+## la phase. GDD, Engagement : sauf si son effet dit explicitement qu'elle se joue en phase de combat
+## (aucune dans le POC), une créature n'active sa capacité que pendant la phase principale.
 func _why_ability_cannot_be_activated(player: PlayerState, source: CardInstance) -> String:
 	if source == null or not player.board.contains(source):
 		return "Cette entité n'est pas sur votre plateau."
@@ -1226,6 +1229,8 @@ func _why_ability_cannot_be_activated(player: PlayerState, source: CardInstance)
 		return "Cette entité n'a pas de capacité « Engager : »."
 	if source.tapped:
 		return "Cette entité est engagée : elle ne peut pas activer sa capacité."
+	if state.phase != MatchState.Phase.MAIN and source.data.is_creature():
+		return "Une créature n'active sa capacité « Engager : » que pendant la phase principale."
 	return ""
 
 

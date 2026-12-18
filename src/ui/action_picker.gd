@@ -12,7 +12,8 @@ extends RefCounted
 ## attend un second clic sur lui, pour qu'un clic seul ne lance rien par mégarde ; une décision
 ## imposée (défausser, choisir la nouvelle cible, placer le Têtard du terrain) et un bouton se jouent
 ## d'un clic. Recliquer un élément choisi joue l'action qu'il complète ; recliquer celui qui agit, sans
-## action complète, annule.
+## action complète, annule. Quand plusieurs actions désignent les mêmes éléments, le joueur choisit
+## entre elles (voir undecided_actions).
 
 ## Les actions qui ne demandent que l'élément qui agit, et qu'un clic seul ne doit pas lancer.
 const CONFIRMED_KINDS: Array[MatchAction.Kind] = [
@@ -24,6 +25,9 @@ var actions: Array[MatchAction] = []
 var selected: Array[String] = []
 ## Les clés de chaque action, dans l'ordre de `actions`.
 var _keys: Array[Array] = []
+## Le dernier clic a recliqué un élément choisi que plusieurs actions complètent : le joueur veut
+## l'une d'elles.
+var _complete_wanted: bool = false
 
 
 func _init(legal_actions: Array[MatchAction] = [], game: Match = null) -> void:
@@ -34,6 +38,7 @@ func _init(legal_actions: Array[MatchAction] = [], game: Match = null) -> void:
 
 ## Un clic sur l'élément de cette clé. Renvoie l'action à jouer, ou null si le choix continue.
 func click(key: String) -> MatchAction:
+	_complete_wanted = false
 	if selected.has(key):
 		return _click_selected(key)
 	var extended: Array[String] = selected.duplicate()
@@ -49,6 +54,7 @@ func click(key: String) -> MatchAction:
 
 func cancel() -> void:
 	selected.clear()
+	_complete_wanted = false
 
 
 ## Les actions encore possibles avec les éléments choisis ; toutes si rien n'est choisi.
@@ -76,6 +82,23 @@ func is_selected(key: String) -> bool:
 	return selected.has(key)
 
 
+## Les actions entre lesquelles le joueur doit choisir : plusieurs désignent exactement les éléments
+## choisis, et aucun clic ne peut plus les départager, soit qu'il n'en reste pas d'autre, soit que le
+## joueur vienne de recliquer un élément choisi. Par exemple, une créature dont la capacité se
+## jouerait en phase de combat pourrait attaquer une cible, ou viser la même avec sa capacité. Vide
+## sinon, et tant que rien n'est choisi : une décision qui ne se clique pas (l'ordre des cartes à
+## remettre sur le deck) se prend dans la liste.
+func undecided_actions() -> Array[MatchAction]:
+	if selected.is_empty():
+		return []
+	var complete: Array[MatchAction] = _complete_candidates()
+	if complete.size() < 2:
+		return []
+	if _complete_wanted or complete.size() == candidates().size():
+		return complete
+	return []
+
+
 ## Cet élément agit dans au moins une action : une carte jouable, une entité ou un commandant qui peut
 ## agir, un bouton.
 func is_source(key: String) -> bool:
@@ -99,6 +122,7 @@ func _click_selected(key: String) -> MatchAction:
 	var complete: Array[MatchAction] = _complete_candidates()
 	if complete.size() == 1:
 		return complete[0]
+	_complete_wanted = complete.size() > 1
 	if key == selected[0] and complete.is_empty():
 		cancel()
 	return null

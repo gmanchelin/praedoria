@@ -126,7 +126,7 @@ Au début de son tour, les cartes du joueur se dégagent, son maximum de ressour
 
 1. **Pioche** : y compris pour le premier joueur, dès son premier tour
 2. **Phase principale** : d’abord, sur le Marécage, le Têtard proposé par le terrain ; puis dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu et de ses commandants
-3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer des capacités « Engager : » et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
+3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer les capacités « Engager : » des artéfacts et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
 4. **Fin de tour** : le poison frappe en premier, avant tout autre effet ; puis les sorts rapides et les autres effets de fin de tour (compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
 
 ### Combat
@@ -187,7 +187,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Une créature arrive en jeu dégagée : elle peut attaquer ou changer de ligne dès la phase de combat du tour où elle est invoquée.
 - Attaquer ou changer de ligne en phase de combat engage la créature.
 - Une capacité activée « engager : … » engage aussi : une créature soigneuse qui soigne ne pourra ni attaquer ni changer de ligne ce tour-là.
-- Les capacités « Engager : » s’activent pendant sa phase principale et pendant sa phase de combat, entre deux attaques.
+- Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, la capacité « Engager : » d’une créature ne s’active qu’en phase principale : seulement si son effet le dit explicitement, elle peut s’activer en phase de combat.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
 - Une créature qui se dégage pendant le tour, grâce à un effet (Aigle royal, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.

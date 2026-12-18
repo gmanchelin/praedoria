@@ -75,6 +75,65 @@ func test_clicking_the_elements_of_an_action_plays_it() -> void:
 	assert_not_null(screen.game.state.players[BIRDS].board.entity_at(Board.Line.FRONT, 1), "le Têtard du Marécage")
 
 
+## Une créature peut attaquer une cible, ou viser la même avec sa capacité : après les clics, l'écran
+## demande laquelle.
+func test_the_screen_asks_which_action_when_the_clicks_designate_several() -> void:
+	var troubadour := _click_troubadour_and_target()
+	var choices: Array[MatchAction] = screen.choice_actions()
+	assert_eq(choices.size(), 2, "attaquer, ou engager avec la capacité")
+	var attack: MatchAction = null
+	for action: MatchAction in choices:
+		if action.kind == MatchAction.Kind.ATTACK:
+			attack = action
+	assert_not_null(attack)
+	screen.choose(attack)
+	assert_true(screen.choice_actions().is_empty(), "la question se ferme")
+	assert_same(performed_actions[-1], attack)
+	assert_true(troubadour.has_attacked)
+
+
+func test_cancelling_the_question_cancels_the_selection() -> void:
+	_click_troubadour_and_target()
+	assert_false(screen.choice_actions().is_empty())
+	screen.cancel_selection()
+	assert_true(screen.choice_actions().is_empty())
+	assert_true(screen.picker.selected.is_empty())
+
+
+## Une action jouée autrement ferme la question : ses réponses, d'un état passé, ne jouent plus rien.
+func test_a_new_state_closes_the_question() -> void:
+	_click_troubadour_and_target()
+	var stale: Array[MatchAction] = screen.choice_actions()
+	assert_false(stale.is_empty())
+	var end_phase: MatchAction = null
+	for action: MatchAction in screen.picker.actions:
+		if action.kind == MatchAction.Kind.END_PHASE:
+			end_phase = action
+	screen.perform(end_phase)
+	assert_true(screen.choice_actions().is_empty())
+	var count: int = performed.size()
+	screen.choose(stale[0])
+	assert_eq(performed.size(), count, "une réponse périmée ne joue rien")
+
+
+## Un clic qui change les éléments choisis ferme la question : elle ne propose plus rien de choisi.
+func test_another_click_closes_the_question() -> void:
+	_click_troubadour_and_target()
+	assert_false(screen.choice_actions().is_empty())
+	var hawk: CardInstance = screen.game.state.players[BIRDS].board.entity_at(Board.Line.FRONT, 0)
+	screen.click_key(ActionKeys.card(hawk))
+	assert_eq_deep(screen.picker.selected, [ActionKeys.card(hawk)])
+	assert_true(screen.choice_actions().is_empty())
+
+
+func test_the_question_takes_the_keyboard_focus() -> void:
+	_click_troubadour_and_target()
+	var focused: Button = screen.get_viewport().gui_get_focus_owner() as Button
+	assert_not_null(focused, "un bouton du bas ne reste pas sous la question")
+	if focused != null:
+		assert_eq(focused.text, ActionLabels.of(screen.choice_actions()[0], screen.game))
+
+
 ## GDD, Quand jouer un sort rapide : la question posée au joueur qui a un sort rapide jouable.
 func test_a_player_with_a_fast_spell_is_asked_whether_to_respond() -> void:
 	var game: Match = screen.game
@@ -138,12 +197,39 @@ func _play_like_a_player(action: MatchAction) -> void:
 	for key: String in keys:
 		if performed.size() == count:
 			screen.click_key(key)
-	if performed.size() == count and not keys.is_empty():
+	if performed.size() == count and not keys.is_empty() and screen.choice_actions().is_empty():
 		screen.click_key(keys[-1])
+	if performed.size() == count and screen.choice_actions().has(action):
+		screen.choose(action)
 	if performed.size() == count:
 		screen.cancel_selection()
 		screen.perform(action)
 	assert_same(performed_actions[-1], action, "le clic joue l'action choisie, pas une autre")
+
+
+## Le Troubadour Batracien (prêté aux oiseaux), en combat, puis une grenouille qu'il peut attaquer.
+## Sa capacité ne se joue qu'en phase principale : une capacité qui se jouerait en combat, sur la même
+## cible (aucune dans le POC), est ajoutée à la main aux actions de l'écran.
+func _click_troubadour_and_target() -> CardInstance:
+	var game: Match = screen.game
+	var birds: PlayerState = game.state.players[BIRDS]
+	birds.board.place(CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse")), Board.Line.FRONT, 0)
+	var troubadour := CardInstance.new(_card("res://data/deck_batrachians.csv", "troubadour_batracien"))
+	birds.board.place(troubadour, Board.Line.BACK, 1)
+	var target := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	game.state.players[BATRACHIANS].board.place(target, Board.Line.FRONT, 1)
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	screen.click_key(ActionKeys.END_PHASE_BUTTON)
+	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
+	var ability := MatchAction.new(MatchAction.Kind.ACTIVATE, BIRDS)
+	ability.card = troubadour
+	ability.targets = EffectTargets.on(target)
+	var actions: Array[MatchAction] = screen.picker.actions.duplicate()
+	actions.append(ability)
+	screen.picker = ActionPicker.new(actions, game)
+	screen.click_key(ActionKeys.card(troubadour))
+	screen.click_key(ActionKeys.card(target))
+	return troubadour
 
 
 func _action_casting(spell: CardInstance, target: CardInstance) -> MatchAction:
