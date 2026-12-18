@@ -311,12 +311,12 @@ func test_a_fast_spell_cast_after_an_action_can_be_answered_then_its_caster_keep
 	var other_frog := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 1)
 	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	fixture.to_hand(second, "repli_dans_le_grand_etang")
-	var shadow := fixture.to_hand(first, "ombre_des_ailes")
+	var mist := fixture.fast_spell_to_hand(first, "brume_du_marais")
 	game.summon(FIRST_PLAYER, fixture.to_hand(first, "grenouille_sentinelle"), Board.Line.FRONT, 0)
 	game.cast_spell(SECOND_PLAYER, retreat, _to_back(frog, 0))
 	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
 	assert_eq(game.awaited_player(), FIRST_PLAYER, "le joueur actif peut répondre au Repli")
-	assert_true(game.cast_spell(FIRST_PLAYER, shadow, EffectTargets.on(other_frog)).ok)
+	assert_true(game.cast_spell(FIRST_PLAYER, mist, EffectTargets.on(other_frog)).ok)
 	assert_true(other_frog.tapped, "la réponse s'est résolue")
 	assert_eq(second.board.entity_at(Board.Line.BACK, 0), frog, "puis le Repli")
 	assert_eq(game.awaited_player(), SECOND_PLAYER, "il a un autre Repli : il garde la main")
@@ -326,9 +326,9 @@ func test_a_fast_spell_cast_after_an_action_can_be_answered_then_its_caster_keep
 
 func test_during_the_opponent_turn_a_fast_spell_waits_for_the_hand() -> void:
 	var target := fixture.put(first, MatchFixture.creature(1, 0, 5), Board.Line.FRONT, 0)
-	var shadow := fixture.to_hand(second, "ombre_des_ailes")
+	var mist := fixture.fast_spell_to_hand(second, "brume_du_marais")
 	_assert_refused(
-		game.cast_spell(SECOND_PLAYER, shadow, EffectTargets.on(target)),
+		game.cast_spell(SECOND_PLAYER, mist, EffectTargets.on(target)),
 		"Pendant le tour adverse, un sort rapide se joue quand vous avez la main : après une action adverse,"
 		+ " en réponse, ou pendant la pioche et la fin de tour."
 	)

@@ -255,18 +255,6 @@ func test_the_hunting_cry_gives_2_0_to_one_of_your_birds_until_the_end_of_the_tu
 	assert_eq(game.attack_of(bird), 3)
 
 
-# --- Ombre des ailes ------------------------------------------------------------------------------
-
-
-func test_the_wing_shadow_taps_an_enemy_creature_that_skips_its_next_untap() -> void:
-	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), FRONT, 0)
-	var shadow := fixture.to_hand(first, "ombre_des_ailes")
-	assert_true(game.cast_spell(FIRST_PLAYER, shadow, EffectTargets.on(enemy)).ok)
-	assert_true(enemy.tapped)
-	fixture.end_turn()
-	assert_true(enemy.tapped, "elle ne se dégage pas au début du prochain tour de son propriétaire")
-
-
 # --- Curée ----------------------------------------------------------------------------------------
 
 

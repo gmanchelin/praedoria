@@ -4,6 +4,8 @@ extends CardEffect
 ## blessées. » Le bonus vaut pour les dégâts de combat (attaque et riposte), d'une attaque qui fait
 ## au moins 1 dégât : une attaque inférieure ou égale à la Défense n'en fait aucun (GDD, Combat).
 ## Deux Curée le même tour se cumulent.
+## Curée est un sort de race Oiseau, sans cible : sa race ne restreint pas (encore) les créatures qui
+## profitent du bonus. Règle à confirmer.
 
 var amount: int
 

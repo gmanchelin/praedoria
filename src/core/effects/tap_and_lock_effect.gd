@@ -1,7 +1,7 @@
 class_name TapAndLockEffect
 extends CardEffect
 ## Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son propriétaire
-## (Brume du marais, Ombre des ailes).
+## (Brume du marais).
 
 
 func creature_target() -> CreatureTarget:

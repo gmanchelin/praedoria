@@ -72,8 +72,6 @@ static func _register_birds() -> void:
 	_effects["cri_de_chasse"] = BuffCreatureEffect.new(2, 0, 0, BuffCreatureEffect.Duration.THIS_TURN)
 	# « Infligez 2 dégâts à une créature. »
 	_effects["serres_lacerantes"] = DamageCreatureEffect.new(2)
-	# « Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son
-	# propriétaire. »
-	_effects["ombre_des_ailes"] = TapAndLockEffect.new()
 	# « Jusqu'à la fin du tour, vos créatures infligent 1 dégât de plus aux créatures déjà blessées. »
+	# (race Oiseau)
 	_effects["curee"] = BonusDamageToWoundedEffect.new(1)

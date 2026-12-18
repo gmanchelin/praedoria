@@ -25,7 +25,7 @@ func before_each() -> void:
 func test_an_ability_resolves_at_once_then_the_opponent_gets_the_hand() -> void:
 	var altar := fixture.put_card(first, "autel_des_serres_lacerantes", Board.Line.BACK, 0)
 	var bird := fixture.put_card(first, "buse_chasseresse", Board.Line.FRONT, 0)
-	fixture.to_hand(second, "ombre_des_ailes")
+	fixture.fast_spell_to_hand(second, "brume_du_marais")
 	var order: Array[String] = []
 	game.events.entity_tapped.connect(func(_p: int, _e: CardInstance) -> void: order.append("engagée"))
 	game.events.ability_activated.connect(
