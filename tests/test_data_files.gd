@@ -6,6 +6,7 @@ const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://dat
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TRAITS_PATH: String = "res://data/traits.csv"
+const ALLEGIANCES_PATH: String = "res://data/allegiances.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
 const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
@@ -32,6 +33,28 @@ func test_every_trait_of_a_card_a_token_or_a_race_is_described_in_traits_csv() -
 	for race: RaceData in _load_races():
 		for trait_name: String in race.traits:
 			assert_has(described, trait_name, "race %s : trait absent de %s" % [race.race_name, TRAITS_PATH])
+
+
+func test_the_statuses_shown_by_a_marker_are_described_in_traits_csv() -> void:
+	var described: Array[String] = []
+	for trait_data: TraitData in TraitLoader.new().load_file(TRAITS_PATH):
+		described.append(trait_data.trait_name)
+	for status: String in [CardIds.POISONED_STATUS, CardIds.HEMORRHAGE_STATUS]:
+		assert_has(described, status, "statut absent de %s" % TRAITS_PATH)
+
+
+func test_every_allegiance_of_a_card_a_token_or_a_scenario_has_its_lore_in_allegiances_csv() -> void:
+	var loader := AllegianceLoader.new()
+	var described: Array[String] = []
+	for allegiance: AllegianceData in loader.load_file(ALLEGIANCES_PATH):
+		described.append(allegiance.allegiance_name)
+	assert_false(loader.has_errors(), "\n".join(PackedStringArray(loader.errors)))
+	for card: CardData in _load_cards_and_tokens():
+		if card.allegiance != "":
+			assert_has(described, card.allegiance, "%s : allégeance absente de %s" % [card.id, ALLEGIANCES_PATH])
+	for scenario: ScenarioData in ScenarioLoader.new().load_file(SCENARIOS_PATH):
+		for side: ScenarioSide in scenario.sides:
+			assert_has(described, side.allegiance, "%s : allégeance absente de %s" % [scenario.id, ALLEGIANCES_PATH])
 
 
 func test_the_race_and_the_token_of_every_terrain_are_described() -> void:

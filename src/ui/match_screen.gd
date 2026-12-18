@@ -53,6 +53,8 @@ var picker: ActionPicker = ActionPicker.new()
 var viewer_index: int = 0
 
 var _factory: MatchFactory = MatchFactory.new()
+## Les textes des infobulles des cartes, rechargés à chaque match avec data/.
+var _glossary: CardGlossary = CardGlossary.new()
 var _names: Array[String] = []
 ## Le joueur a vu la question de la réponse et choisi de répondre : elle ne revient qu'après la
 ## prochaine action.
@@ -115,6 +117,7 @@ func start_new_match(new_seed: int) -> void:
 	if game == null:
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
+	_glossary.set_data(_factory.traits, _factory.races, _factory.allegiances)
 	_names.clear()
 	for side: ScenarioSide in _factory.scenario.sides:
 		_names.append(side.people)
@@ -281,7 +284,7 @@ func _update_hand(player: PlayerState) -> void:
 	for child: Node in row.get_children():
 		child.queue_free()
 	for card: CardInstance in player.hand:
-		var view := CardView.new()
+		var view := CardView.new(_glossary)
 		if player.index == viewer_index:
 			view.show_card(game, card, player.index, false)
 			view.key = ActionKeys.card(card)
@@ -314,7 +317,7 @@ func _update_resolution_zone() -> void:
 	for child: Node in _resolution_row.get_children():
 		child.queue_free()
 	for card: CardInstance in game.state.resolution_zone:
-		var view := CardView.new()
+		var view := CardView.new(_glossary)
 		view.show_card(game, card, -1, false)
 		_resolution_row.add_child(view)
 
@@ -479,7 +482,7 @@ func _open_discard(player_index: int) -> void:
 		child.queue_free()
 	var clickable: Dictionary[String, bool] = picker.clickable_keys()
 	for card: CardInstance in game.state.players[player_index].discard:
-		var view := CardView.new()
+		var view := CardView.new(_glossary)
 		view.show_card(game, card, player_index, false)
 		view.key = ActionKeys.card(card)
 		view.set_highlight(_highlight_of(view.key, clickable))
@@ -599,7 +602,7 @@ func _build_board_half(player_index: int, lines: Array[Board.Line]) -> Control:
 
 
 func _board_view(grid: GridContainer) -> CardView:
-	var view := CardView.new()
+	var view := CardView.new(_glossary)
 	view.clicked.connect(_on_view_clicked)
 	grid.add_child(view)
 	return view
