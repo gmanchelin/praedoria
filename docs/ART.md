@@ -1,0 +1,240 @@
+# Praedoria — Bible artistique
+
+> **Premier jet**, rédigé par Claude à partir des deux portraits de `data/images/praedoria-art/` et des
+> gabarits de `data/images/gabarits/`. Gabriel le réécrit librement. Ce qui est marqué
+> **(proposition)** n'existe encore dans aucune image : c'est une piste à valider ou à remplacer.
+
+---
+
+## 1. Intention
+
+**Le ton** (GDD, Univers et ton) : des dessins mignons au service d'une histoire mature. À l'image :
+
+- **Le mignon** : des proportions rondes et trapues, de grands yeux expressifs, des silhouettes simples.
+- **Le sérieux** : des tenues, des insignes et des regards qui disent le rang et l'enjeu ; des couleurs
+  sourdes plutôt que vives.
+- **La violence se suggère (proposition)** : des plumes qui volent, une ombre, un regard. Jamais de sang
+  détaillé.
+
+**Ce que montrent déjà les deux portraits** :
+
+- **Tritus, Général Batracien** : un uniforme d'inspiration Empire, avec bicorne, épaulettes d'or, col
+  rouge et habit bleu marine. Les tenues portent le rang et l'époque.
+- **L'Oracle** : une capuche violette, une peau grise et un orbe qui l'éclaire par en dessous. La magie
+  est une source de lumière.
+- **Le cadrage** : en buste, face au joueur.
+
+**L'esprit des Trois Royaumes** (GDD) : chaque peuple a une identité visuelle forte (tenues, insignes,
+couleurs), reconnaissable de loin, même sur une mini-carte.
+
+---
+
+## 2. Format technique
+
+1 pixel natif = 3 pixels d'écran en 1080p. Les images sont livrées à leur taille native ; c'est Godot
+qui les agrandit, sans lissage.
+
+| Élément | Taille native | Remarques |
+|---|---|---|
+| Écran | 640×360 | Le décor fait 640×400, pour couvrir aussi les écrans 16:10 |
+| Emplacement du plateau | 44×60 | La carte 40×56 s'y pose avec 2 px de marge |
+| Mini-carte (plateau, main, défausse, zone de résolution) | 40×56 | Dos de carte au même format |
+| Vignette de la mini-carte | ≈ 36×36 | Une par carte |
+| Carte zoomée (panneau de droite) | 120×168 | Sorts : pas de bandeau de stats, l'illustration peut descendre |
+| Grande illustration | ≈ 112×96 | Une par carte, sur la carte zoomée |
+| Portrait de commandant | 64×64 | Comme les deux portraits existants |
+| Icônes (stats, ressource, statuts) | 8×8 | |
+| Compteurs d'objectif (Paix, Conquête) | 12×12 | Un état éteint, un état allumé |
+| Cadre de fenêtre | 24×24 | Coins 8×8 jamais étirés ; bords et centre étirés |
+| Bouton | 16×16 | Coins 4×4 ; états normal, survol, appuyé |
+
+**Règles de livraison** :
+
+- PNG à la taille native, fond transparent.
+- Chaque pixel est soit opaque, soit totalement transparent : jamais de semi-transparence. Les deux
+  portraits respectent déjà cette règle.
+- Aucun lissage, ni à l'export ni dans le logiciel de dessin.
+- Aucun texte ni chiffre dans les images : Godot les écrit par-dessus.
+
+---
+
+## 3. Palette
+
+Une seule palette pour tout le jeu : [`docs/art/praedoria.gpl`](art/praedoria.gpl). Elle se charge
+directement dans Aseprite ou Pixelorama. Sa planche, [`docs/art/palette.png`](art/palette.png), se
+redessine avec `python docs/art/make_palette.py` après chaque modification.
+
+![Palette de Praedoria](art/palette.png)
+
+**Les règles** :
+
+- Toute couleur d'une image vient de la palette. Pour une couleur nouvelle, on l'ajoute d'abord à la
+  palette.
+- **Rampes en décalage de teinte**, comme sur la peau de Tritus, qui passe du vert sombre au jaune pâle :
+  les ombres tirent vers le froid, les lumières vers le chaud. On évite les rampes qui ne font que
+  foncer ou éclaircir une même teinte.
+- **Nombre de couleurs** : un portrait en utilise au plus 32 (les deux existants en ont 25 et 29). Une
+  grande illustration, au plus 32 (proposition). Une vignette, au plus 16 (proposition). Une icône 8×8,
+  4 ou 5.
+
+**Les groupes existants**, tirés des portraits (54 couleurs) :
+
+| Groupe | Usage |
+|---|---|
+| Contours et ombres | Contours, ombres les plus profondes |
+| Peau sauge | Peau des Batraciens (Tritus) |
+| Peau grise | Peau âgée ou terne (l'Oracle) |
+| Bleu marine, rouge, or et ocre | Uniformes, insignes, métal précieux |
+| Violet, magie | Tissus sombres, magie de l'Oracle |
+| Eau et orbe | Eau, lumière magique, reflets |
+| Gris et blancs | Métal, tissus clairs, yeux, éclats |
+
+Deux paires sont presque identiques : `#cc922c` et `#cc9630`, `#dee0e6` et `#e0e2e6`. On peut les fusionner
+(en retouchant les portraits) ou les garder. C'est à Gabriel de décider.
+
+**Les couleurs par peuple** :
+
+- **Batraciens** : la peau sauge ; le bleu marine, le rouge et l'or des uniformes ; l'eau.
+- **Oiseaux (proposition)** : un plumage roux et gris acier ; l'or et l'ocre pour les becs et les serres.
+- **Marécage (proposition)** : l'eau et la vase, les roseaux et la mousse, la brume.
+- Sur le plateau, le vert sauge d'un côté, le roux et l'acier de l'autre : on distingue les deux camps
+  d'un coup d'œil.
+
+**Les couleurs de l'interface** reprennent les codes des gabarits :
+
+| Élément | Couleur | Groupe |
+|---|---|---|
+| Attaque | Rouge | Rouge |
+| Défense | Bleu | Bleu marine |
+| PV | Vert | Interface : PV (proposition) |
+| Portée | Cyan | Interface : portée (proposition) |
+| Ressource | Orange | Or et ocre |
+| Paix et Conquête | Orange allumé, brun éteint | Roux (proposition) |
+
+---
+
+## 4. Formes et silhouettes
+
+- **Les proies sont rondes** : cercles, courbes, ventres, membres courts, postures ancrées au sol.
+- **Les prédateurs sont anguleux** : triangles et V, becs, serres, épaules pointues, postures en hauteur
+  ou en piqué (proposition).
+- **Le test de la silhouette** : remplie d'une seule couleur, la créature reste reconnaissable dans sa
+  vignette de 36×36. Si ce n'est pas le cas, on simplifie la pose, on ne rajoute pas de détails.
+- **Le contraste** : la créature se détache toujours de son fond, en valeur (clair sur sombre ou
+  l'inverse), pas seulement en teinte.
+
+---
+
+## 5. Règles de dessin
+
+Ce qui suit est observé sur les deux portraits, sauf mention contraire.
+
+- **Contour** : sombre, mais jamais noir pur (`#14141a`, `#0e0c16`). Par endroits, il prend la couleur
+  sombre de la matière qu'il entoure (vert foncé autour de la peau, marine autour de l'habit).
+- **Lumière** : la lumière principale vient du haut à gauche. Une source locale est permise et éclaire
+  ses alentours, comme l'orbe de l'Oracle.
+- **Ombrage** : 3 à 6 tons par matière, sans dégradé lisse. On évite l'ombrage « coussin », où l'ombre
+  suit simplement le contour.
+- **Anti-aliasing** : à la main seulement, avec des couleurs de la palette ; jamais de lissage
+  automatique.
+- **Tramage (proposition)** : réservé aux grandes surfaces du décor (ciel, eau), jamais sur les
+  personnages.
+- **Lignes propres** : pas de pixels isolés, pas de marches irrégulières dans les courbes.
+
+---
+
+## 6. Cartes et interface
+
+**Anatomie d'une carte** (planche des éléments) :
+
+- **Mini-carte** : coût en haut à gauche, portée en haut à droite, vignette au centre, bandeau Att, Déf,
+  PV en bas.
+- **Carte zoomée** : coût et nom en haut, grande illustration, type et race, bandeau Att, Déf, PV et
+  Portée.
+- **Sort** : pas de bandeau de stats ; l'illustration peut descendre jusqu'en bas.
+
+**Propositions** :
+
+- **Un cadre de carte par peuple** : bois et ocre avec un liseré sauge pour les Batraciens, acier avec un
+  liseré roux pour les Oiseaux. Le dos de carte suit la même logique, ce qui distingue aussi la main de
+  l'IA.
+- **Les icônes 8×8** : une épée (attaque), un bouclier (défense), un cœur (PV), un arc (portée). La
+  ressource reste à définir. Statuts déjà prévus (T08b) : un crâne pour le poison, une goutte de sang
+  pour l'hémorragie. Il en faut aussi pour Vol et pour « engagé ».
+- **Les compteurs 12×12** : un symbole par objectif, par exemple un nénuphar pour la Paix et une serre
+  pour la Conquête.
+- **Les fenêtres et les boutons** : des cadres découpés en 9 morceaux (coins fixes, bords et centre
+  étirés), dans les couleurs du peuple du joueur.
+
+---
+
+## 7. Illustrations
+
+- **Deux images par carte** : la grande illustration (≈ 112×96) et la vignette (≈ 36×36).
+- **La vignette est redessinée**, jamais réduite automatiquement : réduire du pixel art le détruit. Elle
+  se cadre serré sur la tête ou le buste.
+- **Le fond (proposition)** : une scène simple aux couleurs du terrain ou du peuple, peu contrastée,
+  pour que la créature ressorte au premier plan.
+- **L'orientation (proposition)** : les Batraciens regardent vers la droite, les Oiseaux vers la gauche.
+  D'une carte à l'autre, les deux camps se font face.
+- **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants.
+- **Le nommage (proposition, fixé en T14)** : `data/images/cartes/<id>.png` pour la grande illustration
+  et `data/images/cartes/<id>_vignette.png` pour la vignette ; l'id est celui de la carte dans
+  `data/`.
+
+---
+
+## 8. Animations
+
+- **Godot anime le combat** (T15) : déplacements, bonds, secousses, clignotements, fondus. Les
+  illustrations restent fixes : aucune créature n'est animée image par image. C'est ce qui garde la
+  production de l'art réaliste.
+- **Animé image par image (proposition)** :
+  - le décor : l'eau, les lucioles, les roseaux, en 4 à 8 images à 8 ou 12 images par seconde ;
+  - les icônes de statut, si besoin : 2 à 4 images ;
+  - les particules (T19) : 3 à 6 images.
+- **Tout bouge par pixels entiers** : aucune position à mi-pixel, sinon l'image tremble ou se déforme.
+
+---
+
+## 9. Typographie
+
+Godot écrit tous les textes, avec une police pixel sous licence libre, choisie en T14. *(À compléter
+quand la police sera choisie : nom, taille native, licence.)*
+
+---
+
+## 10. Outils et licences
+
+- **Dessin** : Aseprite (payant) ou Pixelorama (gratuit, open source). Les deux chargent la palette
+  `praedoria.gpl`.
+- **Générateurs d'images** spécialisés en pixel art (PixelLab, Retro Diffusion…) :
+  - leur résultat est toujours repris à la main : remis sur la grille, ramené à la palette, nettoyé ;
+  - vérifier que la licence permet un usage commercial ;
+  - noter quelles images sont générées par IA. Steam demande de le déclarer : à revérifier au moment de
+    publier.
+- **Sons, musiques et polices** : la source, l'auteur et la licence de chacun sont notés dans les
+  crédits (T16).
+- **Références visuelles** : *à compléter par Gabriel* (jeux, artistes, planches qui donnent le ton).
+
+---
+
+## 11. Avant de livrer une image
+
+- [ ] Taille native exacte (voir la section 2).
+- [ ] Fond transparent ; chaque pixel opaque ou totalement transparent.
+- [ ] Toutes les couleurs dans la palette.
+- [ ] Contour et lumière conformes à la section 5.
+- [ ] Silhouette lisible en vignette 36×36.
+- [ ] Aucun texte, aucun chiffre.
+- [ ] Nom du fichier : l'id de la carte (section 7).
+
+---
+
+## Questions ouvertes
+
+- Les Oiseaux : quel style de tenue, en face de l'uniforme Empire des Batraciens ?
+- Quelle icône pour la ressource ?
+- Fusionner ou garder les deux paires de couleurs presque identiques ?
+- Faut-il que les deux camps se fassent face dans les illustrations ?
+- Quelles références visuelles donnent le ton ?

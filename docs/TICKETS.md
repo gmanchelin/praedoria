@@ -437,8 +437,10 @@ Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 
   panneau de droite, ressources en icônes 8×8, compteurs d'objectif en icônes 12×12, bouton
   « Fin de phase » en cadre extensible 16×16, main de l'IA en dos de cartes dont seul le bas dépasse.
 - Une police pixel lisible, sous licence libre (validé par Gabriel).
-- Les images sont des données, lues dans `data/images/`. L'illustration d'une carte est retrouvée par
-  son id (`data/images/cartes/<id>.png`) ; tant qu'elle manque, une image provisoire la remplace.
+- Les images sont des données, lues dans `data/images/`. Une carte a deux images, retrouvées par son
+  id : la grande illustration (`data/images/cartes/<id>.png`, carte zoomée) et la vignette 36×36
+  (`data/images/cartes/<id>_vignette.png`, mini-carte). Tant qu'une image manque, une image provisoire
+  la remplace. Voir `docs/ART.md`.
 - L'écran d'avant-combat passe lui aussi en 640×360.
 
 **Critères d'acceptation**
@@ -553,8 +555,8 @@ son par son : CC-BY oblige à citer l'auteur).
 **Objectif** : chaque carte et chaque commandant a son illustration.
 
 **Périmètre**
-- Gabriel produit l'illustration de chaque carte des deux decks et des jetons (112×96), et le
-  portrait des quatre commandants (64×64).
+- Gabriel produit, pour chaque carte des deux decks et chaque jeton, la grande illustration (112×96)
+  et la vignette (36×36), et le portrait des quatre commandants (64×64).
 - Le test des images de T18a couvre aussi les illustrations.
 
 **Critères d'acceptation**
