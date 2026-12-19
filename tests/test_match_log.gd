@@ -80,8 +80,53 @@ func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
 		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
 		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
 		"Crapaud à peau toxique passe en arrière 1.",
+		"L'attaque de Milan dépeceur (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
 		"Milan dépeceur (front 1) attaque finalement Crapaud à peau toxique (front 2).",
 		"Crapaud à peau toxique (front 2) perd 2 PV (attaque).",
 		"Destruction de Crapaud à peau toxique (Grand-Étang) au combat.",
 	]:
 		assert_has(match_log.lines, line)
+
+
+## GDD, Renoncer : l'attaquant renonce aux cibles qui restent. Le journal le dit, sans quoi l'attaque
+## ratée ressemblerait à un replay oublié.
+func test_an_attacker_giving_up_a_replay_is_logged() -> void:
+	_milan_attacking_a_retreating_frog(true)
+	game.pass_priority(FIRST_PLAYER)
+	assert_eq_deep(match_log.lines, [
+		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
+		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
+		"Crapaud à peau toxique passe en arrière 1.",
+		"Repli dans le Grand-Étang se résout.",
+		"L'attaque de Milan dépeceur (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
+		"Prédateurs renonce : l'attaque de Milan dépeceur (front 1) est ratée.",
+	])
+
+
+## Sans autre cible, l'attaque est ratée sans replay : personne n'a renoncé.
+func test_an_attack_missed_for_lack_of_targets_is_logged_without_a_replay() -> void:
+	_milan_attacking_a_retreating_frog(false)
+	assert_eq_deep(match_log.lines, [
+		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
+		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
+		"Crapaud à peau toxique passe en arrière 1.",
+		"Repli dans le Grand-Étang se résout.",
+		"L'attaque de Milan dépeceur (front 1) sur Crapaud à peau toxique (arrière 1) est ratée.",
+		"Crapaud à peau toxique avance automatiquement en front 1.",
+	])
+
+
+## Le Milan attaque un Crapaud, qui se replie en arrière 1 ; `with_other` : un autre Crapaud reste au
+## front, à portée. Le journal commence à l'attaque.
+func _milan_attacking_a_retreating_frog(with_other: bool) -> void:
+	game.start()
+	var milan := fixture.put_card(first, "milan_depeceur", FRONT, 0)
+	var retreating := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 0)
+	if with_other:
+		fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 1)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	second.resources = 10
+	game.end_phase(FIRST_PLAYER)
+	match_log.lines.clear()
+	game.attack(FIRST_PLAYER, milan, retreating)
+	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(retreating, BoardPlace.new(BACK, 0)))
