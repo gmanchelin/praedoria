@@ -302,7 +302,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 6 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 5 compteurs Conquête = victoire. |
 
 - Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
 - La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
