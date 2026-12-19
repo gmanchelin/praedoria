@@ -246,6 +246,22 @@ func test_the_last_front_creature_keeps_its_retreat_when_a_creature_behind_would
 # --- Décisions ------------------------------------------------------------------------------------
 
 
+## Replay (GDD, Cible qui change pendant une attaque) : le Hibou grand-duc, en ligne arrière, visait une
+## Grenouille sentinelle repliée hors de portée. L'IA rejoue l'attaque sur la Grenouille restée devant.
+func test_the_ai_replays_its_attack_on_a_creature_it_can_wound() -> void:
+	var remaining := _owl_attack_replayed(fixture.card("grenouille_sentinelle"))
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.CHOOSE_NEW_TARGET)
+	assert_eq(chosen.target, remaining)
+
+
+## GDD, Renoncer : la créature restée devant a autant de Défense que le Hibou a d'Attaque. L'attaque
+## rejouée ne lui ferait rien : l'IA y renonce.
+func test_the_ai_gives_up_a_replay_that_would_wound_nothing() -> void:
+	_owl_attack_replayed(MatchFixture.creature(0, 4, 3))
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
 func test_the_ai_takes_the_terrain_tadpole_while_its_board_has_room() -> void:
 	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN), false)
 	game.start()
@@ -467,6 +483,21 @@ func _attacked_frog(id: String, beside: String = "salamandre_gardienne") -> Card
 	_to_combat(FIRST_PLAYER)
 	assert_true(game.attack(FIRST_PLAYER, bird, frog).ok)
 	return frog
+
+
+## Le Hibou grand-duc (Attaque 4, portée 2), en arrière 2, attaque une Grenouille sentinelle en front 3,
+## qui se replie en arrière 3 ; `remaining` reste en front 1, à portée. Renvoie cette créature.
+func _owl_attack_replayed(remaining: CardData) -> CardInstance:
+	var owl := fixture.put_card(first, "hibou_grand_duc", BACK, 1)
+	var other := fixture.put(second, remaining, FRONT, 0)
+	var target := fixture.put_card(second, "grenouille_sentinelle", FRONT, 2)
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	second.resources = 2
+	_to_combat(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, owl, target).ok)
+	assert_true(game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(target, BoardPlace.new(BACK, 2))).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	return other
 
 
 ## Les actions que l'IA des oiseaux choisit pendant tout son premier tour, sur un plateau fixe. Avec

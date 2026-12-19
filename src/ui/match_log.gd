@@ -36,6 +36,9 @@ var _game: Match
 var _first_turn_started: bool = false
 ## Le nom de chaque joueur, dans l'ordre des joueurs.
 var _names: Array[String] = []
+## L'attaque en cours est rejouée : si elle est ratée ensuite, c'est que l'attaquant a renoncé aux
+## cibles qui restaient (GDD, Cible qui change pendant une attaque).
+var _attack_replayed: bool = false
 
 
 func _init(game: Match, player_names: Array[String]) -> void:
@@ -59,6 +62,8 @@ func _init(game: Match, player_names: Array[String]) -> void:
 	events.damage_dealt.connect(_on_damage_dealt)
 	events.attack_missed.connect(_on_attack_missed)
 	events.attack_retargeted.connect(_on_attack_retargeted)
+	events.attack_ended.connect(_on_attack_ended)
+	events.decision_required.connect(_on_decision_required)
 	events.spell_cast.connect(_on_spell_cast)
 	events.spell_resolved.connect(_on_spell_resolved)
 	events.spell_fizzled.connect(_on_spell_fizzled)
@@ -147,12 +152,31 @@ func _on_damage_dealt(
 	_add("%s perd %d PV (%s)." % [_on_board(target), amount, DAMAGE_KINDS[kind]])
 
 
-func _on_attack_missed(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
-	_add("L'attaque de %s sur %s est ratée." % [_on_board(attacker), _on_board(target)])
+## Ratée faute de cible, ou parce que l'attaquant renonce au replay : le journal dit lequel, sinon un
+## renoncement de l'IA, qui passe sans délai, ressemblerait à un replay oublié.
+func _on_attack_missed(player_index: int, attacker: CardInstance, target: CardInstance) -> void:
+	if _attack_replayed:
+		_add("%s renonce : l'attaque de %s est ratée." % [_names[player_index], _on_board(attacker)])
+	else:
+		_add("L'attaque de %s sur %s est ratée." % [_on_board(attacker), _on_board(target)])
 
 
 func _on_attack_retargeted(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
 	_add("%s attaque finalement %s." % [_on_board(attacker), _on_board(target)])
+
+
+func _on_attack_ended(_player_index: int, _attacker: CardInstance, _target: CardInstance) -> void:
+	_attack_replayed = false
+
+
+## Replay : une réponse a changé ce que l'attaque peut viser, et l'attaquant choisit à nouveau sa cible.
+func _on_decision_required(player_index: int, decision: MatchState.Decision) -> void:
+	if decision != MatchState.Decision.NEW_ATTACK_TARGET:
+		return
+	_attack_replayed = true
+	_add("L'attaque de %s est rejouée : %s choisit à nouveau sa cible." % [
+		_on_board(_game.pending_attacker()), _names[player_index]
+	])
 
 
 func _on_spell_cast(player_index: int, card: CardInstance, targets: EffectTargets) -> void:
