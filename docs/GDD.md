@@ -86,7 +86,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Marécage – le Grand-Étang.** Lieu sacré des Batraciens, où ils naissent tous. Les femelles pondent dans ce havre de paix ; les œufs sont abrités au plus profond de l’étang, dans la Couveuse (nom à redéfinir). La Grappe d’Œufs du Grand-Étang en provient.
 
-- Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1/+1 et +1 PV.
+- Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1 PV.
 - Au début de sa phase principale, chaque joueur peut invoquer un jeton Têtard 0/0 (1 PV), y compris l’adversaire. Sans effet qui exploite ces jetons, l’envahisseur risque de remplir son terrain de créatures inutiles.
 - Le Têtard se décide au tout début de la phase principale, avant toute autre action : on l’invoque ou on y renonce, il n’est plus proposé ensuite. Comme après une invocation, l’adversaire peut alors jouer un sort rapide.
 - Les jetons Têtard sont de race **Bébé Batracien**, de portée 1 et sans allégeance : ils ne profitent pas des bonus des Batraciens (dont celui du marécage). Si le plateau du joueur est plein, le Marécage ne lui propose pas de Têtard.
@@ -302,7 +302,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 6 compteurs Conquête = victoire. |
 
 - Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
 - La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.

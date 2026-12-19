@@ -41,7 +41,7 @@ func test_the_poc_scenario_is_loaded() -> void:
 	assert_eq(birds.people, "Peuple des Prédateurs Aériens")
 	assert_eq(birds.allegiance, "Armée des prédateurs")
 	assert_eq(birds.objective.type, CardIds.DECIMATE_OBJECTIVE)
-	assert_eq(birds.objective.threshold, 7)
+	assert_eq(birds.objective.threshold, 6)
 	assert_eq(scenario.first_player_index(), 1, "les Prédateurs Aériens jouent en premier")
 	assert_eq(frogs.front_commander_id, "general_batracien")
 	assert_eq(frogs.back_commander_id, "pretresse_du_grand_etang")
@@ -65,8 +65,8 @@ func test_the_texts_of_the_poc_scenario_give_its_numbers() -> void:
 	var birds: ScenarioSide = scenario.sides[1]
 	assert_string_starts_with(frogs.objective_description(), "À partir du 2e tour de l’adversaire,")
 	assert_string_ends_with(frogs.objective_description(), "3 compteurs Paix = victoire.")
-	assert_string_ends_with(birds.objective_description(), "7 compteurs Conquête = victoire.")
-	assert_eq(birds.oracle_prediction(), "Les serres ne quitteront pas l’étang avant d’avoir fauché 7 des nôtres.")
+	assert_string_ends_with(birds.objective_description(), "6 compteurs Conquête = victoire.")
+	assert_eq(birds.oracle_prediction(), "Les serres ne quitteront pas l’étang avant d’avoir fauché 6 des nôtres.")
 
 
 func test_the_objective_in_plain_words_is_required() -> void:

@@ -1,6 +1,7 @@
 extends GutTest
-## Terrain (T06) : sur le Marécage, les Batraciens ont +1/+1 et +1 PV, et chaque joueur peut invoquer
-## un jeton Têtard au début de sa phase principale (GDD, Terrain).
+## Terrain (T06) : un terrain donne ses bonus aux créatures de sa race. Sur le Marécage, les
+## Batraciens ont +1 PV (T11), et chaque joueur peut invoquer un jeton Têtard au début de sa phase
+## principale (GDD, Terrain).
 
 const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
 const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
@@ -23,27 +24,40 @@ func before_each() -> void:
 # --- Bonus des Batraciens -------------------------------------------------------------------------
 
 
-func test_on_the_swamp_batrachians_have_1_1_and_1_more_hp() -> void:
+func test_on_the_swamp_batrachians_have_1_more_hp() -> void:
 	var frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
-	assert_eq(game.attack_of(frog), 1 + 1)
-	assert_eq(game.defense_of(frog), 2 + 1)
+	assert_eq(game.attack_of(frog), 1)
+	assert_eq(game.defense_of(frog), 2)
 	assert_eq(game.max_hp_of(frog), 2 + 1)
 	assert_eq(game.remaining_hp_of(frog), 2 + 1)
 
 
-func test_the_swamp_bonus_does_not_depend_on_the_allegiance() -> void:
-	var frog := fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
-	assert_eq(game.attack_of(frog), 1 + 1, "un Batracien de l'autre camp l'a aussi")
+## Un terrain de test qui donne à chaque caractéristique un bonus différent.
+func test_a_terrain_gives_its_race_its_attack_defense_and_hp_bonus() -> void:
+	var plain := _terrain_fixture()
+	var frog := plain.put_card(plain.second, "grenouille_sentinelle", FRONT, 0)
+	assert_eq(plain.game.attack_of(frog), 1 + 1)
+	assert_eq(plain.game.defense_of(frog), 2 + 2)
+	assert_eq(plain.game.max_hp_of(frog), 2 + 3)
+	assert_eq(plain.game.remaining_hp_of(frog), 2 + 3)
 
 
-func test_tadpoles_and_birds_do_not_have_the_swamp_bonus() -> void:
-	var tadpole := fixture.tadpole(second, FRONT, 0)
-	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
-	assert_eq(game.attack_of(tadpole), 0, "un Têtard est un Bébé Batracien")
-	assert_eq(game.defense_of(tadpole), 0)
-	assert_eq(game.max_hp_of(tadpole), 1)
-	assert_eq(game.attack_of(bird), 3)
-	assert_eq(game.max_hp_of(bird), 3)
+func test_the_terrain_bonus_does_not_depend_on_the_allegiance() -> void:
+	var plain := _terrain_fixture()
+	var frog := plain.put_card(plain.first, "grenouille_sentinelle", FRONT, 0)
+	assert_eq(plain.game.attack_of(frog), 1 + 1, "un Batracien de l'autre camp l'a aussi")
+
+
+func test_tadpoles_and_birds_do_not_have_the_terrain_bonus() -> void:
+	var plain := _terrain_fixture()
+	var tadpole := plain.tadpole(plain.second, FRONT, 0)
+	var bird := plain.put_card(plain.first, "buse_chasseresse", FRONT, 0)
+	assert_eq(plain.game.attack_of(tadpole), 0, "un Têtard est un Bébé Batracien")
+	assert_eq(plain.game.defense_of(tadpole), 0)
+	assert_eq(plain.game.max_hp_of(tadpole), 1)
+	assert_eq(plain.game.attack_of(bird), 3)
+	assert_eq(plain.game.defense_of(bird), 1)
+	assert_eq(plain.game.max_hp_of(bird), 3)
 
 
 func test_without_terrain_batrachians_have_no_bonus() -> void:
@@ -172,6 +186,18 @@ func test_a_fast_spell_waits_for_the_tadpole_decision() -> void:
 
 
 # --- Outils ---------------------------------------------------------------------------------------
+
+
+## Un match sur un terrain de test : +1/+2 et +3 PV aux Batraciens, sans jeton.
+func _terrain_fixture() -> MatchFixture:
+	var terrain := TerrainData.new()
+	terrain.id = "terrain_de_test"
+	terrain.display_name = "Terrain de test"
+	terrain.bonus_race = "Batracien"
+	terrain.bonus_attack = 1
+	terrain.bonus_defense = 2
+	terrain.bonus_hp = 3
+	return MatchFixture.new("", [], false, terrain)
 
 
 func _assert_refused(result: ActionResult, reason: String) -> void:
