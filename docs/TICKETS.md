@@ -1,7 +1,8 @@
 # Praedoria — Tickets du POC
 
-Ordre de réalisation : T01 → T10. Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par
-des tests. Chaque critère d'acceptation doit devenir au moins un test.
+Ordre de réalisation : T01 → T11, avec T04b entre T04 et T05, et T05 découpé en T05a puis T05b.
+Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par des tests.
+Chaque critère d'acceptation doit devenir au moins un test.
 
 Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
@@ -16,7 +17,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Modèles : `CardData` (commun), avec type Créature / Artéfact / Sort et sous-type (Sort normal ou
   rapide ; Artéfact biologique, technologique…), et `CommanderData`.
 - Champs : id, nom, exemplaires, type, coût, attaque, défense, PV, portée, race, allégeance,
-  mots-clés (liste), texte d'effet.
+  traits (liste), texte d'effet.
 - Chargeur : lit un CSV et produit une liste de `CardData` ; construit un deck (liste d'instances
   selon les exemplaires).
 - Fichier de constantes de règles (voir CLAUDE.md).
@@ -24,10 +25,11 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Critères d'acceptation**
 - [ ] Le deck du Peuple du Grand-Étang et celui du Peuple des Prédateurs Aériens se chargent et font
       chacun exactement 30 cartes.
-- [ ] Les mots-clés sont parsés en liste (« Peau toxique, Croissance » → 2 mots-clés).
+- [ ] Les traits sont parsés en liste (« Peau toxique, Contre-attaque » → 2 traits).
 - [ ] Une carte Sort ou Artéfact sans attaque, portée, race ou allégeance se charge sans erreur
       (valeurs nulles gérées).
 - [ ] Un CSV mal formé produit une erreur claire, pas un plantage silencieux.
+- [ ] Une carte à plus de 3 exemplaires produit une erreur claire.
 
 **Hors périmètre** : effets des cartes, logique de match.
 
@@ -68,14 +70,18 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - Artéfacts : ligne arrière uniquement, jamais déplacés.
 - Engagement (tap) / dégagement au début du tour de son propriétaire.
 - Jetons Têtard : 0/0, 1 PV, race Bébé Batracien, ne comptent pas comme Batraciens.
-- **Croissance** : détruire 1 de ses jetons Têtard pour réduire de 1 le coût d'invocation de la créature.
+- **Batramorphose** : détruire 1 de ses jetons Têtard pour réduire de 1 le coût d'invocation de la créature.
 
 **Critères d'acceptation**
 - [ ] Impossible d'invoquer sans assez de ressources ou sur un emplacement occupé.
 - [ ] Impossible d'invoquer en ligne arrière quand la ligne de front n'a aucune créature.
 - [ ] Impossible de poser un artéfact en ligne de front.
 - [ ] Les cartes engagées se dégagent au début du tour de leur propriétaire, pas avant.
-- [ ] Croissance réduit le coût de 1 et détruit exactement 1 Têtard.
+- [ ] Batramorphose réduit le coût de 1 et détruit exactement 1 Têtard.
+- [ ] Batramorphose : le Têtard détruit libère son emplacement ; s'il était la seule créature de front,
+      la créature est invoquée en ligne de front.
+- [ ] Un jeton détruit disparaît : il ne va pas en défausse.
+- [ ] Un artéfact peut être posé en ligne arrière même sans créature de front.
 - [ ] Un Têtard ne bénéficie pas des bonus « Batracien ».
 
 ---
@@ -87,7 +93,8 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Périmètre**
 - En phase de combat, chaque créature dégagée peut, en s'engageant : attaquer une cible éligible
   **ou** changer de ligne. **Vol** : attaquer et/ou changer de ligne, dans l'ordre choisi.
-- Portée : 1 = ligne la plus proche ; 2 = une ligne plus loin (voir GDD, « Portée et lignes »).
+- Portée : 1 = ligne la plus proche ; 2 = une ligne plus loin, et seulement elle : la portée est une
+  distance exacte (règle précisée pendant T08a ; voir GDD, « Portée et lignes »).
 - Dégâts = Attaque de l'attaquant − Défense du défenseur (0 si négatif). Les dégâts persistent.
 - Créature à 0 PV : détruite, va à la défausse (événement « créature tuée au combat »).
 - **Contre-attaque** : si le défenseur survit, il riposte avec le même calcul.
@@ -101,36 +108,92 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 - [ ] Une créature de portée 1 ne peut pas cibler la ligne arrière adverse.
 - [ ] Une créature de front de portée 2 peut cibler la ligne arrière adverse, même si notre ligne de
       front est occupée.
+- [ ] Une créature de front de portée 2 ne peut pas cibler la ligne de front adverse (précisé pendant
+      T08a).
 - [ ] Dernière créature de front tuée → la ligne arrière avance à la fin du combat, pas avant.
 - [ ] Une créature sans Vol ne peut pas changer de ligne et attaquer dans la même phase.
+- [ ] La dernière créature de la ligne de front ne peut pas reculer.
+- [ ] Une créature dégagée par un effet retrouve ses actions de combat.
 
 ---
 
-## T05 — Sorts, réponses, attaque ratée et replay
+## T04b — Traits
+
+**Objectif** : les effets récurrents des cartes deviennent des traits, portés par la carte ou par sa
+race.
+
+**Périmètre**
+- Vocabulaire : « trait » remplace « mot-clé » ; Croissance devient Batramorphose.
+- `data/traits.csv` : le nom et l'effet de chaque trait (le texte des infobulles).
+- `data/races.csv` : les traits de chaque race (Batracien : Batramorphose ; Oiseau : Vol).
+- Une créature a les traits écrits sur sa carte et ceux de sa race, retrouvée par son nom exact.
+- Les decks ne répètent plus les traits de race.
+
+**Critères d'acceptation**
+- [ ] Un Batracien a Batramorphose et un Oiseau a Vol par leur race, sans que leur carte l'écrive.
+- [ ] Un Têtard (Bébé Batracien) n'a pas Batramorphose ; une race « Oiseau Charognard » n'aurait pas
+      les traits des Oiseaux.
+- [ ] Chaque race des decks et des jetons est décrite dans `races.csv`, chaque trait dans
+      `traits.csv`.
+
+---
+
+## T05a — Sorts, réponses, attaque ratée, replay et poison
 
 **Objectif** : jouer des sorts, y compris pendant le tour adverse.
 
 **Périmètre**
-- Sort joué → zone de résolution → effet → défausse.
+- Sort joué → zone de résolution → effet → défausse. Un sort dont la cible n'est plus valide à sa
+  résolution n'a pas d'effet ; son coût reste payé.
 - Sort normal : jouable pendant sa phase principale. Sort rapide : jouable n'importe quand, en réponse
-  ou sous la condition indiquée sur la carte.
+  ou sous la condition indiquée sur la carte. Sans fenêtre précisée dans son texte, il se joue à
+  n'importe quelle phase, pioche et fin de tour comprises : ces phases doivent alors laisser aux
+  joueurs l'occasion de le jouer.
 - Un sort qui porte une race ou une allégeance ne peut cibler qu'une créature de cette race ou de
   cette allégeance.
 - Fenêtre de réponse : l'adversaire peut répondre par **un** sort rapide ; pas de réponse à une
   réponse.
-- Attaque ratée : la cible n'est plus éligible après une réponse → l'attaque est ratée, l'attaquant
-  reste engagé, puis fin du combat et avancée automatique éventuelle.
-- Replay : une réponse amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
+- Attaque ratée : la cible n'est plus éligible après une réponse, sans replay possible (voir
+  ci-dessous) → l'attaque est ratée, l'attaquant reste engagé, puis fin du combat et avancée
+  automatique éventuelle.
+- Replay : une réponse amène une créature sur la ligne visée, ou détruit la cible, ou la met hors de
+  portée, ou change la portée de l'attaquant, alors que d'autres cibles sont à portée (règle précisée
+  pendant T08a) → l'attaquant choisit à nouveau sa cible, ou y renonce.
 - Poison : « Peau toxique » empoisonne ; une créature empoisonnée subit 1 dégât à la fin du tour de
   chaque joueur.
-- Implémenter les effets de toutes les cartes des deux decks du POC.
+- Le mécanisme des effets de cartes (`src/core/effects/`, retrouvés par id), testé avec trois cartes :
+  Serres lacérantes, Brume du marais, Repli dans le Grand-Étang.
+- Le moteur dit à tout moment quelle décision il attend, et de quel joueur (pour l'UI et l'IA).
 
 **Critères d'acceptation**
 - [ ] Un sort normal ne peut être joué que pendant la phase principale de son lanceur.
+- [ ] Un sort rapide sans fenêtre précisée peut être joué pendant la pioche et pendant la fin de
+      tour.
 - [ ] Impossible de répondre à une réponse.
-- [ ] Repli dans l'étang (race Batracien) ne peut pas cibler un Têtard.
-- [ ] Repli dans l'étang sur la cible d'une attaque de portée 1 → attaque ratée, attaquant engagé.
+- [ ] Repli dans le Grand-Étang (race Batracien) ne peut pas cibler un Têtard.
+- [ ] Repli dans le Grand-Étang sur la cible d'une attaque de portée 1, sans autre créature à portée
+      → attaque ratée, attaquant engagé ; avec une autre créature à portée → replay.
+- [ ] Une réponse qui amène une créature sur la ligne visée → l'attaquant choisit à nouveau sa cible.
 - [ ] Poison : 1 dégât à chaque fin de tour, y compris celle de l'adversaire.
+
+---
+
+## T05b — Effets des cartes
+
+**Objectif** : chaque carte des deux decks du POC fait ce que dit son texte.
+
+**Périmètre**
+- Capacités « Engager : » des créatures et des artéfacts : pendant sa phase principale, et pour les
+  artéfacts aussi pendant sa phase de combat, entre deux attaques (règle précisée pendant T08a) ; on
+  ne peut pas y répondre (GDD, Réponses).
+- Effets déclenchés (créature tuée au combat, fin de tour), effets continus (bonus tant que la carte
+  est en jeu), invocation depuis la défausse (Axolotl régénérant).
+- Implémenter les effets de toutes les cartes des deux decks du POC.
+
+**Critères d'acceptation**
+- [ ] Éclosion n'est jouable qu'avec 2 emplacements libres ; la Grappe d'Œufs ne peut pas s'engager
+      si le plateau est plein.
+- [ ] L'Aigle royal ne se dégage qu'une fois par tour en tuant une créature.
 - [ ] Chaque carte des deux decks a au moins un test de son effet.
 
 ---
@@ -158,6 +221,7 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
       en phase de combat : la bloque.
 - [ ] Blesser un Têtard bloque la Paix.
 - [ ] Aucune Paix au 1er tour adverse.
+- [ ] Le Marécage ne propose pas de Têtard à un joueur dont le plateau est plein.
 - [ ] Les jetons tués ne donnent pas de Conquête.
 - [ ] Le match se termine dès qu'un compteur atteint son seuil.
 - [ ] Changer un seuil dans les données du scénario change la condition, sans toucher au code.
@@ -182,22 +246,55 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 ---
 
-## T08 — Interface minimale
+## T08a — Plateau jouable
 
-**Objectif** : jouer un match à la souris.
+**Objectif** : jouer un match complet à la souris, à deux joueurs sur le même écran.
 
 **Périmètre**
 - Plateau conforme au schéma du GDD : 2 lignes × 3 emplacements par joueur, commandants à gauche,
   deck et défausse à droite, ressources et compteurs d'objectif au-dessus et en dessous.
-- Cartes = rectangles avec du texte (nom, coût, stats, mots-clés, effets) ; mots-clés en infobulle.
+- Cartes = rectangles avec du texte (nom, coût, stats, race, allégeance, traits, effets).
 - Zone de résolution des sorts.
-- Actions : invoquer, attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer.
-- Mode « deux joueurs humains sur le même écran » pour tester sans IA.
+- Actions : invoquer (avec ou sans Batramorphose), invoquer depuis la défausse (Axolotl régénérant),
+  attaquer, changer de ligne, activer un effet, jouer un sort, répondre, passer, activer un
+  commandant (`activate_commander`), échanger les commandants (`swap_commanders`).
+- L'effet d'un commandant peut demander un choix : la carte à défausser (`EFFECT_DISCARD`, Prêtresse
+  du Grand-Étang), ou l'ordre des cartes regardées (`DECK_ORDER`, Grand-Duc stratège :
+  `cards_to_put_back()`), que seul ce joueur voit.
+- Quand le moteur attend le joueur pour un sort rapide (`awaited_decision()`), une fenêtre lui
+  demande : « Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en
+  main. Voulez-vous répondre ? » (GDD, Quand jouer un sort rapide).
+- Sur le Marécage, au début de sa phase principale, le moteur propose un Têtard au joueur
+  (`TERRAIN_TOKEN`) : choisir son emplacement, ou passer.
+- Compteurs d'objectif : `objective_of()` (compteur, seuil, noms) et l'événement `objective_progressed`.
+- Mode « deux joueurs humains sur le même écran » pour tester sans IA : le plateau reste fixe,
+  Batraciens en bas ; on voit la main du joueur dont le moteur attend la décision, celle de l'autre
+  face cachée.
+- Le moteur énumère les actions possibles d'un joueur : l'UI s'en sert pour savoir quoi proposer,
+  l'IA (T09) s'en servira pour choisir.
 
 **Critères d'acceptation**
 - [ ] Un match complet se joue de bout en bout à la souris, jusqu'à la victoire d'une allégeance.
 - [ ] L'UI ne contient aucune règle : elle appelle l'API du moteur et affiche son état.
 - [ ] Les actions impossibles sont grisées ou refusées avec un message clair.
+
+---
+
+## T08b — Lisibilité
+
+**Objectif** : comprendre les cartes sans ouvrir le GDD.
+
+**Périmètre**
+- Infobulles au survol : un trait affiche son effet, une race ses traits, une allégeance quelques
+  lignes de lore.
+- Le lore des allégeances vit dans `data/allegiances.csv` : premier jet de Claude, tiré du GDD, que
+  Gabriel relit et réécrit.
+- Statuts en marqueurs sur la carte : un crâne pour le poison, une goutte de sang pour
+  l'hémorragie.
+
+**Critères d'acceptation**
+- [ ] Chaque trait, race et allégeance affiché sur une carte a son infobulle.
+- [ ] Une créature empoisonnée ou qui subit Hémorragie porte son marqueur.
 
 ---
 
@@ -207,14 +304,21 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 
 **Périmètre**
 - L'IA joue via la même API que le joueur.
+- Après chaque action du joueur, l'IA prend le même bref délai (moins d'une seconde), qu'elle ait un
+  sort rapide jouable ou non : son temps de réflexion ne trahit pas sa main. Elle ne se sert pas de
+  ce que le moteur révèle de la main du joueur (il ne l'attend que s'il a un sort rapide jouable).
 - Stratégie simple, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
   peut tuer, bloquer la Paix adverse quand c'est possible.
+- Elle décide aussi du Têtard que lui propose le Marécage (`TERRAIN_TOKEN`), active et échange ses
+  commandants, et fait les choix qu'ils demandent (ordre des cartes du Grand-Duc stratège).
 - Mode simulation : IA contre IA en headless, N parties, taux de victoire par allégeance.
 
 **Critères d'acceptation**
 - [ ] L'IA ne fait jamais d'action illégale.
 - [ ] Un match IA contre IA se termine toujours (pas de boucle infinie).
 - [ ] La simulation de 1 000 parties sort un taux de victoire par allégeance.
+- [ ] Les matchs nuls de la simulation sont listés avec leur graine, pour être rejoués : un nul est
+      un bug à étudier (GDD, Matchs nuls).
 
 ---
 
@@ -225,7 +329,39 @@ Référence des règles : `docs/GDD.md`. Référence des cartes : `data/`.
 **Périmètre**
 - Affiche : notre condition de victoire, celle de l'adversaire (formulation de l'Oracle), qui joue en
   premier, les effets des deux commandants adverses, un bouton « Lancer le combat ».
+- Le joueur peut y échanger la position de ses deux commandants (`MatchSetup.swap_starting_commanders`).
 
 **Critères d'acceptation**
 - [ ] Toutes les informations viennent des données du scénario, rien n'est codé en dur.
 - [ ] Le bouton lance le match avec la bonne configuration.
+
+---
+
+## T11 — Équilibrage
+
+**Objectif** : un match serré à armes égales, et un net avantage, sans être écrasant, pour les
+Batraciens attaqués chez eux.
+
+**Point de départ** : sur 1 000 parties simulées (T09), les Batraciens gagnent 96,5 % des matchs sur
+le Marécage.
+
+**Cibles**, en simulation IA contre IA :
+- sans terrain : environ 50 % de victoires pour chaque camp ;
+- sur le Marécage : 70 à 75 % de victoires pour les Batraciens. Être attaqué à domicile doit les
+  avantager.
+
+**Périmètre**
+- La simulation se joue aussi sans terrain (`--sans-terrain`), pour mesurer les deux decks seuls. Son
+  bilan donne le compteur d'objectif moyen de chaque camp dans ses défaites : il dit si le perdant est
+  passé près de la victoire.
+- Avant de toucher aux chiffres, vérifier que l'IA joue correctement les deux decks : un défaut de
+  l'IA fausserait l'équilibrage.
+- Leviers, du plus léger au plus lourd : les seuils des objectifs (`data/scenarios.csv`, conçus comme
+  des curseurs de difficulté), le bonus du Marécage (`data/terrains.csv`), puis les cartes et les
+  commandants.
+- Gabriel valide chaque changement de données ou de règle avant le merge.
+
+**Critères d'acceptation**
+- [ ] Sur 5 000 parties sans terrain, chaque camp gagne entre 45 et 55 % des matchs.
+- [ ] Sur 5 000 parties sur le Marécage, les Batraciens gagnent entre 70 et 75 % des matchs.
+- [ ] Aucun match nul, aucune partie en erreur.

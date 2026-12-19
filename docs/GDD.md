@@ -21,12 +21,13 @@ La signature du jeu : chaque bataille impose ses propres conditions de victoire,
 ## Vocabulaire
 
 - **Peuple** : vit sur un territoire du continent de Praedoria et se compose d'une ou plusieurs races. Les Charognards, par exemple, réunissent des races variées (Oiseau, Canidé).
-- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales. Un sort peut aussi porter une race : il ne peut alors cibler qu'une créature de cette race.
-- **Allégeance** : indiquée sur chaque carte Créature, à côté de sa race. Elle porte les archétypes et peut relier des races et des peuples différents. Un sort peut aussi porter une allégeance : il ne peut alors cibler qu'une créature de cette allégeance. Tous les membres d'une allégeance défendent la même cause : dans un match, deux allégeances s'affrontent.
+- **Race** : propre à l'espèce de la créature (Batracien, Oiseau, Canidé…) et indiquée sur chaque carte Créature. Elle porte les synergies principales, et des traits valables pour toutes ses créatures. Un sort peut aussi porter une race : il ne touche alors que les créatures de cette race. Ciblé, il ne vise qu'une créature de cette race ; s'il dit « vos créatures », il ne touche que vos créatures de cette race. Un sort sans race touche toutes vos créatures. Une race se reconnaît à son nom exact : un effet qui vise les Oiseaux ne viserait pas une race Oiseau Charognard, et un Bébé Batracien n'est pas un Batracien.
+- **Allégeance** : indiquée sur chaque carte Créature, à côté de sa race. Elle porte les archétypes et peut relier des races et des peuples différents. Un sort peut aussi porter une allégeance : il ne touche alors que les créatures de cette allégeance, selon la même règle que la race. Tous les membres d'une allégeance défendent la même cause : dans un match, deux allégeances s'affrontent.
+- **Trait** : un effet récurrent, désigné par un nom court (Vol, Peau toxique…). Une carte liste ses propres traits ; ceux de sa race s'y ajoutent. Le texte complet d'un trait s'affiche en infobulle au survol.
 - **Territoire** : le lieu où vit un peuple.
 - **Terrain** : le lieu d'une bataille, choisi par le scénario. Il peut accorder des bonus à certaines races.
 - **Entité** : une créature ou un artéfact posé sur un emplacement du plateau.
-- **Jeton** : une créature créée par un effet, hors deck. Les règles des créatures s'appliquent aux jetons, sauf mention contraire.
+- **Jeton** : une créature créée par un effet, hors deck. Les règles des créatures s'appliquent aux jetons, sauf mention contraire. Un jeton détruit disparaît : il ne va pas en défausse.
 
 ## Peuples
 
@@ -85,14 +86,16 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Marécage – le Grand-Étang.** Lieu sacré des Batraciens, où ils naissent tous. Les femelles pondent dans ce havre de paix ; les œufs sont abrités au plus profond de l’étang, dans la Couveuse (nom à redéfinir). La Grappe d’Œufs du Grand-Étang en provient.
 
-- Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1/+1 et +1 PV.
+- Sur ce terrain, les créatures de race Batracien gagnent un bonus permanent de +1 PV.
 - Au début de sa phase principale, chaque joueur peut invoquer un jeton Têtard 0/0 (1 PV), y compris l’adversaire. Sans effet qui exploite ces jetons, l’envahisseur risque de remplir son terrain de créatures inutiles.
-- Les jetons Têtard sont de race **Bébé Batracien** : ils ne profitent pas des bonus des Batraciens (dont celui du marécage).
+- Le Têtard se décide au tout début de la phase principale, avant toute autre action : on l’invoque ou on y renonce, il n’est plus proposé ensuite. Comme après une invocation, l’adversaire peut alors jouer un sort rapide.
+- Les jetons Têtard sont de race **Bébé Batracien**, de portée 1 et sans allégeance : ils ne profitent pas des bonus des Batraciens (dont celui du marécage). Si le plateau du joueur est plein, le Marécage ne lui propose pas de Têtard.
 - Un Têtard peut attaquer, mais avec 0 d’Attaque il ne blesse pas, donc il ne brise pas la Paix. Attaquer peut quand même servir : si un effet lui donne Peau toxique, ou pour le sacrifier contre une créature à Contre-attaque et libérer un emplacement.
 
 ### Deck
 
-- Decks de 30 cartes. Quand le deck est vide, la défausse est remélangée pour former un nouveau deck.
+- Decks de 30 cartes. Une même carte y figure en 3 exemplaires au maximum.
+- Le deck n’est jamais vide : dès qu’il se vide, la défausse est remélangée pour former un nouveau deck.
 - Si le deck et la défausse sont vides au moment de piocher, on ne pioche pas, sans autre pénalité.
 - Le deck out ne fait gagner ou perdre que si le scénario l’impose : autodestruction des kamikazes (auto-meule), ou meule du deck adverse (par exemple détruire les vivres d’une armée).
 
@@ -104,22 +107,27 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 - celle de l’adversaire, rappelée approximativement par l’Oracle pour la quête principale (hors combat, on peut consulter l’Oracle sur le prochain combat de scénario) ;
 - qui joue en premier, décidé par le scénario (une embuscade fait commencer l’adversaire, par exemple) ;
 - les effets des deux commandants adverses, que l’Oracle ne révèle pas avant cet écran ;
+- la position de nos deux commandants, que le joueur peut échanger avant de lancer le combat ;
 - un bouton pour lancer le combat.
 
 **Main de départ** : 5 cartes, sans mulligan.
 
-**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps.
+**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire : une fois l’attaque en cours entièrement résolue (riposte, morts, avancée automatique), à la fin de la phase de combat, ou à la fin du tour, selon le moment où le compteur progresse. Plus rien ne se passe ensuite : une victoire par la Paix arrive donc avant le poison de la fin de tour. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps : si cela arrivait, le match serait nul.
 
-**Limite de tours** : au-delà de 200 tours, le match est déclaré nul. Cette limite ne devrait jamais être atteinte : si elle l’est, c’est sans doute une boucle d’interactions imprévue, à corriger.
+**Matchs nuls** : un affrontement ne doit se terminer que par une victoire ou une défaite. Un match nul (limite de tours, ou deux conditions remplies en même temps) est un bug : on étudie ce qui l’a permis pour revoir les règles ou les interactions des cartes, et la partie devient un cas de test.
+
+**Limite de tours** : au-delà de 200 tours (100 par joueur), le match est déclaré nul. Cette limite ne devrait jamais être atteinte : si elle l’est, c’est sans doute une boucle d’interactions imprévue, à corriger.
 
 **Compteurs d’objectif** : affichés sur une ligne sous celle des ressources, éteints au départ, ils s’allument au fur et à mesure qu’on les gagne.
 
 ### Déroulement d’un tour
 
+Au début de son tour, les cartes du joueur se dégagent, son maximum de ressources monte de 1 (jusqu’à 10) et ses ressources se rechargent.
+
 1. **Pioche** : y compris pour le premier joueur, dès son premier tour
-2. **Phase principale** : dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu
-3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer des capacités « Engager : » et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
-4. **Fin de tour** : effets de fin de tour (poison, compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
+2. **Phase principale** : d’abord, sur le Marécage, le Têtard proposé par le terrain ; puis dépenser ses ressources pour invoquer, lancer des sorts et activer les effets de ses cartes en jeu et de ses commandants
+3. **Phase de combat** : chaque créature attaque une entité adverse de son choix (dans sa portée) ou change de ligne. Entre deux attaques, on peut activer les capacités « Engager : » des artéfacts et jouer des sorts rapides. On peut aussi échanger la position de ses deux commandants.
+4. **Fin de tour** : le poison frappe en premier, avant tout autre effet ; puis les sorts rapides et les autres effets de fin de tour (compteurs…). Au-delà de 8 cartes en main, le joueur dont c’est le tour se défausse jusqu’à en avoir 8.
 
 ### Combat
 
@@ -138,28 +146,42 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 ### Portée et lignes
 
 - Portée 1 : la créature n’atteint que la ligne la plus proche, c’est-à-dire la ligne de front adverse depuis sa propre ligne de front.
-- Portée 2 : depuis la ligne arrière, elle atteint la ligne de front adverse ; depuis la ligne de front, elle atteint aussi la ligne arrière adverse, même si notre ligne de front est occupée.
-- **Distance entre lignes** : de sa ligne de front à la ligne de front adverse, 1 ; de sa ligne de front à la ligne arrière adverse, 2 ; de sa ligne arrière à la ligne de front adverse, 2 ; de sa ligne arrière à la ligne arrière adverse, 3. Une créature atteint les lignes adverses dont la distance ne dépasse pas sa portée. Une ligne vide ne raccourcit pas la distance.
-- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…) ; pendant une attaque, elle attend la fin de l’attaque. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
-- On ne peut pas invoquer en ligne arrière sans au moins une créature en ligne de front.
+- Portée 2 : depuis la ligne arrière, elle atteint la ligne de front adverse ; depuis la ligne de front, elle atteint la ligne arrière adverse, même si notre ligne de front est occupée, mais pas la ligne de front adverse.
+- **Distance entre lignes** : de sa ligne de front à la ligne de front adverse, 1 ; de sa ligne de front à la ligne arrière adverse, 2 ; de sa ligne arrière à la ligne de front adverse, 2 ; de sa ligne arrière à la ligne arrière adverse, 3. La portée est une distance exacte : une créature n’atteint que la ligne adverse dont la distance est égale à sa portée (portée 2 : distance 2, et non 1 ou 2). Des effets ou des traits pourront, à l’avenir, permettre de frapper à plusieurs distances. La portée ne descend jamais sous 1. Une ligne vide ne raccourcit pas la distance.
+- **Avancée automatique** : dès que la ligne de front d’un joueur est vide, ses créatures de ligne arrière passent automatiquement en ligne de front. La règle s’applique après chaque action ou effet (sort joué en phase principale, poison en fin de tour…), une fois sa résolution terminée ; pendant une attaque, elle attend la fin de l’attaque. Un coût qui vide la ligne de front (le Têtard détruit par Batramorphose, par exemple) ne fait avancer la ligne arrière que si la ligne de front est toujours vide à la fin de la résolution. Les artéfacts, eux, restent toujours en ligne arrière et ne se déplacent jamais.
+- On ne peut pas invoquer de créature en ligne arrière sans au moins une créature en ligne de front. Un artéfact, lui, peut toujours être posé en ligne arrière.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
+- La dernière créature de la ligne de front ne peut pas reculer : sinon, une seule action ferait avancer toute la ligne arrière, dégagée et prête à attaquer.
+- Un effet, lui, peut déplacer la dernière créature de la ligne de front (Repli dans le Grand-Étang, Chouette tacticienne) : toute la ligne arrière avance alors. C’est voulu : un sursaut d’agressivité, pour aller frapper la ligne arrière adverse.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
 
 **Exemple de séquence.** L’adversaire a 1 créature devant et 3 derrière. Ma créature de front (portée 1) et une de mes créatures arrière (portée 2) abattent sa créature de front. Ses 3 créatures arrière avancent automatiquement et deviennent la cible de mes autres créatures arrière de portée 2, qui ne pouvaient pas les atteindre avant.
 
 **Cible qui change pendant une attaque.**
 
-- **La cible sort de portée** : si une réponse (Repli dans l’étang, par exemple) déplace la cible hors de portée, il n’y a plus de cible éligible et l’attaque est ratée. L’attaquant reste engagé. Le combat se termine, puis l’avancée automatique s’applique si une ligne de front est vide.
-- **Une nouvelle cible apparaît** : si une réponse amène une créature sur la ligne visée, l’attaque est rejouée (replay, comme à Yu-Gi-Oh) : l’attaquant choisit à nouveau sa cible parmi les créatures éligibles.
+- **La cible sort de portée** : si une réponse (Repli dans le Grand-Étang, par exemple) déplace la cible hors de portée, l’attaque est rejouée s’il reste d’autres cibles éligibles, créatures ou artéfacts : l’attaquant choisit à nouveau sa cible, comme ci-dessous. La portée étant une distance exacte, une cible qui se rapproche peut aussi sortir de portée. S’il ne reste aucune cible éligible, l’attaque est ratée. L’attaquant reste engagé. Le combat se termine, puis l’avancée automatique s’applique si une ligne de front est vide.
+- **La cible est détruite** : si une réponse détruit la cible, l’attaque est rejouée de même s’il reste d’autres cibles éligibles, créatures ou artéfacts, et ratée sinon.
+- **La portée de l’attaquant change** : si une réponse change la portée de l’attaquant et que sa cible n’est plus à portée, l’attaque est rejouée de même. Par exemple, une créature de portée 2 en ligne de front visait la ligne arrière adverse : si sa portée baisse pendant l’attaque, elle peut viser une créature de la ligne de front adverse.
+- **Une nouvelle cible apparaît** : si une réponse amène une créature sur la ligne visée, l’attaque est rejouée (replay, comme à Yu-Gi-Oh) : l’attaquant choisit à nouveau sa cible parmi les entités éligibles, créatures ou artéfacts. Il n’y a pas de nouvelle fenêtre de réponse.
+- **Renoncer** : à chaque replay, l’attaquant peut renoncer à attaquer les cibles qui restent : l’attaque est ratée, et il reste engagé.
 
 ### Commandants
 
 - Deux commandants hors deck : un pour la ligne de front, un pour la ligne arrière. Ce sont des **cartes passives**, jamais invoquées sur le terrain : elles ne peuvent ni être attaquées ni mourir. Chaque commandant est un personnage de l’histoire ; s’il doit mourir, c’est à l’issue d’un scénario, pas d’un match.
 - Chaque peuple dispose de plusieurs commandants, un par personnage.
-- Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour.
-- L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
+- Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
+- L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
-- Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+2 aux Batraciens en jeu.
+- Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
+- Le scénario fixe les commandants de chaque camp et leur ligne de départ ; le joueur peut les échanger sur l’écran d’avant-combat.
+
+**Précisions sur les commandants du POC**
+
+- Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
+- Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
+- Prêtresse du Grand-Étang, front : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
+- Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
+- Grand-Duc stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
 
 ### Engagement
 
@@ -168,9 +190,10 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Une créature arrive en jeu dégagée : elle peut attaquer ou changer de ligne dès la phase de combat du tour où elle est invoquée.
 - Attaquer ou changer de ligne en phase de combat engage la créature.
 - Une capacité activée « engager : … » engage aussi : une créature soigneuse qui soigne ne pourra ni attaquer ni changer de ligne ce tour-là.
-- Les capacités « Engager : » s’activent pendant sa phase principale et pendant sa phase de combat, entre deux attaques.
+- Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, la capacité « Engager : » d’une créature ne s’active qu’en phase principale : seulement si son effet le dit explicitement, elle peut s’activer en phase de combat. De même, une capacité de créature qui s’active sans l’engager doit au moins dire qu’elle s’applique en phase de combat pour s’y jouer.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
+- Une créature qui se dégage pendant le tour, grâce à un effet (Aigle royal, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
 
 ### Types de cartes
 
@@ -178,11 +201,11 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 | --- | --- | --- |
 | Créature | Un emplacement de ligne de front ou arrière | Nom, coût, Attaque, Défense, PV, portée, race, allégeance, 1 ou 2 effets |
 | Artéfact | Un emplacement de la ligne arrière uniquement, jamais déplacé | Nom, coût, Défense, PV, type (biologique, religieux, technologique…), 1 ou 2 effets ; pas d’attaque |
-| Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse) |
+| Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse). Le texte de l’effet précise sa fenêtre d’activation (phases, condition) ; sans précision, il se joue n’importe quand, y compris pendant la pioche et la fin de tour |
 
-Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien).
+Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (2 Têtards) demande 2 emplacements libres sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
 
-Un sort qui porte une race ne peut cibler qu’une créature de cette race ; de même pour l’allégeance. Repli dans l’étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
+Un sort qui porte une race ne touche que les créatures de cette race : il ne peut cibler qu’une créature de cette race, et « vos créatures » ne désigne que vos créatures de cette race ; de même pour l’allégeance. Repli dans le Grand-Étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
 Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se lire d’un coup d’œil, sans pile de cartes superposées.
 
@@ -190,24 +213,36 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 
 **Réponses.** On peut répondre à un sort ou à une déclaration d’attaque. Répondre à une invocation ou à une capacité activée n’est possible que si une carte le permet (aucune dans le POC).
 
+**Quand jouer un sort rapide.** Un sort rapide qui ne précise rien se joue n’importe quand. Pendant le tour adverse : en réponse à un sort ou à une déclaration d’attaque, juste après chacune des autres actions adverses (invocation, capacité « Engager : », effet d’un commandant, changement de ligne), et pendant la pioche et la fin de tour. Un sort rapide qui a sa propre fenêtre la précise dans son texte, par exemple : « Utilisable pendant la phase principale de l’adversaire après l’invocation d’une créature. »
+
+- Un sort rapide lancé après une action adverse n’est pas une réponse : on peut y répondre.
+- L’IA prend le même bref délai (moins d’une seconde) après chaque action du joueur, qu’elle ait une réponse ou non : son temps de réflexion ne trahit pas sa main.
+- Quand le joueur a un sort rapide jouable, une fenêtre lui demande : « Votre adversaire vient d’effectuer une action pour laquelle vous avez une réponse en main. Voulez-vous répondre ? » Pendant la pioche et la fin de tour, où personne ne vient d’agir, elle demande : « Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ? » Sans sort rapide jouable, le jeu ne lui demande rien.
+
+**Coûts.** Comme à Yu-Gi-Oh, les coûts d’une invocation ou d’une activation (ressources, Têtard détruit par Batramorphose) se paient au moment de l’activation, avant toute réponse : si l’adversaire annule l’invocation, ils restent payés. Le Têtard détruit libère son emplacement, et l’invocation se fait sur le plateau tel qu’il est après ce paiement : si ce Têtard était la seule créature de la ligne de front, la créature est forcément invoquée en ligne de front.
+
 **Artéfacts.** Ils ont des PV et une Défense mais pas d’attaque : les créatures peuvent les cibler. En ligne arrière, ils sont plus difficiles à atteindre (portée 2 depuis la ligne de front). Leurs effets doivent être assez puissants pour justifier la place qu’ils prennent. Exemples : Grappe d’Œufs du Grand-Étang (biologique), Église du Saint-Prédateur (religieux), Catapulte (technologique).
 
 ### Anatomie des cartes
 
-- **Race** (Batracien, Oiseau…) : porte les synergies principales.
-- **Allégeance** (Pacifistes, Dévot du Grand-Prédateur, Armée de la Paix…) : porte les archétypes et relie des races différentes. Un deck d’alliance mammifères + batraciens jouera par exemple l’Armée de la Paix plutôt que les jetons Têtard.
+- **Race** (Batracien, Oiseau…) : porte les synergies principales et ses propres traits. Au survol de la race, une infobulle décrit ses traits.
+- **Allégeance** (Pacifistes, Dévot du Grand-Prédateur, Armée de la Paix…) : porte les archétypes et relie des races différentes. Un deck d’alliance mammifères + batraciens jouera par exemple l’Armée de la Paix plutôt que les jetons Têtard. Au survol de l’allégeance, une infobulle donne 2 ou 3 lignes de lore.
 - **Effets** : 2 au maximum par carte, passifs (« tant que cette créature est en jeu, les créatures adverses ont −1/0 ») ou actifs (« engager : soignez 3 PV à l’une de vos créatures »).
-- **Mots-clés** : un effet récurrent porte un nom court sur la carte, et son texte complet s’affiche en infobulle au survol.
+- **Traits** : un effet récurrent porte un nom court, et son texte complet s’affiche en infobulle au survol. La carte liste ses propres traits dans son encadré de texte ; ceux de sa race n’y sont pas répétés.
 
-| Mot-clé | Race | Effet |
+| Trait | Porté par | Effet |
 | --- | --- | --- |
-| Vol | Oiseau | En s’engageant en phase de combat, attaquer et/ou changer de ligne, dans l’ordre de son choix |
-| Croissance (nom provisoire) | Batracien | Détruire 1 de vos jetons Têtard en jeu pour réduire de 1 le coût d’invocation de cette créature. Facultatif, un Têtard par invocation depuis la main ; le coût ne descend pas sous 0 |
-| Contre-attaque | — | Si le défenseur survit, il riposte avec le même calcul de dégâts |
-| Peau toxique | — | Une créature qui attaque celle-ci, ou qu’elle attaque, est empoisonnée |
-| Empoisonné | — | La créature subit 1 dégât à la fin du tour de chaque joueur |
+| Vol | Race Oiseau | En s’engageant en phase de combat, attaquer et/ou changer de ligne, dans l’ordre de son choix |
+| Batramorphose | Race Batracien | Détruire 1 de vos jetons Têtard en jeu pour réduire de 1 le coût d’invocation de cette créature. Facultatif, un Têtard par invocation depuis la main ; le coût ne descend pas sous 0 |
+| Contre-attaque | Carte | Si le défenseur survit, il riposte avec le même calcul de dégâts |
+| Peau toxique | Carte | Une créature qui attaque celle-ci, ou qu’elle attaque, est empoisonnée |
+| Empoisonné | État d’une créature | La créature subit 1 dégât à la fin du tour de chaque joueur |
+| Serres coupantes | Carte | À l’issue d’un combat, la créature attaquée subit Hémorragie, même si l’attaque ne fait aucun dégât |
+| Hémorragie | État d’une créature | La créature ne peut plus être soignée |
 
-Toutes les créatures de race Batracien ont Croissance, et toutes celles de race Oiseau ont le Vol. Les artéfacts n’ont pas d’allégeance.
+Poison et Hémorragie sont des statuts : ils restent sur la créature tant qu’elle est en jeu, et une même créature peut avoir les deux. Sur la carte, chaque statut a son marqueur : un crâne pour le poison, une goutte de sang pour l’hémorragie.
+
+Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de race Oiseau ont Vol, sans que leur carte le répète. Exemple : le Crapaud à peau toxique affiche « Batracien – Pacifistes », avec Peau toxique dans son encadré de texte ; le survol de « Batracien » décrit Batramorphose. Les artéfacts n’ont pas d’allégeance.
 
 **Exemple : Troubadour Batracien** (allégeance Armée de la Paix)
 
@@ -267,19 +302,27 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
 
-- Seuls les dégâts de la phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide qui blesse une créature pendant la phase de combat la brise.
+- Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
+- La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
 - Une attaque qui inflige au moins 1 dégât à une créature (donc pas à un artéfact) suffit à bloquer la Paix. Blesser un jeton Têtard la bloque aussi, puisque c’est une créature.
 - Les jetons Têtard comptent comme créatures contrôlées, mais n’en donnent pas de compteur Conquête quand ils meurent.
 - Une créature tuée rapporte un compteur Conquête si elle meurt d’une attaque ou d’une riposte, quel que soit le tour ; pas si elle meurt d’un sort, même en phase de combat, ni du poison.
+- Adversaire sans créature : la condition se vérifie à la fin de votre phase de combat, et le compteur Conquête tombe à la fin de votre tour.
 - Le départ au 2e tour adverse évite une Paix gratuite au premier tour, où l’adversaire n’a qu’1 ressource.
+- De même, l’adversaire sans créature ne rapporte de compteur Conquête qu’à partir de votre 2e tour : au premier, il n’a pas encore pu en jouer.
 - Les deux objectifs ne peuvent pas se remplir au même tour : sans créature, les Pacifistes ne gagnent pas de Paix.
 
 **Précisions sur les cartes**
 
 - Crapaud-buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
 - Axolotl régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
+- Aigle royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
+- Axolotl régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
+- Troubadour Batracien : il peut payer son dernier PV, et en meurt.
+- Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
+- Prêtresse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
 
 **Dedans**
 

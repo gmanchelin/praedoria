@@ -1,0 +1,43 @@
+extends SceneTree
+## Lance la simulation IA contre IA (T09) en headless, depuis la racine du projet :
+##   godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1
+## Affiche le taux de victoire par allégeance et les graines des matchs nuls. Code de sortie 0 si
+## aucune partie n'est nulle ni en erreur, 1 sinon.
+##
+## Avec --sans-terrain, le scénario se joue sans son terrain (T11) : ni bonus ni Têtard du Marécage.
+
+const GAMES_ARGUMENT: String = "--parties="
+const FIRST_SEED_ARGUMENT: String = "--graine="
+const WITHOUT_TERRAIN_ARGUMENT: String = "--sans-terrain"
+const DEFAULT_GAMES: int = 1000
+const DEFAULT_FIRST_SEED: int = 1
+## Afficher l'avancement toutes les N parties.
+const PROGRESS_STEP: int = 100
+
+
+func _initialize() -> void:
+	var game_count: int = DEFAULT_GAMES
+	var first_seed: int = DEFAULT_FIRST_SEED
+	var without_terrain: bool = false
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with(GAMES_ARGUMENT):
+			game_count = argument.trim_prefix(GAMES_ARGUMENT).to_int()
+		elif argument.begins_with(FIRST_SEED_ARGUMENT):
+			first_seed = argument.trim_prefix(FIRST_SEED_ARGUMENT).to_int()
+		elif argument == WITHOUT_TERRAIN_ARGUMENT:
+			without_terrain = true
+	print("Simulation : %d parties à partir de la graine %d%s…" % [
+		game_count, first_seed, ", sans terrain" if without_terrain else ""
+	])
+	var started_at: int = Time.get_ticks_msec()
+	var report: SimulationReport = MatchSimulation.run(
+		game_count, first_seed, _show_progress.bind(game_count), without_terrain
+	)
+	print(report.summary())
+	print("Durée : %d s" % ((Time.get_ticks_msec() - started_at) / 1000))
+	quit(0 if report.is_clean() else 1)
+
+
+func _show_progress(played: int, game_count: int) -> void:
+	if played % PROGRESS_STEP == 0 and played < game_count:
+		print("  %d / %d" % [played, game_count])
