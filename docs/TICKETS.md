@@ -365,3 +365,226 @@ le Marécage.
 - [ ] Sur 5 000 parties sans terrain, chaque camp gagne entre 45 et 55 % des matchs.
 - [ ] Sur 5 000 parties sur le Marécage, les Batraciens gagnent entre 70 et 75 % des matchs.
 - [ ] Aucun match nul, aucune partie en erreur.
+
+---
+
+# Après le POC : rendre le combat vivant
+
+Le POC a répondu à sa question : le match est fun. Il reste à le rendre vivant : du mouvement, du son,
+de l'art. Le moteur (`src/core/`) ne bouge pas : ces tickets touchent l'outillage, l'UI, les images et
+le son. Les règles d'architecture du CLAUDE.md restent valables : l'UI lit l'état du moteur et réagit à
+ses événements, sans contenir de règle.
+
+Ordre de réalisation : T12 → T19. T17 (bible artistique) n'attend pas : c'est surtout le travail de
+Gabriel, à mener en parallèle des tickets T12 à T16.
+
+Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 en 1080p. Gabarits dans
+`data/images/gabarits/`, premiers portraits dans `data/images/praedoria-art/`.
+
+---
+
+## T12 — Outillage : tests automatiques sur GitHub
+
+**Objectif** : chaque push et chaque pull request lance la suite de tests, sans action de personne.
+
+**Périmètre**
+- Un workflow GitHub Actions : il installe Godot (la version de `project.godot`) en headless, importe
+  le projet (`--import`), lance GUT et échoue si un test échoue.
+- Il lance aussi une courte simulation IA contre IA (100 parties) : un nul ou une partie en erreur est
+  un bug (GDD, Matchs nuls).
+- Le statut du workflow s'affiche sur chaque pull request.
+- Commiter le skill Ponytail installé pour le projet (`.claude/skills/ponytail/`, `skills-lock.json`).
+
+**Critères d'acceptation**
+- [ ] Une pull request dont un test échoue est marquée en échec sur GitHub.
+- [ ] Un fichier de test qui ne compile pas fait échouer le workflow (voir `tests/test_test_suite.gd`).
+- [ ] Un nul ou une partie en erreur dans la simulation fait échouer le workflow.
+
+**Hors périmètre** : l'export automatique du jeu, la publication.
+
+---
+
+## T13 — Découpage de l'écran de match
+
+**Objectif** : préparer l'UI aux animations, sans rien changer à ce que voit le joueur.
+
+**Périmètre**
+- `src/ui/match_screen.gd` (environ 1 200 lignes) est découpé selon les zones du gabarit : plateau,
+  main, panneau de droite (carte zoomée, texte de la carte, actions et journal), bandeau de phase,
+  ressources et compteurs d'objectif. Chaque zone a son script.
+- Un point d'entrée unique reçoit les événements du moteur côté UI et les distribue aux zones : c'est
+  là que T15 branchera la file d'animations.
+- Aucun changement de comportement ni de rendu.
+
+**Critères d'acceptation**
+- [ ] Tous les tests passent ; leurs attentes ne changent pas (seul l'accès aux éléments de l'écran
+      peut changer).
+- [ ] Chaque zone du gabarit a son propre script.
+- [ ] Un match complet se joue exactement comme avant (contrôle par Gabriel).
+
+**Hors périmètre** : le nouveau rendu (T14), les animations (T15).
+
+---
+
+## T14 — Écran en pixel art 640×360
+
+**Objectif** : l'écran suit le gabarit `data/images/gabarits/ecran_1920x1080_annote.png`, net au pixel.
+
+**Périmètre**
+- Résolution de base 640×360, mise à l'échelle par multiples entiers (×3 en 1080p, bandes noires si
+  la fenêtre n'est pas un multiple), filtre « nearest » : aucun flou.
+- Disposition du gabarit : emplacements 44×60, mini-cartes 40×56, carte zoomée 120×168 dans le
+  panneau de droite, ressources en icônes 8×8, compteurs d'objectif en icônes 12×12, bouton
+  « Fin de phase » en cadre extensible 16×16, main de l'IA en dos de cartes dont seul le bas dépasse.
+- Une police pixel lisible, sous licence libre.
+- Les images sont des données, lues dans `data/images/`. L'illustration d'une carte est retrouvée par
+  son id (`data/images/cartes/<id>.png`) ; tant qu'elle manque, une image provisoire la remplace.
+- L'écran d'avant-combat passe lui aussi en 640×360.
+
+**Critères d'acceptation**
+- [ ] En 1920×1080, un pixel du jeu fait exactement 3×3 pixels d'écran, sans flou.
+- [ ] Une carte sans illustration affiche l'image provisoire, sans erreur.
+- [ ] Ajouter une illustration se fait en déposant un fichier, sans toucher au code.
+- [ ] Tout le texte reste lisible en 1080p (contrôle par Gabriel).
+
+**Questions ouvertes**
+- Le choix de la police pixel : Claude en propose deux ou trois, Gabriel choisit.
+
+**Hors périmètre** : l'art définitif (T18), les animations (T15).
+
+---
+
+## T15 — Animations du combat
+
+**Objectif** : on voit et on sent ce qui se passe, même avec des images provisoires.
+
+**Périmètre**
+- File d'animations : le moteur résout tout instantanément ; l'UI met ses événements en file et les
+  anime un par un, dans l'ordre d'émission. L'écran rejoint l'état du moteur quand la file est vide.
+- Animations :
+  - survol : la carte se soulève ;
+  - pioche (deck → main), invocation (main → emplacement), sort (main → zone de résolution →
+    défausse) ;
+  - attaque : l'attaquant bondit vers sa cible puis revient ; la cible clignote en blanc et tremble ;
+  - dégâts en chiffres qui montent, PV qui défilent jusqu'à leur nouvelle valeur ;
+  - mort : la créature disparaît en fondu ; légère secousse de l'écran ;
+  - poison : sursaut vert à la fin du tour ;
+  - compteur d'objectif qui pulse quand il monte ; bandeau de phase qui glisse.
+- Le tour de l'IA se suit à l'œil : chaque action s'anime avant la suivante.
+- Durées et amplitudes dans un seul fichier de réglages (pas de nombres magiques).
+
+**Critères d'acceptation**
+- [ ] Les événements d'une action s'animent dans l'ordre où le moteur les a émis.
+- [ ] Pendant une animation, aucune action du joueur n'est envoyée au moteur.
+- [ ] Une action de l'IA ne commence à s'animer qu'une fois l'animation précédente finie.
+- [ ] Le délai de l'IA reste le même, qu'elle ait un sort rapide jouable ou non (T09) : les
+      animations ne trahissent pas sa main.
+- [ ] Les tests de l'écran tournent avec des durées nulles.
+
+**Questions ouvertes**
+- Proposition par défaut : un clic pendant une animation la termine aussitôt, pour qui veut jouer
+  vite. À valider.
+
+**Hors périmètre** : le son (T16), les particules (T19).
+
+---
+
+## T16 — Bruitages et musiques
+
+**Objectif** : chaque moment important du match s'entend.
+
+**Périmètre**
+- Bruitages : carte piochée, carte jouée, invocation, coup qui blesse, coup sans dégât, créature
+  tuée, poison, compteur d'objectif qui monte, bouton, victoire, défaite.
+- Les sons sont des données, dans `data/audio/`. Ils partent depuis la file d'animations de T15,
+  au bon moment de l'animation.
+- Musiques : combat (déjà là), avant-combat, victoire, défaite. Gabriel fournit les fichiers.
+- Volumes de la musique et des effets réglables séparément.
+- Chaque son a sa source, son auteur et sa licence notés dans un fichier de crédits dans
+  `data/audio/`.
+
+**Critères d'acceptation**
+- [ ] Un son manquant ne bloque rien : le moment reste muet, avec un avertissement dans la console.
+- [ ] Le son d'un coup part à l'impact de l'animation, pas au départ de l'attaquant.
+- [ ] Chaque fichier de `data/audio/` figure dans les crédits.
+
+**Sources possibles** : jsfxr (bruitages rétro), packs Kenney (CC0), freesound (licence à vérifier
+son par son : CC-BY oblige à citer l'auteur).
+
+---
+
+## T17 — Bible artistique
+
+**Objectif** : fixer les règles visuelles avant de produire l'art. Un document, pas de code.
+
+**Périmètre** : `docs/ART.md`. Claude propose un premier jet, Gabriel le réécrit.
+- Palette : une palette fixe et limitée, déclinée par peuple et pour le Marécage. Point de départ :
+  les couleurs des deux portraits existants.
+- Langage de formes : rond et doux pour les proies, anguleux pour les prédateurs.
+- Tailles : portrait 64×64, illustration 112×96, mini-carte 40×56, carte zoomée 120×168,
+  emplacement 44×60, icônes 8×8 et 12×12, écran 640×360.
+- Règles de dessin : contour, direction de la lumière, tramage ou non, pas d'anti-aliasing
+  automatique.
+- Animations : nombre d'images et durée par animation.
+- Références visuelles, outils (Aseprite ou Pixelorama ; générateurs d'images spécialisés en pixel art
+  à évaluer) et licences.
+
+**Critères d'acceptation**
+- [ ] Les deux portraits existants respectent la bible, ou la bible est ajustée.
+- [ ] Chaque taille utilisée par l'écran (T14) y figure.
+
+---
+
+## T18a — Habillage de l'interface
+
+**Objectif** : l'interface du match en art définitif.
+
+**Périmètre**
+- Gabriel produit, en suivant la bible : fond du Marécage 640×360, cadres de cartes par peuple, dos de
+  carte, emplacements, bouton, icônes (ressources, Paix, Conquête, poison, hémorragie, stats).
+- Claude les intègre au fur et à mesure.
+- Un test liste les images manquantes ou à la mauvaise taille.
+
+**Critères d'acceptation**
+- [ ] Le test des images signale toute image d'interface manquante ou à la mauvaise taille.
+- [ ] L'interface du match n'utilise plus aucune image provisoire.
+
+---
+
+## T18b — Illustrations des cartes et des commandants
+
+**Objectif** : chaque carte et chaque commandant a son illustration.
+
+**Périmètre**
+- Gabriel produit l'illustration de chaque carte des deux decks et des jetons (112×96), et le
+  portrait des quatre commandants (64×64).
+- Le test des images de T18a couvre aussi les illustrations.
+
+**Critères d'acceptation**
+- [ ] Le test des images signale toute carte, tout jeton ou tout commandant sans illustration.
+- [ ] Un match complet se joue sans aucune image provisoire.
+
+---
+
+## T19 — Particules et transitions
+
+**Objectif** : la touche finale.
+
+**Périmètre**
+- Particules en pixel art, aux couleurs de la bible : bulles vertes pour le poison, plumes quand un
+  Oiseau est touché, ambiance du Marécage (lucioles, brume).
+- Transitions entre les écrans : avant-combat → match → fin du match.
+
+**Critères d'acceptation**
+- [ ] Les particules restent sur la grille des pixels : ni flou, ni rotation hors grille.
+- [ ] Les particules ne cachent jamais une information (stats, PV, marqueurs).
+
+---
+
+## Ensuite, non découpé
+
+- La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de
+  deckbuilding et carte gagnée en récompense, 2 ou 3 combats dont une quête facultative
+  « risque/récompense ».
+- L'export automatique du tableau des cartes vers les CSV de `data/`.
+- La trame narrative : un plan léger des 25 chapitres, et les 3 premiers détaillés.
