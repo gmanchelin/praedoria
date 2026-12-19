@@ -10,8 +10,8 @@ extends Control
 ## Le joueur a fini de se préparer : le match se lance avec la configuration choisie.
 signal launch_requested
 
-## Le portrait de l'Oracle. En attendant celui du Crapaud Oracle, celui du Crapaud Général.
-const ORACLE_PORTRAIT_PATH: String = "res://data/images/praedoria-art/portrait_crapaud_general.png"
+## Le portrait du Crapaud Oracle.
+const ORACLE_PORTRAIT_PATH: String = "res://data/images/praedoria-art/portrait_crapaud_oracle.png"
 ## Le portrait est en pixel art : agrandi d'un facteur entier, sans lissage.
 const PORTRAIT_SCALE: int = 3
 const ORACLE_CAPTION: String = "L'Oracle a parlé :"
@@ -83,6 +83,9 @@ func show_setup(
 	_opponent_heading.text = "Commandants adverses : %s" % scenario.sides[_opponent_index()].people
 	_show_commanders()
 	visible = true
+	# Le clavier ne doit pas presser, sous l'écran, un bouton du plateau cliqué avant lui (« Nouvelle
+	# partie ») : Entrée lance le combat.
+	_launch_button.grab_focus()
 
 
 ## Échange la position des deux commandants du joueur, avant le match.
@@ -94,6 +97,10 @@ func swap_commanders() -> void:
 ## Lance le combat, comme le bouton.
 func launch() -> void:
 	launch_requested.emit()
+
+
+func has_launch_focus() -> bool:
+	return _launch_button.has_focus()
 
 
 func title_text() -> String:

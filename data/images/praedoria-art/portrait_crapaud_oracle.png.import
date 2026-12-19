@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw6016yhahy4f"
-path="res://.godot/imported/portrait_crapaud_general.png-811e1f525cba2e467809a75dbac61cda.ctex"
+uid="uid://df1xyqiqp7dl0"
+path="res://.godot/imported/portrait_crapaud_oracle.png-8cfa9d5822c4d84c5e0ab7f231d3080a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://data/images/praedoria-art/portrait_crapaud_general.png"
-dest_files=["res://.godot/imported/portrait_crapaud_general.png-811e1f525cba2e467809a75dbac61cda.ctex"]
+source_file="res://data/images/praedoria-art/portrait_crapaud_oracle.png"
+dest_files=["res://.godot/imported/portrait_crapaud_oracle.png-8cfa9d5822c4d84c5e0ab7f231d3080a.ctex"]
 
 [params]
 

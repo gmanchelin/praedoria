@@ -85,6 +85,11 @@ func test_the_launch_button_starts_the_combat() -> void:
 	assert_eq(launches, 1)
 
 
+## Au clavier, Entrée lance le combat : aucun bouton caché sous l'écran ne garde le focus.
+func test_the_launch_button_has_the_keyboard_focus() -> void:
+	assert_true(pre_combat.has_launch_focus())
+
+
 ## Si l'Oracle ne dit rien de l'objectif adverse, l'écran le donne en clair, comme dans un scénario
 ## facultatif : ici, vu des Prédateurs Aériens, qui jouent en premier.
 func test_without_a_prediction_the_opponent_objective_is_given_in_plain_words() -> void:

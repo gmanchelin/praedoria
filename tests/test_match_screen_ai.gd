@@ -34,6 +34,7 @@ func before_each() -> void:
 func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
 	screen.start_new_match(SEED)
 	assert_true(screen.pre_combat_screen().visible)
+	assert_true(screen.pre_combat_screen().has_launch_focus(), "Entrée lance le combat, pas un bouton caché")
 	assert_null(screen.game, "le match n'existe pas encore")
 	assert_false(screen.is_ai_thinking())
 	assert_eq(screen.pre_combat_screen().objective_heading(), "Votre condition de victoire : Contenir l'invasion")
