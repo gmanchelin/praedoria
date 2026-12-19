@@ -1,0 +1,101 @@
+extends GutTest
+## PreCombatScreen (T10) : avant le match, l'écran présente au joueur la prédiction de l'Oracle sur
+## l'objectif adverse, sa condition de victoire, qui joue en premier, ses commandants (qu'il peut
+## échanger) et ceux de l'adversaire. Tout vient des données du scénario.
+
+const BATRACHIANS: int = 0
+const BIRDS: int = 1
+const SEED: int = 42
+
+var factory: MatchFactory
+var setup: MatchSetup
+var pre_combat: PreCombatScreen
+var launches: int = 0
+
+
+func before_each() -> void:
+	factory = MatchFactory.new()
+	setup = factory.create_poc_setup(SEED)
+	assert_not_null(setup, ", ".join(factory.errors))
+	pre_combat = PreCombatScreen.new()
+	add_child_autofree(pre_combat)
+	launches = 0
+	pre_combat.launch_requested.connect(func() -> void: launches += 1)
+	pre_combat.show_setup(setup, factory.scenario, factory.terrain, BATRACHIANS)
+
+
+func test_the_screen_presents_the_scenario_and_its_seed() -> void:
+	assert_true(pre_combat.visible)
+	assert_eq(pre_combat.title_text(), "L'invasion du Grand-Étang — Marécage")
+
+
+## La prédiction de l'Oracle sur l'objectif adverse, chiffres compris, en italique et entre guillemets,
+## à côté de son portrait.
+func test_the_oracle_predicts_the_opponent_objective() -> void:
+	var prediction: String = "Les serres ne quitteront pas l’étang avant d’avoir fauché 6 des nôtres."
+	assert_eq(pre_combat.oracle_text(), "« %s »" % prediction)
+	assert_true(pre_combat.is_oracle_text_italic())
+	assert_not_null(pre_combat.portrait())
+	assert_eq(pre_combat.portrait().get_size(), Vector2(64, 64))
+
+
+func test_the_player_reads_his_victory_condition_in_plain_words() -> void:
+	assert_eq(pre_combat.objective_heading(), "Votre condition de victoire : Contenir l'invasion")
+	assert_eq(pre_combat.objective_text(), factory.scenario.sides[BATRACHIANS].objective_description())
+	assert_string_contains(pre_combat.objective_text(), "3 compteurs Paix = victoire.")
+
+
+func test_the_screen_says_who_plays_first() -> void:
+	assert_eq(pre_combat.first_player_text(), "Peuple des Prédateurs Aériens joue en premier.")
+
+
+## Chaque commandant : sa ligne, son nom, l'effet de sa ligne, puis celui de l'autre ligne.
+func test_the_player_sees_his_commanders_and_their_effects() -> void:
+	var texts: Array[String] = pre_combat.own_commander_texts()
+	assert_eq(texts.size(), 2)
+	assert_eq(texts[0], "\n".join([
+		"Ligne de front", "Général Batracien",
+		"Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",
+		"Ligne arrière : Engager : vos Batraciens en jeu gagnent +1/+2 jusqu'à votre prochain tour.",
+	]))
+	assert_string_starts_with(texts[1], "Ligne arrière\nPrêtresse du Grand-Étang\nEngager : piochez une carte")
+
+
+## GDD : les effets des deux commandants adverses, que l'Oracle ne révèle pas avant cet écran.
+func test_the_player_sees_the_opponent_commanders_and_their_effects() -> void:
+	assert_eq(pre_combat.opponent_heading(), "Commandants adverses : Peuple des Prédateurs Aériens")
+	var texts: Array[String] = pre_combat.opponent_commander_texts()
+	assert_eq(texts.size(), 2)
+	assert_string_starts_with(texts[0], "Ligne de front\nSeigneur des Serres\nEngager : l'une de vos créatures")
+	assert_string_starts_with(texts[1], "Ligne arrière\nGrand-Duc stratège\nEngager : une créature adverse a −1")
+
+
+func test_the_player_swaps_his_commanders_before_the_combat() -> void:
+	pre_combat.swap_commanders()
+	assert_eq(setup.front_commanders[BATRACHIANS].id, "pretresse_du_grand_etang")
+	assert_eq(setup.back_commanders[BATRACHIANS].id, "general_batracien")
+	assert_eq(setup.front_commanders[BIRDS].id, "seigneur_des_serres", "ceux de l'adversaire ne bougent pas")
+	var texts: Array[String] = pre_combat.own_commander_texts()
+	assert_string_starts_with(texts[0], "Ligne de front\nPrêtresse du Grand-Étang\nEngager : soignez 2 PV")
+	assert_string_starts_with(texts[1], "Ligne arrière\nGénéral Batracien\nEngager : vos Batraciens")
+
+
+func test_the_launch_button_starts_the_combat() -> void:
+	pre_combat.launch()
+	assert_eq(launches, 1)
+
+
+## Au clavier, Entrée lance le combat : aucun bouton caché sous l'écran ne garde le focus.
+func test_the_launch_button_has_the_keyboard_focus() -> void:
+	assert_true(pre_combat.has_launch_focus())
+
+
+## Si l'Oracle ne dit rien de l'objectif adverse, l'écran le donne en clair, comme dans un scénario
+## facultatif : ici, vu des Prédateurs Aériens, qui jouent en premier.
+func test_without_a_prediction_the_opponent_objective_is_given_in_plain_words() -> void:
+	pre_combat.show_setup(setup, factory.scenario, factory.terrain, BIRDS)
+	assert_eq(pre_combat.oracle_text(), factory.scenario.sides[BATRACHIANS].objective_description())
+	assert_false(pre_combat.is_oracle_text_italic())
+	assert_eq(pre_combat.objective_heading(), "Votre condition de victoire : Décimer l'ennemi")
+	assert_eq(pre_combat.first_player_text(), "Vous jouez en premier.")
+	assert_string_starts_with(pre_combat.own_commander_texts()[0], "Ligne de front\nSeigneur des Serres")

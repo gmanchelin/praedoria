@@ -1,16 +1,16 @@
-id,name,copies,type,cost,attack,defense,hp,range,race,allegiance,keywords,effect
-grenouille_sentinelle,Grenouille sentinelle,3,Créature,1,1,2,2,1,Batracien,Pacifistes,Croissance,
-crapaud_a_peau_toxique,Crapaud à peau toxique,3,Créature,2,1,1,3,1,Batracien,Pacifistes,"Peau toxique, Croissance",
-rainette_lanceuse,Rainette lanceuse,2,Créature,2,2,0,2,2,Batracien,Pacifistes,Croissance,
-salamandre_gardienne,Salamandre gardienne,2,Créature,3,2,3,3,1,Batracien,Pacifistes,"Contre-attaque, Croissance",
-axolotl_regenerant,Axolotl régénérant,2,Créature,4,1,1,3,1,Batracien,Pacifistes,Croissance,"Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans votre défausse, vous pouvez l'invoquer en détruisant un jeton Têtard."
-dendrobate,Dendrobate,2,Créature,4,2,1,3,2,Batracien,Pacifistes,"Peau toxique, Croissance",
-troubadour_batracien,Troubadour Batracien,2,Créature,3,1,1,2,2,Batracien,Pacifistes,Croissance,Engager et perdre 1 PV : engagez une créature adverse jusqu'à la fin du prochain tour.
-pretresse_de_la_couveuse,Prêtresse de la Couveuse,2,Créature,4,0,2,3,1,Batracien,Pacifistes,Croissance,Engager : soignez 3 PV à l'une de vos créatures.
-crapaud_buffle,Crapaud-buffle,2,Créature,5,2,4,5,1,Batracien,Pacifistes,Croissance,Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité.
-grande_salamandre_ancestrale,Grande Salamandre ancestrale,1,Créature,7,4,4,6,1,Batracien,Pacifistes,Croissance,"Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1."
+id,name,copies,type,cost,attack,defense,hp,range,race,allegiance,traits,effect
+grenouille_sentinelle,Grenouille sentinelle,3,Créature,1,1,2,2,1,Batracien,Pacifistes,,
+crapaud_a_peau_toxique,Crapaud à peau toxique,3,Créature,2,1,1,3,1,Batracien,Pacifistes,Peau toxique,
+rainette_lanceuse,Rainette lanceuse,2,Créature,2,2,0,2,2,Batracien,Pacifistes,,
+salamandre_gardienne,Salamandre gardienne,3,Créature,3,2,3,3,1,Batracien,Pacifistes,Contre-attaque,
+axolotl_regenerant,Axolotl régénérant,2,Créature,4,1,1,3,1,Batracien,Pacifistes,,"Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans votre défausse, vous pouvez l'invoquer en détruisant un jeton Têtard."
+dendrobate,Dendrobate,2,Créature,4,2,1,3,2,Batracien,Pacifistes,Peau toxique,
+troubadour_batracien,Troubadour Batracien,2,Créature,3,1,1,2,2,Batracien,Pacifistes,,Engager et perdre 1 PV : engagez une créature adverse jusqu'à la fin du prochain tour.
+pretresse_de_la_couveuse,Prêtresse de la Couveuse,2,Créature,4,0,2,3,1,Batracien,Pacifistes,,Engager : soignez 3 PV à l'une de vos créatures.
+crapaud_buffle,Crapaud-buffle,2,Créature,5,2,4,5,1,Batracien,Pacifistes,,Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité.
+grande_salamandre_ancestrale,Grande Salamandre ancestrale,1,Créature,7,4,4,6,1,Batracien,Pacifistes,,"Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1."
 grappe_d_oeufs_du_grand_etang,Grappe d'Œufs du Grand-Étang,2,Artéfact biologique,4,,1,4,,,,,Engager : invoquez un jeton Têtard 0/0 (1 PV).
 palissade_de_roseaux,Palissade de roseaux,1,Artéfact technologique,2,,2,3,,,,,Engager : l'une de vos créatures gagne +0/+2 jusqu'à la fin du tour adverse.
-brume_du_marais,Brume du marais,2,Sort rapide,2,,,,,,,,Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son propriétaire.
-repli_dans_l_etang,Repli dans l'étang,2,Sort rapide,1,,,,,Batracien,,,Changez de ligne l'une de vos créatures ; elle gagne +0/+2 jusqu'à la fin du tour.
-eclosion,Éclosion,2,Sort normal,3,,,,,,,,"Invoquez 2 jetons Têtard 0/0 (1 PV), puis piochez une carte."
+brume_du_marais,Brume du marais,2,Sort normal,2,,,,,,,,Engagez une créature adverse : elle ne se dégage pas au début du prochain tour de son propriétaire.
+repli_dans_le_grand_etang,Repli dans le Grand-Étang,2,Sort rapide,1,,,,,Batracien,,,Changez de ligne l'une de vos créatures ; elle gagne +0/+2 jusqu'à la fin du tour.
+eclosion,Éclosion,1,Sort normal,3,,,,,,,,"Invoquez 2 jetons Têtard 0/0 (1 PV), puis piochez une carte."

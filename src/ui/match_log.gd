@@ -1,0 +1,217 @@
+class_name MatchLog
+extends RefCounted
+## Le journal du match : chaque événement du moteur devient une ligne en français. Il ne dit que ce que
+## les deux joueurs voient : une carte piochée, ou celles que regarde le Grand-Duc stratège, restent
+## cachées.
+
+signal line_added(text: String)
+
+const PHASE_NAMES: Dictionary[MatchState.Phase, String] = {
+	MatchState.Phase.DRAW: "pioche",
+	MatchState.Phase.MAIN: "phase principale",
+	MatchState.Phase.COMBAT: "phase de combat",
+	MatchState.Phase.END: "fin de tour",
+}
+const DESTRUCTION_CAUSES: Dictionary[MatchEvents.DestructionCause, String] = {
+	MatchEvents.DestructionCause.COST: "pour payer un coût",
+	MatchEvents.DestructionCause.COMBAT: "au combat",
+	MatchEvents.DestructionCause.EFFECT: "par un effet",
+	MatchEvents.DestructionCause.POISON: "par le poison",
+}
+const DAMAGE_KINDS: Dictionary[MatchEvents.DamageKind, String] = {
+	MatchEvents.DamageKind.ATTACK: "attaque",
+	MatchEvents.DamageKind.RIPOSTE: "riposte",
+	MatchEvents.DamageKind.EFFECT: "effet",
+	MatchEvents.DamageKind.POISON: "poison",
+	MatchEvents.DamageKind.COST: "coût",
+}
+
+var lines: Array[String] = []
+var _game: Match
+## Le premier tour a commencé : les mains de départ, piochées avant, ne sont pas annoncées.
+var _first_turn_started: bool = false
+## Le nom de chaque joueur, dans l'ordre des joueurs.
+var _names: Array[String] = []
+
+
+func _init(game: Match, player_names: Array[String]) -> void:
+	_game = game
+	_names = player_names
+	var events: MatchEvents = game.events
+	events.turn_started.connect(_on_turn_started)
+	events.phase_changed.connect(_on_phase_changed)
+	events.card_drawn.connect(_on_card_drawn)
+	events.deck_reshuffled.connect(_on_deck_reshuffled)
+	events.deck_top_looked.connect(_on_deck_top_looked)
+	events.deck_reordered.connect(_on_deck_reordered)
+	events.hand_limit_discard_required.connect(_on_hand_limit_discard_required)
+	events.card_discarded.connect(_on_card_discarded)
+	events.entity_summoned.connect(_on_entity_summoned)
+	events.token_created.connect(_on_token_created)
+	events.entity_destroyed.connect(_on_entity_destroyed)
+	events.entity_untap_skipped_next_turn.connect(_on_entity_untap_skipped_next_turn)
+	events.entity_moved.connect(_on_entity_moved)
+	events.attack_declared.connect(_on_attack_declared)
+	events.damage_dealt.connect(_on_damage_dealt)
+	events.attack_missed.connect(_on_attack_missed)
+	events.attack_retargeted.connect(_on_attack_retargeted)
+	events.spell_cast.connect(_on_spell_cast)
+	events.spell_resolved.connect(_on_spell_resolved)
+	events.spell_fizzled.connect(_on_spell_fizzled)
+	events.ability_activated.connect(_on_ability_activated)
+	events.commander_activated.connect(_on_commander_activated)
+	events.commanders_swapped.connect(_on_commanders_swapped)
+	events.entity_healed.connect(_on_entity_healed)
+	events.entity_hemorrhaging.connect(_on_entity_hemorrhaging)
+	events.entity_poisoned.connect(_on_entity_poisoned)
+	events.objective_progressed.connect(_on_objective_progressed)
+	events.match_ended.connect(_on_match_ended)
+
+
+func _add(text: String) -> void:
+	lines.append(text)
+	line_added.emit(text)
+
+
+func _on_turn_started(player_index: int, turn_number: int) -> void:
+	_first_turn_started = true
+	_add("— Tour %d : %s —" % [turn_number, _names[player_index]])
+
+
+func _on_phase_changed(_player_index: int, phase: MatchState.Phase) -> void:
+	if PHASE_NAMES.has(phase):
+		var phase_name: String = PHASE_NAMES[phase]
+		_add("%s%s." % [phase_name.left(1).to_upper(), phase_name.substr(1)])
+
+
+func _on_card_drawn(player_index: int, _card: CardInstance) -> void:
+	if _first_turn_started:
+		_add("%s pioche une carte." % _names[player_index])
+
+
+func _on_deck_reshuffled(player_index: int) -> void:
+	_add("%s mélange sa défausse pour reformer son deck." % _names[player_index])
+
+
+func _on_deck_top_looked(player_index: int, cards: Array[CardInstance]) -> void:
+	_add("%s regarde les %d cartes du dessus de son deck." % [_names[player_index], cards.size()])
+
+
+func _on_deck_reordered(player_index: int) -> void:
+	_add("%s les remet dans l'ordre de son choix." % _names[player_index])
+
+
+func _on_hand_limit_discard_required(player_index: int, count: int) -> void:
+	_add("%s doit défausser %d carte%s." % [_names[player_index], count, "s" if count > 1 else ""])
+
+
+func _on_card_discarded(player_index: int, card: CardInstance) -> void:
+	_add("%s défausse %s." % [_names[player_index], card.data.display_name])
+
+
+func _on_entity_summoned(player_index: int, entity: CardInstance, line: Board.Line, slot: int) -> void:
+	_add("%s invoque %s en %s." % [_names[player_index], entity.data.display_name, _place(line, slot)])
+
+
+func _on_token_created(player_index: int, token: CardInstance, line: Board.Line, slot: int) -> void:
+	_add("%s crée un %s en %s." % [_names[player_index], token.data.display_name, _place(line, slot)])
+
+
+func _on_entity_destroyed(player_index: int, entity: CardInstance, cause: MatchEvents.DestructionCause) -> void:
+	_add("Destruction de %s (%s) %s." % [entity.data.display_name, _names[player_index], DESTRUCTION_CAUSES[cause]])
+
+
+func _on_entity_untap_skipped_next_turn(_player_index: int, entity: CardInstance) -> void:
+	_add("%s ne se dégagera pas au prochain tour." % entity.data.display_name)
+
+
+func _on_entity_moved(
+	_player_index: int, entity: CardInstance, line: Board.Line, slot: int, cause: MatchEvents.MoveCause
+) -> void:
+	var how: String = "avance automatiquement" if cause == MatchEvents.MoveCause.AUTO_ADVANCE else "passe"
+	_add("%s %s en %s." % [entity.data.display_name, how, _place(line, slot)])
+
+
+func _on_attack_declared(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
+	_add("%s attaque %s." % [attacker.data.display_name, target.data.display_name])
+
+
+func _on_damage_dealt(
+	_player_index: int, target: CardInstance, amount: int, _source: CardInstance, kind: MatchEvents.DamageKind,
+	_dealer_index: int
+) -> void:
+	_add("%s perd %d PV (%s)." % [target.data.display_name, amount, DAMAGE_KINDS[kind]])
+
+
+func _on_attack_missed(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
+	_add("L'attaque de %s sur %s est ratée." % [
+		attacker.data.display_name, target.data.display_name
+	])
+
+
+func _on_attack_retargeted(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
+	_add("%s attaque finalement %s." % [attacker.data.display_name, target.data.display_name])
+
+
+func _on_spell_cast(player_index: int, card: CardInstance, targets: EffectTargets) -> void:
+	_add("%s lance %s%s." % [_names[player_index], card.data.display_name, _target_text(targets)])
+
+
+func _on_spell_resolved(_player_index: int, card: CardInstance) -> void:
+	_add("%s se résout." % card.data.display_name)
+
+
+func _on_spell_fizzled(_player_index: int, card: CardInstance) -> void:
+	_add("%s n'a plus de cible valide : sans effet." % card.data.display_name)
+
+
+func _on_ability_activated(player_index: int, source: CardInstance, targets: EffectTargets) -> void:
+	_add("%s active %s%s." % [_names[player_index], source.data.display_name, _target_text(targets)])
+
+
+func _on_commander_activated(
+	player_index: int, commander: Commander, line: Board.Line, targets: EffectTargets
+) -> void:
+	_add("%s active %s (%s)%s." % [
+		_names[player_index], commander.data.display_name, ActionLabels.line_name(line), _target_text(targets)
+	])
+
+
+func _on_commanders_swapped(player_index: int, front_commander: Commander, back_commander: Commander) -> void:
+	_add("%s échange ses commandants : %s au front, %s à l'arrière." % [
+		_names[player_index], front_commander.data.display_name, back_commander.data.display_name
+	])
+
+
+func _on_entity_healed(_player_index: int, entity: CardInstance, amount: int) -> void:
+	_add("%s récupère %d PV." % [entity.data.display_name, amount])
+
+
+func _on_entity_hemorrhaging(_player_index: int, entity: CardInstance) -> void:
+	_add("%s subit Hémorragie : plus aucun soin possible." % entity.data.display_name)
+
+
+func _on_entity_poisoned(_player_index: int, entity: CardInstance) -> void:
+	_add("Le poison atteint %s." % entity.data.display_name)
+
+
+func _on_objective_progressed(player_index: int, counter: int, threshold: int) -> void:
+	var objective: Objective = _game.objective_of(player_index)
+	_add("%s gagne un compteur %s : %d sur %d." % [_names[player_index], objective.counter_name(), counter, threshold])
+
+
+func _on_match_ended(outcome: MatchState.Outcome, winner_index: int) -> void:
+	if outcome == MatchState.Outcome.VICTORY:
+		_add("Victoire de %s !" % _names[winner_index])
+	else:
+		_add("Match nul.")
+
+
+static func _place(line: Board.Line, slot: int) -> String:
+	return ActionLabels.place_name(BoardPlace.new(line, slot))
+
+
+static func _target_text(targets: EffectTargets) -> String:
+	if targets != null and targets.creature != null:
+		return " sur %s" % targets.creature.data.display_name
+	return ""

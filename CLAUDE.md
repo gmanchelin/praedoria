@@ -28,6 +28,19 @@ option par défaut, et attendre la validation avant de coder la règle.
   `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
   Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
+- Lancer le match du POC : `godot --path .` (le joueur, les Batraciens, contre l'IA, les Oiseaux).
+  À deux sur le même écran : `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ;
+  pour rejouer une partie : `godot --path . -- --seed=1234`.
+- Simulation IA contre IA (équilibrage) :
+  `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
+  Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
+  s'il y a un nul ou une partie en erreur). Comptez environ 4 minutes pour 1 000 parties. Avec
+  `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
+- GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
+  alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
+- `project.godot` traite toute déclaration non typée comme une erreur (hors addons).
+- Après avoir ajouté un script avec `class_name`, lancer `godot --headless --path . --import` pour que
+  Godot enregistre la classe avant les tests.
 - Les CSV de `data/` sont lus par notre code, pas par Godot : chaque CSV a un fichier `.csv.import`
   qui contient `importer="keep"`. Sinon Godot l'importe comme une table de traductions et génère des
   fichiers `.translation` parasites.
@@ -55,7 +68,11 @@ Règles d'architecture, non négociables :
 2. **Toute action passe par une API unique** (ex. `match.play_card(...)`, `match.attack(...)`). Le
    joueur humain (via l'UI) et l'IA utilisent la même.
 3. **Le moteur émet des événements** (carte jouée, dégâts infligés, créature tuée, fin de phase…).
-   Les objectifs, les effets et l'UI écoutent ces événements ; ils ne fouillent pas l'état.
+   Les objectifs et l'UI écoutent ces événements ; ils ne fouillent pas l'état. L'UI peut lire l'état
+   pour l'afficher ; ce qui arrive (dégâts, morts, compteurs) lui vient des événements. Les effets
+   de cartes, eux, sont appelés par le moteur à des moments précis des règles (« fin de votre
+   tour », « quand elle tue au combat »…), pour garder un ordre de résolution déterministe ; ils
+   agissent sur le match par `EffectContext`.
 4. **Aléatoire déterministe** : un RNG avec graine (mélange du deck, etc.), pour des tests et des
    simulations reproductibles.
 5. **Pas de nombres magiques** : les constantes de règles (ressources max 10, main max 8, main de
@@ -78,3 +95,21 @@ Règles d'architecture, non négociables :
 - Ne jamais modifier `docs/GDD.md` ni `data/` sans le demander.
 - À la fin d'un ticket : résumer ce qui a été fait, les choix pris, et les questions de règles restées
   ouvertes.
+
+## Branches
+
+- `main` : la version définitive, sanctuarisée. `develop` : ce qui marche vraiment. `epic/poc` : tout
+  le POC.
+- Chaque ticket a sa branche, tirée de `epic/poc` : `feature/T01-chargement-cartes`,
+  `feature/T02-deroulement-tour`…
+- Ticket terminé (tous les tests passent) : pousser la branche, ouvrir une pull request vers
+  `epic/poc`, lancer `/code-review`. Gabriel relit ; quand il valide, Claude merge depuis le
+  terminal (`gh pr merge --squash --delete-branch`), avec un message au format `T03: combat de base`.
+- Stratégie de merge :
+  - feature → epic : squash. L'epic garde un commit par ticket.
+  - epic → develop : pas de squash (merge `--no-ff`). `develop` garde l'historique complet de tous
+    les développements et fait foi.
+  - develop → main : squash. `main` ne reçoit que des commits propres, une sorte de versionnage.
+    On ne touche pas à `main` pour l'instant.
+- Fin du POC : `epic/poc` est mergée dans `develop` quand tout marche.
+- Ne jamais commiter directement sur `main` ni sur `develop`.
