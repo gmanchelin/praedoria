@@ -352,7 +352,7 @@ le Marécage.
 
 **Périmètre**
 - La simulation se joue aussi sans terrain (`--sans-terrain`), pour mesurer les deux decks seuls. Son
-  bilan donne le compteur d'objectif moyen de chaque camp en fin de partie : il dit si le perdant est
+  bilan donne le compteur d'objectif moyen de chaque camp dans ses défaites : il dit si le perdant est
   passé près de la victoire.
 - Avant de toucher aux chiffres, vérifier que l'IA joue correctement les deux decks : un défaut de
   l'IA fausserait l'équilibrage.

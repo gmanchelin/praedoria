@@ -103,10 +103,10 @@ func test_the_falcon_has_no_bonus_without_changing_line() -> void:
 # --- Balbuzard pêcheur ----------------------------------------------------------------------------
 
 
-func test_the_osprey_has_1_0_on_the_swamp_only() -> void:
+func test_the_osprey_has_2_0_on_the_swamp_only() -> void:
 	var swamp := MatchFixture.new(CardIds.SWAMP_TERRAIN)
 	var osprey_on_swamp := swamp.put_card(swamp.first, "balbuzard_pecheur", FRONT, 0)
-	assert_eq(swamp.game.attack_of(osprey_on_swamp), 4)
+	assert_eq(swamp.game.attack_of(osprey_on_swamp), 5)
 	var osprey := fixture.put_card(first, "balbuzard_pecheur", FRONT, 0)
 	assert_eq(game.attack_of(osprey), 3, "sans terrain Marécage")
 

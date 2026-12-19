@@ -65,7 +65,7 @@ static func _register_birds() -> void:
 	# cette attaque. »
 	_effects["faucon_pelerin"] = DiveEffect.new(2)
 	# « Sur le terrain Marécage, cette créature a +1/0. »
-	_effects["balbuzard_pecheur"] = TerrainBonusEffect.new(CardIds.SWAMP_TERRAIN, 1, 0)
+	_effects["balbuzard_pecheur"] = TerrainBonusEffect.new(CardIds.SWAMP_TERRAIN, 2, 0)
 	# « Engager : changez de ligne une créature adverse. »
 	_effects["chouette_tacticienne"] = ActivatedAbility.new(
 		MoveCreatureEffect.new(CardEffect.CreatureTarget.ENEMY, 0)
