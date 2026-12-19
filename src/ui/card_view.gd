@@ -27,6 +27,8 @@ const BORDER_WIDTHS: Dictionary[Highlight, int] = {
 	Highlight.NONE: 1, Highlight.CLICKABLE: 3, Highlight.SELECTED: 4,
 }
 const TITLE_FONT_SIZE: int = 13
+## Le numéro affiché devant le nom (l'ordre choisi des cartes remises sur le deck).
+const BADGE_FONT_SIZE: int = 16
 const TEXT_FONT_SIZE: int = 11
 ## La ligne du type, de la race et de l'allégeance, et celle des statuts, sont un peu plus petites pour
 ## tenir en entier dans la carte : en taille 11, « Oiseau – Armée des prédateurs » n'y entrait pas, ni
@@ -50,6 +52,7 @@ var card: CardInstance = null
 var _glossary: CardGlossary
 var _background: Color = NEUTRAL_COLOR
 var _highlight: Highlight = Highlight.NONE
+var _badge_label: Label
 var _name_label: Label
 var _cost_label: Label
 var _kind_label: SpanLabel
@@ -74,6 +77,8 @@ func _init(glossary: CardGlossary) -> void:
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.add_child(header)
+	_badge_label = _label(header, BADGE_FONT_SIZE, BORDER_COLORS[Highlight.SELECTED])
+	_badge_label.visible = false
 	_name_label = _label(header, TITLE_FONT_SIZE)
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_label.clip_text = true
@@ -147,6 +152,16 @@ func set_highlight(highlight: Highlight) -> void:
 
 func set_dimmed(dimmed: bool) -> void:
 	modulate = DIMMED if dimmed else Color.WHITE
+
+
+## Un numéro devant le nom, ou rien si `text` est vide.
+func set_badge(text: String) -> void:
+	_badge_label.text = text
+	_badge_label.visible = text != ""
+
+
+func badge() -> String:
+	return _badge_label.text
 
 
 ## Les marqueurs de statut affichés, vide s'il n'y en a pas.

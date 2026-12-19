@@ -1,0 +1,77 @@
+class_name AiWeights
+extends RefCounted
+## Les poids de l'IA adverse (T09), au même endroit pour l'équilibrage. Une note se compte à peu près
+## en ressources : une action vaut d'être jouée si sa note dépasse 0, ce que valent finir la phase et
+## passer.
+
+# --- Combat ---------------------------------------------------------------------------------------
+
+## Tuer une entité rapporte sa valeur (voir AiView.value_of), plus ce bonus.
+const KILL_BONUS: float = 5.0
+## Tuer au combat une créature qui n'est pas un jeton fait progresser Décimer l'ennemi.
+const OBJECTIVE_KILL_BONUS: float = 5.0
+## Blesser une créature de l'adversaire qui veut Contenir l'invasion brise sa Paix pour ce tour.
+const PEACE_BREAK_BONUS: float = 4.0
+## Une attaque qui n'inflige aucun dégât ne sert à rien.
+const USELESS_ATTACK: float = -1.0
+## Attaquer une Peau toxique empoisonne l'attaquant.
+const POISON_PENALTY: float = 2.0
+## Une riposte qui ne tue pas l'attaquant coûte une part de ses dégâts.
+const RIPOSTE_DAMAGE_WEIGHT: float = 0.5
+## Un artéfact ne compte ni pour Décimer, ni pour la Paix : le détruire vaut moins.
+const ARTIFACT_WEIGHT: float = 0.5
+## Une créature de portée 2 ou plus atteint des lignes que les autres n'atteignent pas.
+const RANGED_BONUS: float = 1.0
+## Changer de ligne sans attaquer, pour atteindre des cibles au prochain tour.
+const REPOSITION_VALUE: float = 0.5
+
+# --- Cartes et effets -----------------------------------------------------------------------------
+
+## Une invocation passe avant le reste : elle occupe le plateau. La carte la plus chère d'abord.
+const SUMMON_BASE: float = 10.0
+## Une créature attaque dès son invocation ; un artéfact, jamais : à coût égal, la créature d'abord.
+const CREATURE_SUMMON_BONUS: float = 1.0
+## Placer la créature sur la ligne d'où elle attaque (portée 1 devant, portée 2 derrière).
+const PREFERRED_LINE_BONUS: float = 0.5
+## Les ressources d'un sort pèsent un peu : il ne se lance que s'il rapporte plus.
+const SPELL_COST_WEIGHT: float = 0.3
+## Un jeton Têtard : un corps de plus, et de quoi payer Batramorphose.
+const TADPOLE_VALUE: float = 1.0
+## Le jeton du terrain n'est accepté que s'il reste au moins ce nombre d'emplacements libres après.
+const FREE_SLOTS_KEPT: int = 2
+## Un jeton créé en ligne arrière y est à l'abri.
+const BACK_LINE_TOKEN_BONUS: float = 0.1
+## Piocher une carte.
+const DRAW_VALUE: float = 1.5
+## Piocher puis défausser, ou regarder le dessus de son deck : trier ses cartes.
+const FILTER_VALUE: float = 0.5
+## Un PV soigné.
+const HEAL_VALUE: float = 1.0
+## Un point de Défense en plus, quand l'adversaire peut attaquer la créature.
+const DEFENSE_VALUE: float = 0.75
+## Pour qui veut Contenir l'invasion, éviter les blessures compte davantage.
+const CONTAIN_DEFENSE_FACTOR: float = 1.5
+## Engager une créature adverse pour son prochain tour : chaque point de son Attaque.
+const LOCK_VALUE_PER_ATTACK: float = 1.0
+## Un PV payé pour activer une capacité (Troubadour Batracien).
+const HP_COST_VALUE: float = 1.0
+## Tirer une créature de l'attaque déclarée (Repli dans le Grand-Étang).
+const DODGE_BONUS: float = 3.0
+## Infliger un dégât de plus à une créature blessée (Curée).
+const BONUS_DAMAGE_VALUE: float = 1.5
+## Se dégager après une mise à mort (Seigneur des Serres).
+const UNTAP_VALUE: float = 1.5
+## Blesser sa propre créature, ou viser l'adversaire avec un effet fait pour les siennes.
+const HARMFUL: float = -10.0
+
+# --- Commandants ----------------------------------------------------------------------------------
+
+## Un point d'Attaque durable donné par un commandant, sans savoir encore sur quelle cible.
+const STANDING_ATTACK_VALUE: float = 1.0
+## Un point de portée durable donné par un commandant.
+const STANDING_RANGE_VALUE: float = 0.5
+## Se dégager après une mise à mort (Seigneur des Serres), sans savoir encore s'il y en aura une.
+const STANDING_UNTAP_VALUE: float = 0.5
+## Échanger les commandants si l'autre disposition vaut au moins ceci de plus (voir
+## AiEffects.standing_value) : sans marge, l'IA les échangerait à chaque tour.
+const SWAP_MARGIN: float = 0.5

@@ -1,0 +1,438 @@
+extends GutTest
+## L'IA adverse (T09) : elle ne joue que des actions légales, mène un match à son terme, et suit une
+## stratégie simple guidée par son objectif.
+##
+## Comme dans le scénario du POC, les oiseaux sont le premier joueur et les batraciens le second. Les
+## mains de départ (des cartes de remplissage) sont vidées : chaque test donne à l'IA ce qu'il veut lui
+## voir jouer.
+
+const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
+const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
+const FRONT: Board.Line = Board.Line.FRONT
+const BACK: Board.Line = Board.Line.BACK
+## Des parties entières du POC, IA contre IA.
+const MATCH_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
+const PEACE_THRESHOLD: int = 3
+const CONQUEST_THRESHOLD: int = 7
+const PEACE_FROM_OPPONENT_TURN: int = 2
+
+var fixture: MatchFixture
+var game: Match
+var first: PlayerState
+var second: PlayerState
+var birds_ai: AiPlayer = AiPlayer.new(FIRST_PLAYER)
+var frogs_ai: AiPlayer = AiPlayer.new(SECOND_PLAYER)
+
+
+func before_each() -> void:
+	_use(MatchFixture.new())
+
+
+# --- Critères du ticket ---------------------------------------------------------------------------
+
+
+## Critères T09 : l'IA ne fait jamais d'action illégale, et un match IA contre IA se termine toujours.
+## Chaque action que choisit l'IA est acceptée par le moteur (sinon play_to_the_end le dit).
+func test_ai_against_ai_matches_of_the_poc_end_without_any_illegal_action() -> void:
+	for seed_value: int in MATCH_SEEDS:
+		var poc: Match = MatchFactory.new().create_poc(seed_value)
+		poc.start()
+		assert_eq(MatchSimulation.play_to_the_end(poc), "", "graine %d" % seed_value)
+		assert_true(poc.state.is_over(), "graine %d : la partie se termine" % seed_value)
+
+
+func test_the_ai_only_chooses_among_the_actions_the_engine_offers() -> void:
+	var poc: Match = MatchFactory.new().create_poc(MATCH_SEEDS[0])
+	poc.start()
+	var players: Array[AiPlayer] = [AiPlayer.new(0), AiPlayer.new(1)]
+	for _step: int in 200:
+		if poc.state.is_over():
+			break
+		var player_index: int = poc.awaited_player()
+		var labels: Array[String] = []
+		for action: MatchAction in ActionCatalog.legal_actions(poc, player_index):
+			labels.append(ActionLabels.of(action, poc))
+		var chosen: MatchAction = players[player_index].choose_action(poc)
+		assert_has(labels, ActionLabels.of(chosen, poc))
+		assert_null(players[1 - player_index].choose_action(poc), "l'IA qui n'a pas la main ne joue pas")
+		assert_true(chosen.perform(poc).ok)
+
+
+func test_the_ai_plays_nothing_once_the_match_is_over() -> void:
+	var poc: Match = MatchFactory.new().create_poc(MATCH_SEEDS[0])
+	poc.start()
+	MatchSimulation.play_to_the_end(poc)
+	assert_null(AiPlayer.new(0).choose_action(poc))
+	assert_null(AiPlayer.new(1).choose_action(poc))
+
+
+## GDD : l'IA ne se sert pas de ce que le moteur révèle de la main du joueur. Deux matchs identiques,
+## sauf la main et les ressources de l'adversaire : l'IA joue tout son tour de la même façon.
+func test_the_ai_plays_the_same_whatever_the_opponent_holds() -> void:
+	var without_answer: Array[String] = _bird_turn_choices(false)
+	var with_answers: Array[String] = _bird_turn_choices(true)
+	assert_gt(without_answer.size(), 2, "l'IA a joué son tour")
+	assert_eq_deep(with_answers, without_answer)
+
+
+# --- Phase principale -----------------------------------------------------------------------------
+
+
+func test_the_ai_summons_what_it_can_pay_for_the_most_expensive_first() -> void:
+	fixture.to_hand(first, "crecerelle_eclaireuse")
+	fixture.to_hand(first, "buse_chasseresse")
+	fixture.to_hand(first, "aigle_royal")
+	first.resources = 3
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.card.data.id, "buse_chasseresse")
+	assert_eq(chosen.place.line, FRONT, "portée 1 : en ligne de front")
+
+
+func test_the_ai_summons_a_creature_before_an_artifact_of_the_same_cost() -> void:
+	fixture.to_hand(first, "autel_des_serres_lacerantes")
+	fixture.to_hand(first, "buse_chasseresse")
+	first.resources = 3
+	assert_eq(birds_ai.choose_action(game).card.data.id, "buse_chasseresse")
+
+
+func test_the_ai_summons_a_ranged_creature_on_the_back_line() -> void:
+	fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, 0)
+	fixture.to_hand(first, "hibou_grand_duc")
+	first.resources = 5
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.card.data.id, "hibou_grand_duc")
+	assert_eq(chosen.place.line, BACK, "portée 2 : en ligne arrière")
+
+
+func test_the_ai_ends_its_main_phase_when_nothing_is_worth_playing() -> void:
+	fixture.to_hand(first, "aigle_royal")
+	first.resources = 1
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
+## Une capacité qui engage la créature : elle n'attaquera pas. La Chouette tacticienne n'amène pas une
+## proie à sa propre portée, puisqu'elle ne pourra plus l'attaquer ; elle le fait pour une autre
+## créature qui, elle, le pourra.
+func test_a_creature_does_not_tap_to_bring_a_target_within_its_own_reach() -> void:
+	fixture.put_card(first, "chouette_tacticienne", BACK, 0)
+	fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 5, 5), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 1), BACK, 0)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
+func test_a_creature_taps_to_bring_a_target_within_another_creature_reach() -> void:
+	var owl := fixture.put_card(first, "chouette_tacticienne", BACK, 0)
+	fixture.put(first, MatchFixture.creature(3, 0, 1), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 5, 5), FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 0, 1), BACK, 0)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE)
+	assert_eq(chosen.card, owl)
+	assert_eq(chosen.targets.creature, prey)
+
+
+## Seule en ligne de front, la créature adverse que la Chouette ferait reculer reviendrait aussitôt
+## (avancée automatique) : l'IA ne s'engage pas pour rien.
+func test_a_creature_does_not_move_back_the_only_enemy_front_creature() -> void:
+	fixture.put_card(first, "chouette_tacticienne", BACK, 0)
+	fixture.put(first, MatchFixture.creature(3, 0, 1, 2), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 2, 1), FRONT, 0)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
+# --- Combat ---------------------------------------------------------------------------------------
+
+
+func test_the_ai_attacks_the_target_it_can_kill() -> void:
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 5), FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 1, 2), FRONT, 1)
+	_to_combat(FIRST_PLAYER)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ATTACK)
+	assert_eq(chosen.card, bird)
+	assert_eq(chosen.target, prey)
+
+
+func test_the_ai_does_not_attack_when_the_attack_deals_no_damage() -> void:
+	fixture.put_card(first, "crecerelle_eclaireuse", FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 3, 5), FRONT, 0)
+	_to_combat(FIRST_PLAYER)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
+## Bloquer la Paix adverse : blesser une créature passe avant détruire un artéfact, qui ne compte
+## pas pour la Paix. Sans objectif, l'IA préfère l'artéfact.
+func test_the_ai_wounds_a_creature_to_break_the_opponent_peace() -> void:
+	_use(MatchFixture.new("", _poc_objectives()))
+	var wounder := _peace_board()
+	_to_combat(FIRST_PLAYER)
+	assert_eq(birds_ai.choose_action(game).card, wounder)
+
+
+func test_without_peace_to_break_the_ai_destroys_the_artifact() -> void:
+	var wounder := _peace_board()
+	_to_combat(FIRST_PLAYER)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ATTACK)
+	assert_ne(chosen.card, wounder)
+	assert_true(chosen.target.data.is_artifact())
+
+
+## Vol et Piqué : le Faucon pèlerin, en ligne arrière, ne peut rien attaquer ; il passe en ligne de
+## front, gagne +2/0, et tue.
+func test_a_flyer_changes_line_then_attacks() -> void:
+	var falcon := fixture.put_card(first, "faucon_pelerin", BACK, 0)
+	fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, 0)
+	var prey := fixture.put(second, MatchFixture.creature(0, 3, 2), FRONT, 0)
+	_to_combat(FIRST_PLAYER)
+	var move: MatchAction = birds_ai.choose_action(game)
+	assert_eq(move.kind, MatchAction.Kind.CHANGE_LINE)
+	assert_eq(move.card, falcon)
+	assert_true(move.perform(game).ok)
+	fixture.pass_all()
+	var attack: MatchAction = birds_ai.choose_action(game)
+	assert_eq(attack.kind, MatchAction.Kind.ATTACK)
+	assert_eq(attack.card, falcon)
+	assert_eq(attack.target, prey)
+
+
+## Repli dans le Grand-Étang : la créature attaquée, qui serait blessée, recule hors de portée ;
+## l'attaque rejouée ne blesserait pas la Salamandre restée devant.
+func test_the_ai_answers_an_attack_with_a_retreat_when_its_creature_would_be_wounded() -> void:
+	var frog := _attacked_frog("grenouille_sentinelle")
+	assert_eq(game.awaited_player(), SECOND_PLAYER, "le défenseur peut répondre")
+	var chosen: MatchAction = frogs_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.CAST_SPELL)
+	assert_eq(chosen.card.data.id, "repli_dans_le_grand_etang")
+	assert_eq(chosen.targets.creature, frog)
+	assert_eq(chosen.targets.places[0].line, BACK)
+
+
+func test_the_ai_keeps_its_retreat_when_the_attack_does_no_harm() -> void:
+	_attacked_frog("salamandre_gardienne")
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
+## Hors de portée, la créature n'est plus visée : l'attaque est rejouée sur l'autre Grenouille, qui
+## serait blessée tout autant. Reculer ne sauve rien.
+func test_the_ai_keeps_its_retreat_when_the_replay_would_wound_another_creature() -> void:
+	_attacked_frog("grenouille_sentinelle", "grenouille_sentinelle")
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
+## Seule en ligne de front, la créature qui recule y revient aussitôt (avancée automatique), mais
+## garde +0/+2 : l'attaque ne la blesse plus.
+func test_the_last_front_creature_retreats_for_the_defense_it_gains() -> void:
+	var frog := _attacked_frog("grenouille_sentinelle", "")
+	var chosen: MatchAction = frogs_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.CAST_SPELL)
+	assert_eq(chosen.targets.creature, frog)
+	assert_true(chosen.perform(game).ok)
+	fixture.pass_all()
+	assert_eq(second.board.line_of(frog), FRONT, "elle est revenue en ligne de front")
+	assert_eq(frog.damage, 0, "l'attaque ne l'a pas blessée")
+
+
+## La ligne arrière avance avec elle : l'attaque rejouée blesserait la Grenouille arrivée devant.
+func test_the_last_front_creature_keeps_its_retreat_when_a_creature_behind_would_be_wounded() -> void:
+	_attacked_frog("grenouille_sentinelle", "")
+	fixture.put_card(second, "grenouille_sentinelle", BACK, 1)
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
+# --- Décisions ------------------------------------------------------------------------------------
+
+
+func test_the_ai_takes_the_terrain_tadpole_while_its_board_has_room() -> void:
+	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN), false)
+	game.start()
+	assert_eq(game.awaited_decision(), MatchState.Decision.TERRAIN_TOKEN)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.SUMMON_TERRAIN_TOKEN)
+
+
+func test_the_ai_refuses_the_terrain_tadpole_when_it_would_crowd_its_board() -> void:
+	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN), false)
+	var free_slots: int = AiWeights.FREE_SLOTS_KEPT
+	for slot: int in RulesConfig.SLOTS_PER_LINE:
+		fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, slot)
+	for slot: int in RulesConfig.SLOTS_PER_LINE - free_slots:
+		fixture.put(first, MatchFixture.creature(0, 0, 1), BACK, slot)
+	game.start()
+	assert_eq(game.awaited_decision(), MatchState.Decision.TERRAIN_TOKEN)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
+func test_the_ai_discards_its_cheapest_card_down_to_the_hand_limit() -> void:
+	for _index: int in RulesConfig.MAX_HAND_SIZE:
+		fixture.to_hand(first, "aigle_royal")
+	var cheapest := fixture.to_hand(first, "crecerelle_eclaireuse")
+	_to_combat(FIRST_PLAYER)
+	game.end_phase(FIRST_PLAYER)
+	fixture.pass_all()
+	assert_eq(game.awaited_decision(), MatchState.Decision.HAND_DISCARD)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.DISCARD_FOR_HAND_LIMIT)
+	assert_eq(chosen.card, cheapest)
+
+
+## Grand-Duc stratège : les cartes que l'IA pourra payer à son prochain tour sur le dessus, la plus
+## chère d'abord, puis celle qu'elle ne pourra pas payer.
+func test_the_ai_puts_back_on_top_the_cards_it_can_pay_for_next_turn() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	first.swap_commanders()
+	game.start()
+	_clear_hands()
+	var top_three: Array[CardInstance] = []
+	for id: String in ["aigle_royal", "crecerelle_eclaireuse", "buse_chasseresse"]:
+		var card := CardInstance.new(fixture.card(id))
+		first.deck.append(card)
+		top_three.append(card)
+	first.max_resources = 3
+	var no_target: EffectTargets = game.valid_commander_targets(FIRST_PLAYER, FRONT)[0]
+	assert_true(game.activate_commander(FIRST_PLAYER, FRONT, no_target).ok)
+	assert_eq(game.awaited_decision(), MatchState.Decision.DECK_ORDER)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.PUT_BACK_ON_DECK)
+	var expected: Array[CardInstance] = [top_three[2], top_three[1], top_three[0]]
+	assert_eq_deep(chosen.order, expected)
+
+
+# --- Commandants ----------------------------------------------------------------------------------
+
+
+## Le Général Batracien en ligne arrière renforce les Batraciens en jeu : avec des Batraciens, les
+## batraciens échangent leurs commandants.
+func test_the_frogs_swap_their_commanders_to_boost_their_batrachians() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	fixture.end_turn()
+	_clear_hands()
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	_to_combat(SECOND_PLAYER)
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.SWAP_COMMANDERS)
+
+
+func test_the_birds_keep_their_commanders_in_place() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	_clear_hands()
+	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	_to_combat(FIRST_PLAYER)
+	for _step: int in MatchFixture.MAX_STEPS:
+		if game.state.phase != MatchState.Phase.COMBAT:
+			break
+		var chosen: MatchAction = birds_ai.choose_action(game)
+		assert_ne(chosen.kind, MatchAction.Kind.SWAP_COMMANDERS)
+		chosen.perform(game)
+		fixture.pass_all()
+
+
+func test_the_ai_activates_a_commander_that_helps_an_attack() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	_clear_hands()
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 4), FRONT, 0)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE_COMMANDER)
+	assert_eq(chosen.commander_line, FRONT, "Seigneur des Serres : +1/0, de quoi tuer")
+	assert_eq(chosen.targets.creature, bird)
+
+
+# --- Outils ---------------------------------------------------------------------------------------
+
+
+## `started` : le match commence (les oiseaux en phase principale) et les mains sont vidées.
+func _use(match_fixture: MatchFixture, started: bool = true) -> void:
+	fixture = match_fixture
+	game = fixture.game
+	first = fixture.first
+	second = fixture.second
+	if started:
+		game.start()
+		_clear_hands()
+
+
+func _clear_hands() -> void:
+	first.hand.clear()
+	second.hand.clear()
+
+
+## Le joueur actif termine sa phase principale ; les fenêtres de phase sont passées.
+func _to_combat(player_index: int) -> void:
+	assert_true(game.end_phase(player_index).ok)
+	fixture.pass_all()
+
+
+func _poc_objectives() -> Array[ObjectiveData]:
+	var objectives: Array[ObjectiveData] = [null, null]
+	objectives[SECOND_PLAYER] = _objective(
+		CardIds.CONTAIN_INVASION_OBJECTIVE, PEACE_THRESHOLD, PEACE_FROM_OPPONENT_TURN
+	)
+	objectives[FIRST_PLAYER] = _objective(CardIds.DECIMATE_OBJECTIVE, CONQUEST_THRESHOLD, 0)
+	return objectives
+
+
+func _objective(type: String, threshold: int, from_opponent_turn: int) -> ObjectiveData:
+	var data := ObjectiveData.new()
+	data.type = type
+	data.threshold = threshold
+	data.from_opponent_turn = from_opponent_turn
+	return data
+
+
+## Un oiseau de front peut blesser une créature sans la tuer ; un oiseau de portée 2 peut détruire un
+## artéfact de la ligne arrière. Renvoie le premier.
+func _peace_board() -> CardInstance:
+	var wounder := fixture.put(first, MatchFixture.creature(3, 0, 5), FRONT, 0)
+	fixture.put(first, MatchFixture.creature(3, 0, 5, 2), FRONT, 1)
+	fixture.put(second, MatchFixture.creature(0, 2, 5), FRONT, 0)
+	fixture.put(second, MatchFixture.artifact(0, 1), BACK, 0)
+	return wounder
+
+
+## Une Buse attaque la créature `id` des batraciens, en ligne de front avec la créature `beside`
+## (aucune si vide) ; ils ont Repli dans le Grand-Étang en main, et de quoi le lancer. Renvoie la
+## créature attaquée.
+func _attacked_frog(id: String, beside: String = "salamandre_gardienne") -> CardInstance:
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var frog := fixture.put_card(second, id, FRONT, 0)
+	if beside != "":
+		fixture.put_card(second, beside, FRONT, 1)
+	fixture.to_hand(second, "repli_dans_le_grand_etang")
+	second.resources = 1
+	_to_combat(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, bird, frog).ok)
+	return frog
+
+
+## Les actions que l'IA des oiseaux choisit pendant tout son premier tour, sur un plateau fixe. Avec
+## `opponent_has_answers`, les batraciens ont une main pleine de sorts rapides et de quoi les lancer :
+## le moteur les attend après chaque action, et ils passent.
+func _bird_turn_choices(opponent_has_answers: bool) -> Array[String]:
+	_use(MatchFixture.new())
+	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.to_hand(first, "crecerelle_eclaireuse")
+	fixture.to_hand(first, "cri_de_chasse")
+	first.resources = 2
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 1)
+	if opponent_has_answers:
+		for _index: int in RulesConfig.MAX_HAND_SIZE:
+			fixture.to_hand(second, "repli_dans_le_grand_etang")
+		second.resources = RulesConfig.MAX_RESOURCES
+	var choices: Array[String] = []
+	for _step: int in MatchFixture.MAX_STEPS:
+		if game.state.active_player_index != FIRST_PLAYER or game.state.is_over():
+			break
+		if game.awaited_player() != FIRST_PLAYER:
+			game.pass_priority(game.awaited_player())
+			continue
+		var chosen: MatchAction = birds_ai.choose_action(game)
+		choices.append(ActionLabels.of(chosen, game))
+		assert_true(chosen.perform(game).ok)
+	return choices

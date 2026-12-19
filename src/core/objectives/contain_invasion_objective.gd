@@ -29,6 +29,12 @@ func listen_to(events: MatchEvents) -> void:
 	events.combat_phase_ended.connect(_on_combat_phase_ended)
 
 
+## L'adversaire est dans sa phase de combat et a déjà blessé l'une de vos créatures : la Paix ne se
+## gagnera pas à la fin de cette phase. Tous les joueurs le voient sur le plateau.
+func is_peace_broken_this_combat() -> bool:
+	return _opponent_in_combat and _creature_wounded
+
+
 func display_name() -> String:
 	return "Contenir l'invasion"
 
