@@ -28,8 +28,13 @@ option par défaut, et attendre la validation avant de coder la règle.
   `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
   Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
-- Lancer le match du POC : `godot --path .` (deux joueurs sur le même écran). La graine s'affiche
-  à l'écran ; pour rejouer une partie : `godot --path . -- --seed=1234`.
+- Lancer le match du POC : `godot --path .` (le joueur, les Batraciens, contre l'IA, les Oiseaux).
+  À deux sur le même écran : `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ;
+  pour rejouer une partie : `godot --path . -- --seed=1234`.
+- Simulation IA contre IA (équilibrage) :
+  `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
+  Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
+  s'il y a un nul ou une partie en erreur). Comptez environ 4 minutes pour 1 000 parties.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
 - `project.godot` traite toute déclaration non typée comme une erreur (hors addons).

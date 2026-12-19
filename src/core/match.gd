@@ -605,6 +605,17 @@ func change_line(player_index: int, creature: CardInstance, slot: int) -> Action
 	return ActionResult.accepted()
 
 
+## L'attaque déclarée et pas encore résolue, que les deux joueurs voient sur le plateau : son
+## attaquant, ou null s'il n'y en a pas.
+func pending_attacker() -> CardInstance:
+	return _pending_attack.attacker if _pending_attack != null else null
+
+
+## La cible de l'attaque déclarée et pas encore résolue, ou null.
+func pending_attack_target() -> CardInstance:
+	return _pending_attack.target if _pending_attack != null else null
+
+
 ## Caractéristiques d'une entité en jeu, bonus temporaires et effets continus compris (Grande
 ## Salamandre ancestrale…). L'Attaque et la Défense ne descendent jamais sous 0 (GDD, Combat).
 func attack_of(entity: CardInstance) -> int:

@@ -1,8 +1,13 @@
 class_name MatchScreen
 extends Control
-## L'écran du match du POC, à deux joueurs sur le même écran (T08a). Le plateau reste fixe, les
-## Batraciens en bas ; on voit la main du joueur dont le moteur attend la décision, celle de l'autre
-## face cachée.
+## L'écran du match du POC. Le plateau reste fixe, les Batraciens en bas. Par défaut, le joueur joue
+## les Batraciens contre l'IA, qui joue les Oiseaux (T09) : on ne voit que la main du joueur. Avec
+## l'argument --deux-joueurs, deux joueurs jouent sur le même écran (T08a) : on voit la main du joueur
+## dont le moteur attend la décision, celle de l'autre face cachée.
+##
+## GDD : l'IA prend le même bref délai après chaque action du joueur, qu'elle ait une réponse ou non ;
+## pendant ce délai, le joueur attend. Elle marque aussi ce délai entre deux de ses actions, pour qu'on
+## la voie jouer.
 ##
 ## L'écran ne contient aucune règle : il affiche l'état du moteur et ne propose que les actions que le
 ## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
@@ -30,6 +35,12 @@ const RESPONSE_QUESTION: String = (
 const PHASE_WINDOW_QUESTION: String = "Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
 ## Rejouer une partie : godot --path . -- --seed=1234
 const SEED_ARGUMENT: String = "--seed="
+## Jouer à deux sur le même écran : godot --path . -- --deux-joueurs
+const TWO_PLAYERS_ARGUMENT: String = "--deux-joueurs"
+## ai_player_index sans IA : deux joueurs sur le même écran.
+const NO_AI: int = -1
+## Le délai de l'IA, le même après chaque action du joueur (moins d'une seconde, GDD).
+const AI_DELAY_SECONDS: float = 0.6
 const MAX_RANDOM_SEED: int = 1000000
 ## Les décisions où la liste des choix montre d'emblée toutes les actions possibles.
 const LISTED_DECISIONS: Array[MatchState.Decision] = [
@@ -49,8 +60,11 @@ var game: Match = null
 var seed_value: int = 0
 var match_log: MatchLog = null
 var picker: ActionPicker = ActionPicker.new()
-## Le joueur dont on voit la main : celui que le moteur attend.
+## Le joueur dont on voit la main : le joueur face à l'IA, ou, à deux, celui que le moteur attend.
 var viewer_index: int = 0
+## Le joueur que joue l'IA, ou NO_AI. À choisir avant que l'écran n'entre dans l'arbre ; il vaut pour
+## chaque nouveau match.
+var ai_player_index: int = TOP_PLAYER
 
 var _factory: MatchFactory = MatchFactory.new()
 ## Les textes des infobulles des cartes, rechargés à chaque match avec data/.
@@ -63,6 +77,10 @@ var _response_answered: bool = false
 var _notice: String = ""
 ## La fenêtre de fin de match s'est ouverte : fermée, elle laisse voir le plateau final.
 var _end_shown: bool = false
+var _ai: AiPlayer = null
+var _ai_timer: Timer
+## L'IA réfléchit (son délai court) : le joueur attend.
+var _ai_thinking: bool = false
 
 var _hand_rows: Array[HBoxContainer] = []
 var _info_labels: Array[Label] = []
@@ -100,6 +118,8 @@ var _choice_actions: Array[MatchAction] = []
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has(TWO_PLAYERS_ARGUMENT):
+		ai_player_index = NO_AI
 	_build_layout()
 	start_new_match(_initial_seed())
 
@@ -110,6 +130,9 @@ func start_new_match(new_seed: int) -> void:
 	_response_answered = false
 	_end_shown = false
 	_notice = ""
+	_ai_timer.stop()
+	_ai_thinking = false
+	_ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
 	_log_text.clear()
 	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel]:
 		panel.close()
@@ -127,13 +150,18 @@ func start_new_match(new_seed: int) -> void:
 	if _factory.terrain != null:
 		title += " — " + _factory.terrain.display_name
 	_header_label.text = "%s\nGraine : %d" % [title, seed_value]
+	if _ai != null:
+		_header_label.text += "    ·    IA : %s" % _names[ai_player_index]
 	game.start()
+	_ai_thinking = _ai != null and game.awaited_player() == ai_player_index
+	if _ai_thinking:
+		_ai_timer.start(AI_DELAY_SECONDS)
 	_refresh()
 
 
 ## Clique l'élément de cette clé (ActionKeys), comme à la souris.
 func click_key(key: String) -> void:
-	if game == null or game.state.is_over():
+	if game == null or game.state.is_over() or _ai_thinking:
 		return
 	var before: Array[String] = picker.selected.duplicate()
 	var action: MatchAction = picker.click(key)
@@ -150,15 +178,35 @@ func click_key(key: String) -> void:
 		_open_choice(undecided)
 
 
-## Joue cette action par l'API du match, puis affiche le nouvel état.
+## Joue cette action par l'API du match, puis affiche le nouvel état. Contre l'IA, après chaque action
+## du joueur, l'IA prend son délai, qu'elle ait à décider ou non ; après chacune des siennes, elle le
+## reprend si elle a encore à décider.
 func perform(action: MatchAction) -> void:
-	if game == null:
+	if game == null or _ai_thinking:
 		return
 	var result: ActionResult = action.perform(game)
 	_notice = "" if result.ok else result.reason
 	_response_answered = false
+	if result.ok and _ai != null and not game.state.is_over():
+		var played_by_ai: bool = action.player_index == ai_player_index
+		if not played_by_ai or game.awaited_player() == ai_player_index:
+			_ai_thinking = true
+			_ai_timer.start(AI_DELAY_SECONDS)
 	_refresh()
 	action_performed.emit(action, result)
+
+
+func is_ai_thinking() -> bool:
+	return _ai_thinking
+
+
+## Termine tout de suite le délai de l'IA, sans l'attendre (les tests) : comme à la fin du délai, elle
+## joue si le moteur l'attend, sinon le joueur reprend la main.
+func finish_ai_thinking() -> void:
+	if not _ai_thinking:
+		return
+	_ai_timer.stop()
+	_on_ai_timer_timeout()
 
 
 ## Annule les éléments choisis, et la question « Que voulez-vous faire ? » si elle est ouverte.
@@ -206,6 +254,16 @@ func response_question_text() -> String:
 	return _response_label.text
 
 
+## Ce que le moteur attend, en une phrase, sous le plateau.
+func instruction_text() -> String:
+	return _instruction_label.text
+
+
+## Le tour, le joueur actif et la phase, au-dessus de la consigne.
+func phase_text() -> String:
+	return _phase_label.text
+
+
 ## La main affichée de ce joueur : ses cartes si c'est le joueur attendu, leur dos sinon.
 func hand_views(player_index: int) -> Array[CardView]:
 	var views: Array[CardView] = []
@@ -229,12 +287,29 @@ func _input(event: InputEvent) -> void:
 
 
 ## Un nouvel état : de nouvelles actions, et la question « Que voulez-vous faire ? » est fermée.
+## Pendant le délai de l'IA, le joueur n'a aucune action.
 func _refresh() -> void:
 	_choice_panel.close()
-	if game.awaited_player() >= 0:
+	if _ai != null:
+		viewer_index = RulesConfig.PLAYER_COUNT - 1 - ai_player_index
+	elif game.awaited_player() >= 0:
 		viewer_index = game.awaited_player()
-	picker = ActionPicker.new(ActionCatalog.legal_actions(game, viewer_index), game)
+	var actions: Array[MatchAction] = []
+	if not _ai_thinking:
+		actions = ActionCatalog.legal_actions(game, viewer_index)
+	picker = ActionPicker.new(actions, game)
 	_update_view()
+
+
+## La fin du délai de l'IA : elle joue si le moteur l'attend ; sinon, le joueur a la main.
+func _on_ai_timer_timeout() -> void:
+	_ai_thinking = false
+	if game != null and not game.state.is_over() and game.awaited_player() == ai_player_index:
+		var action: MatchAction = _ai.choose_action(game)
+		if action != null:
+			perform(action)
+			return
+	_refresh()
 
 
 func _update_view() -> void:
@@ -355,7 +430,7 @@ func _update_bar() -> void:
 	var text: String = "Tour %d    ·    %s    ·    %s" % [
 		state.turn_number, _names[state.active_player_index], PHASE_NAMES[state.phase]
 	]
-	if not state.is_over() and viewer_index != state.active_player_index:
+	if not state.is_over() and not _ai_thinking and viewer_index != state.active_player_index:
 		text += "    ·    à %s de décider" % _names[viewer_index]
 	_phase_label.text = text
 	_instruction_label.text = _instruction()
@@ -379,8 +454,12 @@ func _pass_button_text() -> String:
 	return "Passer"
 
 
-## Ce que le moteur attend, en une phrase.
+## Ce que le moteur attend, en une phrase. Pendant le délai de l'IA, rien ne dit si le moteur
+## l'attend : elle réfléchit, qu'elle ait une réponse ou non.
 func _instruction() -> String:
+	if _ai != null and not game.state.is_over():
+		if _ai_thinking or game.awaited_player() == ai_player_index:
+			return "%s réfléchit…" % _names[ai_player_index]
 	var who: String = _names[viewer_index]
 	match game.awaited_decision():
 		MatchState.Decision.PLAY:
@@ -415,6 +494,8 @@ func _update_choices() -> void:
 	var listed: Array[MatchAction] = []
 	if game.state.is_over():
 		_choices_hint.text = "Le match est terminé."
+	elif _ai != null and picker.actions.is_empty():
+		_choices_hint.text = "%s réfléchit…" % _names[ai_player_index]
 	elif not picker.selected.is_empty():
 		listed = picker.candidates()
 		_choices_hint.text = (
@@ -449,7 +530,8 @@ func _update_panels() -> void:
 			_end_panel.open()
 		return
 	var decision: MatchState.Decision = game.awaited_decision()
-	if decision in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW] and not _response_answered:
+	var asked: bool = not _ai_thinking and game.awaited_player() == viewer_index and not _response_answered
+	if decision in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW] and asked:
 		_response_panel.title_label.text = _names[viewer_index]
 		_response_label.text = RESPONSE_QUESTION if decision == MatchState.Decision.RESPOND else PHASE_WINDOW_QUESTION
 		_response_panel.open()
@@ -558,6 +640,10 @@ func _build_layout() -> void:
 	_add_info_label(board_column, BOTTOM_PLAYER)
 	_add_hand_row(board_column, BOTTOM_PLAYER)
 	_build_panels()
+	_ai_timer = Timer.new()
+	_ai_timer.one_shot = true
+	_ai_timer.timeout.connect(_on_ai_timer_timeout)
+	add_child(_ai_timer)
 
 
 func _add_hand_row(parent: Control, player_index: int) -> void:

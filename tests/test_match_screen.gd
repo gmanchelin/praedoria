@@ -1,6 +1,7 @@
 extends GutTest
 ## MatchScreen : l'écran du match à deux joueurs sur le même écran (T08a). Il n'a aucune règle : il
-## affiche le moteur et ne joue que les actions qu'il énumère.
+## affiche le moteur et ne joue que les actions qu'il énumère. Le jeu contre l'IA (T09) est essayé
+## dans test_match_screen_ai.gd.
 
 const BATRACHIANS: int = 0
 const BIRDS: int = 1
@@ -17,6 +18,7 @@ var performed_actions: Array[MatchAction] = []
 
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
+	screen.ai_player_index = MatchScreen.NO_AI
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	performed.clear()

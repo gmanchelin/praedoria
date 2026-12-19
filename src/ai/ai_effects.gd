@@ -1,0 +1,315 @@
+class_name AiEffects
+extends RefCounted
+## Ce que vaut pour l'IA un effet (sort, capacité, commandant) joué maintenant sur ces cibles (score),
+## et ce que vaut l'effet d'un commandant laissé sur sa ligne pour les tours suivants
+## (standing_value). Les notes suivent AiWeights ; un effet que l'IA ne sait pas estimer vaut 0.
+
+
+static func score(view: AiView, effect: CardEffect, targets: EffectTargets, source: CardInstance) -> float:
+	var shape: CardEffect = _chosen_shape(effect, targets)
+	if shape is DamageCreatureEffect:
+		return _damage_score(view, shape as DamageCreatureEffect, targets.creature)
+	if shape is HealCreatureEffect:
+		return _heal_score(view, shape as HealCreatureEffect, targets.creature)
+	if shape is BuffCreatureEffect:
+		return _buff_score(view, shape as BuffCreatureEffect, targets.creature, source)
+	if shape is MoveCreatureEffect:
+		return _move_score(view, shape as MoveCreatureEffect, targets, source)
+	if shape is TapAndLockEffect:
+		return _lock_score(view, targets.creature)
+	if shape is CreateTadpolesEffect:
+		return _tadpoles_score(view, shape as CreateTadpolesEffect, targets.places)
+	if shape is SacrificeTadpoleToDrawEffect:
+		return draw_value(view) - AiWeights.TADPOLE_VALUE
+	if shape is DrawThenDiscardEffect or shape is LookAtTopOfDeckEffect:
+		return AiWeights.FILTER_VALUE
+	if shape is RaceBoostEffect:
+		return _race_boost_score(view, shape as RaceBoostEffect)
+	if shape is BonusDamageToWoundedEffect:
+		return _bonus_damage_score(view, source.data.race if source != null else "")
+	if shape is UntapNextKillerEffect:
+		return _untap_score(view, (shape as UntapNextKillerEffect).race)
+	return 0.0
+
+
+## Ce que vaut un jeton posé sur `line` s'il reste ensuite `free_slots_after` emplacements libres :
+## au-dessous de AiWeights.FREE_SLOTS_KEPT, il prendrait la place des créatures de la main.
+static func token_value(free_slots_after: int, line: Board.Line) -> float:
+	if free_slots_after < AiWeights.FREE_SLOTS_KEPT:
+		return -AiWeights.TADPOLE_VALUE
+	var value: float = AiWeights.TADPOLE_VALUE
+	if line == Board.Line.BACK:
+		value += AiWeights.BACK_LINE_TOKEN_BONUS
+	return value
+
+
+## Piocher une carte, ou seulement trier sa main si elle est déjà pleine (il faudra défausser).
+static func draw_value(view: AiView) -> float:
+	if view.me.hand.size() >= RulesConfig.MAX_HAND_SIZE:
+		return AiWeights.FILTER_VALUE
+	return AiWeights.DRAW_VALUE
+
+
+## Ce que vaut l'effet d'un commandant laissé sur une ligne, pour les tours qui viennent : sert à
+## décider d'échanger les commandants. Estimé sans cible précise : les créatures en jeu ne comptent que
+## pour un effet qui ne touche qu'elles (Général Batracien, ligne arrière) ou qui les soigne.
+static func standing_value(view: AiView, effect: CardEffect) -> float:
+	if effect == null:
+		return 0.0
+	if not effect.modes().is_empty():
+		var best: float = -INF
+		for mode: CardEffect in effect.modes():
+			best = maxf(best, standing_value(view, mode))
+		return best
+	if effect is CreateTadpolesEffect:
+		var tadpoles: CreateTadpolesEffect = effect as CreateTadpolesEffect
+		return tadpoles.tadpole_count * AiWeights.TADPOLE_VALUE + tadpoles.cards_to_draw * AiWeights.DRAW_VALUE
+	if effect is SacrificeTadpoleToDrawEffect:
+		return AiWeights.DRAW_VALUE - AiWeights.TADPOLE_VALUE
+	if effect is DrawThenDiscardEffect or effect is LookAtTopOfDeckEffect:
+		return AiWeights.FILTER_VALUE
+	if effect is UntapNextKillerEffect:
+		return AiWeights.STANDING_UNTAP_VALUE
+	if effect is HealCreatureEffect:
+		return mini((effect as HealCreatureEffect).amount, _most_damage(view.me)) * AiWeights.HEAL_VALUE
+	if effect is RaceBoostEffect:
+		var boost: RaceBoostEffect = effect as RaceBoostEffect
+		return _creatures_of(view.me, boost.race).size() * _stat_value(view, boost.attack, boost.defense, 0)
+	if effect is BuffCreatureEffect:
+		return _standing_buff_value(view, effect as BuffCreatureEffect)
+	return 0.0
+
+
+## Ce que gagnerait l'échange des commandants : la valeur des effets dans l'autre disposition, moins
+## celle de la disposition actuelle.
+static func swap_gain(view: AiView) -> float:
+	var front_id: String = view.me.front_commander.data.id
+	var back_id: String = view.me.back_commander.data.id
+	var current: float = (
+		standing_value(view, EffectRegistry.commander_effect_of(front_id, Board.Line.FRONT))
+		+ standing_value(view, EffectRegistry.commander_effect_of(back_id, Board.Line.BACK))
+	)
+	var swapped: float = (
+		standing_value(view, EffectRegistry.commander_effect_of(back_id, Board.Line.FRONT))
+		+ standing_value(view, EffectRegistry.commander_effect_of(front_id, Board.Line.BACK))
+	)
+	return swapped - current
+
+
+# --- Effets joués maintenant ----------------------------------------------------------------------
+
+
+## L'effet qui agit : celui qu'enveloppe une capacité « Engager : », ou le mode choisi d'un effet à
+## choix.
+static func _chosen_shape(effect: CardEffect, targets: EffectTargets) -> CardEffect:
+	var shape: CardEffect = effect
+	if shape is ActivatedAbility:
+		shape = (shape as ActivatedAbility).effect
+	if not shape.modes().is_empty():
+		shape = shape.modes()[targets.mode]
+	return shape
+
+
+## Les dégâts d'un effet ignorent la Défense. Tuer par un sort ne compte pas pour Décimer, mais blesser
+## pendant sa phase de combat brise la Paix adverse.
+static func _damage_score(view: AiView, effect: DamageCreatureEffect, target: CardInstance) -> float:
+	if view.me.board.contains(target):
+		return AiWeights.HARMFUL
+	var value: float = float(effect.amount)
+	if effect.amount >= view.game.remaining_hp_of(target):
+		value = AiWeights.KILL_BONUS + view.value_of(target)
+	if view.in_my_combat() and view.peace_to_break() and target.data.is_creature():
+		value += AiWeights.PEACE_BREAK_BONUS
+	return value
+
+
+static func _heal_score(view: AiView, effect: HealCreatureEffect, target: CardInstance) -> float:
+	if not view.me.board.contains(target):
+		return AiWeights.HARMFUL
+	return mini(effect.amount, target.damage) * AiWeights.HEAL_VALUE
+
+
+static func _buff_score(
+	view: AiView, effect: BuffCreatureEffect, target: CardInstance, source: CardInstance
+) -> float:
+	if view.me.board.contains(target):
+		return own_buff_score(view, target, effect.attack, effect.defense, effect.attack_range, effect.duration)
+	if effect.attack > 0 or effect.defense > 0 or effect.attack_range != 0:
+		return AiWeights.HARMFUL
+	if not view.before_my_attacks_end():
+		return 0.0
+	var line: Board.Line = view.opponent.board.line_of(target)
+	return view.best_attack_on(target, line, effect.defense, source) - view.best_attack_on(target, line, 0, source)
+
+
+## Un bonus pour l'une de mes créatures : ce que gagne sa meilleure attaque de ce tour (Attaque,
+## portée), plus la Défense qui la protège si le bonus dure pendant le tour adverse.
+static func own_buff_score(
+	view: AiView, creature: CardInstance, attack: int, defense: int, attack_range: int,
+	duration: BuffCreatureEffect.Duration
+) -> float:
+	var value: float = 0.0
+	if (attack != 0 or attack_range != 0) and view.before_my_attacks_end():
+		var line: Board.Line = view.me.board.line_of(creature)
+		value += view.best_attack_score(creature, line, attack, attack_range) - view.best_attack_score(creature, line)
+	var lasts_opponent_turn: bool = (
+		duration == BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN or not view.is_my_turn()
+	)
+	if defense > 0 and lasts_opponent_turn:
+		value += mini(defense, view.threat_to(creature)) * _defense_value(view)
+	return value
+
+
+## Déplacer une créature adverse (Chouette tacticienne) : ce que gagne ma meilleure attaque contre
+## elle, sans la créature qui s'engage pour la déplacer. Déplacer l'une des miennes (Repli dans le
+## Grand-Étang) : la tirer de l'attaque déclarée.
+static func _move_score(
+	view: AiView, effect: MoveCreatureEffect, targets: EffectTargets, source: CardInstance
+) -> float:
+	var creature: CardInstance = targets.creature
+	var new_line: Board.Line = targets.places[0].line
+	if view.opponent.board.contains(creature):
+		if not view.before_my_attacks_end():
+			return 0.0
+		var line: Board.Line = view.opponent.board.line_of(creature)
+		return view.best_attack_on(creature, new_line, 0, source) - view.best_attack_on(creature, line, 0, source)
+	return _dodge_score(view, creature, new_line, effect.defense_bonus)
+
+
+## La créature visée par l'attaque adverse change de ligne : l'attaque la manque si elle sort de
+## portée, et lui fait moins de mal sinon, avec la Défense gagnée.
+static func _dodge_score(view: AiView, creature: CardInstance, new_line: Board.Line, defense_bonus: int) -> float:
+	var attacker: CardInstance = view.game.pending_attacker()
+	if attacker == null or view.game.pending_attack_target() != creature:
+		return 0.0
+	var harm_now: float = _harm(view, creature, view.attack_damage(attacker, creature))
+	var damage_after: int = 0
+	var attacker_line: Board.Line = view.opponent.board.line_of(attacker)
+	if CombatRules.is_in_range(attacker_line, new_line, view.game.range_of(attacker)):
+		damage_after = view.attack_damage(attacker, creature, 0, defense_bonus)
+	var gain: float = harm_now - _harm(view, creature, damage_after)
+	return gain + AiWeights.DODGE_BONUS if gain > 0.0 else gain
+
+
+## Le mal que me ferait une attaque qui inflige `damage` à ma créature : sa mort, ou ses dégâts, et
+## ma Paix brisée.
+static func _harm(view: AiView, creature: CardInstance, damage: int) -> float:
+	if damage <= 0:
+		return 0.0
+	var harm: float = float(damage)
+	if damage >= view.game.remaining_hp_of(creature):
+		harm = AiWeights.KILL_BONUS + view.value_of(creature)
+	if view.my_peace_at_stake():
+		harm += AiWeights.PEACE_BREAK_BONUS
+	return harm
+
+
+## Engager une créature adverse pour son prochain tour : elle n'attaquera pas.
+static func _lock_score(view: AiView, target: CardInstance) -> float:
+	if view.me.board.contains(target):
+		return AiWeights.HARMFUL
+	if target.stays_tapped or not target.data.is_creature():
+		return 0.0
+	return view.game.attack_of(target) * AiWeights.LOCK_VALUE_PER_ATTACK * _wound_factor(view)
+
+
+static func _tadpoles_score(view: AiView, effect: CreateTadpolesEffect, places: Array[BoardPlace]) -> float:
+	var value: float = effect.cards_to_draw * draw_value(view)
+	var free_slots: int = view.me.board.free_slot_count()
+	for place: BoardPlace in places:
+		free_slots -= 1
+		value += token_value(free_slots, place.line)
+	return value
+
+
+static func _race_boost_score(view: AiView, effect: RaceBoostEffect) -> float:
+	var value: float = 0.0
+	for creature: CardInstance in _creatures_of(view.me, effect.race):
+		value += own_buff_score(
+			view, creature, effect.attack, effect.defense, 0, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN
+		)
+	return value
+
+
+## Curée : chacune de mes créatures (de la race du sort) qui peut encore blesser une créature déjà
+## blessée.
+static func _bonus_damage_score(view: AiView, race: String) -> float:
+	if not view.before_my_attacks_end():
+		return 0.0
+	var value: float = 0.0
+	for creature: CardInstance in _creatures_of(view.me, race):
+		if _can_hit_wounded(view, creature):
+			value += AiWeights.BONUS_DAMAGE_VALUE
+	return value
+
+
+static func _can_hit_wounded(view: AiView, creature: CardInstance) -> bool:
+	if not view.can_still_attack(creature):
+		return false
+	for target: CardInstance in view.reachable_targets(creature, view.me.board.line_of(creature)):
+		if target.data.is_creature() and target.damage > 0 and view.attack_damage(creature, target) > 0:
+			return true
+	return false
+
+
+## Seigneur des Serres : utile si l'une de mes créatures de cette race peut tuer ce tour.
+static func _untap_score(view: AiView, race: String) -> float:
+	if not view.before_my_attacks_end():
+		return 0.0
+	for creature: CardInstance in _creatures_of(view.me, race):
+		if _can_kill(view, creature):
+			return AiWeights.UNTAP_VALUE
+	return 0.0
+
+
+static func _can_kill(view: AiView, creature: CardInstance) -> bool:
+	if not view.can_still_attack(creature):
+		return false
+	for target: CardInstance in view.reachable_targets(creature, view.me.board.line_of(creature)):
+		if target.data.is_creature() and view.attack_damage(creature, target) >= view.game.remaining_hp_of(target):
+			return true
+	return false
+
+
+# --- Outils ---------------------------------------------------------------------------------------
+
+
+## Mes créatures en jeu de cette race (toutes si `race` est vide).
+static func _creatures_of(player: PlayerState, race: String) -> Array[CardInstance]:
+	var result: Array[CardInstance] = []
+	for entity: CardInstance in player.board.entities():
+		if entity.data.is_creature() and (race == "" or entity.data.is_of_race(race)):
+			result.append(entity)
+	return result
+
+
+static func _most_damage(player: PlayerState) -> int:
+	var most: int = 0
+	for entity: CardInstance in player.board.entities():
+		most = maxi(most, entity.damage)
+	return most
+
+
+## Un bonus durable d'Attaque, de Défense et de portée, sans savoir encore sur quelles cibles.
+static func _stat_value(view: AiView, attack: int, defense: int, attack_range: int) -> float:
+	return (
+		attack * AiWeights.STANDING_ATTACK_VALUE + defense * _defense_value(view)
+		+ attack_range * AiWeights.STANDING_RANGE_VALUE
+	)
+
+
+## Un bonus pour l'une de mes créatures, ou un malus pour une créature adverse : un point de Défense
+## en moins chez l'adversaire vaut un point d'Attaque de plus chez moi.
+static func _standing_buff_value(view: AiView, effect: BuffCreatureEffect) -> float:
+	if effect.target == CardEffect.CreatureTarget.ENEMY:
+		return _stat_value(view, -effect.defense, -effect.attack, -effect.attack_range)
+	return _stat_value(view, effect.attack, effect.defense, effect.attack_range)
+
+
+static func _defense_value(view: AiView) -> float:
+	return AiWeights.DEFENSE_VALUE * _wound_factor(view)
+
+
+## Qui veut Contenir l'invasion craint davantage les blessures.
+static func _wound_factor(view: AiView) -> float:
+	return AiWeights.CONTAIN_DEFENSE_FACTOR if view.avoids_wounds() else 1.0

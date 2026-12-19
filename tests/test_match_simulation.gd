@@ -1,0 +1,73 @@
+extends GutTest
+## Le mode simulation (T09) : des parties du POC, IA contre IA, en headless, et leur bilan.
+
+const ALLEGIANCES: Array[String] = ["Pacifistes", "Armée des prédateurs"]
+const FIRST_SEED: int = 1
+const GAME_COUNT: int = 4
+
+
+## Critère T09 : la simulation sort un taux de victoire par allégeance.
+func test_the_simulation_reports_a_win_rate_per_allegiance() -> void:
+	var report: SimulationReport = MatchSimulation.run(GAME_COUNT, FIRST_SEED)
+	assert_eq_deep(report.allegiances, ALLEGIANCES)
+	assert_eq(report.games, GAME_COUNT)
+	assert_eq_deep(report.failures, [] as Array[String])
+	var finished: int = report.tie_seeds.size()
+	var rates: float = 0.0
+	for allegiance: String in ALLEGIANCES:
+		finished += report.wins[allegiance]
+		rates += report.win_rate(allegiance)
+	assert_eq(finished, GAME_COUNT, "chaque partie est une victoire ou un nul")
+	assert_almost_eq(rates + float(report.tie_seeds.size()) / GAME_COUNT, 1.0, 0.0001)
+	assert_gt(report.average_turns(), 0.0)
+	for allegiance: String in ALLEGIANCES:
+		assert_string_contains(report.summary(), "%s : %d victoires" % [allegiance, report.wins[allegiance]])
+
+
+func test_the_simulation_calls_back_after_each_game() -> void:
+	var played: Array[int] = []
+	MatchSimulation.run(2, FIRST_SEED, func(count: int) -> void: played.append(count))
+	assert_eq_deep(played, [1, 2] as Array[int])
+
+
+## Une graine rejoue la même partie : c'est ce qui permet d'étudier un nul.
+func test_a_seed_replays_the_same_game() -> void:
+	var once := SimulationReport.new()
+	var twice := SimulationReport.new()
+	MatchSimulation.play_game(FIRST_SEED, once)
+	MatchSimulation.play_game(FIRST_SEED, twice)
+	assert_eq(once.total_turns, twice.total_turns)
+	assert_eq_deep(once.wins, twice.wins)
+
+
+## Critère T09 : les matchs nuls sont listés avec leur graine, pour être rejoués.
+func test_ties_are_listed_with_their_seed() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	report.add_victory(ALLEGIANCES[0], 10)
+	report.add_tie(42, RulesConfig.TURN_LIMIT)
+	report.add_tie(1234, RulesConfig.TURN_LIMIT)
+	assert_eq(report.games, 3)
+	assert_eq_deep(report.tie_seeds, [42, 1234] as Array[int])
+	assert_string_contains(report.summary(), "Matchs nuls : 2, graines à rejouer : 42, 1234")
+	assert_string_contains(report.summary(), "Pacifistes : 1 victoires (33,3 %)")
+	assert_false(report.is_clean())
+
+
+func test_a_game_that_cannot_finish_is_reported_with_its_seed() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	report.add_failure(7, "plus de 20000 actions : la partie ne se termine pas.")
+	assert_eq(report.games, 0, "une partie en erreur n'est pas une partie terminée")
+	assert_string_contains(report.summary(), "Parties en erreur : 1\n  graine 7 : plus de 20000 actions")
+	assert_false(report.is_clean())
+
+
+func test_a_clean_report_has_no_tie_and_no_failure() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	report.add_victory(ALLEGIANCES[1], 12)
+	assert_true(report.is_clean())
+	assert_string_contains(report.summary(), "Matchs nuls : 0")
+	assert_eq(report.win_rate(ALLEGIANCES[1]), 1.0)
+	assert_eq(report.win_rate(ALLEGIANCES[0]), 0.0)
