@@ -86,6 +86,14 @@ Règles d'architecture, non négociables :
 6. **Les cartes sont des données.** Les stats viennent de `data/`. Chaque carte a un `id` stable en
    snake_case ; ses effets sont codés dans `src/core/effects/` et retrouvés par cet id.
 
+L'écran du match (`src/ui/match_screen.gd`, `MatchScreen`) coordonne des zones, une par script :
+`board_half.gd` (une moitié du plateau), `hand_row.gd` (une main), `player_counters.gd` (ressources
+et compteur d'objectif d'un joueur), `phase_bar.gd` (bandeau de phase) et `side_panel.gd` (panneau de
+droite). Les zones affichent ce que l'écran leur donne et lui remontent les clics par des signaux ;
+l'écran garde le match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran
+écoute passe par `MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche
+la file d'animations.
+
 ## Conventions
 
 - Fichiers en `snake_case.gd`, classes en `PascalCase` avec `class_name`.
