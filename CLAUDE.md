@@ -42,6 +42,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
+- À chaque push, GitHub Actions lance les tests et une simulation de 100 parties
+  (`.github/workflows/tests.yml`) ; une pull request affiche le statut de son dernier commit.
 - `project.godot` traite toute déclaration non typée comme une erreur (hors addons).
 - Après avoir ajouté un script avec `class_name`, lancer `godot --headless --path . --import` pour que
   Godot enregistre la classe avant les tests.

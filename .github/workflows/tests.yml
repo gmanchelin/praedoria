@@ -1,0 +1,40 @@
+# Tests GUT et courte simulation IA contre IA, à chaque push (une pull request affiche le statut
+# de son dernier commit).
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+# Le workflow ne fait que lire le dépôt.
+permissions:
+  contents: read
+
+env:
+  # Doit correspondre à la version de Godot de project.godot (config/features).
+  GODOT_VERSION: "4.8"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # Un script qui plante sans appeler quit() laisse Godot tourner indéfiniment.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Installer Godot
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Importer le projet
+        run: godot --headless --path . --import
+
+      - name: Tests GUT
+        run: godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+
+      - name: Simulation IA contre IA (100 parties)
+        run: godot --headless --path . -s res://src/ai/simulate.gd -- --parties=100 --graine=1
