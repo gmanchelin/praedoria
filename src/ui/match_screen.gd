@@ -16,6 +16,10 @@ extends Control
 ##
 ## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
 ## pointe la nouvelle cible d'un replay, et s'efface une fois l'attaque finie.
+##
+## La musique de combat part de son début au lancement du combat ; l'écran d'avant-combat est
+## silencieux. Le fichier boucle de lui-même : après l'intro, il reprend au point fixé dans son import
+## (loop_offset).
 
 ## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
 signal action_performed(action: MatchAction, result: ActionResult)
@@ -55,6 +59,7 @@ const AI_ATTACK_DELAY_SECONDS: float = 0.9
 ## Garde-fou : l'IA ne joue jamais autant d'actions d'affilée sans délai.
 const MAX_AI_ACTIONS_AT_ONCE: int = 100
 const MAX_RANDOM_SEED: int = 1000000
+const BATTLE_MUSIC_PATH: String = "res://data/audio/battle_music.ogg"
 ## Les décisions où la liste des choix montre d'emblée toutes les actions possibles.
 const LISTED_DECISIONS: Array[MatchState.Decision] = [
 	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
@@ -142,6 +147,7 @@ var _attack_arrow: AttackArrow
 ## L'attaque que montre la flèche tant qu'elle n'est pas finie : son attaquant et sa cible, ou null.
 var _arrow_attacker: CardInstance = null
 var _arrow_target: CardInstance = null
+var _music: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -159,6 +165,7 @@ func start_new_match(new_seed: int) -> void:
 	_end_shown = false
 	_notice = ""
 	_ai_timer.stop()
+	_music.stop()
 	_ai_thinking = false
 	_view_held = false
 	_held_log_lines.clear()
@@ -202,6 +209,7 @@ func launch_combat() -> void:
 	_header_label.text = "%s\nGraine : %d" % [title, seed_value]
 	if ai != null:
 		_header_label.text += "    ·    IA : %s" % _names[ai_player_index]
+	_music.play()
 	game.start()
 	if ai != null:
 		_play_ai(false)
@@ -289,6 +297,10 @@ func deck_order_panel() -> DeckOrderPanel:
 
 func pre_combat_screen() -> PreCombatScreen:
 	return _pre_combat
+
+
+func is_music_playing() -> bool:
+	return _music.playing
 
 
 ## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
@@ -903,6 +915,9 @@ func _build_layout() -> void:
 	_ai_timer.one_shot = true
 	_ai_timer.timeout.connect(_on_ai_timer_timeout)
 	add_child(_ai_timer)
+	_music = AudioStreamPlayer.new()
+	_music.stream = load(BATTLE_MUSIC_PATH) as AudioStream
+	add_child(_music)
 
 
 func _add_hand_row(parent: Control, player_index: int) -> void:
