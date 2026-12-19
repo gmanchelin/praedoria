@@ -315,6 +315,47 @@ func test_the_frogs_swap_their_commanders_to_boost_their_batrachians() -> void:
 	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.SWAP_COMMANDERS)
 
 
+## Activer ses deux commandants en phase principale les engagerait tous les deux : ils ne pourraient
+## plus échanger leur position en combat. Les batraciens activent le Général, mais gardent la
+## Prêtresse dégagée pour envoyer le Général à l'arrière (T11).
+func test_the_frogs_keep_a_commander_untapped_to_swap_them_in_combat() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	fixture.end_turn()
+	_clear_hands()
+	for slot: int in RulesConfig.SLOTS_PER_LINE:
+		fixture.put_card(second, "grenouille_sentinelle", FRONT, slot)
+	var activations: int = _play_main_phase(frogs_ai, SECOND_PLAYER)
+	assert_eq(activations, 1, "un seul commandant engagé")
+	assert_true(second.front_commander.tapped, "le Général a créé son Têtard")
+	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.SWAP_COMMANDERS)
+
+
+## Les oiseaux ne gagnent rien à échanger leurs commandants : ils activent les deux.
+func test_the_birds_use_both_commanders_when_a_swap_would_gain_nothing() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	_clear_hands()
+	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 3, 4), FRONT, 0)
+	assert_eq(_play_main_phase(birds_ai, FIRST_PLAYER), 2)
+	assert_true(first.front_commander.tapped and first.back_commander.tapped)
+
+
+## Un échange qui ne vaut rien ne rend pas utile l'activation d'un commandant : le Seigneur des Serres
+## suffit pour tuer, le Grand-Duc reste dégagé.
+func test_a_bad_swap_does_not_make_a_useless_commander_worth_activating() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	_clear_hands()
+	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 4), FRONT, 0)
+	assert_eq(_play_main_phase(birds_ai, FIRST_PLAYER), 1)
+	assert_true(first.front_commander.tapped, "Seigneur des Serres : +1/0, de quoi tuer")
+	assert_false(first.back_commander.tapped)
+
+
 func test_the_birds_keep_their_commanders_in_place() -> void:
 	_use(MatchFixture.new("", [], true), false)
 	game.start()
@@ -360,6 +401,24 @@ func _use(match_fixture: MatchFixture, started: bool = true) -> void:
 func _clear_hands() -> void:
 	first.hand.clear()
 	second.hand.clear()
+
+
+## L'IA joue sa phase principale jusqu'au combat ; l'adversaire passe. Renvoie le nombre de
+## commandants qu'elle a activés.
+func _play_main_phase(ai: AiPlayer, player_index: int) -> int:
+	var activations: int = 0
+	for _step: int in MatchFixture.MAX_STEPS:
+		if game.state.phase != MatchState.Phase.MAIN or game.state.is_over():
+			break
+		if game.awaited_player() != player_index:
+			game.pass_priority(game.awaited_player())
+			continue
+		var chosen: MatchAction = ai.choose_action(game)
+		if chosen.kind == MatchAction.Kind.ACTIVATE_COMMANDER:
+			activations += 1
+		assert_true(chosen.perform(game).ok)
+	fixture.pass_all()
+	return activations
 
 
 ## Le joueur actif termine sa phase principale ; les fenêtres de phase sont passées.

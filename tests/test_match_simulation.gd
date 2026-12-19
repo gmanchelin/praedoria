@@ -22,6 +22,41 @@ func test_the_simulation_reports_a_win_rate_per_allegiance() -> void:
 	assert_gt(report.average_turns(), 0.0)
 	for allegiance: String in ALLEGIANCES:
 		assert_string_contains(report.summary(), "%s : %d victoires" % [allegiance, report.wins[allegiance]])
+	# T11 : le vainqueur de chaque partie a atteint son seuil.
+	var objectives: Array[ObjectiveData] = MatchFactory.new().create_poc_setup(FIRST_SEED).objectives
+	for index: int in ALLEGIANCES.size():
+		var threshold: int = objectives[index].threshold
+		assert_eq(report.thresholds[ALLEGIANCES[index]], threshold)
+		assert_true(report.counter_totals[ALLEGIANCES[index]] >= report.wins[ALLEGIANCES[index]] * threshold)
+
+
+## T11 : la simulation se joue sur le terrain du scénario, ou sans terrain, pour mesurer les decks
+## seuls.
+func test_the_simulation_plays_on_the_scenario_terrain_or_without_terrain() -> void:
+	assert_string_contains(MatchSimulation.run(1, FIRST_SEED).summary(), "Terrain : Marécage")
+	var without_terrain: SimulationReport = MatchSimulation.run(1, FIRST_SEED, Callable(), true)
+	assert_string_contains(without_terrain.summary(), "Terrain : aucun")
+	assert_eq(without_terrain.games, 1)
+
+
+## T11 : le bilan donne le compteur moyen de chaque allégeance en fin de partie, sur son seuil : il
+## dit si le perdant est passé près de la victoire.
+func test_the_report_gives_the_average_final_counter_of_each_allegiance() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	report.add_victory(ALLEGIANCES[0], 10)
+	report.add_final_counter(ALLEGIANCES[0], 3, 3)
+	report.add_final_counter(ALLEGIANCES[1], 4, 7)
+	report.add_victory(ALLEGIANCES[1], 12)
+	report.add_final_counter(ALLEGIANCES[0], 2, 3)
+	report.add_final_counter(ALLEGIANCES[1], 7, 7)
+	assert_eq(report.average_counter(ALLEGIANCES[0]), 2.5)
+	assert_string_contains(
+		report.summary(), "Pacifistes : 1 victoires (50,0 %), compteur moyen en fin de partie : 2,5 / 3"
+	)
+	assert_string_contains(
+		report.summary(), "Armée des prédateurs : 1 victoires (50,0 %), compteur moyen en fin de partie : 5,5 / 7"
+	)
 
 
 func test_the_simulation_calls_back_after_each_game() -> void:
@@ -71,6 +106,7 @@ func test_a_game_stopped_before_its_end_is_a_failure() -> void:
 	assert_eq(report.games, 0)
 	var expected: Array[String] = ["graine 9 : la partie s'est arrêtée avant la fin (erreur du moteur ?)."]
 	assert_eq_deep(report.failures, expected)
+	assert_true(report.counter_totals.is_empty(), "pas de compteur pour une partie en erreur")
 
 
 func test_a_victory_without_a_winner_is_a_failure() -> void:

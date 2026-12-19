@@ -65,7 +65,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 		MatchAction.Kind.ACTIVATE_COMMANDER:
 			var commander_id: String = view.me.commander_on(action.commander_line).data.id
 			var effect: CardEffect = EffectRegistry.commander_effect_of(commander_id, action.commander_line)
-			return AiEffects.score(view, effect, action.targets, null)
+			return AiEffects.score(view, effect, action.targets, null) - _swap_given_up(view, action.commander_line)
 		MatchAction.Kind.SWAP_COMMANDERS:
 			return AiEffects.swap_gain(view) - AiWeights.SWAP_MARGIN
 		MatchAction.Kind.ATTACK:
@@ -81,6 +81,17 @@ func _score(view: AiView, action: MatchAction) -> float:
 		MatchAction.Kind.PUT_BACK_ON_DECK:
 			return _deck_order_score(view, action.order)
 	return 0.0
+
+
+## Activer ce commandant alors que l'autre est déjà engagé les engagerait tous les deux : ils ne
+## pourraient plus échanger leur position en phase de combat (GDD, Commandants). Ce que l'IA y perd :
+## l'échange, s'il valait d'être fait. C'est ce qui permet au Général Batracien de passer en ligne
+## arrière (T11).
+static func _swap_given_up(view: AiView, line: Board.Line) -> float:
+	var other_line: Board.Line = Board.Line.BACK if line == Board.Line.FRONT else Board.Line.FRONT
+	if not view.me.commander_on(other_line).tapped:
+		return 0.0
+	return maxf(0.0, AiEffects.swap_gain(view) - AiWeights.SWAP_MARGIN)
 
 
 ## Invoquer passe avant le reste, la carte la plus chère d'abord (une créature avant un artéfact), sur
