@@ -193,6 +193,66 @@ func test_a_player_with_a_fast_spell_is_asked_whether_to_respond() -> void:
 	assert_eq(screen.viewer_index, BIRDS)
 
 
+## Une attaque sans réponse possible : la flèche va de l'attaquant à sa cible, puis s'efface, l'attaque
+## finie.
+func test_an_attack_shows_an_arrow_from_the_attacker_to_its_target() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	assert_true(performed[-1].ok)
+	var arrow: AttackArrow = screen.attack_arrow()
+	assert_true(arrow.visible)
+	assert_same(arrow.from_view, screen.slot_view(BIRDS, Board.Line.FRONT, 0))
+	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0))
+	assert_false(arrow.is_pointing(), "l'attaque est finie : la flèche s'efface")
+
+
+## La partie du 19/12 : deux créatures de même nom, le joueur ne savait pas laquelle était attaquée.
+## La question et la consigne disent qui attaque qui, avec les places ; la flèche suit la cible
+## repliée, puis pointe la nouvelle cible du replay.
+func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var bird: CardInstance = fighters[0]
+	var frog: CardInstance = fighters[1]
+	var other: CardInstance = fighters[2]
+	var game: Match = screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var retreat := CardInstance.new(_card("res://data/deck_batrachians.csv", "repli_dans_le_grand_etang"))
+	batrachians.hand.append(retreat)
+	batrachians.resources = 10
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, bird, frog))
+	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
+	var attack: String = "Buse chasseresse (adverse, front 1) attaque Grenouille sentinelle (front 1)"
+	assert_eq(screen.response_question_text(), attack + ". Vous avez une réponse en main : voulez-vous répondre ?")
+	assert_eq(
+		screen.instruction_text(), attack + " : Peuple du Grand-Étang peut répondre avec un sort rapide, ou passer."
+	)
+	var arrow: AttackArrow = screen.attack_arrow()
+	assert_true(arrow.is_pointing(), "l'attaque attend la réponse")
+	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0))
+	screen.answer_response()
+	screen.perform(_retreat_action(retreat, frog, BoardPlace.new(Board.Line.BACK, 0)))
+	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
+	assert_true(arrow.is_pointing(), "l'attaque est rejouée")
+	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.BACK, 0), "la flèche suit la cible repliée")
+	assert_eq(
+		screen.instruction_text(),
+		"L'attaque de Buse chasseresse (front 1) est rejouée : Peuple des Prédateurs Aériens choisit sa nouvelle"
+		+ " cible, ou y renonce."
+	)
+	screen.perform(_action_of(MatchAction.Kind.CHOOSE_NEW_TARGET, null, other))
+	assert_true(performed[-1].ok)
+	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.FRONT, 1), "puis la nouvelle cible")
+	assert_false(arrow.is_pointing(), "l'attaque est finie")
+
+
+## Une nouvelle partie efface la flèche de la précédente.
+func test_a_new_match_clears_the_arrow() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	screen.start_new_match(SEED)
+	assert_false(screen.attack_arrow().visible)
+
+
 ## Critère T08a : un match complet se joue de bout en bout par l'écran, jusqu'à la victoire d'une
 ## allégeance. Chaque action se joue comme à la souris : en cliquant ses éléments, ou dans la liste
 ## des choix.
@@ -300,6 +360,45 @@ func _click_troubadour_and_target() -> CardInstance:
 	screen.click_key(ActionKeys.card(troubadour))
 	screen.click_key(ActionKeys.card(target))
 	return troubadour
+
+
+## Les oiseaux en phase de combat, une Buse chasseresse au front 1 ; en face, deux Grenouilles
+## sentinelles au front 1 et 2, et les Batraciens n'ont rien en main. Renvoie la Buse et les deux
+## Grenouilles.
+func _birds_in_combat_against_two_frogs() -> Array[CardInstance]:
+	var game: Match = screen.game
+	var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
+	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 0)
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	batrachians.board.place(frog, Board.Line.FRONT, 0)
+	var other := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	batrachians.board.place(other, Board.Line.FRONT, 1)
+	batrachians.hand.clear()
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	screen.click_key(ActionKeys.END_PHASE_BUTTON)
+	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
+	assert_eq(game.awaited_player(), BIRDS)
+	return [bird, frog, other]
+
+
+## L'action de ce type que l'écran propose, avec cette carte (si elle n'est pas nulle) et cette cible.
+func _action_of(kind: MatchAction.Kind, card: CardInstance, target: CardInstance) -> MatchAction:
+	for action: MatchAction in screen.picker.actions:
+		if action.kind == kind and (card == null or action.card == card) and action.target == target:
+			return action
+	return null
+
+
+## Repli dans le Grand-Étang, tel que l'écran le propose, sur cette créature vers cette place.
+func _retreat_action(retreat: CardInstance, creature: CardInstance, place: BoardPlace) -> MatchAction:
+	for action: MatchAction in screen.picker.actions:
+		var targets: EffectTargets = action.targets
+		if action.card != retreat or targets == null or targets.creature != creature or targets.places.size() != 1:
+			continue
+		if targets.places[0].equals(place):
+			return action
+	return null
 
 
 func _action_casting(spell: CardInstance, target: CardInstance) -> MatchAction:

@@ -123,6 +123,47 @@ func test_the_screen_holds_the_player_spell_whether_or_not_the_ai_can_answer() -
 	assert_eq_deep(with_answer, without_answer)
 
 
+## Le joueur attaque. Si l'IA peut répondre, l'attaque l'attend ; sinon, elle se résout aussitôt.
+## Pendant le délai, l'écran est le même, flèche de l'attaque comprise.
+func test_the_screen_holds_the_player_attack_whether_or_not_the_ai_can_answer() -> void:
+	var without_answer: Array[String] = _screen_after_a_player_attack(false)
+	before_each()
+	var with_answer: Array[String] = _screen_after_a_player_attack(true)
+	assert_eq_deep(with_answer, without_answer)
+	assert_string_contains(with_answer[-1], "flèche visible, attaque en cours", "la flèche montre l'attaque")
+
+
+## Après une attaque, l'IA prend un délai un peu plus long avant son action suivante : le temps de
+## voir la flèche et ce qu'a fait l'attaque. Après ses autres actions, le délai habituel.
+func test_after_an_attack_the_ai_takes_a_longer_delay() -> void:
+	screen.ai = AttackingAi.new(BIRDS)
+	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
+	batrachians.hand.clear()
+	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	batrachians.board.place(frog, Board.Line.FRONT, 0)
+	var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
+	screen.game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 0)
+	assert_eq(screen.ai_delay_seconds(), MatchScreen.AI_DELAY_SECONDS, "avant sa première action")
+	var attacks: int = 0
+	for _step: int in MAX_ACTIONS:
+		if not screen.is_ai_thinking():
+			break
+		var count: int = performed.size()
+		screen.finish_ai_thinking()
+		var last_seen: MatchAction = null
+		for action: MatchAction in performed.slice(count):
+			if action.kind != MatchAction.Kind.PASS:
+				last_seen = action
+		if last_seen == null or not screen.is_ai_thinking():
+			continue
+		var attacked: bool = last_seen.kind == MatchAction.Kind.ATTACK
+		attacks += 1 if attacked else 0
+		var expected: float = MatchScreen.AI_ATTACK_DELAY_SECONDS if attacked else MatchScreen.AI_DELAY_SECONDS
+		assert_eq(screen.ai_delay_seconds(), expected, "après %s" % MatchAction.Kind.keys()[last_seen.kind])
+	assert_gt(attacks, 0, "l'IA a attaqué, puis joué encore")
+	assert_lt(MatchScreen.AI_ATTACK_DELAY_SECONDS, 1.0, "le délai reste sous la seconde")
+
+
 ## Le délai passé, l'écran rattrape le moteur : le Têtard invoqué paraît, au plateau et au journal.
 func test_after_the_delay_the_screen_shows_the_player_action() -> void:
 	_screen_after_a_player_action(false)
@@ -303,6 +344,34 @@ func _screen_after_a_player_spell(ai_has_answer: bool) -> Array[String]:
 	return _shown()
 
 
+## Au premier tour du joueur, une Grenouille sentinelle au front 1 ; il refuse le Têtard, passe en
+## phase de combat et attaque une créature du front des Oiseaux. L'IA, qui passe toujours quand elle
+## le peut, a en main un sort rapide qu'elle peut lancer, ou rien. Renvoie ce que montre l'écran
+## pendant le délai qui suit l'attaque.
+func _screen_after_a_player_attack(ai_has_answer: bool) -> Array[String]:
+	_play_ai_turn()
+	screen.ai = PassingAi.new(BIRDS)
+	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	screen.game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 0)
+	var birds: PlayerState = screen.game.state.players[BIRDS]
+	if birds.board.entities_in(Board.Line.FRONT).is_empty():
+		var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
+		birds.board.place(bird, Board.Line.FRONT, 0)
+	_player_plays(MatchAction.Kind.PASS)
+	_player_plays(MatchAction.Kind.END_PHASE)
+	assert_eq(screen.game.state.phase, MatchState.Phase.COMBAT)
+	_give_the_birds_an_answer(ai_has_answer)
+	var attack: MatchAction = null
+	for action: MatchAction in ActionCatalog.legal_actions(screen.game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.ATTACK and action.card == frog:
+			attack = action
+			break
+	screen.perform(attack)
+	var expected_awaited: int = BIRDS if ai_has_answer else BATRACHIANS
+	assert_eq(screen.game.awaited_player(), expected_awaited, "le moteur attend l'IA seulement si elle peut répondre")
+	return _shown()
+
+
 ## Un Oiseau en ligne arrière des Oiseaux ; en main, un sort rapide à lancer sur lui, ou rien.
 func _give_the_birds_an_answer(ai_has_answer: bool) -> void:
 	var birds: PlayerState = screen.game.state.players[BIRDS]
@@ -330,15 +399,33 @@ func _player_plays(kind: MatchAction.Kind, finish: bool = true) -> void:
 		screen.finish_ai_thinking()
 
 
-## Ce que montre l'écran : délai, actions, question, consigne, phase, journal, plateau et zone de
-## résolution.
+## Ce que montre l'écran : délai, actions, question, consigne, phase, journal, plateau, zone de
+## résolution et flèche de l'attaque (en dernier).
 func _shown() -> Array[String]:
 	var shown: Array[String] = [
 		str(screen.is_ai_thinking()), str(screen.picker.actions.size()), str(screen.is_response_question_open()),
 		screen.instruction_text(), screen.phase_text(), screen.log_text(), _board_text(),
-		str(screen.resolution_views().size()),
+		str(screen.resolution_views().size()), _arrow_text(),
 	]
 	return shown
+
+
+## La flèche de l'attaque : visible ou non, attaque en cours ou finie, et les emplacements qu'elle relie.
+func _arrow_text() -> String:
+	var arrow: AttackArrow = screen.attack_arrow()
+	return "flèche %s, attaque %s, de %s vers %s" % [
+		"visible" if arrow.visible else "cachée", "en cours" if arrow.is_pointing() else "finie",
+		_slot_name(arrow.from_view), _slot_name(arrow.to_view),
+	]
+
+
+func _slot_name(view: Control) -> String:
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			for slot: int in RulesConfig.SLOTS_PER_LINE:
+				if screen.slot_view(player_index, line, slot) == view:
+					return "%d:%s" % [player_index, ActionLabels.place_name(BoardPlace.new(line, slot))]
+	return "rien"
 
 
 func _board_text() -> String:
@@ -365,6 +452,17 @@ class PassingAi:
 	func choose_action(game: Match) -> MatchAction:
 		for action: MatchAction in ActionCatalog.legal_actions(game, player_index):
 			if action.kind == MatchAction.Kind.PASS:
+				return action
+		return super.choose_action(game)
+
+
+## Une IA qui attaque dès qu'elle le peut.
+class AttackingAi:
+	extends AiPlayer
+
+	func choose_action(game: Match) -> MatchAction:
+		for action: MatchAction in ActionCatalog.legal_actions(game, player_index):
+			if action.kind == MatchAction.Kind.ATTACK:
 				return action
 		return super.choose_action(game)
 

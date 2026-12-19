@@ -68,14 +68,32 @@ static func line_name(line: Board.Line) -> String:
 ## Le nom d'une entité et sa place sur le plateau, vue par ce joueur : « Têtard (front 1) »,
 ## « Grenouille sentinelle (adverse, arrière 3) ».
 static func entity_name(game: Match, entity: CardInstance, viewer_index: int) -> String:
-	var owner_index: int = game.owner_index_of(entity)
-	if owner_index < 0:
+	var place: BoardPlace = place_of(game, entity)
+	if place == null:
 		return _card_name(entity)
-	var board: Board = game.state.players[owner_index].board
-	var where: String = place_name(BoardPlace.new(board.line_of(entity), board.slot_of(entity)))
-	if owner_index != viewer_index:
+	var where: String = place_name(place)
+	if game.owner_index_of(entity) != viewer_index:
 		where = "adverse, " + where
 	return "%s (%s)" % [_card_name(entity), where]
+
+
+## Le nom d'une entité et sa place sur le plateau, sans dire à qui elle est : « Crapaud à peau toxique
+## (arrière 2) ». Le journal, que lisent les deux joueurs, distingue ainsi deux cartes de même nom.
+## Hors du plateau, son nom seul.
+static func board_name(game: Match, entity: CardInstance) -> String:
+	var place: BoardPlace = place_of(game, entity)
+	if place == null:
+		return _card_name(entity)
+	return "%s (%s)" % [_card_name(entity), place_name(place)]
+
+
+## La place d'une entité sur le plateau de son propriétaire, ou null si elle n'est pas en jeu.
+static func place_of(game: Match, entity: CardInstance) -> BoardPlace:
+	var owner_index: int = game.owner_index_of(entity)
+	if owner_index < 0:
+		return null
+	var board: Board = game.state.players[owner_index].board
+	return BoardPlace.new(board.line_of(entity), board.slot_of(entity))
 
 
 static func _targets_text(action: MatchAction, game: Match) -> String:
