@@ -236,7 +236,7 @@ func test_retreat_on_the_target_replays_the_attack_when_other_creatures_are_in_r
 		game.choose_new_target(FIRST_PLAYER, target), "Cible hors de portée : elle est à distance 2, la portée est de 1."
 	)
 	assert_true(game.choose_new_target(FIRST_PLAYER, other).ok)
-	assert_eq(other.damage, 3 - 2, "Grenouille sentinelle : 2 de Défense")
+	assert_eq(other.damage, 3 - 2, "Grenouille Sentinelle : 2 de Défense")
 	assert_eq(target.damage, 0)
 	assert_true(missed.is_empty())
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY, "pas de nouvelle fenêtre de réponse")
@@ -261,7 +261,7 @@ func test_the_attacker_may_give_up_a_replay() -> void:
 	)
 	assert_true(game.pass_priority(FIRST_PLAYER).ok)
 	assert_eq_deep(missed, [attacker])
-	assert_eq(other.damage, 0, "la Salamandre gardienne n'est pas attaquée")
+	assert_eq(other.damage, 0, "la Salamandre Gardien n'est pas attaquée")
 	assert_eq(attacker.damage, 0, "ni sa riposte")
 	assert_true(attacker.tapped, "l'attaquant reste engagé")
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
@@ -353,7 +353,7 @@ func test_a_replay_may_target_an_artifact_left_alone_in_reach() -> void:
 	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
 	assert_eq_deep(game.new_attack_targets(FIRST_PLAYER), [palisade])
 	assert_true(game.choose_new_target(FIRST_PLAYER, palisade).ok)
-	assert_eq(palisade.damage, 3 - 2, "Palissade de roseaux : 2 de Défense")
+	assert_eq(palisade.damage, 3 - 2, "Palissade de Roseaux : 2 de Défense")
 
 
 ## Depuis la ligne arrière, une portée tombée à 1 n'atteint plus rien : l'attaque est ratée.
@@ -421,7 +421,7 @@ func test_a_response_that_brings_a_creature_on_the_targeted_line_replays_the_att
 	_assert_refused(game.end_phase(FIRST_PLAYER), "Choisissez d'abord la nouvelle cible de l'attaque.")
 	assert_true(game.choose_new_target(FIRST_PLAYER, newcomer).ok)
 	assert_eq(newcomer.damage, 7 - (3 + 2), "Salamandre : 3 de Défense, +2 du Repli")
-	assert_eq(attacker.damage, 2, "la Salamandre gardienne riposte (Contre-attaque)")
+	assert_eq(attacker.damage, 2, "la Salamandre Gardien riposte (Contre-attaque)")
 	assert_eq(target.damage, 0)
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)
 
@@ -517,7 +517,7 @@ func test_during_the_opponent_turn_a_fast_spell_waits_for_the_hand() -> void:
 # --- Cas limites ---------------------------------------------------------------------------------
 
 
-## Aucune carte du POC ne tue l'attaquant en réponse : un Serres lacérantes rendu rapide pour le test
+## Aucune carte du POC ne tue l'attaquant en réponse : un Serres Lacérantes rendu rapide pour le test
 ## le fait ici. L'attaque est ratée.
 func test_an_attacker_killed_by_a_response_misses_its_attack() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)

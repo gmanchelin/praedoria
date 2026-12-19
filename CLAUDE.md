@@ -31,6 +31,10 @@ option par défaut, et attendre la validation avant de coder la règle.
 - Lancer le match du POC : `godot --path .` (le joueur, les Batraciens, contre l'IA, les Oiseaux).
   À deux sur le même écran : `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ;
   pour rejouer une partie : `godot --path . -- --seed=1234`.
+- Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
+  `%APPDATA%\Godot\app_userdata\Praedoria\journaux`), un fichier par partie nommé avec sa date et sa
+  graine. Pour étudier une situation de jeu signalée par Gabriel, lire d'abord ce fichier. Les tests
+  de l'écran mettent `log_directory` à vide pour ne pas y écrire.
 - Simulation IA contre IA (équilibrage) :
   `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
@@ -38,6 +42,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
+- À chaque push, GitHub Actions lance les tests et une simulation de 100 parties
+  (`.github/workflows/tests.yml`) ; une pull request affiche le statut de son dernier commit.
 - `project.godot` traite toute déclaration non typée comme une erreur (hors addons).
 - Après avoir ajouté un script avec `class_name`, lancer `godot --headless --path . --import` pour que
   Godot enregistre la classe avant les tests.
@@ -80,6 +86,14 @@ Règles d'architecture, non négociables :
 6. **Les cartes sont des données.** Les stats viennent de `data/`. Chaque carte a un `id` stable en
    snake_case ; ses effets sont codés dans `src/core/effects/` et retrouvés par cet id.
 
+L'écran du match (`src/ui/match_screen.gd`, `MatchScreen`) coordonne des zones, une par script :
+`board_half.gd` (une moitié du plateau), `hand_row.gd` (une main), `player_counters.gd` (ressources
+et compteur d'objectif d'un joueur), `phase_bar.gd` (bandeau de phase) et `side_panel.gd` (panneau de
+droite). Les zones affichent ce que l'écran leur donne et lui remontent les clics par des signaux ;
+l'écran garde le match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran
+écoute passe par `MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche
+la file d'animations.
+
 ## Conventions
 
 - Fichiers en `snake_case.gd`, classes en `PascalCase` avec `class_name`.
@@ -88,7 +102,8 @@ Règles d'architecture, non négociables :
 
 ## Méthode de travail
 
-- **Un ticket à la fois**, dans l'ordre de `docs/TICKETS.md`.
+- Les tickets suivent l'ordre de `docs/TICKETS.md`. Des tickets qui ne touchent pas les mêmes
+  fichiers peuvent avancer en parallèle, chacun sur sa branche et dans son propre worktree.
 - Chaque règle implémentée a son test. Les critères d'acceptation du ticket deviennent des tests.
 - Avant de terminer un ticket : tous les tests passent.
 - **Un ticket = un commit**, message au format `T03: combat de base`.
@@ -103,13 +118,17 @@ Règles d'architecture, non négociables :
 - Chaque ticket a sa branche, tirée de `epic/poc` : `feature/T01-chargement-cartes`,
   `feature/T02-deroulement-tour`…
 - Ticket terminé (tous les tests passent) : pousser la branche, ouvrir une pull request vers
-  `epic/poc`, lancer `/code-review`. Gabriel relit ; quand il valide, Claude merge depuis le
-  terminal (`gh pr merge --squash --delete-branch`), avec un message au format `T03: combat de base`.
+  l'epic, lancer `/code-review` et corriger ce qu'il trouve, puis merger depuis le terminal sans
+  attendre (`gh pr merge --squash --delete-branch`), avec un message au format `T03: combat de base`.
+- **Gabriel ne relit pas le code.** Claude pousse et merge dans une epic sans attendre de
+  validation. Les critères « contrôle par Gabriel » des tickets se vérifient quand il joue l'epic,
+  avant son merge dans `develop`.
+- **Tout merge dans `develop` ou dans `main` attend la confirmation de Gabriel.**
 - Stratégie de merge :
   - feature → epic : squash. L'epic garde un commit par ticket.
   - epic → develop : pas de squash (merge `--no-ff`). `develop` garde l'historique complet de tous
     les développements et fait foi.
   - develop → main : squash. `main` ne reçoit que des commits propres, une sorte de versionnage.
-    On ne touche pas à `main` pour l'instant.
+    Après chaque squash, `main` est mergée dans `develop` pour que les historiques ne divergent pas.
 - Fin du POC : `epic/poc` est mergée dans `develop` quand tout marche.
 - Ne jamais commiter directement sur `main` ni sur `develop`.

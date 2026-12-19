@@ -10,6 +10,8 @@ const SEED: int = 7
 const PLAYED_SEED: int = 11
 ## Garde-fou d'une partie jouée au hasard.
 const MAX_ACTIONS: int = 3000
+## Le dossier des journaux de partie des tests qui en écrivent un : les autres n'en écrivent aucun.
+const LOG_DIRECTORY: String = "user://test_journaux_ecran"
 
 var screen: MatchScreen
 var performed: Array[MatchAction] = []
@@ -18,6 +20,7 @@ var results: Array[ActionResult] = []
 
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
+	screen.log_directory = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	screen.launch_combat()
@@ -42,6 +45,25 @@ func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
 	assert_false(screen.pre_combat_screen().visible)
 	assert_not_null(screen.game)
 	assert_true(screen.is_ai_thinking(), "les Prédateurs Aériens commencent")
+
+
+## La musique de combat part au lancement du combat ; l'écran d'avant-combat est silencieux.
+func test_the_battle_music_plays_during_the_combat_only() -> void:
+	assert_true(screen.is_music_playing(), "le combat est lancé")
+	screen.start_new_match(SEED)
+	assert_false(screen.is_music_playing(), "l'écran d'avant-combat")
+	screen.pre_combat_screen().launch()
+	assert_true(screen.is_music_playing())
+
+
+## La musique boucle après son intro : son import fixe le point de reprise, qu'une réimportation
+## pourrait effacer.
+func test_the_battle_music_loops_after_its_intro() -> void:
+	var music: AudioStreamOggVorbis = load(MatchScreen.BATTLE_MUSIC_PATH) as AudioStreamOggVorbis
+	assert_not_null(music)
+	assert_true(music.loop)
+	assert_gt(music.loop_offset, 0.0, "l'intro ne se rejoue pas")
+	assert_lt(music.loop_offset, music.get_length())
 
 
 ## Critère T10 : le bouton lance le match avec la bonne configuration.
@@ -190,7 +212,7 @@ func test_the_ai_passes_without_delay() -> void:
 	assert_eq(screen.game.state.active_player_index, BIRDS)
 
 
-## Le joueur ne voit jamais les cartes que l'IA regarde sur son deck (Grand-Duc stratège).
+## Le joueur ne voit jamais les cartes que l'IA regarde sur son deck (Bubos, Grand-Duc Stratège).
 func test_the_player_never_sees_the_cards_the_ai_looks_at() -> void:
 	screen.game.state.players[BIRDS].swap_commanders()
 	screen.ai = LookingAi.new(BIRDS)
@@ -271,7 +293,69 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 		assert_true(result.ok, result.reason)
 
 
+# --- Journal de la partie ------------------------------------------------------------------------
+
+
+## Chaque partie écrit son journal dans un fichier, nommé avec sa graine : un en-tête, avec la place
+## des commandants choisie avant le combat, puis chaque ligne du journal, dès qu'elle arrive.
+func test_each_match_writes_its_log_to_a_file() -> void:
+	screen.log_directory = LOG_DIRECTORY
+	screen.start_new_match(SEED)
+	screen.pre_combat_screen().swap_commanders()
+	screen.launch_combat()
+	_play_ai_turn()
+	var path: String = screen.log_file.path
+	assert_string_starts_with(path, LOG_DIRECTORY)
+	assert_string_ends_with(path, "_graine-%d.txt" % SEED)
+	var lines: Array[String] = _file_lines(path)
+	assert_eq_deep(lines.slice(0, 6), [
+		"Praedoria — journal de partie",
+		"L'invasion du Grand-Étang — Marécage",
+		"Graine : 7",
+		"IA : Peuple des Prédateurs Aériens",
+		"Peuple du Grand-Étang : Litoria, Prêtresse du Grand-Étang (front), Tritus, Général Batracien (arrière).",
+		"Peuple des Prédateurs Aériens : Eprex, Seigneur des Serres (front), Bubos, Grand-Duc Stratège (arrière).",
+	])
+	assert_string_starts_with(lines[6], "Partie lancée le ")
+	assert_eq(lines[7], "")
+	assert_gt(screen.match_log.lines.size(), 4, "l'IA a joué son tour")
+	assert_eq_deep(lines.slice(8), screen.match_log.lines)
+	_remove_log_files()
+
+
+## Une IA qui ne peut plus jouer (un bug) le dit aussi dans le journal de la partie.
+func test_a_stuck_ai_is_noted_in_the_log_file() -> void:
+	screen.log_directory = LOG_DIRECTORY
+	screen.start_new_match(SEED)
+	screen.launch_combat()
+	screen.ai = StuckAi.new(BIRDS)
+	screen.finish_ai_thinking()
+	assert_push_error("L'IA ne peut plus jouer : elle n'a aucune action")
+	assert_eq(
+		_file_lines(screen.log_file.path)[-1],
+		"L'IA ne peut plus jouer : elle n'a aucune action. C'est un bug à étudier (graine 7)."
+	)
+	_remove_log_files()
+
+
 # --- Outils ---------------------------------------------------------------------------------------
+
+
+## Les lignes de ce fichier, sans la fin de ligne qui suit la dernière.
+static func _file_lines(path: String) -> Array[String]:
+	var lines: Array[String] = []
+	lines.assign(FileAccess.get_file_as_string(path).split("\n"))
+	if not lines.is_empty() and lines[-1] == "":
+		lines.pop_back()
+	return lines
+
+
+## Ferme le journal de la partie (une nouvelle partie le ferme), puis efface les journaux du test.
+func _remove_log_files() -> void:
+	screen.start_new_match(SEED)
+	for file_name: String in DirAccess.get_files_at(LOG_DIRECTORY):
+		DirAccess.remove_absolute(LOG_DIRECTORY.path_join(file_name))
+	DirAccess.remove_absolute(LOG_DIRECTORY)
 
 
 ## Laisse l'IA jouer jusqu'à ce que le joueur ait la main.
@@ -344,7 +428,7 @@ func _screen_after_a_player_spell(ai_has_answer: bool) -> Array[String]:
 	return _shown()
 
 
-## Au premier tour du joueur, une Grenouille sentinelle au front 1 ; il refuse le Têtard, passe en
+## Au premier tour du joueur, une Grenouille Sentinelle au front 1 ; il refuse le Têtard, passe en
 ## phase de combat et attaque une créature du front des Oiseaux. L'IA, qui passe toujours quand elle
 ## le peut, a en main un sort rapide qu'elle peut lancer, ou rien. Renvoie ce que montre l'écran
 ## pendant le délai qui suit l'attaque.
@@ -467,7 +551,7 @@ class AttackingAi:
 		return super.choose_action(game)
 
 
-## Une IA qui active le Grand-Duc stratège dès qu'elle le peut : elle regarde son deck.
+## Une IA qui active le Bubos, Grand-Duc Stratège dès qu'elle le peut : elle regarde son deck.
 class LookingAi:
 	extends AiPlayer
 

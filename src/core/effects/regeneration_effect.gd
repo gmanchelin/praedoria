@@ -1,6 +1,6 @@
 class_name RegenerationEffect
 extends CardEffect
-## Axolotl régénérant : « Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans
+## Axolotl Régénérant : « Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans
 ## votre défausse, vous pouvez l'invoquer en détruisant un jeton Têtard. » L'invocation depuis la
 ## défausse passe par Match.summon_from_discard().
 

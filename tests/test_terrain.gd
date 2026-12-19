@@ -67,7 +67,7 @@ func test_without_terrain_batrachians_have_no_bonus() -> void:
 	assert_eq(plain.game.max_hp_of(frog), 2)
 
 
-## Serres lacérantes inflige 2 dégâts : la Grenouille sentinelle (2 PV) y survit sur le Marécage.
+## Serres Lacérantes inflige 2 dégâts : la Grenouille Sentinelle (2 PV) y survit sur le Marécage.
 func test_the_extra_hp_keeps_a_batrachian_alive() -> void:
 	var frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	game.start()

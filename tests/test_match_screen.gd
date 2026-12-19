@@ -19,6 +19,7 @@ var performed_actions: Array[MatchAction] = []
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.ai_player_index = MatchScreen.NO_AI
+	screen.log_directory = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	performed.clear()
@@ -221,7 +222,7 @@ func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
 	batrachians.resources = 10
 	screen.perform(_action_of(MatchAction.Kind.ATTACK, bird, frog))
 	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
-	var attack: String = "Buse chasseresse (adverse, front 1) attaque Grenouille sentinelle (front 1)"
+	var attack: String = "Buse Chasseresse (adverse, front 1) attaque Grenouille Sentinelle (front 1)"
 	assert_eq(screen.response_question_text(), attack + ". Vous avez une réponse en main : voulez-vous répondre ?")
 	assert_eq(
 		screen.instruction_text(), attack + " : Peuple du Grand-Étang peut répondre avec un sort rapide, ou passer."
@@ -236,7 +237,7 @@ func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
 	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.BACK, 0), "la flèche suit la cible repliée")
 	assert_eq(
 		screen.instruction_text(),
-		"L'attaque de Buse chasseresse (front 1) est rejouée : Peuple des Prédateurs Aériens choisit sa nouvelle"
+		"L'attaque de Buse Chasseresse (front 1) est rejouée : Peuple des Prédateurs Aériens choisit sa nouvelle"
 		+ " cible, ou y renonce."
 	)
 	screen.perform(_action_of(MatchAction.Kind.CHOOSE_NEW_TARGET, null, other))
@@ -320,7 +321,7 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_true(result.ok, result.reason)
 
 
-## Le Grand-Duc stratège fait regarder les 3 cartes du dessus du deck : une fenêtre les montre, le
+## Le Bubos, Grand-Duc Stratège fait regarder les 3 cartes du dessus du deck : une fenêtre les montre, le
 ## joueur les numérote dans l'ordre où il les piochera, puis confirme.
 func test_the_player_orders_the_cards_put_back_on_the_deck_in_a_window() -> void:
 	_birds_look_at_their_deck()
@@ -360,7 +361,7 @@ func _play_like_a_player(action: MatchAction) -> void:
 	assert_same(performed_actions[-1], action, "le clic joue l'action choisie, pas une autre")
 
 
-## Les oiseaux, au premier tour, mettent le Grand-Duc stratège en ligne de front et l'activent : ils
+## Les oiseaux, au premier tour, mettent le Bubos, Grand-Duc Stratège en ligne de front et l'activent : ils
 ## regardent les 3 cartes du dessus de leur deck.
 func _birds_look_at_their_deck() -> void:
 	screen.game.state.players[BIRDS].swap_commanders()
@@ -406,7 +407,7 @@ func _click_troubadour_and_target() -> CardInstance:
 	return troubadour
 
 
-## Les oiseaux en phase de combat, une Buse chasseresse au front 1 ; en face, deux Grenouilles
+## Les oiseaux en phase de combat, une Buse Chasseresse au front 1 ; en face, deux Grenouilles
 ## sentinelles, au front 1 et à `other_place` (le front 2 par défaut), et les Batraciens n'ont rien en
 ## main. Renvoie la Buse et les deux Grenouilles.
 func _birds_in_combat_against_two_frogs(other_place: BoardPlace = null) -> Array[CardInstance]:

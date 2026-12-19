@@ -52,7 +52,7 @@ static func draw_value(view: AiView) -> float:
 
 ## Ce que vaut l'effet d'un commandant laissé sur une ligne, pour les tours qui viennent : sert à
 ## décider d'échanger les commandants. Estimé sans cible précise : les créatures en jeu ne comptent que
-## pour un effet qui ne touche qu'elles (Général Batracien, ligne arrière) ou qui les soigne.
+## pour un effet qui ne touche qu'elles (Tritus, Général Batracien, ligne arrière) ou qui les soigne.
 static func standing_value(view: AiView, effect: CardEffect) -> float:
 	if effect == null:
 		return 0.0
@@ -160,7 +160,7 @@ static func own_buff_score(
 	return value
 
 
-## Déplacer une créature adverse (Chouette tacticienne) : ce que gagne ma meilleure attaque contre
+## Déplacer une créature adverse (Chouette Tacticienne) : ce que gagne ma meilleure attaque contre
 ## elle, sans la créature qui s'engage pour la déplacer. Déplacer l'une des miennes (Repli dans le
 ## Grand-Étang) : la tirer de l'attaque déclarée. Reculer la seule entité d'une ligne de front ne sert
 ## à rien : la ligne arrière avance aussitôt, et elle avec.
@@ -291,7 +291,7 @@ static func _can_hit_wounded(view: AiView, creature: CardInstance) -> bool:
 	return false
 
 
-## Seigneur des Serres : utile si l'une de mes créatures de cette race peut tuer ce tour.
+## Eprex, Seigneur des Serres : utile si l'une de mes créatures de cette race peut tuer ce tour.
 static func _untap_score(view: AiView, race: String) -> float:
 	if not view.before_my_attacks_end():
 		return 0.0

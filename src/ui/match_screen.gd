@@ -14,8 +14,24 @@ extends Control
 ## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
 ## l'API du match. Une carte qu'on ne peut pas jouer est grisée.
 ##
+## L'écran est découpé en zones, une par script : les deux moitiés du plateau (BoardHalf), les deux
+## mains (HandRow), les ressources et le compteur d'objectif de chaque joueur (PlayerCounters), le
+## bandeau de phase (PhaseBar) et le panneau de droite (SidePanel). Chaque zone affiche ce que l'écran
+## lui donne et lui remonte ses clics par des signaux. L'écran les coordonne : il tient le match, les
+## éléments choisis, les fenêtres (question de la réponse, défausse, fin du match…) et le tour de l'IA.
+##
+## Les événements que l'écran écoute (le journal du match, les attaques) passent tous par un point
+## d'entrée unique, _receive_event, qui les distribue aux zones.
+##
 ## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
 ## pointe la nouvelle cible d'un replay, et s'efface une fois l'attaque finie.
+##
+## La musique de combat part de son début au lancement du combat ; l'écran d'avant-combat est
+## silencieux. Le fichier boucle de lui-même : après l'intro, il reprend au point fixé dans son import
+## (loop_offset).
+##
+## Chaque partie écrit son journal dans un fichier (MatchLogFile), dans log_directory : on peut la
+## relire après coup pour retrouver une situation de jeu non voulue.
 
 ## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
 signal action_performed(action: MatchAction, result: ActionResult)
@@ -23,15 +39,14 @@ signal action_performed(action: MatchAction, result: ActionResult)
 ## Les Batraciens (joueur 0) en bas, les Oiseaux (joueur 1) en haut.
 const BOTTOM_PLAYER: int = 0
 const TOP_PLAYER: int = 1
+## La largeur du panneau de droite (SidePanel) ; la question de la réponse s'ouvre dans cette colonne.
 const RIGHT_PANEL_WIDTH: float = 470
 ## La question de la réponse s'affiche dans la colonne de droite, plus étroite que le milieu de l'écran.
 const RESPONSE_TEXT_WIDTH: float = 420
 const FONT_SIZE: int = 14
+## La taille des titres : la phase dans le bandeau, les titres du panneau de droite.
+const TITLE_FONT_SIZE: int = 17
 const BACKGROUND_COLOR: Color = Color(0.06, 0.07, 0.09)
-const NOTICE_COLOR: Color = Color(1.0, 0.5, 0.45)
-const ACTIVE_MARKER: String = "▶ "
-const LIT_COUNTER: String = "●"
-const UNLIT_COUNTER: String = "○"
 ## GDD, Quand jouer un sort rapide : la question posée quand le joueur a un sort rapide jouable.
 const RESPONSE_QUESTION: String = (
 	"Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en main."
@@ -55,18 +70,14 @@ const AI_ATTACK_DELAY_SECONDS: float = 0.9
 ## Garde-fou : l'IA ne joue jamais autant d'actions d'affilée sans délai.
 const MAX_AI_ACTIONS_AT_ONCE: int = 100
 const MAX_RANDOM_SEED: int = 1000000
+const BATTLE_MUSIC_PATH: String = "res://data/audio/battle_music.ogg"
+## Le dossier des journaux de partie. Sous Windows : %APPDATA%\Godot\app_userdata\Praedoria\journaux.
+const LOG_DIRECTORY: String = "user://journaux"
 ## Les décisions où la liste des choix montre d'emblée toutes les actions possibles.
 const LISTED_DECISIONS: Array[MatchState.Decision] = [
 	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
 	MatchState.Decision.NEW_ATTACK_TARGET, MatchState.Decision.HAND_DISCARD, MatchState.Decision.EFFECT_DISCARD,
 ]
-const PHASE_NAMES: Dictionary[MatchState.Phase, String] = {
-	MatchState.Phase.NOT_STARTED: "Avant le match",
-	MatchState.Phase.DRAW: "Pioche",
-	MatchState.Phase.MAIN: "Phase principale",
-	MatchState.Phase.COMBAT: "Phase de combat",
-	MatchState.Phase.END: "Fin de tour",
-}
 
 var game: Match = null
 var seed_value: int = 0
@@ -77,6 +88,11 @@ var viewer_index: int = 0
 ## Le joueur que joue l'IA, ou NO_AI. À choisir avant que l'écran n'entre dans l'arbre ; il vaut pour
 ## chaque nouveau match.
 var ai_player_index: int = TOP_PLAYER
+## Le dossier où chaque partie écrit son journal ; vide, aucun fichier (les tests). À choisir avant que
+## l'écran n'entre dans l'arbre ; il vaut pour chaque nouveau match.
+var log_directory: String = LOG_DIRECTORY
+## Le fichier du journal de la partie en cours, ou null.
+var log_file: MatchLogFile = null
 
 var _factory: MatchFactory = MatchFactory.new()
 ## Les textes des infobulles des cartes, rechargés à chaque match avec data/.
@@ -101,29 +117,14 @@ var _held_log_lines: Array[String] = []
 ## Pourquoi l'IA ne peut plus jouer (un bug), ou vide.
 var _ai_failure: String = ""
 
-var _hand_rows: Array[HBoxContainer] = []
-var _info_labels: Array[Label] = []
-## Les emplacements, par « joueur:ligne:emplacement ».
-var _slot_views: Dictionary[String, CardView] = {}
-## Les commandants, par « joueur:ligne ».
-var _commander_views: Dictionary[String, CardView] = {}
-var _deck_views: Array[CardView] = []
-var _discard_views: Array[CardView] = []
-## Les éléments qui ont une clé, à mettre en surbrillance après chaque clic.
-var _keyed_views: Array[CardView] = []
-var _viewer_hand_views: Array[CardView] = []
-var _header_label: Label
-var _phase_label: Label
-var _instruction_label: Label
-var _notice_label: Label
-var _end_phase_button: Button
-var _swap_button: Button
-var _pass_button: Button
-var _cancel_button: Button
-var _resolution_row: HBoxContainer
-var _choices_hint: Label
-var _choices_box: VBoxContainer
-var _log_text: RichTextLabel
+## Les deux mains, dans l'ordre des joueurs.
+var _hand_rows: Array[HandRow] = []
+## Les ressources et le compteur d'objectif de chaque joueur, dans l'ordre des joueurs.
+var _counters: Array[PlayerCounters] = []
+## Les deux moitiés du plateau, dans l'ordre des joueurs.
+var _board_halves: Array[BoardHalf] = []
+var _phase_bar: PhaseBar
+var _side_panel: SidePanel
 var _response_panel: ModalPanel
 var _response_label: Label
 var _discard_panel: ModalPanel
@@ -142,6 +143,7 @@ var _attack_arrow: AttackArrow
 ## L'attaque que montre la flèche tant qu'elle n'est pas finie : son attaquant et sa cible, ou null.
 var _arrow_attacker: CardInstance = null
 var _arrow_target: CardInstance = null
+var _music: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -149,6 +151,11 @@ func _ready() -> void:
 		ai_player_index = NO_AI
 	_build_layout()
 	start_new_match(_initial_seed())
+
+
+## Le jeu se ferme, ou l'écran quitte l'arbre : le fichier du journal se ferme avec lui.
+func _exit_tree() -> void:
+	_close_log_file()
 
 
 ## Monte un nouveau match du POC avec cette graine. Contre l'IA, l'écran d'avant-combat le présente
@@ -159,15 +166,17 @@ func start_new_match(new_seed: int) -> void:
 	_end_shown = false
 	_notice = ""
 	_ai_timer.stop()
+	_music.stop()
 	_ai_thinking = false
 	_view_held = false
 	_held_log_lines.clear()
 	_ai_failure = ""
+	_close_log_file()
 	_attack_arrow.clear()
 	_arrow_attacker = null
 	_arrow_target = null
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
-	_log_text.clear()
+	_side_panel.clear_log()
 	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel]:
 		panel.close()
 	game = null
@@ -193,15 +202,16 @@ func launch_combat() -> void:
 	for side: ScenarioSide in _factory.scenario.sides:
 		_names.append(side.people)
 	match_log = MatchLog.new(game, _names)
-	match_log.line_added.connect(_on_log_line)
-	game.events.attack_declared.connect(_on_attack_aimed)
-	game.events.attack_retargeted.connect(_on_attack_aimed)
+	_listen_to_events()
 	var title: String = _factory.scenario.display_name
 	if _factory.terrain != null:
 		title += " — " + _factory.terrain.display_name
-	_header_label.text = "%s\nGraine : %d" % [title, seed_value]
+	var header: String = "%s\nGraine : %d" % [title, seed_value]
 	if ai != null:
-		_header_label.text += "    ·    IA : %s" % _names[ai_player_index]
+		header += "    ·    IA : %s" % _names[ai_player_index]
+	_side_panel.show_header(header)
+	_open_log_file(title)
+	_music.play()
 	game.start()
 	if ai != null:
 		_play_ai(false)
@@ -291,6 +301,10 @@ func pre_combat_screen() -> PreCombatScreen:
 	return _pre_combat
 
 
+func is_music_playing() -> bool:
+	return _music.playing
+
+
 ## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
 func choice_actions() -> Array[MatchAction]:
 	if not _choice_panel.visible:
@@ -306,7 +320,7 @@ func choose(action: MatchAction) -> void:
 
 ## Le message affiché après un clic qui ne mène à rien, ou une action refusée.
 func notice_text() -> String:
-	return _notice_label.text
+	return _phase_bar.notice_text()
 
 
 func response_question_text() -> String:
@@ -315,22 +329,22 @@ func response_question_text() -> String:
 
 ## Ce que le moteur attend, en une phrase, sous le plateau.
 func instruction_text() -> String:
-	return _instruction_label.text
+	return _phase_bar.instruction_text()
 
 
 ## Le tour, le joueur actif et la phase, au-dessus de la consigne.
 func phase_text() -> String:
-	return _phase_label.text
+	return _phase_bar.phase_text()
 
 
 ## Le journal du match, tel qu'il est affiché.
 func log_text() -> String:
-	return _log_text.get_parsed_text()
+	return _side_panel.log_text()
 
 
 ## La vue d'un emplacement du plateau de ce joueur.
 func slot_view(player_index: int, line: Board.Line, slot: int) -> CardView:
-	return _slot_views[_slot_id(player_index, line, slot)]
+	return _board_halves[player_index].slot_view(line, slot)
 
 
 ## La flèche de l'attaque en cours, ou de la dernière, qui s'efface.
@@ -350,21 +364,12 @@ func ai_delay_seconds() -> float:
 
 ## La main affichée de ce joueur : ses cartes si c'est le joueur attendu, leur dos sinon.
 func hand_views(player_index: int) -> Array[CardView]:
-	return _shown_views(_hand_rows[player_index])
+	return _hand_rows[player_index].views()
 
 
 ## Les cartes affichées dans la zone de résolution.
 func resolution_views() -> Array[CardView]:
-	return _shown_views(_resolution_row)
-
-
-static func _shown_views(row: Container) -> Array[CardView]:
-	var views: Array[CardView] = []
-	for child: Node in row.get_children():
-		var view: CardView = child as CardView
-		if view != null and not view.is_queued_for_deletion():
-			views.append(view)
-	return views
+	return _side_panel.resolution_views()
 
 
 func _input(event: InputEvent) -> void:
@@ -428,7 +433,7 @@ func _on_ai_timer_timeout() -> void:
 func _release_view() -> void:
 	_view_held = false
 	for line: String in _held_log_lines:
-		_log_text.add_text(line + "\n")
+		_side_panel.add_log_line(line)
 	_held_log_lines.clear()
 
 
@@ -473,14 +478,42 @@ static func _is_attack(action: MatchAction) -> bool:
 func _stop_ai(reason: String) -> void:
 	_ai_failure = "L'IA ne peut plus jouer : %s. C'est un bug à étudier (graine %d)." % [reason, seed_value]
 	push_error(_ai_failure)
+	if log_file != null:
+		log_file.write_line(_ai_failure)
+
+
+## Le fichier du journal de la partie qui commence : un en-tête (scénario, graine, IA, place des
+## commandants choisie avant le combat, date), puis chaque ligne du journal, dès qu'elle arrive.
+func _open_log_file(title: String) -> void:
+	_close_log_file()
+	if log_directory == "":
+		return
+	var started_at: Dictionary = Time.get_datetime_dict_from_system()
+	var header: Array[String] = ["Praedoria — journal de partie", title, "Graine : %d" % seed_value]
+	header.append("IA : %s" % _names[ai_player_index] if ai != null else "Deux joueurs sur le même écran")
+	for player: PlayerState in game.state.players:
+		if player.has_commanders():
+			header.append("%s : %s (front), %s (arrière)." % [
+				_names[player.index], player.commander_on(Board.Line.FRONT).data.display_name,
+				player.commander_on(Board.Line.BACK).data.display_name,
+			])
+	header.append("Partie lancée le %s." % MatchLogFile.date_text(started_at))
+	log_file = MatchLogFile.create(log_directory, seed_value, started_at, header)
+	if log_file != null:
+		match_log.line_added.connect(log_file.write_line)
+		print("Journal de la partie : %s" % ProjectSettings.globalize_path(log_file.path))
+
+
+func _close_log_file() -> void:
+	if log_file != null:
+		log_file.close()
+		log_file = null
 
 
 func _update_view() -> void:
-	_keyed_views.clear()
-	_viewer_hand_views.clear()
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		_update_player(player_index)
-	_update_resolution_zone()
+	_side_panel.show_resolution_zone(game)
 	_update_attack_arrow()
 	_update_highlights()
 	_update_bar()
@@ -488,77 +521,50 @@ func _update_view() -> void:
 	_update_panels()
 
 
+# --- Événements ------------------------------------------------------------------------------------
+
+
+## L'écran écoute le journal du match et les attaques (pour leur flèche) : chaque émission passe par
+## _receive_event. Le journal s'est abonné au moteur juste avant : il traduit chaque événement au moment
+## où le moteur l'émet (une entité est nommée à sa place de ce moment), et sa ligne arrive à l'écran
+## avant l'événement du moteur qui l'a produite, si l'écran écoute aussi celui-ci.
+func _listen_to_events() -> void:
+	_listen(match_log.line_added)
+	_listen(game.events.attack_declared)
+	_listen(game.events.attack_retargeted)
+
+
+## Chaque émission de ce signal passe par _receive_event, sous le nom du signal, avec ses arguments.
+func _listen(source: Signal) -> void:
+	source.connect(func(...args: Array) -> void: _receive_event(source.get_name(), args))
+
+
+## Le point d'entrée unique des événements côté écran : chacun de ceux que l'écran écoute passe par ici,
+## dans l'ordre où le moteur l'émet, avant d'aller aux zones qu'il concerne. Pour l'instant, il est
+## distribué aussitôt ; c'est ici que se branchera la file d'animations (T15).
+func _receive_event(event: StringName, args: Array) -> void:
+	_dispatch_event(event, args)
+
+
+## Remet l'événement aux zones qu'il concerne.
+func _dispatch_event(event: StringName, args: Array) -> void:
+	match event:
+		&"line_added":
+			_on_log_line(args[0])
+		&"attack_declared", &"attack_retargeted":
+			_on_attack_aimed(args[0], args[1], args[2])
+		_:
+			push_error("L'écran ne sait pas distribuer l'événement %s." % event)
+
+
 # --- Plateau ---------------------------------------------------------------------------------------
 
 
 func _update_player(player_index: int) -> void:
 	var player: PlayerState = game.state.players[player_index]
-	_info_labels[player_index].text = _info_text(player)
-	_update_hand(player)
-	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
-		for slot: int in RulesConfig.SLOTS_PER_LINE:
-			var view: CardView = _slot_views[_slot_id(player_index, line, slot)]
-			var entity: CardInstance = player.board.entity_at(line, slot)
-			if entity != null:
-				view.show_card(game, entity, player_index, true)
-				view.key = ActionKeys.card(entity)
-			else:
-				view.show_empty(ActionLabels.place_name(BoardPlace.new(line, slot)))
-				view.key = ActionKeys.place(player_index, line, slot)
-			_keyed_views.append(view)
-		var commander_view: CardView = _commander_views["%d:%d" % [player_index, line]]
-		if player.has_commanders():
-			commander_view.show_commander(player.commander_on(line), line, player_index)
-			commander_view.key = ActionKeys.commander(player_index, line)
-			_keyed_views.append(commander_view)
-		else:
-			commander_view.show_empty("Pas de commandant")
-			commander_view.key = ""
-	_deck_views[player_index].show_pile("Deck", player.deck, player_index, false)
-	_discard_views[player_index].show_pile("Défausse", player.discard, player_index, true)
-
-
-func _update_hand(player: PlayerState) -> void:
-	var row: HBoxContainer = _hand_rows[player.index]
-	for child: Node in row.get_children():
-		child.queue_free()
-	for card: CardInstance in player.hand:
-		var view := CardView.new(_glossary)
-		if player.index == viewer_index:
-			view.show_card(game, card, player.index, false)
-			view.key = ActionKeys.card(card)
-			view.clicked.connect(_on_view_clicked)
-			_keyed_views.append(view)
-			_viewer_hand_views.append(view)
-		else:
-			view.show_back()
-		row.add_child(view)
-
-
-func _info_text(player: PlayerState) -> String:
-	var parts: Array[String] = []
-	var marker: String = ACTIVE_MARKER if player.index == game.state.active_player_index else ""
-	parts.append("%s%s" % [marker, _names[player.index]])
-	parts.append("Ressources : %d / %d" % [player.resources, player.max_resources])
-	var objective: Objective = game.objective_of(player.index)
-	if objective != null:
-		var lit: int = mini(objective.counter, objective.threshold)
-		parts.append("%s : %s (%s)" % [
-			objective.counter_name(),
-			LIT_COUNTER.repeat(lit) + UNLIT_COUNTER.repeat(objective.threshold - lit),
-			objective.display_name(),
-		])
-	parts.append("Main : %d" % player.hand.size())
-	return "    ·    ".join(parts)
-
-
-func _update_resolution_zone() -> void:
-	for child: Node in _resolution_row.get_children():
-		child.queue_free()
-	for card: CardInstance in game.state.resolution_zone:
-		var view := CardView.new(_glossary)
-		view.show_card(game, card, -1, false)
-		_resolution_row.add_child(view)
+	_counters[player_index].show_player(game, player, _names[player_index])
+	_hand_rows[player_index].show_hand(game, player, player_index == viewer_index)
+	_board_halves[player_index].show_player(game, player)
 
 
 ## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche part de l'attaquant vers elle.
@@ -599,11 +605,18 @@ func _board_view_of(entity: CardInstance) -> CardView:
 	return slot_view(game.owner_index_of(entity), place.line, place.slot)
 
 
+## Les éléments qui ont une clé (la main du joueur affiché, les emplacements et les commandants) sont
+## en surbrillance s'ils sont choisis ou cliquables ; une carte de la main qui ne peut rien faire est
+## grisée.
 func _update_highlights() -> void:
 	var clickable: Dictionary[String, bool] = picker.clickable_keys()
-	for view: CardView in _keyed_views:
+	var viewer_hand: Array[CardView] = _hand_rows[viewer_index].keyed_views()
+	var keyed_views: Array[CardView] = viewer_hand.duplicate()
+	for half: BoardHalf in _board_halves:
+		keyed_views.append_array(half.keyed_views())
+	for view: CardView in keyed_views:
 		view.set_highlight(_highlight_of(view.key, clickable))
-	for view: CardView in _viewer_hand_views:
+	for view: CardView in viewer_hand:
 		var usable: bool = picker.is_source(view.key) or clickable.has(view.key) or picker.is_selected(view.key)
 		view.set_dimmed(not usable)
 	for player_index: int in RulesConfig.PLAYER_COUNT:
@@ -611,7 +624,7 @@ func _update_highlights() -> void:
 		for card: CardInstance in game.state.players[player_index].discard:
 			any_clickable = any_clickable or clickable.has(ActionKeys.card(card))
 		var highlight: CardView.Highlight = CardView.Highlight.CLICKABLE if any_clickable else CardView.Highlight.NONE
-		_discard_views[player_index].set_highlight(highlight)
+		_board_halves[player_index].discard_view().set_highlight(highlight)
 
 
 func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView.Highlight:
@@ -624,39 +637,20 @@ func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView
 	return CardView.Highlight.NONE
 
 
-# --- Barre du milieu et liste des choix ------------------------------------------------------------
+# --- Bandeau de phase et liste des choix -----------------------------------------------------------
 
 
 ## Pendant le délai de l'IA après une action du joueur, la phase affichée reste celle d'avant.
 func _update_bar() -> void:
 	var state: MatchState = game.state
 	if not _view_held:
-		var text: String = "Tour %d    ·    %s    ·    %s" % [
-			state.turn_number, _names[state.active_player_index], PHASE_NAMES[state.phase]
-		]
+		var decider: String = ""
 		if not state.is_over() and not _ai_thinking and viewer_index != state.active_player_index:
-			text += "    ·    à %s de décider" % _names[viewer_index]
-		_phase_label.text = text
-		_end_phase_button.text = (
-			"Terminer la phase de combat" if state.phase == MatchState.Phase.COMBAT
-			else "Terminer la phase principale"
-		)
-	_instruction_label.text = _instruction()
-	_notice_label.text = _notice
-	var clickable: Dictionary[String, bool] = picker.clickable_keys()
-	_end_phase_button.disabled = not clickable.has(ActionKeys.END_PHASE_BUTTON)
-	_swap_button.disabled = not clickable.has(ActionKeys.SWAP_BUTTON)
-	_pass_button.disabled = not clickable.has(ActionKeys.PASS_BUTTON)
-	_pass_button.text = _pass_button_text()
-	_cancel_button.disabled = picker.selected.is_empty()
-
-
-## Le texte du bouton : celui de l'action qu'il joue (refuser le Têtard, renoncer à l'attaque…).
-func _pass_button_text() -> String:
-	for action: MatchAction in picker.actions:
-		if action.kind == MatchAction.Kind.PASS:
-			return ActionLabels.of(action, game)
-	return "Passer"
+			decider = _names[viewer_index]
+		_phase_bar.show_phase(state, _names, decider)
+	_phase_bar.show_instruction(_instruction())
+	_phase_bar.show_notice(_notice)
+	_phase_bar.show_buttons(picker, game)
 
 
 ## Ce que le moteur attend, en une phrase. Pendant le délai de l'IA, rien ne dit si le moteur
@@ -700,32 +694,26 @@ func _instruction() -> String:
 	return "Le match est terminé."
 
 
+## La liste des choix, dans le panneau de droite : ce qu'on peut cliquer, et les actions à choisir.
 func _update_choices() -> void:
-	for child: Node in _choices_box.get_children():
-		child.queue_free()
 	var listed: Array[MatchAction] = []
+	var hint: String = ""
 	if game.state.is_over():
-		_choices_hint.text = "Le match est terminé."
+		hint = "Le match est terminé."
 	elif _ai_thinking:
-		_choices_hint.text = "%s réfléchit…" % _names[ai_player_index]
+		hint = "%s réfléchit…" % _names[ai_player_index]
 	elif not picker.selected.is_empty():
 		listed = picker.candidates()
-		_choices_hint.text = (
+		hint = (
 			"Cliquez une cible en surbrillance, recliquez un élément choisi pour valider, ou choisissez"
 			+ " ci-dessous. Clic droit : annuler."
 		)
 	elif LISTED_DECISIONS.has(game.awaited_decision()):
 		listed = picker.actions
-		_choices_hint.text = "Cliquez un élément en surbrillance, ou choisissez ci-dessous."
+		hint = "Cliquez un élément en surbrillance, ou choisissez ci-dessous."
 	else:
-		_choices_hint.text = "Cliquez une carte, une entité ou un commandant en surbrillance."
-	for action: MatchAction in listed:
-		var button := Button.new()
-		button.text = ActionLabels.of(action, game)
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.pressed.connect(perform.bind(action))
-		_choices_box.add_child(button)
+		hint = "Cliquez une carte, une entité ou un commandant en surbrillance."
+	_side_panel.show_choices(hint, listed, game)
 
 
 func _update_panels() -> void:
@@ -763,8 +751,8 @@ func _response_question(decision: MatchState.Decision) -> String:
 	return ATTACK_RESPONSE_QUESTION % attack
 
 
-## L'attaque qui attend une réponse, vue par le joueur affiché : « Milan dépeceur (adverse, front 2)
-## attaque Crapaud à peau toxique (arrière 2) » ; vide s'il n'y en a pas.
+## L'attaque qui attend une réponse, vue par le joueur affiché : « Saigneur Milan (adverse, front 2)
+## attaque Crapaud à Peau Toxique (arrière 2) » ; vide s'il n'y en a pas.
 func _pending_attack_text() -> String:
 	var attacker: CardInstance = game.pending_attacker()
 	if attacker == null:
@@ -793,9 +781,10 @@ func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 func _on_view_clicked(view: CardView) -> void:
 	if game == null or _view_held:
 		return
-	if _discard_views.has(view):
-		_open_discard(_discard_views.find(view))
-		return
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		if view == _board_halves[player_index].discard_view():
+			_open_discard(player_index)
+			return
 	if view.key == "":
 		return
 	click_key(view.key)
@@ -824,12 +813,10 @@ func _open_discard(player_index: int) -> void:
 ## Le match n'a pas pu être monté : l'écran le dit, et ne propose plus rien.
 func _show_failure(message: String) -> void:
 	picker = ActionPicker.new()
-	for child: Node in _choices_box.get_children():
-		child.queue_free()
-	for button: Button in [_end_phase_button, _swap_button, _pass_button, _cancel_button]:
-		button.disabled = true
-	_header_label.text = ""
-	_instruction_label.text = message
+	_side_panel.clear_choices()
+	_phase_bar.disable_buttons()
+	_side_panel.show_header("")
+	_phase_bar.show_instruction(message)
 
 
 func _on_pass_response() -> void:
@@ -841,7 +828,7 @@ func _on_log_line(text: String) -> void:
 	if _view_held:
 		_held_log_lines.append(text)
 	else:
-		_log_text.add_text(text + "\n")
+		_side_panel.add_log_line(text)
 
 
 static func _initial_seed() -> int:
@@ -849,10 +836,6 @@ static func _initial_seed() -> int:
 		if argument.begins_with(SEED_ARGUMENT):
 			return argument.trim_prefix(SEED_ARGUMENT).to_int()
 	return randi() % MAX_RANDOM_SEED
-
-
-static func _slot_id(player_index: int, line: Board.Line, slot: int) -> String:
-	return "%d:%d:%d" % [player_index, line, slot]
 
 
 # --- Construction de l'écran ----------------------------------------------------------------------
@@ -878,17 +861,22 @@ func _build_layout() -> void:
 	board_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board_column.add_theme_constant_override("separation", 3)
 	columns.add_child(board_column)
-	columns.add_child(_build_side_panel())
+	_side_panel = SidePanel.new(_glossary)
+	_side_panel.new_match_requested.connect(_on_new_match_pressed)
+	_side_panel.action_chosen.connect(perform)
+	columns.add_child(_side_panel)
 	_hand_rows.resize(RulesConfig.PLAYER_COUNT)
-	_info_labels.resize(RulesConfig.PLAYER_COUNT)
-	_deck_views.resize(RulesConfig.PLAYER_COUNT)
-	_discard_views.resize(RulesConfig.PLAYER_COUNT)
+	_counters.resize(RulesConfig.PLAYER_COUNT)
+	_board_halves.resize(RulesConfig.PLAYER_COUNT)
 	_add_hand_row(board_column, TOP_PLAYER)
-	_add_info_label(board_column, TOP_PLAYER)
-	board_column.add_child(_build_board_half(TOP_PLAYER, [Board.Line.BACK, Board.Line.FRONT]))
-	board_column.add_child(_build_middle_bar())
-	board_column.add_child(_build_board_half(BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK]))
-	_add_info_label(board_column, BOTTOM_PLAYER)
+	_add_counters(board_column, TOP_PLAYER)
+	_add_board_half(board_column, TOP_PLAYER, [Board.Line.BACK, Board.Line.FRONT])
+	_phase_bar = PhaseBar.new()
+	_phase_bar.cancel_clicked.connect(cancel_selection)
+	_phase_bar.key_clicked.connect(click_key)
+	board_column.add_child(_phase_bar)
+	_add_board_half(board_column, BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK])
+	_add_counters(board_column, BOTTOM_PLAYER)
 	_add_hand_row(board_column, BOTTOM_PLAYER)
 	_build_panels()
 	# Au-dessus du voile de la question de la réponse, qui porte souvent sur cette attaque ; sous les
@@ -903,133 +891,30 @@ func _build_layout() -> void:
 	_ai_timer.one_shot = true
 	_ai_timer.timeout.connect(_on_ai_timer_timeout)
 	add_child(_ai_timer)
+	_music = AudioStreamPlayer.new()
+	_music.stream = load(BATTLE_MUSIC_PATH) as AudioStream
+	add_child(_music)
 
 
 func _add_hand_row(parent: Control, player_index: int) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, CardView.CARD_SIZE.y + 4)
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	parent.add_child(scroll)
-	var row := HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	scroll.add_child(row)
-	_hand_rows[player_index] = row
+	var hand := HandRow.new(_glossary)
+	hand.card_clicked.connect(_on_view_clicked)
+	parent.add_child(hand)
+	_hand_rows[player_index] = hand
 
 
-func _add_info_label(parent: Control, player_index: int) -> void:
-	var label := Label.new()
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(label)
-	_info_labels[player_index] = label
+func _add_counters(parent: Control, player_index: int) -> void:
+	var counters := PlayerCounters.new()
+	parent.add_child(counters)
+	_counters[player_index] = counters
 
 
-## Une moitié du plateau (GDD, Plateau) : sur chaque ligne, le commandant à gauche, les trois
-## emplacements, puis le deck (ligne arrière) ou la défausse (ligne de front) à droite.
-func _build_board_half(player_index: int, lines: Array[Board.Line]) -> Control:
-	var center := CenterContainer.new()
-	var grid := GridContainer.new()
-	grid.columns = RulesConfig.SLOTS_PER_LINE + 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 4)
-	center.add_child(grid)
-	for line: Board.Line in lines:
-		var commander_view: CardView = _board_view(grid)
-		_commander_views["%d:%d" % [player_index, line]] = commander_view
-		for slot: int in RulesConfig.SLOTS_PER_LINE:
-			_slot_views[_slot_id(player_index, line, slot)] = _board_view(grid)
-		var pile: CardView = _board_view(grid)
-		if line == Board.Line.BACK:
-			_deck_views[player_index] = pile
-		else:
-			_discard_views[player_index] = pile
-	return center
-
-
-func _board_view(grid: GridContainer) -> CardView:
-	var view := CardView.new(_glossary)
-	view.clicked.connect(_on_view_clicked)
-	grid.add_child(view)
-	return view
-
-
-func _build_middle_bar() -> Control:
-	var bar := VBoxContainer.new()
-	bar.add_theme_constant_override("separation", 2)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	bar.add_child(top)
-	_phase_label = Label.new()
-	_phase_label.add_theme_font_size_override("font_size", 17)
-	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_phase_label)
-	_cancel_button = _bar_button(top, "Annuler", cancel_selection)
-	_swap_button = _bar_button(top, "Échanger les commandants", click_key.bind(ActionKeys.SWAP_BUTTON))
-	_pass_button = _bar_button(top, "Passer", click_key.bind(ActionKeys.PASS_BUTTON))
-	_end_phase_button = _bar_button(top, "Terminer la phase", click_key.bind(ActionKeys.END_PHASE_BUTTON))
-	var bottom := HBoxContainer.new()
-	bar.add_child(bottom)
-	_instruction_label = Label.new()
-	_instruction_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_instruction_label.clip_text = true
-	bottom.add_child(_instruction_label)
-	_notice_label = Label.new()
-	_notice_label.add_theme_color_override("font_color", NOTICE_COLOR)
-	bottom.add_child(_notice_label)
-	return bar
-
-
-func _bar_button(parent: Control, text: String, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.pressed.connect(on_pressed)
-	parent.add_child(button)
-	return button
-
-
-func _build_side_panel() -> Control:
-	var panel := VBoxContainer.new()
-	panel.custom_minimum_size = Vector2(RIGHT_PANEL_WIDTH, 0)
-	panel.add_theme_constant_override("separation", 6)
-	var header := HBoxContainer.new()
-	panel.add_child(header)
-	_header_label = Label.new()
-	_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_header_label)
-	var new_match := Button.new()
-	new_match.text = "Nouvelle partie"
-	new_match.pressed.connect(_on_new_match_pressed)
-	header.add_child(new_match)
-	_add_title(panel, "Zone de résolution")
-	_resolution_row = HBoxContainer.new()
-	_resolution_row.custom_minimum_size = Vector2(0, CardView.CARD_SIZE.y)
-	panel.add_child(_resolution_row)
-	_add_title(panel, "Choix")
-	_choices_hint = Label.new()
-	_choices_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	panel.add_child(_choices_hint)
-	var choices_scroll := ScrollContainer.new()
-	choices_scroll.custom_minimum_size = Vector2(0, 280)
-	choices_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(choices_scroll)
-	_choices_box = VBoxContainer.new()
-	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choices_scroll.add_child(_choices_box)
-	_add_title(panel, "Journal")
-	_log_text = RichTextLabel.new()
-	_log_text.scroll_following = true
-	_log_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log_text.add_theme_font_size_override("normal_font_size", 13)
-	panel.add_child(_log_text)
-	return panel
-
-
-func _add_title(parent: Control, text: String) -> void:
-	var title := Label.new()
-	title.text = text
-	title.add_theme_font_size_override("font_size", 17)
-	title.add_theme_color_override("font_color", CardView.BORDER_COLORS[CardView.Highlight.CLICKABLE])
-	parent.add_child(title)
+## La moitié du plateau de ce joueur, ses lignes de haut en bas à l'écran.
+func _add_board_half(parent: Control, player_index: int, lines: Array[Board.Line]) -> void:
+	var half := BoardHalf.new(lines, _glossary)
+	half.view_clicked.connect(_on_view_clicked)
+	parent.add_child(half)
+	_board_halves[player_index] = half
 
 
 func _build_panels() -> void:

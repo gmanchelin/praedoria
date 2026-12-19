@@ -418,7 +418,7 @@ func test_a_flying_creature_tapped_by_something_else_cannot_act() -> void:
 	)
 
 
-## L'effet de l'Aigle royal arrive en T05 : on simule ici le dégagement qu'il produit.
+## L'effet de l'Aigle Royal arrive en T05 : on simule ici le dégagement qu'il produit.
 func test_a_creature_untapped_by_an_effect_can_attack_again() -> void:
 	var defender := _put(second, _creature(0, 0, 9), Board.Line.FRONT, 0)
 	var attacker := _put(first, _creature(1, 0, 1), Board.Line.FRONT, 0)

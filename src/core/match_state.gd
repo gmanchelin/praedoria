@@ -19,9 +19,9 @@ enum Outcome { IN_PROGRESS, VICTORY, TIE }
 ## - TERRAIN_TOKEN : au début de sa phase principale, le joueur actif invoque le jeton que propose le
 ##   terrain (le Têtard du Marécage), ou passe ;
 ## - EFFECT_DISCARD : l'effet d'un commandant demande au joueur actif de défausser une carte de son
-##   choix (Prêtresse du Grand-Étang) ;
+##   choix (Litoria, Prêtresse du Grand-Étang) ;
 ## - DECK_ORDER : le joueur actif remet les cartes qu'il regarde sur son deck, dans l'ordre de son
-##   choix (Grand-Duc stratège).
+##   choix (Bubos, Grand-Duc Stratège).
 enum Decision {
 	NONE, PLAY, RESPOND, PHASE_WINDOW, NEW_ATTACK_TARGET, HAND_DISCARD, TERRAIN_TOKEN, EFFECT_DISCARD,
 	DECK_ORDER,

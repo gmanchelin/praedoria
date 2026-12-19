@@ -1,6 +1,6 @@
 class_name DamageCreatureEffect
 extends CardEffect
-## Infligez N dégâts à une créature, l'une des vôtres ou une adverse (Serres lacérantes). Ces dégâts
+## Infligez N dégâts à une créature, l'une des vôtres ou une adverse (Serres Lacérantes). Ces dégâts
 ## ignorent la Défense.
 
 var amount: int

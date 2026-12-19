@@ -1,6 +1,6 @@
 class_name UntapOnCombatKillEffect
 extends CardEffect
-## Aigle royal : « Une fois par tour, quand cette créature tue une créature au combat, elle se
+## Aigle Royal : « Une fois par tour, quand cette créature tue une créature au combat, elle se
 ## dégage. » Dégagée, elle retrouve ses actions de combat (GDD, Engagement) ; une fois par tour
 ## seulement, sinon elle pourrait décimer à elle seule toutes les créatures adverses.
 

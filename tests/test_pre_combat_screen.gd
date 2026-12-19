@@ -54,11 +54,11 @@ func test_the_player_sees_his_commanders_and_their_effects() -> void:
 	var texts: Array[String] = pre_combat.own_commander_texts()
 	assert_eq(texts.size(), 2)
 	assert_eq(texts[0], "\n".join([
-		"Ligne de front", "Général Batracien",
+		"Ligne de front", "Tritus, Général Batracien",
 		"Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",
 		"Ligne arrière : Engager : vos Batraciens en jeu gagnent +1/+1 jusqu'à votre prochain tour.",
 	]))
-	assert_string_starts_with(texts[1], "Ligne arrière\nPrêtresse du Grand-Étang\nEngager : soignez 2 PV")
+	assert_string_starts_with(texts[1], "Ligne arrière\nLitoria, Prêtresse du Grand-Étang\nEngager : soignez 2 PV")
 
 
 ## GDD : les effets des deux commandants adverses, que l'Oracle ne révèle pas avant cet écran.
@@ -66,8 +66,8 @@ func test_the_player_sees_the_opponent_commanders_and_their_effects() -> void:
 	assert_eq(pre_combat.opponent_heading(), "Commandants adverses : Peuple des Prédateurs Aériens")
 	var texts: Array[String] = pre_combat.opponent_commander_texts()
 	assert_eq(texts.size(), 2)
-	assert_string_starts_with(texts[0], "Ligne de front\nSeigneur des Serres\nEngager : l'une de vos créatures")
-	assert_string_starts_with(texts[1], "Ligne arrière\nGrand-Duc stratège\nEngager : une créature adverse a −1")
+	assert_string_starts_with(texts[0], "Ligne de front\nEprex, Seigneur des Serres\nEngager : l'une de vos créatures")
+	assert_string_starts_with(texts[1], "Ligne arrière\nBubos, Grand-Duc Stratège\nEngager : une créature adverse a −1")
 
 
 func test_the_player_swaps_his_commanders_before_the_combat() -> void:
@@ -76,8 +76,8 @@ func test_the_player_swaps_his_commanders_before_the_combat() -> void:
 	assert_eq(setup.back_commanders[BATRACHIANS].id, "general_batracien")
 	assert_eq(setup.front_commanders[BIRDS].id, "seigneur_des_serres", "ceux de l'adversaire ne bougent pas")
 	var texts: Array[String] = pre_combat.own_commander_texts()
-	assert_string_starts_with(texts[0], "Ligne de front\nPrêtresse du Grand-Étang\nEngager : piochez une carte")
-	assert_string_starts_with(texts[1], "Ligne arrière\nGénéral Batracien\nEngager : vos Batraciens")
+	assert_string_starts_with(texts[0], "Ligne de front\nLitoria, Prêtresse du Grand-Étang\nEngager : piochez une carte")
+	assert_string_starts_with(texts[1], "Ligne arrière\nTritus, Général Batracien\nEngager : vos Batraciens")
 
 
 func test_the_launch_button_starts_the_combat() -> void:
@@ -98,4 +98,4 @@ func test_without_a_prediction_the_opponent_objective_is_given_in_plain_words() 
 	assert_false(pre_combat.is_oracle_text_italic())
 	assert_eq(pre_combat.objective_heading(), "Votre condition de victoire : Décimer l'ennemi")
 	assert_eq(pre_combat.first_player_text(), "Vous jouez en premier.")
-	assert_string_starts_with(pre_combat.own_commander_texts()[0], "Ligne de front\nSeigneur des Serres")
+	assert_string_starts_with(pre_combat.own_commander_texts()[0], "Ligne de front\nEprex, Seigneur des Serres")

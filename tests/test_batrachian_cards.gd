@@ -1,5 +1,5 @@
 extends GutTest
-## Les effets des cartes du Peuple du Grand-Étang (T05b). Brume du marais et Repli dans le Grand-Étang sont
+## Les effets des cartes du Peuple du Grand-Étang (T05b). Brume du Marais et Repli dans le Grand-Étang sont
 ## testés avec les sorts et les réponses (T05a).
 
 const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
@@ -23,7 +23,7 @@ func before_each() -> void:
 	second.resources = 10
 
 
-# --- Axolotl régénérant ---------------------------------------------------------------------------
+# --- Axolotl Régénérant ---------------------------------------------------------------------------
 
 
 func test_the_axolotl_heals_1_hp_at_the_end_of_your_turn_only() -> void:
@@ -159,7 +159,7 @@ func test_the_troubadour_can_pay_its_last_hp() -> void:
 	assert_true(enemy.tapped)
 
 
-# --- Prêtresse de la Couveuse ---------------------------------------------------------------------
+# --- Guérisseuse de la Couveuse ---------------------------------------------------------------------
 
 
 func test_the_priestess_heals_3_hp_to_one_of_your_creatures() -> void:
@@ -187,7 +187,7 @@ func test_the_priestess_heals_only_your_own_creatures() -> void:
 	_assert_refused(game.activate(FIRST_PLAYER, priestess, EffectTargets.on(enemy)), "Ciblez l'une de vos créatures.")
 
 
-# --- Crapaud-buffle -------------------------------------------------------------------------------
+# --- Hoplite Crapaud-Buffle -------------------------------------------------------------------------------
 
 
 func test_an_attacker_that_can_reach_the_buffalo_toad_must_target_it() -> void:
@@ -196,7 +196,7 @@ func test_an_attacker_that_can_reach_the_buffalo_toad_must_target_it() -> void:
 	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 9), FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	_assert_refused(
-		game.attack(FIRST_PLAYER, attacker, frog), "Crapaud-buffle doit être attaqué en priorité : il est à portée."
+		game.attack(FIRST_PLAYER, attacker, frog), "Hoplite Crapaud-Buffle doit être attaqué en priorité : il est à portée."
 	)
 	assert_true(game.attack(FIRST_PLAYER, attacker, buffalo).ok)
 
@@ -218,7 +218,7 @@ func test_a_buffalo_toad_out_of_range_does_not_constrain_the_attack() -> void:
 	assert_true(game.attack(FIRST_PLAYER, attacker, frog).ok, "portée 1 : la ligne arrière est hors d'atteinte")
 
 
-## Au replay aussi, la nouvelle cible doit être le Crapaud-buffle s'il est à portée.
+## Au replay aussi, la nouvelle cible doit être le Hoplite Crapaud-Buffle s'il est à portée.
 func test_a_replay_must_target_the_buffalo_toad_brought_on_the_targeted_line() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	var buffalo := fixture.put_card(second, "crapaud_buffle", BACK, 1)
@@ -229,12 +229,12 @@ func test_a_replay_must_target_the_buffalo_toad_brought_on_the_targeted_line() -
 	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(buffalo, BoardPlace.new(FRONT, 1)))
 	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
 	_assert_refused(
-		game.choose_new_target(FIRST_PLAYER, target), "Crapaud-buffle doit être attaqué en priorité : il est à portée."
+		game.choose_new_target(FIRST_PLAYER, target), "Hoplite Crapaud-Buffle doit être attaqué en priorité : il est à portée."
 	)
 	assert_true(game.choose_new_target(FIRST_PLAYER, buffalo).ok)
 
 
-# --- Grande Salamandre ancestrale -----------------------------------------------------------------
+# --- Soldat Salamandre Ancestrale -----------------------------------------------------------------
 
 
 func test_the_ancestral_salamander_gives_0_1_to_your_other_batrachians() -> void:
@@ -298,7 +298,7 @@ func test_the_egg_cluster_cannot_tap_when_the_board_is_full() -> void:
 	assert_true(game.valid_ability_targets(FIRST_PLAYER, cluster).is_empty())
 
 
-# --- Palissade de roseaux -------------------------------------------------------------------------
+# --- Palissade de Roseaux -------------------------------------------------------------------------
 
 
 func test_the_reed_palisade_gives_0_2_until_the_end_of_the_opponent_turn() -> void:

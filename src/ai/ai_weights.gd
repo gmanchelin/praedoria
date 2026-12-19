@@ -59,7 +59,7 @@ const HP_COST_VALUE: float = 1.0
 const DODGE_BONUS: float = 3.0
 ## Infliger un dégât de plus à une créature blessée (Curée).
 const BONUS_DAMAGE_VALUE: float = 1.5
-## Se dégager après une mise à mort (Seigneur des Serres).
+## Se dégager après une mise à mort (Eprex, Seigneur des Serres).
 const UNTAP_VALUE: float = 1.5
 ## Blesser sa propre créature, ou viser l'adversaire avec un effet fait pour les siennes.
 const HARMFUL: float = -10.0
@@ -70,7 +70,7 @@ const HARMFUL: float = -10.0
 const STANDING_ATTACK_VALUE: float = 1.0
 ## Un point de portée durable donné par un commandant.
 const STANDING_RANGE_VALUE: float = 0.5
-## Se dégager après une mise à mort (Seigneur des Serres), sans savoir encore s'il y en aura une.
+## Se dégager après une mise à mort (Eprex, Seigneur des Serres), sans savoir encore s'il y en aura une.
 const STANDING_UNTAP_VALUE: float = 0.5
 ## Échanger les commandants si l'autre disposition vaut au moins ceci de plus (voir
 ## AiEffects.standing_value) : sans marge, l'IA les échangerait à chaque tour.

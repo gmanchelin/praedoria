@@ -30,7 +30,7 @@ var _cards: Dictionary[String, CardData] = {}
 
 ## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut. `objectives` : celui
 ## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut. `with_commanders` : les commandants
-## du scénario du POC (le Général Batracien et le Seigneur des Serres devant), aucun par défaut.
+## du scénario du POC (le Tritus, Général Batracien et le Eprex, Seigneur des Serres devant), aucun par défaut.
 ## `terrain` : un terrain construit par le test, à la place de celui de `terrain_id`.
 func _init(
 	terrain_id: String = "", objectives: Array[ObjectiveData] = [], with_commanders: bool = false,
@@ -99,7 +99,7 @@ func to_hand(player: PlayerState, id: String) -> CardInstance:
 	return instance
 
 
-## Met en main un sort des decks du POC rendu rapide pour le test. Brume du marais rendue rapide sert
+## Met en main un sort des decks du POC rendu rapide pour le test. Brume du Marais rendue rapide sert
 ## de sort rapide qui vise une créature adverse, ce qu'aucun sort rapide du POC ne fait.
 func fast_spell_to_hand(player: PlayerState, id: String) -> CardInstance:
 	var data := spell_copy(id)

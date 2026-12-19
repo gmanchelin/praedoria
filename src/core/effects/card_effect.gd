@@ -70,7 +70,7 @@ func activation_hp_cost() -> int:
 
 
 ## Le bonus que `source`, en jeu, donne à `entity` (elle-même ou une autre entité) tant qu'elle y
-## reste, ou null (Grande Salamandre ancestrale, Balbuzard pêcheur).
+## reste, ou null (Soldat Salamandre Ancestrale, Grand Balbuzard Pêcheur).
 @warning_ignore("unused_parameter")
 func continuous_bonus(game: Match, source: CardInstance, entity: CardInstance) -> StatModifier:
 	return null
@@ -82,18 +82,18 @@ func affects_other_entities() -> bool:
 	return false
 
 
-## Le bonus d'Attaque de `attacker` pour l'attaque qu'elle est en train de faire (Faucon pèlerin).
+## Le bonus d'Attaque de `attacker` pour l'attaque qu'elle est en train de faire (Chevalier Faucon Pèlerin).
 @warning_ignore("unused_parameter")
 func attack_bonus_when_attacking(attacker: CardInstance) -> int:
 	return 0
 
 
-## Les créatures adverses qui peuvent attaquer cette créature doivent la viser (Crapaud-buffle).
+## Les créatures adverses qui peuvent attaquer cette créature doivent la viser (Hoplite Crapaud-Buffle).
 func must_be_attacked_first() -> bool:
 	return false
 
 
-## La carte peut s'invoquer depuis la défausse en détruisant un jeton Têtard (Axolotl régénérant).
+## La carte peut s'invoquer depuis la défausse en détruisant un jeton Têtard (Axolotl Régénérant).
 func can_be_summoned_from_discard() -> bool:
 	return false
 

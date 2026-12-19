@@ -4,6 +4,10 @@
 # Gabarits d'export Android installés dans le projet
 /android/
 
+# Claude : copies de travail des agents (git worktrees), réglages propres à la machine
+.claude/worktrees/
+.claude/settings.local.json
+
 # Builds exportés
 /build/
 /export/
