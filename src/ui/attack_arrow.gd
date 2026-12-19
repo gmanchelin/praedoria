@@ -65,8 +65,8 @@ func follow(attacker_view: Control, target_view: Control) -> void:
 	queue_redraw()
 
 
-## L'attaque est finie : la flèche finit de s'allonger, reste un instant, puis s'efface.
-func release() -> void:
+## L'attaque est finie : la flèche finit de s'allonger, reste un instant si `linger`, puis s'efface.
+func release(linger: bool = true) -> void:
 	if _released:
 		return
 	_released = true
@@ -74,7 +74,8 @@ func release() -> void:
 	_tween = create_tween()
 	if progress < 1.0:
 		_tween.tween_property(self, "progress", 1.0, GROW_SECONDS * (1.0 - progress))
-	_tween.tween_interval(LINGER_SECONDS)
+	if linger:
+		_tween.tween_interval(LINGER_SECONDS)
 	_tween.tween_property(self, "modulate:a", 0.0, FADE_SECONDS)
 	_tween.tween_callback(hide)
 

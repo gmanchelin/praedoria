@@ -91,6 +91,14 @@ func test_once_the_attack_is_over_the_arrow_lingers_then_fades_away() -> void:
 	assert_eq(arrow.progress, 1.0, "elle a fini de s'allonger avant")
 
 
+## Sans s'attarder (une autre carte a pris la place visée), la flèche s'efface aussitôt allongée.
+func test_without_lingering_the_arrow_fades_at_once() -> void:
+	arrow.point(attacker, target)
+	arrow.release(false)
+	await wait_seconds(AttackArrow.GROW_SECONDS + AttackArrow.FADE_SECONDS + MARGIN_SECONDS)
+	assert_false(arrow.visible)
+
+
 ## Une nouvelle attaque pendant que la précédente s'efface : la flèche la montre, opaque.
 func test_a_new_attack_brings_the_fading_arrow_back() -> void:
 	arrow.point(attacker, target)

@@ -24,6 +24,8 @@ signal action_performed(action: MatchAction, result: ActionResult)
 const BOTTOM_PLAYER: int = 0
 const TOP_PLAYER: int = 1
 const RIGHT_PANEL_WIDTH: float = 470
+## La question de la réponse s'affiche dans la colonne de droite, plus étroite que le milieu de l'écran.
+const RESPONSE_TEXT_WIDTH: float = 420
 const FONT_SIZE: int = 14
 const BACKGROUND_COLOR: Color = Color(0.06, 0.07, 0.09)
 const NOTICE_COLOR: Color = Color(1.0, 0.5, 0.45)
@@ -336,6 +338,11 @@ func attack_arrow() -> AttackArrow:
 	return _attack_arrow
 
 
+## La fenêtre de la question de la réponse.
+func response_panel() -> ModalPanel:
+	return _response_panel
+
+
 ## La durée du délai de l'IA en cours, ou du dernier.
 func ai_delay_seconds() -> float:
 	return _ai_timer.wait_time
@@ -568,9 +575,20 @@ func _update_attack_arrow() -> void:
 		return
 	_attack_arrow.follow(_board_view_of(_arrow_attacker), _board_view_of(_arrow_target))
 	if game.pending_attacker() == null:
-		_attack_arrow.release()
+		var misleading: bool = (
+			_shows_another_card(_attack_arrow.from_view, _arrow_attacker)
+			or _shows_another_card(_attack_arrow.to_view, _arrow_target)
+		)
+		_attack_arrow.release(not misleading)
 		_arrow_attacker = null
 		_arrow_target = null
+
+
+## La carte a quitté le plateau, et une autre est sur sa dernière place (la ligne arrière a avancé) : la
+## flèche qui s'attarderait là désignerait cette autre carte. Elle s'efface donc aussitôt.
+static func _shows_another_card(view: Control, entity: CardInstance) -> bool:
+	var card_view: CardView = view as CardView
+	return card_view != null and card_view.card != null and card_view.card != entity
 
 
 ## La vue de l'emplacement où est cette entité, ou null si elle n'est plus sur le plateau.
@@ -872,10 +890,12 @@ func _build_layout() -> void:
 	board_column.add_child(_build_board_half(BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK]))
 	_add_info_label(board_column, BOTTOM_PLAYER)
 	_add_hand_row(board_column, BOTTOM_PLAYER)
-	# Au-dessus du plateau, sous les fenêtres.
+	_build_panels()
+	# Au-dessus du voile de la question de la réponse, qui porte souvent sur cette attaque ; sous les
+	# autres fenêtres.
 	_attack_arrow = AttackArrow.new()
 	add_child(_attack_arrow)
-	_build_panels()
+	move_child(_attack_arrow, _response_panel.get_index() + 1)
 	_pre_combat = PreCombatScreen.new()
 	_pre_combat.launch_requested.connect(launch_combat)
 	add_child(_pre_combat)
@@ -1013,8 +1033,11 @@ func _add_title(parent: Control, text: String) -> void:
 
 
 func _build_panels() -> void:
+	# À droite, sur la colonne des choix, qui attendent la décision : le plateau et la flèche de
+	# l'attaque restent visibles.
 	_response_panel = ModalPanel.new()
-	_response_label = _response_panel.add_text("")
+	_response_panel.in_right_column(RIGHT_PANEL_WIDTH)
+	_response_label = _response_panel.add_text("", RESPONSE_TEXT_WIDTH)
 	var response_buttons: Array[Button] = _response_panel.add_buttons(["Répondre", "Passer"])
 	response_buttons[0].pressed.connect(answer_response)
 	response_buttons[1].pressed.connect(_on_pass_response)

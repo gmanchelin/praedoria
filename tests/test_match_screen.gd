@@ -245,6 +245,50 @@ func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
 	assert_false(arrow.is_pointing(), "l'attaque est finie")
 
 
+## La question de la réponse s'ouvre à droite, sur la colonne des choix : elle ne cache aucune carte du
+## plateau. La flèche passe au-dessus de son voile, sous les autres fenêtres.
+func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
+	batrachians.hand.append(CardInstance.new(_card("res://data/deck_batrachians.csv", "repli_dans_le_grand_etang")))
+	batrachians.resources = 10
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	assert_true(screen.is_response_question_open())
+	await wait_process_frames(2)
+	var box: Rect2 = screen.response_panel().box_rect()
+	for player_index: int in [BATRACHIANS, BIRDS]:
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			for slot: int in RulesConfig.SLOTS_PER_LINE:
+				var place: Rect2 = screen.slot_view(player_index, line, slot).get_global_rect()
+				assert_false(box.intersects(place), "la question cache %d:%d:%d" % [player_index, line, slot])
+	var arrow_index: int = screen.attack_arrow().get_index()
+	assert_eq(arrow_index, screen.response_panel().get_index() + 1, "au-dessus du voile de la question")
+	assert_lt(arrow_index, screen.deck_order_panel().get_index(), "sous les autres fenêtres")
+
+
+## L'attaque tue la seule créature de front : la ligne arrière avance, une autre carte prend sa place.
+## La flèche ne s'y attarde pas : elle la désignerait.
+func test_after_a_kill_the_arrow_does_not_linger_on_the_card_that_took_the_place() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs(BoardPlace.new(Board.Line.BACK, 0))
+	var frog: CardInstance = fighters[1]
+	frog.damage = screen.game.max_hp_of(frog) - 1
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
+	assert_same(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0).card, fighters[2], "la ligne arrière a avancé")
+	await wait_seconds(AttackArrow.GROW_SECONDS + AttackArrow.FADE_SECONDS + 0.2)
+	assert_false(screen.attack_arrow().visible)
+
+
+## La cible tuée laisse sa place vide : la flèche s'y attarde, le temps de voir l'attaque.
+func test_after_a_kill_the_arrow_lingers_on_the_empty_place() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var frog: CardInstance = fighters[1]
+	frog.damage = screen.game.max_hp_of(frog) - 1
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
+	assert_null(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0).card)
+	await wait_seconds(AttackArrow.GROW_SECONDS + AttackArrow.FADE_SECONDS + 0.2)
+	assert_true(screen.attack_arrow().visible)
+
+
 ## Une nouvelle partie efface la flèche de la précédente.
 func test_a_new_match_clears_the_arrow() -> void:
 	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
@@ -363,9 +407,10 @@ func _click_troubadour_and_target() -> CardInstance:
 
 
 ## Les oiseaux en phase de combat, une Buse chasseresse au front 1 ; en face, deux Grenouilles
-## sentinelles au front 1 et 2, et les Batraciens n'ont rien en main. Renvoie la Buse et les deux
-## Grenouilles.
-func _birds_in_combat_against_two_frogs() -> Array[CardInstance]:
+## sentinelles, au front 1 et à `other_place` (le front 2 par défaut), et les Batraciens n'ont rien en
+## main. Renvoie la Buse et les deux Grenouilles.
+func _birds_in_combat_against_two_frogs(other_place: BoardPlace = null) -> Array[CardInstance]:
+	var place: BoardPlace = other_place if other_place != null else BoardPlace.new(Board.Line.FRONT, 1)
 	var game: Match = screen.game
 	var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
 	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 0)
@@ -373,7 +418,7 @@ func _birds_in_combat_against_two_frogs() -> Array[CardInstance]:
 	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
 	batrachians.board.place(frog, Board.Line.FRONT, 0)
 	var other := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
-	batrachians.board.place(other, Board.Line.FRONT, 1)
+	batrachians.board.place(other, place.line, place.slot)
 	batrachians.hand.clear()
 	screen.click_key(ActionKeys.PASS_BUTTON)
 	screen.click_key(ActionKeys.END_PHASE_BUTTON)
