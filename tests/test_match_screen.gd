@@ -30,6 +30,13 @@ func before_each() -> void:
 	)
 
 
+## À deux joueurs, pas d'écran d'avant-combat : le match se lance aussitôt.
+func test_two_players_start_without_the_pre_combat_screen() -> void:
+	assert_false(screen.pre_combat_screen().visible)
+	assert_not_null(screen.game)
+	assert_ne(screen.game.state.phase, MatchState.Phase.NOT_STARTED, "le match a commencé")
+
+
 func test_the_hand_of_the_awaited_player_is_shown_and_the_other_is_hidden() -> void:
 	assert_eq(screen.game.awaited_player(), BIRDS, "les Prédateurs Aériens commencent")
 	assert_eq(screen.viewer_index, BIRDS)

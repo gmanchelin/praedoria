@@ -5,11 +5,15 @@ const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const POC_SCENARIO: String = "invasion_du_grand_etang"
 const HEADER: String = (
 	"scenario,name,terrain,people,allegiance,plays_first,objective,threshold,from_opponent_turn,"
-	+ "front_commander,back_commander\n"
+	+ "front_commander,back_commander,objective_text,oracle_text\n"
 )
-const PEACE_ROW: String = "duel,Duel,marecage,Peuple A,Pacifistes,non,contenir_l_invasion,3,2,general,pretresse\n"
+const PEACE_ROW: String = (
+	"duel,Duel,marecage,Peuple A,Pacifistes,non,contenir_l_invasion,3,2,general,pretresse,"
+	+ "Tenez {threshold} fois dès le {from_opponent_turn}e tour adverse.,\n"
+)
 const CONQUEST_ROW: String = (
-	"duel,Duel,marecage,Peuple B,Armée des prédateurs,oui,decimer_l_ennemi,7,,seigneur,grand_duc\n"
+	"duel,Duel,marecage,Peuple B,Armée des prédateurs,oui,decimer_l_ennemi,7,,seigneur,grand_duc,"
+	+ "Tuez {threshold} créatures.,Ils en voudront {threshold}.\n"
 )
 
 var loader: ScenarioLoader
@@ -43,6 +47,42 @@ func test_the_poc_scenario_is_loaded() -> void:
 	assert_eq(frogs.back_commander_id, "pretresse_du_grand_etang")
 	assert_eq(birds.front_commander_id, "seigneur_des_serres")
 	assert_eq(birds.back_commander_id, "grand_duc_stratege")
+
+
+## L'écran d'avant-combat : chaque camp a sa condition de victoire en clair, et ce qu'en prédit
+## l'Oracle au camp adverse ; leurs chiffres sont ceux de l'objectif.
+func test_each_side_has_its_objective_in_plain_words_and_the_oracle_prediction() -> void:
+	var scenario: ScenarioData = loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW, "test.csv")[0]
+	assert_eq(scenario.sides[0].objective_description(), "Tenez 3 fois dès le 2e tour adverse.")
+	assert_eq(scenario.sides[0].oracle_prediction(), "", "l'Oracle peut ne rien en dire")
+	assert_eq(scenario.sides[1].objective_description(), "Tuez 7 créatures.")
+	assert_eq(scenario.sides[1].oracle_prediction(), "Ils en voudront 7.")
+
+
+func test_the_texts_of_the_poc_scenario_give_its_numbers() -> void:
+	var scenario: ScenarioData = ScenarioLoader.find(loader.load_file(SCENARIOS_PATH), POC_SCENARIO)
+	var frogs: ScenarioSide = scenario.sides[0]
+	var birds: ScenarioSide = scenario.sides[1]
+	assert_string_starts_with(frogs.objective_description(), "À partir du 2e tour de l’adversaire,")
+	assert_string_ends_with(frogs.objective_description(), "3 compteurs Paix = victoire.")
+	assert_string_ends_with(birds.objective_description(), "7 compteurs Conquête = victoire.")
+	assert_eq(birds.oracle_prediction(), "Les serres ne quitteront pas l’étang avant d’avoir fauché 7 des nôtres.")
+
+
+func test_the_objective_in_plain_words_is_required() -> void:
+	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace("Tuez {threshold} créatures.", ""), "test.csv")
+	assert_eq_deep(loader.errors, ["test.csv, ligne 3 (duel) : la condition de victoire en clair est vide."])
+
+
+func test_an_unknown_mark_in_a_text_gives_a_clear_error() -> void:
+	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace("voudront {threshold}", "voudront {seuil}"), "test.csv")
+	assert_eq_deep(
+		loader.errors,
+		[
+			"test.csv, ligne 3 (duel) : oracle_text : marque inconnue « {seuil} »"
+			+ " (connues : {threshold}, {from_opponent_turn})."
+		]
+	)
 
 
 func test_a_scenario_sets_up_the_match() -> void:
@@ -156,7 +196,8 @@ func test_a_missing_column_gives_a_clear_error() -> void:
 		loader.errors,
 		[
 			"test.csv : colonne(s) manquante(s) dans l'en-tête : terrain, people, allegiance, plays_first,"
-			+ " objective, threshold, from_opponent_turn, front_commander, back_commander."
+			+ " objective, threshold, from_opponent_turn, front_commander, back_commander, objective_text,"
+			+ " oracle_text."
 		]
 	)
 
