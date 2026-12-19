@@ -60,11 +60,11 @@ static func record_result(
 		report.add_tie(seed_value, state.turn_number)
 	else:
 		report.add_victory(allegiances[state.winner_index], state.turn_number)
-	if why_not == "":
+	if why_not == "" and state.outcome == MatchState.Outcome.VICTORY:
 		for player_index: int in allegiances.size():
 			var objective: Objective = game.objective_of(player_index)
-			if objective != null:
-				report.add_final_counter(allegiances[player_index], objective.counter, objective.threshold)
+			if player_index != state.winner_index and objective != null:
+				report.add_defeat_counter(allegiances[player_index], objective.counter, objective.threshold)
 
 
 ## Fait jouer l'IA pour chaque joueur jusqu'à la fin du match. Renvoie "" si le match se termine,

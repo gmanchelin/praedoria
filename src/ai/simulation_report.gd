@@ -18,9 +18,11 @@ var tie_seeds: Array[int] = []
 var failures: Array[String] = []
 ## Les tours joués (ceux des deux joueurs) dans les parties terminées.
 var total_turns: int = 0
-## Par allégeance : la somme de ses compteurs d'objectif à la fin des parties terminées, et leur seuil.
-## Le compteur moyen du perdant dit s'il est passé près de la victoire (T11).
-var counter_totals: Dictionary[String, int] = {}
+## Par allégeance : la somme de ses compteurs d'objectif à la fin des parties qu'elle a perdues, le
+## nombre de ces parties, et son seuil. Son compteur moyen dans ses défaites dit si elle est passée
+## près de la victoire (T11).
+var defeat_counter_totals: Dictionary[String, int] = {}
+var defeats: Dictionary[String, int] = {}
 var thresholds: Dictionary[String, int] = {}
 
 
@@ -44,9 +46,10 @@ func add_tie(seed_value: int, turns: int) -> void:
 	total_turns += turns
 
 
-## Le compteur d'objectif de cette allégeance à la fin d'une partie terminée.
-func add_final_counter(allegiance: String, counter: int, threshold: int) -> void:
-	counter_totals[allegiance] = counter_totals.get(allegiance, 0) + counter
+## Le compteur d'objectif de cette allégeance à la fin d'une partie qu'elle a perdue.
+func add_defeat_counter(allegiance: String, counter: int, threshold: int) -> void:
+	defeat_counter_totals[allegiance] = defeat_counter_totals.get(allegiance, 0) + counter
+	defeats[allegiance] = defeats.get(allegiance, 0) + 1
 	thresholds[allegiance] = threshold
 
 
@@ -63,9 +66,10 @@ func average_turns() -> float:
 	return float(total_turns) / games if games > 0 else 0.0
 
 
-## Le compteur d'objectif moyen de cette allégeance à la fin des parties terminées.
-func average_counter(allegiance: String) -> float:
-	return float(counter_totals.get(allegiance, 0)) / games if games > 0 else 0.0
+## Le compteur d'objectif moyen de cette allégeance à la fin des parties qu'elle a perdues.
+func average_defeat_counter(allegiance: String) -> float:
+	var defeat_count: int = defeats.get(allegiance, 0)
+	return float(defeat_counter_totals.get(allegiance, 0)) / defeat_count if defeat_count > 0 else 0.0
 
 
 func is_clean() -> bool:
@@ -82,9 +86,9 @@ func summary() -> String:
 		var line: String = "%s : %d victoires (%s %%)" % [
 			allegiance, wins[allegiance], _decimal(win_rate(allegiance) * 100.0)
 		]
-		if thresholds.has(allegiance):
-			line += ", compteur moyen en fin de partie : %s / %d" % [
-				_decimal(average_counter(allegiance)), thresholds[allegiance]
+		if defeats.get(allegiance, 0) > 0:
+			line += ", compteur moyen dans ses défaites : %s / %d" % [
+				_decimal(average_defeat_counter(allegiance)), thresholds[allegiance]
 			]
 		lines.append(line)
 	var tie_list: Array[String] = []
