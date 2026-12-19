@@ -1,6 +1,6 @@
 # Praedoria — Tickets du POC
 
-Ordre de réalisation : T01 → T10, avec T04b entre T04 et T05, et T05 découpé en T05a puis T05b.
+Ordre de réalisation : T01 → T11, avec T04b entre T04 et T05, et T05 découpé en T05a puis T05b.
 Les tickets T01 à T07 ne touchent pas à l'UI : tout se vérifie par des tests.
 Chaque critère d'acceptation doit devenir au moins un test.
 
@@ -334,3 +334,34 @@ race.
 **Critères d'acceptation**
 - [ ] Toutes les informations viennent des données du scénario, rien n'est codé en dur.
 - [ ] Le bouton lance le match avec la bonne configuration.
+
+---
+
+## T11 — Équilibrage
+
+**Objectif** : un match serré à armes égales, et un net avantage, sans être écrasant, pour les
+Batraciens attaqués chez eux.
+
+**Point de départ** : sur 1 000 parties simulées (T09), les Batraciens gagnent 96,5 % des matchs sur
+le Marécage.
+
+**Cibles**, en simulation IA contre IA :
+- sans terrain : environ 50 % de victoires pour chaque camp ;
+- sur le Marécage : 70 à 75 % de victoires pour les Batraciens. Être attaqué à domicile doit les
+  avantager.
+
+**Périmètre**
+- La simulation se joue aussi sans terrain (`--sans-terrain`), pour mesurer les deux decks seuls. Son
+  bilan donne le compteur d'objectif moyen de chaque camp en fin de partie : il dit si le perdant est
+  passé près de la victoire.
+- Avant de toucher aux chiffres, vérifier que l'IA joue correctement les deux decks : un défaut de
+  l'IA fausserait l'équilibrage.
+- Leviers, du plus léger au plus lourd : les seuils des objectifs (`data/scenarios.csv`, conçus comme
+  des curseurs de difficulté), le bonus du Marécage (`data/terrains.csv`), puis les cartes et les
+  commandants.
+- Gabriel valide chaque changement de données ou de règle avant le merge.
+
+**Critères d'acceptation**
+- [ ] Sur 5 000 parties sans terrain, chaque camp gagne entre 45 et 55 % des matchs.
+- [ ] Sur 5 000 parties sur le Marécage, les Batraciens gagnent entre 70 et 75 % des matchs.
+- [ ] Aucun match nul, aucune partie en erreur.

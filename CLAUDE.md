@@ -34,7 +34,8 @@ option par défaut, et attendre la validation avant de coder la règle.
 - Simulation IA contre IA (équilibrage) :
   `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
-  s'il y a un nul ou une partie en erreur). Comptez environ 4 minutes pour 1 000 parties.
+  s'il y a un nul ou une partie en erreur). Comptez environ 4 minutes pour 1 000 parties. Avec
+  `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
 - `project.godot` traite toute déclaration non typée comme une erreur (hors addons).
