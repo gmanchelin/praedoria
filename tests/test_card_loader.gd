@@ -122,7 +122,7 @@ func test_creature_fields_are_read() -> void:
 	var cards := loader.load_file(GRAND_ETANG_DECK_PATH)
 	var sentry := _find(cards, "grenouille_sentinelle")
 	assert_true(sentry.is_creature())
-	assert_eq(sentry.display_name, "Grenouille sentinelle")
+	assert_eq(sentry.display_name, "Grenouille Sentinelle")
 	assert_eq(sentry.copies, 3)
 	assert_eq(sentry.cost, 1)
 	assert_eq(sentry.attack, 1)

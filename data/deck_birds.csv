@@ -1,15 +1,15 @@
 id,name,copies,type,cost,attack,defense,hp,range,race,allegiance,traits,effect
-crecerelle_eclaireuse,Crécerelle éclaireuse,3,Créature,1,2,0,1,1,Oiseau,Armée des prédateurs,,
-pie_grieche_ecorcheuse,Pie-grièche écorcheuse,3,Créature,2,2,1,2,1,Oiseau,Armée des prédateurs,,"Quand cette créature tue une créature au combat, piochez une carte."
-buse_chasseresse,Buse chasseresse,3,Créature,3,3,1,3,1,Oiseau,Armée des prédateurs,,
-faucon_pelerin,Faucon pèlerin,2,Créature,3,3,0,2,1,Oiseau,Armée des prédateurs,,"Piqué : si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne +2/0 pour cette attaque."
-balbuzard_pecheur,Balbuzard pêcheur,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,,"Sur le terrain Marécage, cette créature a +2/0."
-chouette_tacticienne,Chouette tacticienne,2,Créature,4,2,1,3,2,Oiseau,Armée des prédateurs,,Engager : changez de ligne une créature adverse.
-milan_depeceur,Milan dépeceur,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,Serres coupantes,
-hibou_grand_duc,Hibou grand-duc,2,Créature,5,4,2,4,2,Oiseau,Armée des prédateurs,,
-aigle_royal,Aigle royal,1,Créature,7,5,2,6,2,Oiseau,Armée des prédateurs,,"Une fois par tour, quand cette créature tue une créature au combat, elle se dégage."
-nid_de_guet,Nid de guet,2,Artéfact technologique,2,,1,3,,,,,Engager : l'une de vos créatures gagne +1 de portée jusqu'à la fin du tour.
+crecerelle_eclaireuse,Crécerelle Éclaireuse,3,Créature,1,2,0,1,1,Oiseau,Armée des prédateurs,,
+pie_grieche_ecorcheuse,Pie-grièche Assassine,3,Créature,2,2,1,2,1,Oiseau,Armée des prédateurs,,"Quand cette créature tue une créature au combat, piochez une carte."
+buse_chasseresse,Buse Chasseresse,3,Créature,3,3,1,3,1,Oiseau,Armée des prédateurs,,
+faucon_pelerin,Chevalier Faucon Pèlerin,2,Créature,3,3,0,2,1,Oiseau,Armée des prédateurs,,"Piqué : si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne +2/0 pour cette attaque."
+balbuzard_pecheur,Grand Balbuzard Pêcheur,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,,"Sur le terrain Marécage, cette créature a +2/0."
+chouette_tacticienne,Chouette Tacticienne,2,Créature,4,2,1,3,2,Oiseau,Armée des prédateurs,,Engager : changez de ligne une créature adverse.
+milan_depeceur,Saigneur Milan,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,Serres coupantes,
+hibou_grand_duc,Hibou Grand-Duc,2,Créature,5,4,2,4,2,Oiseau,Armée des prédateurs,,
+aigle_royal,Aigle Royal,1,Créature,7,5,2,6,2,Oiseau,Armée des prédateurs,,"Une fois par tour, quand cette créature tue une créature au combat, elle se dégage."
+nid_de_guet,Nid de Guet,2,Artéfact technologique,2,,1,3,,,,,Engager : l'une de vos créatures gagne +1 de portée jusqu'à la fin du tour.
 autel_des_serres_lacerantes,Autel des Serres Lacérantes,1,Artéfact religieux,3,,1,4,,,,,Engager : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour.
-cri_de_chasse,Cri de chasse,3,Sort rapide,1,,,,,Oiseau,,,L'une de vos créatures gagne +2/0 jusqu'à la fin du tour.
-serres_lacerantes,Serres lacérantes,2,Sort normal,3,,,,,,,,Infligez 2 dégâts à une créature.
+cri_de_chasse,Cri de Chasse,3,Sort rapide,1,,,,,Oiseau,,,L'une de vos créatures gagne +2/0 jusqu'à la fin du tour.
+serres_lacerantes,Serres Lacérantes,2,Sort normal,3,,,,,,,,Infligez 2 dégâts à une créature.
 curee,Curée,2,Sort normal,4,,,,,Oiseau,,,"Jusqu'à la fin du tour, vos créatures infligent 1 dégât de plus aux créatures déjà blessées."

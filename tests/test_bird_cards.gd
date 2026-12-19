@@ -1,5 +1,5 @@
 extends GutTest
-## Les effets des cartes du Peuple des Prédateurs Aériens (T05b). Serres lacérantes est testé avec les
+## Les effets des cartes du Peuple des Prédateurs Aériens (T05b). Serres Lacérantes est testé avec les
 ## sorts (T05a).
 
 const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
@@ -24,7 +24,7 @@ func before_each() -> void:
 	second.resources = 10
 
 
-# --- Pie-grièche écorcheuse -----------------------------------------------------------------------
+# --- Pie-grièche Assassine -----------------------------------------------------------------------
 
 
 func test_the_shrike_draws_a_card_when_it_kills_a_creature_in_combat() -> void:
@@ -46,7 +46,7 @@ func test_the_shrike_draws_nothing_when_its_target_survives() -> void:
 	assert_eq(first.hand.size(), hand_size)
 
 
-## Elle tue une créature, pas un artéfact. Le Nid de guet lui donne la portée de l'atteindre.
+## Elle tue une créature, pas un artéfact. Le Nid de Guet lui donne la portée de l'atteindre.
 func test_the_shrike_draws_nothing_when_it_destroys_an_artifact() -> void:
 	var shrike := fixture.put_card(first, "pie_grieche_ecorcheuse", FRONT, 0)
 	var nest := fixture.put_card(first, "nid_de_guet", BACK, 0)
@@ -78,7 +78,7 @@ func test_a_kill_by_riposte_triggers_the_effect_of_the_defender() -> void:
 	assert_eq(first.hand.size(), first_hand)
 
 
-# --- Faucon pèlerin -------------------------------------------------------------------------------
+# --- Chevalier Faucon Pèlerin -------------------------------------------------------------------------------
 
 
 func test_the_falcon_gets_2_0_for_an_attack_after_changing_line() -> void:
@@ -100,7 +100,7 @@ func test_the_falcon_has_no_bonus_without_changing_line() -> void:
 	assert_eq(target.damage, 0)
 
 
-# --- Balbuzard pêcheur ----------------------------------------------------------------------------
+# --- Grand Balbuzard Pêcheur ----------------------------------------------------------------------------
 
 
 func test_the_osprey_has_2_0_on_the_swamp_only() -> void:
@@ -111,7 +111,7 @@ func test_the_osprey_has_2_0_on_the_swamp_only() -> void:
 	assert_eq(game.attack_of(osprey), 3, "sans terrain Marécage")
 
 
-# --- Chouette tacticienne -------------------------------------------------------------------------
+# --- Chouette Tacticienne -------------------------------------------------------------------------
 
 
 func test_the_owl_taps_to_move_an_enemy_creature_to_its_other_line() -> void:
@@ -134,7 +134,7 @@ func test_the_owl_moves_only_an_enemy_creature() -> void:
 	)
 
 
-# --- Milan dépeceur -------------------------------------------------------------------------------
+# --- Saigneur Milan -------------------------------------------------------------------------------
 
 
 ## Serres coupantes : la créature attaquée par le Milan subit Hémorragie. L'Axolotl ne récupère plus de
@@ -190,10 +190,10 @@ func test_the_kite_inflicts_nothing_on_its_attacker() -> void:
 	assert_false(attacker.hemorrhaging)
 
 
-# --- Aigle royal ----------------------------------------------------------------------------------
+# --- Aigle Royal ----------------------------------------------------------------------------------
 
 
-## Critère T05b : l'Aigle royal ne se dégage qu'une fois par tour en tuant une créature.
+## Critère T05b : l'Aigle Royal ne se dégage qu'une fois par tour en tuant une créature.
 func test_the_royal_eagle_untaps_only_once_per_turn_when_it_kills() -> void:
 	fixture.put(first, MatchFixture.creature(0, 0, 9), FRONT, 0)
 	var eagle := fixture.put_card(first, "aigle_royal", BACK, 0)
@@ -213,7 +213,7 @@ func test_the_royal_eagle_untaps_only_once_per_turn_when_it_kills() -> void:
 	assert_false(eagle.tapped, "un nouveau tour : il se dégage de nouveau")
 
 
-# --- Nid de guet ----------------------------------------------------------------------------------
+# --- Nid de Guet ----------------------------------------------------------------------------------
 
 
 func test_the_watch_nest_gives_1_range_until_the_end_of_the_turn() -> void:
@@ -244,7 +244,7 @@ func test_the_altar_gives_1_0_until_the_end_of_the_turn() -> void:
 	assert_eq(game.attack_of(bird), 3)
 
 
-# --- Cri de chasse --------------------------------------------------------------------------------
+# --- Cri de Chasse --------------------------------------------------------------------------------
 
 
 func test_the_hunting_cry_gives_2_0_to_one_of_your_birds_until_the_end_of_the_turn() -> void:

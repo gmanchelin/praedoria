@@ -34,7 +34,7 @@ static func _register_batrachians() -> void:
 	# vous pouvez l'invoquer en détruisant un jeton Têtard. »
 	_effects["axolotl_regenerant"] = RegenerationEffect.new(1)
 	# « Engager et perdre 1 PV : engagez une créature adverse jusqu'à la fin du prochain tour. »
-	# Activée pendant le tour de son propriétaire, elle a l'effet de Brume du marais : la créature
+	# Activée pendant le tour de son propriétaire, elle a l'effet de Brume du Marais : la créature
 	# adverse ne se dégage pas au début de son prochain tour, le tour suivant.
 	_effects["troubadour_batracien"] = ActivatedAbility.new(TapAndLockEffect.new(), 1)
 	# « Engager : soignez 3 PV à l'une de vos créatures. »

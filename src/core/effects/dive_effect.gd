@@ -1,6 +1,6 @@
 class_name DiveEffect
 extends CardEffect
-## Faucon pèlerin, Piqué : « si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne
+## Chevalier Faucon Pèlerin, Piqué : « si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne
 ## +2/0 pour cette attaque. » Le bonus compte pour les dégâts de son attaque, pas pour ceux qu'elle
 ## subit.
 

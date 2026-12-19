@@ -39,10 +39,10 @@ func test_a_summon_and_a_fight_are_logged() -> void:
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, hawk, frog)
 	assert_eq_deep(match_log.lines, [
-		"Prédateurs invoque Buse chasseresse en front 1.",
+		"Prédateurs invoque Buse Chasseresse en front 1.",
 		"Phase de combat.",
-		"Buse chasseresse (front 1) attaque Grenouille sentinelle (front 2).",
-		"Grenouille sentinelle (front 2) perd 1 PV (attaque).",
+		"Buse Chasseresse (front 1) attaque Grenouille Sentinelle (front 2).",
+		"Grenouille Sentinelle (front 2) perd 1 PV (attaque).",
 	])
 
 
@@ -54,10 +54,10 @@ func test_a_destruction_tells_its_cause() -> void:
 	match_log.lines.clear()
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(frog))
 	assert_eq_deep(match_log.lines, [
-		"Prédateurs lance Serres lacérantes sur Grenouille sentinelle (front 1).",
-		"Grenouille sentinelle (front 1) perd 2 PV (effet).",
-		"Destruction de Grenouille sentinelle (Grand-Étang) par un effet.",
-		"Serres lacérantes se résout.",
+		"Prédateurs lance Serres Lacérantes sur Grenouille Sentinelle (front 1).",
+		"Grenouille Sentinelle (front 1) perd 2 PV (effet).",
+		"Destruction de Grenouille Sentinelle (Grand-Étang) par un effet.",
+		"Serres Lacérantes se résout.",
 	])
 
 
@@ -77,13 +77,13 @@ func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
 	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(retreating, BoardPlace.new(BACK, 0)))
 	game.choose_new_target(FIRST_PLAYER, other)
 	for line: String in [
-		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
-		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
-		"Crapaud à peau toxique passe en arrière 1.",
-		"L'attaque de Milan dépeceur (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
-		"Milan dépeceur (front 1) attaque finalement Crapaud à peau toxique (front 2).",
-		"Crapaud à peau toxique (front 2) perd 2 PV (attaque).",
-		"Destruction de Crapaud à peau toxique (Grand-Étang) au combat.",
+		"Saigneur Milan (front 1) attaque Crapaud à Peau Toxique (front 1).",
+		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à Peau Toxique (front 1).",
+		"Crapaud à Peau Toxique passe en arrière 1.",
+		"L'attaque de Saigneur Milan (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
+		"Saigneur Milan (front 1) attaque finalement Crapaud à Peau Toxique (front 2).",
+		"Crapaud à Peau Toxique (front 2) perd 2 PV (attaque).",
+		"Destruction de Crapaud à Peau Toxique (Grand-Étang) au combat.",
 	]:
 		assert_has(match_log.lines, line)
 
@@ -94,12 +94,12 @@ func test_an_attacker_giving_up_a_replay_is_logged() -> void:
 	_milan_attacking_a_retreating_frog(true)
 	game.pass_priority(FIRST_PLAYER)
 	assert_eq_deep(match_log.lines, [
-		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
-		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
-		"Crapaud à peau toxique passe en arrière 1.",
+		"Saigneur Milan (front 1) attaque Crapaud à Peau Toxique (front 1).",
+		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à Peau Toxique (front 1).",
+		"Crapaud à Peau Toxique passe en arrière 1.",
 		"Repli dans le Grand-Étang se résout.",
-		"L'attaque de Milan dépeceur (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
-		"Prédateurs renonce : l'attaque de Milan dépeceur (front 1) est ratée.",
+		"L'attaque de Saigneur Milan (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
+		"Prédateurs renonce : l'attaque de Saigneur Milan (front 1) est ratée.",
 	])
 
 
@@ -107,12 +107,12 @@ func test_an_attacker_giving_up_a_replay_is_logged() -> void:
 func test_an_attack_missed_for_lack_of_targets_is_logged_without_a_replay() -> void:
 	_milan_attacking_a_retreating_frog(false)
 	assert_eq_deep(match_log.lines, [
-		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
-		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
-		"Crapaud à peau toxique passe en arrière 1.",
+		"Saigneur Milan (front 1) attaque Crapaud à Peau Toxique (front 1).",
+		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à Peau Toxique (front 1).",
+		"Crapaud à Peau Toxique passe en arrière 1.",
 		"Repli dans le Grand-Étang se résout.",
-		"L'attaque de Milan dépeceur (front 1) sur Crapaud à peau toxique (arrière 1) est ratée.",
-		"Crapaud à peau toxique avance automatiquement en front 1.",
+		"L'attaque de Saigneur Milan (front 1) sur Crapaud à Peau Toxique (arrière 1) est ratée.",
+		"Crapaud à Peau Toxique avance automatiquement en front 1.",
 	])
 
 

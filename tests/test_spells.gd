@@ -204,14 +204,14 @@ func test_a_player_without_a_castable_fast_spell_is_not_waited_for() -> void:
 	fixture.fast_spell_to_hand(second, "brume_du_marais")
 	second.resources = 2
 	game.start()
-	assert_eq(game.state.phase, MatchState.Phase.MAIN, "Brume du marais n'a aucune cible : personne n'attend")
+	assert_eq(game.state.phase, MatchState.Phase.MAIN, "Brume du Marais n'a aucune cible : personne n'attend")
 	fixture.put(first, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
 	second.resources = 1
 	fixture.end_turn()
 	assert_eq(game.state.active_player_index, SECOND_PLAYER, "pas assez de ressources : personne n'attend")
 
 
-## Aucun sort du POC ne porte d'allégeance : un Serres lacérantes de l'Armée des prédateurs, fabriqué
+## Aucun sort du POC ne porte d'allégeance : un Serres Lacérantes de l'Armée des prédateurs, fabriqué
 ## pour le test.
 func test_a_spell_with_an_allegiance_targets_only_creatures_of_that_allegiance() -> void:
 	game.start()
@@ -230,7 +230,7 @@ func test_a_spell_with_an_allegiance_targets_only_creatures_of_that_allegiance()
 	assert_eq(bird.damage, 2)
 
 
-# --- Brume du marais ------------------------------------------------------------------------------
+# --- Brume du Marais ------------------------------------------------------------------------------
 
 
 func test_mist_taps_an_enemy_creature_that_skips_its_next_untap() -> void:

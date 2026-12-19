@@ -85,7 +85,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 
 ## Activer ce commandant alors que l'autre est déjà engagé les engagerait tous les deux : ils ne
 ## pourraient plus échanger leur position en phase de combat (GDD, Commandants). Ce que l'IA y perd :
-## l'échange, s'il valait d'être fait. C'est ce qui permet au Général Batracien de passer en ligne
+## l'échange, s'il valait d'être fait. C'est ce qui permet au Tritus, Général Batracien de passer en ligne
 ## arrière (T11).
 static func _swap_given_up(view: AiView, line: Board.Line) -> float:
 	var other_line: Board.Line = Board.Line.BACK if line == Board.Line.FRONT else Board.Line.FRONT
@@ -95,7 +95,7 @@ static func _swap_given_up(view: AiView, line: Board.Line) -> float:
 
 
 ## Invoquer passe avant le reste, la carte la plus chère d'abord (une créature avant un artéfact), sur
-## la ligne d'où elle attaque. Détruire un Têtard (Batramorphose, Axolotl régénérant) coûte ce Têtard.
+## la ligne d'où elle attaque. Détruire un Têtard (Batramorphose, Axolotl Régénérant) coûte ce Têtard.
 static func _summon_score(action: MatchAction) -> float:
 	var data: CardData = action.card.data
 	var value: float = AiWeights.SUMMON_BASE + data.cost
@@ -143,7 +143,7 @@ static func _line_change_score(view: AiView, creature: CardInstance, new_line: B
 	return 0.0
 
 
-## Grand-Duc stratège : les cartes que l'IA pourra payer au prochain tour sur le dessus, la plus
+## Bubos, Grand-Duc Stratège : les cartes que l'IA pourra payer au prochain tour sur le dessus, la plus
 ## chère d'abord. order[0] est piochée la première.
 static func _deck_order_score(view: AiView, order: Array[CardInstance]) -> float:
 	var value: float = 0.0

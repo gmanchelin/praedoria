@@ -66,7 +66,7 @@ static func line_name(line: Board.Line) -> String:
 
 
 ## Le nom d'une entité et sa place sur le plateau, vue par ce joueur : « Têtard (front 1) »,
-## « Grenouille sentinelle (adverse, arrière 3) ».
+## « Grenouille Sentinelle (adverse, arrière 3) ».
 static func entity_name(game: Match, entity: CardInstance, viewer_index: int) -> String:
 	var place: BoardPlace = place_of(game, entity)
 	if place == null:
@@ -77,7 +77,7 @@ static func entity_name(game: Match, entity: CardInstance, viewer_index: int) ->
 	return "%s (%s)" % [_card_name(entity), where]
 
 
-## Le nom d'une entité et sa place sur le plateau, sans dire à qui elle est : « Crapaud à peau toxique
+## Le nom d'une entité et sa place sur le plateau, sans dire à qui elle est : « Crapaud à Peau Toxique
 ## (arrière 2) ». Le journal, que lisent les deux joueurs, distingue ainsi deux cartes de même nom.
 ## Hors du plateau, son nom seul.
 static func board_name(game: Match, entity: CardInstance) -> String:

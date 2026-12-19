@@ -39,7 +39,7 @@ var target: CardInstance = null
 ## Les cibles d'un sort, d'une capacité ou d'un commandant.
 var targets: EffectTargets = null
 ## Le joueur sur le plateau duquel se trouvent les emplacements de `targets` : le sien pour des jetons,
-## celui de la créature ciblée qu'on déplace (Chouette tacticienne).
+## celui de la créature ciblée qu'on déplace (Chouette Tacticienne).
 var targets_places_owner: int = -1
 ## L'ordre des cartes remises sur le deck, celle du dessus d'abord (PUT_BACK_ON_DECK).
 var order: Array[CardInstance] = []

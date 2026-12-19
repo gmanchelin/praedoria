@@ -1,9 +1,9 @@
 class_name BuffCreatureEffect
 extends CardEffect
-## Une créature gagne un bonus temporaire, ou un malus : jusqu'à la fin du tour (Cri de chasse, Autel
-## des Serres Lacérantes, Nid de guet, Seigneur des Serres ; Grand-Duc stratège, −1 de Défense pour une
-## créature adverse), ou jusqu'à la fin du tour adverse (Palissade de roseaux). Par défaut, l'une de
-## vos créatures, de toute race ; l'effet peut demander une race (le Seigneur des Serres : un Oiseau).
+## Une créature gagne un bonus temporaire, ou un malus : jusqu'à la fin du tour (Cri de Chasse, Autel
+## des Serres Lacérantes, Nid de Guet, Eprex, Seigneur des Serres ; Bubos, Grand-Duc Stratège, −1 de Défense pour une
+## créature adverse), ou jusqu'à la fin du tour adverse (Palissade de Roseaux). Par défaut, l'une de
+## vos créatures, de toute race ; l'effet peut demander une race (le Eprex, Seigneur des Serres : un Oiseau).
 
 enum Duration { THIS_TURN, UNTIL_END_OF_OPPONENT_TURN }
 

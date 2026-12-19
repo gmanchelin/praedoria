@@ -142,7 +142,7 @@ func test_the_choice_waits_until_no_click_can_decide() -> void:
 	assert_eq_deep(kinds, [MatchAction.Kind.ACTIVATE, MatchAction.Kind.ATTACK])
 
 
-## Grand-Duc stratège : l'ordre des cartes à remettre sur le deck ne se clique pas, il se choisit dans
+## Bubos, Grand-Duc Stratège : l'ordre des cartes à remettre sur le deck ne se clique pas, il se choisit dans
 ## la liste. Un clic ailleurs ne demande rien.
 func test_a_decision_that_is_not_clicked_is_never_undecided() -> void:
 	fixture = MatchFixture.new("", [], true)

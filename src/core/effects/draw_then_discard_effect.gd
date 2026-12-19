@@ -1,7 +1,7 @@
 class_name DrawThenDiscardEffect
 extends CardEffect
 ## Piochez des cartes, puis défaussez-en autant, de votre choix : la carte piochée peut en être
-## (Prêtresse du Grand-Étang, ligne arrière).
+## (Litoria, Prêtresse du Grand-Étang, ligne arrière).
 
 var count: int
 

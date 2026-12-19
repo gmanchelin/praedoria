@@ -1,6 +1,6 @@
 class_name DrawOnCombatKillEffect
 extends CardEffect
-## Pie-grièche écorcheuse : « Quand cette créature tue une créature au combat, piochez une carte. »
+## Pie-grièche Assassine : « Quand cette créature tue une créature au combat, piochez une carte. »
 
 
 @warning_ignore("unused_parameter")

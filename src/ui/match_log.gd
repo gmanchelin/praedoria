@@ -1,10 +1,10 @@
 class_name MatchLog
 extends RefCounted
 ## Le journal du match : chaque événement du moteur devient une ligne en français. Il ne dit que ce que
-## les deux joueurs voient : une carte piochée, ou celles que regarde le Grand-Duc stratège, restent
+## les deux joueurs voient : une carte piochée, ou celles que regarde le Bubos, Grand-Duc Stratège, restent
 ## cachées.
 ##
-## Une entité en jeu est nommée avec sa place, au moment de l'événement : « Crapaud à peau toxique
+## Une entité en jeu est nommée avec sa place, au moment de l'événement : « Crapaud à Peau Toxique
 ## (arrière 2) ». Deux cartes de même nom se distinguent ainsi. La phrase qui donne déjà sa place
 ## (invocation, déplacement) ne la répète pas ; une entité détruite n'a plus de place.
 

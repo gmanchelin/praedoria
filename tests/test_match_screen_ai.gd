@@ -212,7 +212,7 @@ func test_the_ai_passes_without_delay() -> void:
 	assert_eq(screen.game.state.active_player_index, BIRDS)
 
 
-## Le joueur ne voit jamais les cartes que l'IA regarde sur son deck (Grand-Duc stratège).
+## Le joueur ne voit jamais les cartes que l'IA regarde sur son deck (Bubos, Grand-Duc Stratège).
 func test_the_player_never_sees_the_cards_the_ai_looks_at() -> void:
 	screen.game.state.players[BIRDS].swap_commanders()
 	screen.ai = LookingAi.new(BIRDS)
@@ -313,8 +313,8 @@ func test_each_match_writes_its_log_to_a_file() -> void:
 		"L'invasion du Grand-Étang — Marécage",
 		"Graine : 7",
 		"IA : Peuple des Prédateurs Aériens",
-		"Peuple du Grand-Étang : Prêtresse du Grand-Étang (front), Général Batracien (arrière).",
-		"Peuple des Prédateurs Aériens : Seigneur des Serres (front), Grand-Duc stratège (arrière).",
+		"Peuple du Grand-Étang : Litoria, Prêtresse du Grand-Étang (front), Tritus, Général Batracien (arrière).",
+		"Peuple des Prédateurs Aériens : Eprex, Seigneur des Serres (front), Bubos, Grand-Duc Stratège (arrière).",
 	])
 	assert_string_starts_with(lines[6], "Partie lancée le ")
 	assert_eq(lines[7], "")
@@ -428,7 +428,7 @@ func _screen_after_a_player_spell(ai_has_answer: bool) -> Array[String]:
 	return _shown()
 
 
-## Au premier tour du joueur, une Grenouille sentinelle au front 1 ; il refuse le Têtard, passe en
+## Au premier tour du joueur, une Grenouille Sentinelle au front 1 ; il refuse le Têtard, passe en
 ## phase de combat et attaque une créature du front des Oiseaux. L'IA, qui passe toujours quand elle
 ## le peut, a en main un sort rapide qu'elle peut lancer, ou rien. Renvoie ce que montre l'écran
 ## pendant le délai qui suit l'attaque.
@@ -551,7 +551,7 @@ class AttackingAi:
 		return super.choose_action(game)
 
 
-## Une IA qui active le Grand-Duc stratège dès qu'elle le peut : elle regarde son deck.
+## Une IA qui active le Bubos, Grand-Duc Stratège dès qu'elle le peut : elle regarde son deck.
 class LookingAi:
 	extends AiPlayer
 

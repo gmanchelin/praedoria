@@ -14,7 +14,7 @@ extends RefCounted
 ## phase_changed(MAIN) et, sur le Marécage, decision_required(TERRAIN_TOKEN) puis token_created si le
 ## joueur invoque son Têtard. Ensuite phase_changed(COMBAT), combat_phase_ended, phase_changed(END),
 ## les dégâts du poison, avant tout le reste (damage_dealt(POISON), entity_destroyed(POISON)), la
-## fenêtre de fin de tour, les effets « Fin de votre tour » (entity_healed de l'Axolotl régénérant), la
+## fenêtre de fin de tour, les effets « Fin de votre tour » (entity_healed de l'Axolotl Régénérant), la
 ## fin des bonus du tour (entity_stats_changed), la défausse éventuelle au-delà de 8 cartes, et enfin
 ## turn_ended.
 ##
@@ -25,7 +25,7 @@ extends RefCounted
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
 ## les statuts (entity_poisoned, entity_hemorrhaging), entity_destroyed, les effets d'une mort au
-## combat (card_drawn de la Pie-grièche, entity_untapped de l'Aigle royal, puis celui du Seigneur des
+## combat (card_drawn de la Pie-grièche, entity_untapped de l'Aigle Royal, puis celui du Seigneur des
 ## Serres), attack_ended, et enfin entity_moved(AUTO_ADVANCE) si une ligne de front s'est vidée. Une
 ## attaque ratée émet attack_missed au lieu des dégâts ; un replay émet
 ## decision_required(NEW_ATTACK_TARGET), puis attack_retargeted, ou attack_missed si l'attaquant
@@ -44,7 +44,7 @@ extends RefCounted
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
 ## rapportent un compteur Conquête.
 enum DestructionCause {
-	## Détruite pour payer un coût : le Têtard de Batramorphose ou de l'Axolotl régénérant, le
+	## Détruite pour payer un coût : le Têtard de Batramorphose ou de l'Axolotl Régénérant, le
 	## Troubadour Batracien qui perd son dernier PV.
 	COST,
 	## Tuée par une attaque ou par une riposte.
@@ -84,7 +84,7 @@ signal phase_changed(player_index: int, phase: MatchState.Phase)
 signal card_drawn(player_index: int, card: CardInstance)
 ## Le deck s'est vidé : la défausse a été mélangée pour former un nouveau deck.
 signal deck_reshuffled(player_index: int)
-## Le joueur regarde les cartes du dessus de son deck, celle du dessus d'abord (Grand-Duc stratège).
+## Le joueur regarde les cartes du dessus de son deck, celle du dessus d'abord (Bubos, Grand-Duc Stratège).
 ## Information cachée : l'UI ne les montre qu'à lui.
 signal deck_top_looked(player_index: int, cards: Array[CardInstance])
 ## Le joueur a remis les cartes regardées sur son deck, dans l'ordre de son choix.
@@ -93,7 +93,7 @@ signal resources_changed(player_index: int, resources: int, max_resources: int)
 ## Le joueur a trop de cartes en main en fin de tour : il doit en défausser `count` de son choix.
 signal hand_limit_discard_required(player_index: int, count: int)
 signal card_discarded(player_index: int, card: CardInstance)
-## La carte quitte la défausse pour être invoquée (Axolotl régénérant).
+## La carte quitte la défausse pour être invoquée (Axolotl Régénérant).
 signal card_left_discard(player_index: int, card: CardInstance)
 ## Une créature ou un artéfact arrive en jeu, depuis la main ou depuis la défausse (Axolotl
 ## régénérant, précédé alors de card_left_discard).
@@ -105,7 +105,7 @@ signal entity_destroyed(player_index: int, entity: CardInstance, cause: Destruct
 signal entity_tapped(player_index: int, entity: CardInstance)
 ## Au début du tour de son propriétaire, ou par un effet.
 signal entity_untapped(player_index: int, entity: CardInstance)
-## Un effet (Brume du marais) empêche l'entité, engagée, de se dégager au début du prochain tour de son
+## Un effet (Brume du Marais) empêche l'entité, engagée, de se dégager au début du prochain tour de son
 ## propriétaire. Elle saute ce dégagement sans événement entity_untapped.
 signal entity_untap_skipped_next_turn(player_index: int, entity: CardInstance)
 ## La créature arrive sur ce nouvel emplacement.

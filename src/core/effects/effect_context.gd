@@ -82,32 +82,32 @@ func draw_card() -> void:
 	game._draw_card(controller)
 
 
-## Détruit l'une des entités du contrôleur, comme un coût (le Têtard du Général Batracien).
+## Détruit l'une des entités du contrôleur, comme un coût (le Têtard du Tritus, Général Batracien).
 func sacrifice(entity: CardInstance) -> void:
 	game._destroy_entity(controller, entity, MatchEvents.DestructionCause.COST)
 
 
 ## Le contrôleur défausse `count` cartes de son choix : le moteur attend ses choix avant de terminer
-## l'effet (Prêtresse du Grand-Étang). Seulement en dernier pas d'une capacité « Engager : » ou de
+## l'effet (Litoria, Prêtresse du Grand-Étang). Seulement en dernier pas d'une capacité « Engager : » ou de
 ## l'effet d'un commandant : la suite de resolve() se déroulerait avant le choix.
 func discard_cards_of_choice(count: int) -> void:
 	game._ask_effect_discard(controller, count)
 
 
 ## Le contrôleur regarde les `count` cartes du dessus de son deck, puis les remet dans l'ordre de son
-## choix : le moteur attend ce choix avant de terminer l'effet (Grand-Duc stratège). Mêmes conditions
+## choix : le moteur attend ce choix avant de terminer l'effet (Bubos, Grand-Duc Stratège). Mêmes conditions
 ## que discard_cards_of_choice.
 func look_at_top_of_deck(count: int) -> void:
 	game._ask_deck_order(controller, count)
 
 
-## Dégage la carte, qui retrouve ses actions de combat (Aigle royal).
+## Dégage la carte, qui retrouve ses actions de combat (Aigle Royal).
 func untap(entity: CardInstance) -> void:
 	game._untap_by_effect(entity)
 
 
 ## Ce tour, la première créature du contrôleur de race `race` qui tue une créature au combat se dégage
-## (Seigneur des Serres).
+## (Eprex, Seigneur des Serres).
 func untap_next_killer_this_turn(race: String) -> void:
 	game._await_killer_to_untap(controller, race)
 
