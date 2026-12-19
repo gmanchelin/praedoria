@@ -436,7 +436,7 @@ Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 
 - Disposition du gabarit : emplacements 44×60, mini-cartes 40×56, carte zoomée 120×168 dans le
   panneau de droite, ressources en icônes 8×8, compteurs d'objectif en icônes 12×12, bouton
   « Fin de phase » en cadre extensible 16×16, main de l'IA en dos de cartes dont seul le bas dépasse.
-- Une police pixel lisible, sous licence libre.
+- Une police pixel lisible, sous licence libre (validé par Gabriel).
 - Les images sont des données, lues dans `data/images/`. L'illustration d'une carte est retrouvée par
   son id (`data/images/cartes/<id>.png`) ; tant qu'elle manque, une image provisoire la remplace.
 - L'écran d'avant-combat passe lui aussi en 640×360.
@@ -448,7 +448,7 @@ Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 
 - [ ] Tout le texte reste lisible en 1080p (contrôle par Gabriel).
 
 **Questions ouvertes**
-- Le choix de la police pixel : Claude en propose deux ou trois, Gabriel choisit.
+- Quelle police pixel : Claude en propose deux ou trois, Gabriel choisit.
 
 **Hors périmètre** : l'art définitif (T18), les animations (T15).
 
@@ -479,11 +479,8 @@ Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 
 - [ ] Une action de l'IA ne commence à s'animer qu'une fois l'animation précédente finie.
 - [ ] Le délai de l'IA reste le même, qu'elle ait un sort rapide jouable ou non (T09) : les
       animations ne trahissent pas sa main.
+- [ ] Une animation joue toujours jusqu'au bout : un clic ne la termine pas (décision de Gabriel).
 - [ ] Les tests de l'écran tournent avec des durées nulles.
-
-**Questions ouvertes**
-- Proposition par défaut : un clic pendant une animation la termine aussitôt, pour qui veut jouer
-  vite. À valider.
 
 **Hors périmètre** : le son (T16), les particules (T19).
 
