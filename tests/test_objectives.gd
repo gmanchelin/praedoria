@@ -9,9 +9,11 @@ const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
 ## Les seuils du scénario du POC.
 const PEACE_THRESHOLD: int = 3
-const CONQUEST_THRESHOLD: int = 6
+const CONQUEST_THRESHOLD: int = 5
 ## La Paix se gagne à partir du 2e tour de l'adversaire.
 const PEACE_FROM_OPPONENT_TURN: int = 2
+## L'adversaire sans créature rapporte la Conquête à partir du 2e tour des oiseaux.
+const CONQUEST_FROM_OWN_TURN: int = 2
 
 var fixture: MatchFixture
 var game: Match
@@ -185,6 +187,7 @@ func test_three_peace_counters_win_the_match() -> void:
 # --- Décimer l'ennemi : la Conquête ---------------------------------------------------------------
 
 
+## Dès le 1er tour des oiseaux : le départ au 2e tour ne vaut que pour l'adversaire sans créature.
 func test_a_creature_killed_by_an_attack_gives_a_conquest() -> void:
 	var bird := fixture.put(first, MatchFixture.creature(1, 0, 5), FRONT, 0)
 	var prey := fixture.put(second, MatchFixture.creature(0, 0, 1), FRONT, 0)
@@ -246,9 +249,9 @@ func test_a_creature_killed_by_poison_gives_no_conquest() -> void:
 ## Les batraciens ont un sort rapide jouable : la fenêtre de fin de tour les attend.
 func test_an_empty_enemy_board_gives_a_conquest_at_the_end_of_the_turn() -> void:
 	fixture.put(first, MatchFixture.creature(1, 0, 5), FRONT, 0)
+	_go_to_bird_turn(CONQUEST_FROM_OWN_TURN)
 	fixture.fast_spell_to_hand(second, "brume_du_marais")
 	second.resources = 2
-	_go_to_bird_turn(1)
 	game.end_phase(FIRST_PLAYER)
 	game.end_phase(FIRST_PLAYER)
 	assert_eq(game.state.phase, MatchState.Phase.END)
@@ -259,10 +262,27 @@ func test_an_empty_enemy_board_gives_a_conquest_at_the_end_of_the_turn() -> void
 	assert_eq(_conquest(), 1)
 
 
+## Pas de Conquête gratuite au 1er tour des oiseaux, où les batraciens n'ont pas encore pu jouer de
+## créature : l'adversaire sans créature compte à partir de leur 2e tour.
+func test_an_empty_enemy_board_counts_from_the_second_bird_turn() -> void:
+	var progress: Array[Array] = []
+	game.events.objective_progressed.connect(
+		func(player_index: int, counter: int, threshold: int) -> void:
+			progress.append([player_index, counter, threshold])
+	)
+	_go_to_bird_turn(1)
+	fixture.end_turn()
+	assert_eq(_conquest(), 0, "pas de Conquête au 1er tour des oiseaux")
+	fixture.end_turn()
+	fixture.end_turn()
+	assert_eq(_conquest(), 1, "2e tour des oiseaux terminé, les batraciens sans créature")
+	assert_eq_deep(progress, [[FIRST_PLAYER, 1, CONQUEST_THRESHOLD]])
+
+
 func test_no_conquest_bonus_while_the_enemy_controls_a_creature() -> void:
 	fixture.put(second, MatchFixture.artifact(0, 5), BACK, 0)
 	fixture.tadpole(second, FRONT, 0)
-	_go_to_bird_turn(1)
+	_go_to_bird_turn(CONQUEST_FROM_OWN_TURN)
 	fixture.end_turn()
 	assert_eq(_conquest(), 0, "un Têtard est une créature contrôlée")
 
@@ -321,7 +341,7 @@ func _new_match(peace_threshold: int, conquest_threshold: int) -> void:
 	objectives[SECOND_PLAYER] = _objective(
 		CardIds.CONTAIN_INVASION_OBJECTIVE, peace_threshold, PEACE_FROM_OPPONENT_TURN
 	)
-	objectives[FIRST_PLAYER] = _objective(CardIds.DECIMATE_OBJECTIVE, conquest_threshold, 0)
+	objectives[FIRST_PLAYER] = _objective(CardIds.DECIMATE_OBJECTIVE, conquest_threshold, 0, CONQUEST_FROM_OWN_TURN)
 	_use(MatchFixture.new("", objectives))
 
 
@@ -332,11 +352,12 @@ func _use(new_fixture: MatchFixture) -> void:
 	second = fixture.second
 
 
-func _objective(type: String, threshold: int, from_opponent_turn: int) -> ObjectiveData:
+func _objective(type: String, threshold: int, from_opponent_turn: int, from_own_turn: int = 0) -> ObjectiveData:
 	var data := ObjectiveData.new()
 	data.type = type
 	data.threshold = threshold
 	data.from_opponent_turn = from_opponent_turn
+	data.from_own_turn = from_own_turn
 	return data
 
 
