@@ -21,13 +21,13 @@ var modifiers: Array[StatModifier] = []
 ## Empoisonnée : elle subit 1 dégât à la fin du tour de chaque joueur, jusqu'à sa mort. Le poison ne
 ## se cumule pas (GDD, Combat).
 var poisoned: bool = false
-## Engagée par un effet comme Brume du marais : elle ne se dégage pas au début du prochain tour de
+## Engagée par un effet comme Brume du Marais : elle ne se dégage pas au début du prochain tour de
 ## son propriétaire.
 var stays_tapped: bool = false
-## Hémorragie (Serres coupantes du Milan dépeceur) : elle ne peut plus être soignée. Comme le poison,
+## Hémorragie (Serres coupantes du Saigneur Milan) : elle ne peut plus être soignée. Comme le poison,
 ## ce statut reste jusqu'à ce qu'elle quitte le jeu.
 var hemorrhaging: bool = false
-## Le tour où son effet « une fois par tour » a servi (Aigle royal), ou -1.
+## Le tour où son effet « une fois par tour » a servi (Aigle Royal), ou -1.
 var once_per_turn_used_on_turn: int = -1
 
 
@@ -41,7 +41,7 @@ func reset_combat_actions() -> void:
 	has_changed_line = false
 
 
-## La carte se dégage, au début du tour de son propriétaire ou par un effet (Aigle royal…) : elle
+## La carte se dégage, au début du tour de son propriétaire ou par un effet (Aigle Royal…) : elle
 ## retrouve ses actions de combat, et peut de nouveau attaquer ou changer de ligne (les deux avec Vol).
 func untap() -> void:
 	tapped = false

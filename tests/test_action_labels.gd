@@ -24,20 +24,20 @@ func before_each() -> void:
 
 func test_a_summon_names_the_card_and_its_place() -> void:
 	fixture.to_hand(first, "faucon_pelerin")
-	assert_has(_labels(), "Invoquer Faucon pèlerin en front 1")
+	assert_has(_labels(), "Invoquer Chevalier Faucon Pèlerin en front 1")
 
 
 func test_batramorphosis_names_the_tadpole_destroyed() -> void:
 	fixture.to_hand(first, "grenouille_sentinelle")
 	fixture.tadpole(first, FRONT, 1)
-	assert_has(_labels(), "Invoquer Grenouille sentinelle en front 2, par Batramorphose : détruire Têtard (front 2)")
+	assert_has(_labels(), "Invoquer Grenouille Sentinelle en front 2, par Batramorphose : détruire Têtard (front 2)")
 
 
 func test_a_spell_names_its_target_and_its_side() -> void:
 	fixture.put_card(second, "grenouille_sentinelle", BACK, 2)
 	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	fixture.to_hand(first, "serres_lacerantes")
-	assert_has(_labels(), "Lancer Serres lacérantes sur Grenouille sentinelle (adverse, arrière 3)")
+	assert_has(_labels(), "Lancer Serres Lacérantes sur Grenouille Sentinelle (adverse, arrière 3)")
 
 
 func test_the_owl_moves_an_enemy_creature_to_a_place_of_its_owner() -> void:
@@ -46,7 +46,7 @@ func test_the_owl_moves_an_enemy_creature_to_a_place_of_its_owner() -> void:
 	fixture.put_card(second, "grenouille_sentinelle", FRONT, 1)
 	assert_has(
 		_labels(),
-		"Activer Chouette tacticienne (front 1) : Grenouille sentinelle (adverse, front 1) vers arrière 2 adverse"
+		"Activer Chouette Tacticienne (front 1) : Grenouille Sentinelle (adverse, front 1) vers arrière 2 adverse"
 	)
 
 
@@ -56,8 +56,8 @@ func test_combat_actions_name_both_creatures() -> void:
 	fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
 	game.end_phase(FIRST_PLAYER)
 	var labels := _labels()
-	assert_has(labels, "Buse chasseresse (front 1) attaque Grenouille sentinelle (adverse, front 1)")
-	assert_has(labels, "Buse chasseresse (front 1) passe en arrière 2")
+	assert_has(labels, "Buse Chasseresse (front 1) attaque Grenouille Sentinelle (adverse, front 1)")
+	assert_has(labels, "Buse Chasseresse (front 1) passe en arrière 2")
 	assert_has(labels, "Terminer la phase de combat")
 
 
@@ -97,7 +97,7 @@ func _labels() -> Array[String]:
 ## Le journal, lu par les deux joueurs, nomme une entité en jeu avec sa place, sans dire à qui elle est.
 func test_the_board_name_gives_the_place_without_the_side() -> void:
 	var frog := fixture.put_card(second, "grenouille_sentinelle", BACK, 2)
-	assert_eq(ActionLabels.board_name(game, frog), "Grenouille sentinelle (arrière 3)")
-	assert_eq(ActionLabels.entity_name(game, frog, FIRST_PLAYER), "Grenouille sentinelle (adverse, arrière 3)")
+	assert_eq(ActionLabels.board_name(game, frog), "Grenouille Sentinelle (arrière 3)")
+	assert_eq(ActionLabels.entity_name(game, frog, FIRST_PLAYER), "Grenouille Sentinelle (adverse, arrière 3)")
 	second.board.remove(frog)
-	assert_eq(ActionLabels.board_name(game, frog), "Grenouille sentinelle", "hors du plateau, son nom seul")
+	assert_eq(ActionLabels.board_name(game, frog), "Grenouille Sentinelle", "hors du plateau, son nom seul")

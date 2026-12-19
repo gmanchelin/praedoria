@@ -1,8 +1,8 @@
 extends GutTest
 ## Match : les commandants, l'effet de leur ligne et leur échange (T07).
 ##
-## Le premier joueur a les commandants des Prédateurs Aériens (Seigneur des Serres devant, Grand-Duc
-## stratège derrière), le second ceux du Grand-Étang (Général Batracien devant, Prêtresse du
+## Le premier joueur a les commandants des Prédateurs Aériens (Eprex, Seigneur des Serres devant, Grand-Duc
+## stratège derrière), le second ceux du Grand-Étang (Tritus, Général Batracien devant, Prêtresse du
 ## Grand-Étang derrière), comme dans le scénario du POC. Pour essayer l'effet de l'autre ligne, un
 ## test échange les commandants avant le premier tour, comme sur l'écran d'avant-combat.
 
@@ -128,7 +128,7 @@ func test_the_valid_targets_of_a_commander_are_listed() -> void:
 	var creatures: Array[CardInstance] = []
 	for targets: EffectTargets in game.valid_commander_targets(FIRST_PLAYER, FRONT):
 		creatures.append(targets.creature)
-	assert_eq(creatures.size(), 2, "le Seigneur des Serres ne vise que vos Oiseaux")
+	assert_eq(creatures.size(), 2, "le Eprex, Seigneur des Serres ne vise que vos Oiseaux")
 	assert_has(creatures, bird)
 	assert_has(creatures, hawk)
 
@@ -250,7 +250,7 @@ func test_after_a_swap_each_commander_produces_the_effect_of_its_new_line() -> v
 	assert_eq(game.defense_of(salamander), 4)
 
 
-# --- Général Batracien ----------------------------------------------------------------------------
+# --- Tritus, Général Batracien ----------------------------------------------------------------------------
 
 
 func test_the_general_at_the_front_summons_a_tadpole() -> void:
@@ -342,7 +342,7 @@ func test_the_general_at_the_back_strengthens_your_batrachians_until_your_next_t
 	assert_eq(game.defense_of(frog), 2)
 
 
-# --- Prêtresse du Grand-Étang ---------------------------------------------------------------------
+# --- Litoria, Prêtresse du Grand-Étang ---------------------------------------------------------------------
 
 
 func test_the_priestess_at_the_back_heals_2_hp_to_one_of_your_creatures() -> void:
@@ -400,7 +400,7 @@ func test_no_discard_is_awaited_without_an_effect_asking_for_it() -> void:
 	_assert_refused(game.discard_for_effect(FIRST_PLAYER, first.hand[0]), "Aucun effet ne vous demande de défausser.")
 
 
-# --- Seigneur des Serres --------------------------------------------------------------------------
+# --- Eprex, Seigneur des Serres --------------------------------------------------------------------------
 
 
 func test_the_lord_at_the_front_gives_1_attack_until_the_end_of_the_turn() -> void:
@@ -465,7 +465,7 @@ func test_the_lord_at_the_back_waits_when_the_royal_eagle_untaps_itself() -> voi
 	game.activate_commander(FIRST_PLAYER, BACK)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, eagle, tadpole)
-	assert_false(eagle.tapped, "l'Aigle royal s'est dégagé de lui-même")
+	assert_false(eagle.tapped, "l'Aigle Royal s'est dégagé de lui-même")
 	game.attack(FIRST_PLAYER, bird, other_tadpole)
 	assert_false(bird.tapped, "l'effet du Seigneur a attendu la mort suivante")
 
@@ -483,7 +483,7 @@ func test_the_lord_at_the_back_lasts_only_this_turn() -> void:
 	assert_true(bird.tapped)
 
 
-# --- Grand-Duc stratège ---------------------------------------------------------------------------
+# --- Bubos, Grand-Duc Stratège ---------------------------------------------------------------------------
 
 
 func test_the_grand_duke_at_the_front_looks_at_3_cards_then_puts_them_back_in_your_order() -> void:

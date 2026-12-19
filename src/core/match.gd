@@ -249,7 +249,7 @@ func summon(
 
 
 ## Pendant sa phase principale, le joueur actif invoque une carte de sa défausse qui le permet
-## (Axolotl régénérant), sans payer de ressources, en détruisant l'un de ses jetons Têtard (GDD,
+## (Axolotl Régénérant), sans payer de ressources, en détruisant l'un de ses jetons Têtard (GDD,
 ## Précisions sur les cartes). Comme pour Batramorphose, le Têtard est détruit avant que la créature
 ## soit posée, et libère son emplacement.
 func summon_from_discard(
@@ -616,8 +616,8 @@ func pending_attack_target() -> CardInstance:
 	return _pending_attack.target if _pending_attack != null else null
 
 
-## Caractéristiques d'une entité en jeu, bonus temporaires et effets continus compris (Grande
-## Salamandre ancestrale…). L'Attaque et la Défense ne descendent jamais sous 0 (GDD, Combat).
+## Caractéristiques d'une entité en jeu, bonus temporaires et effets continus compris (Soldat
+## Salamandre Ancestrale…). L'Attaque et la Défense ne descendent jamais sous 0 (GDD, Combat).
 func attack_of(entity: CardInstance) -> int:
 	var value: int = entity.data.attack
 	for modifier: StatModifier in _modifiers_of(entity):
@@ -715,7 +715,7 @@ func summon_places(
 	)
 
 
-## Les emplacements où le joueur peut invoquer cette carte de sa défausse (Axolotl régénérant), en
+## Les emplacements où le joueur peut invoquer cette carte de sa défausse (Axolotl Régénérant), en
 ## détruisant ce Têtard.
 func discard_summon_places(
 	player_index: int, card: CardInstance, sacrificed_tadpole: CardInstance
@@ -896,7 +896,7 @@ func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, ta
 
 
 ## La cible peut-elle être choisie pour cette attaque ? À la déclaration et au replay. Une créature
-## adverse qui doit être attaquée en priorité (Crapaud-buffle), si elle est à portée, doit être visée.
+## adverse qui doit être attaquée en priorité (Hoplite Crapaud-Buffle), si elle est à portée, doit être visée.
 func _why_target_cannot_be_attacked(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
 	var why_not: String = _why_target_out_of_reach(player, attacker, target)
 	if why_not != "" or _must_be_attacked_first(target):
@@ -1043,7 +1043,7 @@ func _end_attack(fought: bool) -> void:
 	_end_match_if_objective_met()
 
 
-## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Faucon pèlerin). Contre une
+## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Chevalier Faucon Pèlerin). Contre une
 ## créature déjà blessée, le bonus de Curée s'y ajoute, si l'attaque fait au moins 1 dégât : une
 ## attaque inférieure ou égale à la Défense ne fait aucun dégât (GDD, Combat).
 func _deal_combat_damage(
@@ -1064,7 +1064,7 @@ func _deal_combat_damage(
 
 
 ## La créature `killer` vient de tuer `victim` au combat : son effet déclenché, si elle est toujours en
-## jeu (Pie-grièche écorcheuse, Aigle royal).
+## jeu (Pie-grièche Assassine, Aigle Royal).
 func _trigger_combat_kill(killer_owner: PlayerState, killer: CardInstance, victim: CardInstance) -> void:
 	if not killer_owner.board.contains(killer):
 		return
@@ -1074,8 +1074,8 @@ func _trigger_combat_kill(killer_owner: PlayerState, killer: CardInstance, victi
 	_untap_awaited_killer(killer_owner, killer)
 
 
-## Seigneur des Serres : la première créature de la race guettée qui tue au combat ce tour se dégage.
-## Si elle s'est déjà dégagée d'elle-même (Aigle royal), l'effet attend la mort suivante.
+## Eprex, Seigneur des Serres : la première créature de la race guettée qui tue au combat ce tour se dégage.
+## Si elle s'est déjà dégagée d'elle-même (Aigle Royal), l'effet attend la mort suivante.
 func _untap_awaited_killer(killer_owner: PlayerState, killer: CardInstance) -> void:
 	if killer_owner.untap_next_killer_turn != state.turn_number or not killer.tapped:
 		return
@@ -1136,7 +1136,7 @@ func _apply_toxic_skin(
 		_poison(defender, target)
 
 
-## Serres coupantes (Milan dépeceur) : à l'issue d'un combat, la créature attaquée subit Hémorragie.
+## Serres coupantes (Saigneur Milan) : à l'issue d'un combat, la créature attaquée subit Hémorragie.
 ## Comme Peau toxique, même si l'attaque ne fait aucun dégât ; pas un artéfact, ni une créature morte.
 func _apply_sharp_talons(attacker: CardInstance, defender: PlayerState, target: CardInstance) -> void:
 	if not has_trait(attacker, CardIds.SHARP_TALONS_TRAIT) or not target.data.is_creature():
@@ -1325,7 +1325,7 @@ func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEven
 	_refill_deck_if_empty(player)
 
 
-## Une carte dont l'effet continu touche d'autres entités (Grande Salamandre ancestrale) arrive en jeu
+## Une carte dont l'effet continu touche d'autres entités (Soldat Salamandre Ancestrale) arrive en jeu
 ## ou le quitte : les caractéristiques des autres entités de son propriétaire ont pu changer.
 func _announce_continuous_bonus_change(player: PlayerState, entity: CardInstance) -> void:
 	var effect: CardEffect = _effect_of(entity)
@@ -1338,7 +1338,7 @@ func _announce_continuous_bonus_change(player: PlayerState, entity: CardInstance
 
 ## GDD, Engagement : les cartes se dégagent au début du tour de leur propriétaire, et oublient leurs
 ## actions de combat du tour précédent (même celles qu'un effet empêche de se dégager). Une carte
-## engagée par Brume du marais saute ce dégagement-là.
+## engagée par Brume du Marais saute ce dégagement-là.
 func _untap_entities(player: PlayerState) -> void:
 	for entity: CardInstance in player.board.entities():
 		entity.reset_combat_actions()

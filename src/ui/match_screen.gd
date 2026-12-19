@@ -822,8 +822,8 @@ func _response_question(decision: MatchState.Decision) -> String:
 	return ATTACK_RESPONSE_QUESTION % attack
 
 
-## L'attaque qui attend une réponse, vue par le joueur affiché : « Milan dépeceur (adverse, front 2)
-## attaque Crapaud à peau toxique (arrière 2) » ; vide s'il n'y en a pas.
+## L'attaque qui attend une réponse, vue par le joueur affiché : « Saigneur Milan (adverse, front 2)
+## attaque Crapaud à Peau Toxique (arrière 2) » ; vide s'il n'y en a pas.
 func _pending_attack_text() -> String:
 	var attacker: CardInstance = game.pending_attacker()
 	if attacker == null:

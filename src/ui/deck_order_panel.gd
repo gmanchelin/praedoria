@@ -1,7 +1,7 @@
 class_name DeckOrderPanel
 extends ModalPanel
 ## La fenêtre où le joueur remet sur son deck, dans l'ordre de son choix, les cartes qu'il regarde
-## (Grand-Duc stratège). Il clique les cartes dans l'ordre : chacune prend son numéro, 1 sur le dessus
+## (Bubos, Grand-Duc Stratège). Il clique les cartes dans l'ordre : chacune prend son numéro, 1 sur le dessus
 ## du deck, la prochaine piochée. Recliquer une carte la retire, et les suivantes remontent d'un numéro.
 ## « Confirmer » s'active quand toutes sont numérotées.
 ##

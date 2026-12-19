@@ -3,7 +3,7 @@ extends RefCounted
 ## Un terrain tel que décrit dans data/terrains.csv. Ce n'est pas une carte : il découle du lieu de la
 ## bataille, choisi par le scénario (GDD, Terrain).
 
-## L'id du terrain, cité par les scénarios et par les cartes qui en dépendent (Balbuzard pêcheur).
+## L'id du terrain, cité par les scénarios et par les cartes qui en dépendent (Grand Balbuzard Pêcheur).
 var id: String = ""
 var display_name: String = ""
 ## Les créatures de cette race en jeu, quelle que soit leur allégeance, ont le bonus du terrain. Vide :

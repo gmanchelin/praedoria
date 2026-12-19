@@ -152,7 +152,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - On ne peut pas invoquer de créature en ligne arrière sans au moins une créature en ligne de front. Un artéfact, lui, peut toujours être posé en ligne arrière.
 - **Changer de ligne** : la créature va sur un emplacement libre de son choix dans l’autre ligne ; c’est impossible si cette ligne est pleine.
 - La dernière créature de la ligne de front ne peut pas reculer : sinon, une seule action ferait avancer toute la ligne arrière, dégagée et prête à attaquer.
-- Un effet, lui, peut déplacer la dernière créature de la ligne de front (Repli dans le Grand-Étang, Chouette tacticienne) : toute la ligne arrière avance alors. C’est voulu : un sursaut d’agressivité, pour aller frapper la ligne arrière adverse.
+- Un effet, lui, peut déplacer la dernière créature de la ligne de front (Repli dans le Grand-Étang, Chouette Tacticienne) : toute la ligne arrière avance alors. C’est voulu : un sursaut d’agressivité, pour aller frapper la ligne arrière adverse.
 - Avancer volontairement prend la phase de combat de la créature : elle n’attaque pas ce tour-là (sauf Vol).
 
 **Exemple de séquence.** L’adversaire a 1 créature devant et 3 derrière. Ma créature de front (portée 1) et une de mes créatures arrière (portée 2) abattent sa créature de front. Ses 3 créatures arrière avancent automatiquement et deviennent la cible de mes autres créatures arrière de portée 2, qui ne pouvaient pas les atteindre avant.
@@ -172,16 +172,16 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
 - L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
-- Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
+- Exemple, Tritus, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
 - Le scénario fixe les commandants de chaque camp et leur ligne de départ ; le joueur peut les échanger sur l’écran d’avant-combat.
 
 **Précisions sur les commandants du POC**
 
-- Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
-- Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
-- Prêtresse du Grand-Étang, front : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
-- Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
-- Grand-Duc stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
+- Tritus, Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
+- Tritus, Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
+- Litoria, Prêtresse du Grand-Étang, front : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
+- Eprex, Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle Royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
+- Bubos, Grand-Duc Stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
 
 ### Engagement
 
@@ -193,7 +193,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Les capacités « Engager : » s’activent pendant sa phase principale. Celles des artéfacts s’activent aussi pendant sa phase de combat, entre deux attaques. Par défaut, la capacité « Engager : » d’une créature ne s’active qu’en phase principale : seulement si son effet le dit explicitement, elle peut s’activer en phase de combat. De même, une capacité de créature qui s’active sans l’engager doit au moins dire qu’elle s’applique en phase de combat pour s’y jouer.
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
-- Une créature qui se dégage pendant le tour, grâce à un effet (Aigle royal, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
+- Une créature qui se dégage pendant le tour, grâce à un effet (Aigle Royal, Eprex, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
 
 ### Types de cartes
 
@@ -242,7 +242,7 @@ Pas d’équipement ni de piège face cachée : tout ce qui est en jeu doit se l
 
 Poison et Hémorragie sont des statuts : ils restent sur la créature tant qu’elle est en jeu, et une même créature peut avoir les deux. Sur la carte, chaque statut a son marqueur : un crâne pour le poison, une goutte de sang pour l’hémorragie.
 
-Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de race Oiseau ont Vol, sans que leur carte le répète. Exemple : le Crapaud à peau toxique affiche « Batracien – Pacifistes », avec Peau toxique dans son encadré de texte ; le survol de « Batracien » décrit Batramorphose. Les artéfacts n’ont pas d’allégeance.
+Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de race Oiseau ont Vol, sans que leur carte le répète. Exemple : le Crapaud à Peau Toxique affiche « Batracien – Pacifistes », avec Peau toxique dans son encadré de texte ; le survol de « Batracien » décrit Batramorphose. Les artéfacts n’ont pas d’allégeance.
 
 **Exemple : Troubadour Batracien** (allégeance Armée de la Paix)
 
@@ -316,13 +316,13 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 
 **Précisions sur les cartes**
 
-- Crapaud-buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
-- Axolotl régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
-- Aigle royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
-- Axolotl régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
+- Hoplite Crapaud-Buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
+- Axolotl Régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
+- Aigle Royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
+- Axolotl Régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
 - Troubadour Batracien : il peut payer son dernier PV, et en meurt.
 - Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
-- Prêtresse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
+- Guérisseuse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
 
 **Dedans**
 

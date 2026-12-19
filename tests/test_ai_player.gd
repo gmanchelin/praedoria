@@ -111,7 +111,7 @@ func test_the_ai_ends_its_main_phase_when_nothing_is_worth_playing() -> void:
 	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
 
 
-## Une capacité qui engage la créature : elle n'attaquera pas. La Chouette tacticienne n'amène pas une
+## Une capacité qui engage la créature : elle n'attaquera pas. La Chouette Tacticienne n'amène pas une
 ## proie à sa propre portée, puisqu'elle ne pourra plus l'attaquer ; elle le fait pour une autre
 ## créature qui, elle, le pourra.
 func test_a_creature_does_not_tap_to_bring_a_target_within_its_own_reach() -> void:
@@ -181,7 +181,7 @@ func test_without_peace_to_break_the_ai_destroys_the_artifact() -> void:
 	assert_true(chosen.target.data.is_artifact())
 
 
-## Vol et Piqué : le Faucon pèlerin, en ligne arrière, ne peut rien attaquer ; il passe en ligne de
+## Vol et Piqué : le Chevalier Faucon Pèlerin, en ligne arrière, ne peut rien attaquer ; il passe en ligne de
 ## front, gagne +2/0, et tue.
 func test_a_flyer_changes_line_then_attacks() -> void:
 	var falcon := fixture.put_card(first, "faucon_pelerin", BACK, 0)
@@ -246,8 +246,8 @@ func test_the_last_front_creature_keeps_its_retreat_when_a_creature_behind_would
 # --- Décisions ------------------------------------------------------------------------------------
 
 
-## Replay (GDD, Cible qui change pendant une attaque) : le Hibou grand-duc, en ligne arrière, visait une
-## Grenouille sentinelle repliée hors de portée. L'IA rejoue l'attaque sur la Grenouille restée devant.
+## Replay (GDD, Cible qui change pendant une attaque) : le Hibou Grand-Duc, en ligne arrière, visait une
+## Grenouille Sentinelle repliée hors de portée. L'IA rejoue l'attaque sur la Grenouille restée devant.
 func test_the_ai_replays_its_attack_on_a_creature_it_can_wound() -> void:
 	var remaining := _owl_attack_replayed(fixture.card("grenouille_sentinelle"))
 	var chosen: MatchAction = birds_ai.choose_action(game)
@@ -294,7 +294,7 @@ func test_the_ai_discards_its_cheapest_card_down_to_the_hand_limit() -> void:
 	assert_eq(chosen.card, cheapest)
 
 
-## Grand-Duc stratège : les cartes que l'IA pourra payer à son prochain tour sur le dessus, la plus
+## Bubos, Grand-Duc Stratège : les cartes que l'IA pourra payer à son prochain tour sur le dessus, la plus
 ## chère d'abord, puis celle qu'elle ne pourra pas payer.
 func test_the_ai_puts_back_on_top_the_cards_it_can_pay_for_next_turn() -> void:
 	_use(MatchFixture.new("", [], true), false)
@@ -319,7 +319,7 @@ func test_the_ai_puts_back_on_top_the_cards_it_can_pay_for_next_turn() -> void:
 # --- Commandants ----------------------------------------------------------------------------------
 
 
-## Le Général Batracien en ligne arrière renforce les Batraciens en jeu : avec des Batraciens, les
+## Le Tritus, Général Batracien en ligne arrière renforce les Batraciens en jeu : avec des Batraciens, les
 ## batraciens échangent leurs commandants.
 func test_the_frogs_swap_their_commanders_to_boost_their_batrachians() -> void:
 	_use(MatchFixture.new("", [], true), false)
@@ -359,7 +359,7 @@ func test_the_birds_use_both_commanders_when_a_swap_would_gain_nothing() -> void
 	assert_true(first.front_commander.tapped and first.back_commander.tapped)
 
 
-## Un échange qui ne vaut rien ne rend pas utile l'activation d'un commandant : le Seigneur des Serres
+## Un échange qui ne vaut rien ne rend pas utile l'activation d'un commandant : le Eprex, Seigneur des Serres
 ## suffit pour tuer, le Grand-Duc reste dégagé.
 func test_a_bad_swap_does_not_make_a_useless_commander_worth_activating() -> void:
 	_use(MatchFixture.new("", [], true), false)
@@ -368,7 +368,7 @@ func test_a_bad_swap_does_not_make_a_useless_commander_worth_activating() -> voi
 	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	fixture.put(second, MatchFixture.creature(0, 0, 4), FRONT, 0)
 	assert_eq(_play_main_phase(birds_ai, FIRST_PLAYER), 1)
-	assert_true(first.front_commander.tapped, "Seigneur des Serres : +1/0, de quoi tuer")
+	assert_true(first.front_commander.tapped, "Eprex, Seigneur des Serres : +1/0, de quoi tuer")
 	assert_false(first.back_commander.tapped)
 
 
@@ -396,7 +396,7 @@ func test_the_ai_activates_a_commander_that_helps_an_attack() -> void:
 	fixture.put(second, MatchFixture.creature(0, 0, 4), FRONT, 0)
 	var chosen: MatchAction = birds_ai.choose_action(game)
 	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE_COMMANDER)
-	assert_eq(chosen.commander_line, FRONT, "Seigneur des Serres : +1/0, de quoi tuer")
+	assert_eq(chosen.commander_line, FRONT, "Eprex, Seigneur des Serres : +1/0, de quoi tuer")
 	assert_eq(chosen.targets.creature, bird)
 
 
@@ -485,7 +485,7 @@ func _attacked_frog(id: String, beside: String = "salamandre_gardienne") -> Card
 	return frog
 
 
-## Le Hibou grand-duc (Attaque 4, portée 2), en arrière 2, attaque une Grenouille sentinelle en front 3,
+## Le Hibou Grand-Duc (Attaque 4, portée 2), en arrière 2, attaque une Grenouille Sentinelle en front 3,
 ## qui se replie en arrière 3 ; `remaining` reste en front 1, à portée. Renvoie cette créature.
 func _owl_attack_replayed(remaining: CardData) -> CardInstance:
 	var owl := fixture.put_card(first, "hibou_grand_duc", BACK, 1)

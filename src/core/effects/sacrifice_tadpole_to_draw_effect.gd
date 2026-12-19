@@ -1,6 +1,6 @@
 class_name SacrificeTadpoleToDrawEffect
 extends CardEffect
-## Détruisez l'un de vos jetons Têtard pour piocher une carte (Général Batracien, ligne de front).
+## Détruisez l'un de vos jetons Têtard pour piocher une carte (Tritus, Général Batracien, ligne de front).
 
 
 func creature_target() -> CreatureTarget:
