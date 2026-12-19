@@ -92,7 +92,8 @@ Règles d'architecture, non négociables :
 
 ## Méthode de travail
 
-- **Un ticket à la fois**, dans l'ordre de `docs/TICKETS.md`.
+- Les tickets suivent l'ordre de `docs/TICKETS.md`. Des tickets qui ne touchent pas les mêmes
+  fichiers peuvent avancer en parallèle, chacun sur sa branche et dans son propre worktree.
 - Chaque règle implémentée a son test. Les critères d'acceptation du ticket deviennent des tests.
 - Avant de terminer un ticket : tous les tests passent.
 - **Un ticket = un commit**, message au format `T03: combat de base`.
@@ -107,13 +108,17 @@ Règles d'architecture, non négociables :
 - Chaque ticket a sa branche, tirée de `epic/poc` : `feature/T01-chargement-cartes`,
   `feature/T02-deroulement-tour`…
 - Ticket terminé (tous les tests passent) : pousser la branche, ouvrir une pull request vers
-  `epic/poc`, lancer `/code-review`. Gabriel relit ; quand il valide, Claude merge depuis le
-  terminal (`gh pr merge --squash --delete-branch`), avec un message au format `T03: combat de base`.
+  l'epic, lancer `/code-review` et corriger ce qu'il trouve, puis merger depuis le terminal sans
+  attendre (`gh pr merge --squash --delete-branch`), avec un message au format `T03: combat de base`.
+- **Gabriel ne relit pas le code.** Claude pousse et merge dans une epic sans attendre de
+  validation. Les critères « contrôle par Gabriel » des tickets se vérifient quand il joue l'epic,
+  avant son merge dans `develop`.
+- **Tout merge dans `develop` ou dans `main` attend la confirmation de Gabriel.**
 - Stratégie de merge :
   - feature → epic : squash. L'epic garde un commit par ticket.
   - epic → develop : pas de squash (merge `--no-ff`). `develop` garde l'historique complet de tous
     les développements et fait foi.
   - develop → main : squash. `main` ne reçoit que des commits propres, une sorte de versionnage.
-    On ne touche pas à `main` pour l'instant.
+    Après chaque squash, `main` est mergée dans `develop` pour que les historiques ne divergent pas.
 - Fin du POC : `epic/poc` est mergée dans `develop` quand tout marche.
 - Ne jamais commiter directement sur `main` ni sur `develop`.
