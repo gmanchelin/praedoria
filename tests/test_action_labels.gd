@@ -83,7 +83,8 @@ func test_a_deck_order_lists_the_cards_from_the_top() -> void:
 	var names: Array[String] = []
 	for card: CardInstance in action.order:
 		names.append(card.data.display_name)
-	assert_eq(ActionLabels.of(action, with_commanders.game), "Remettre sur le deck : %s (dessus)" % ", puis ".join(names))
+	var expected: String = "Remettre sur le deck, du dessus vers le dessous : %s" % ", ".join(names)
+	assert_eq(ActionLabels.of(action, with_commanders.game), expected)
 
 
 func _labels() -> Array[String]:

@@ -122,6 +122,34 @@ func test_the_ai_passes_without_delay() -> void:
 	assert_eq(screen.game.state.active_player_index, BIRDS)
 
 
+## Le joueur ne voit jamais les cartes que l'IA regarde sur son deck (Grand-Duc stratège).
+func test_the_player_never_sees_the_cards_the_ai_looks_at() -> void:
+	screen.game.state.players[BIRDS].swap_commanders()
+	screen.ai = LookingAi.new(BIRDS)
+	for _step: int in MAX_ACTIONS:
+		if screen.game.awaited_decision() == MatchState.Decision.DECK_ORDER or not screen.is_ai_thinking():
+			break
+		screen.finish_ai_thinking()
+	assert_eq(screen.game.awaited_decision(), MatchState.Decision.DECK_ORDER, "l'IA regarde son deck")
+	assert_false(screen.deck_order_panel().visible)
+	screen.finish_ai_thinking()
+	assert_ne(screen.game.awaited_decision(), MatchState.Decision.DECK_ORDER, "l'IA a remis ses cartes")
+	assert_false(screen.deck_order_panel().visible)
+
+
+## Même une IA boguée, bloquée au moment de remettre ses cartes, ne les montre pas au joueur.
+func test_a_stuck_ai_does_not_show_the_cards_it_looks_at() -> void:
+	screen.game.state.players[BIRDS].swap_commanders()
+	screen.ai = LookingThenStuckAi.new(BIRDS)
+	for _step: int in MAX_ACTIONS:
+		if not screen.is_ai_thinking():
+			break
+		screen.finish_ai_thinking()
+	assert_push_error("L'IA ne peut plus jouer : elle n'a aucune action")
+	assert_eq(screen.game.awaited_decision(), MatchState.Decision.DECK_ORDER)
+	assert_false(screen.deck_order_panel().visible)
+
+
 ## Si l'IA ne peut plus jouer (un bug), l'écran le dit au lieu de rester sur « réfléchit… ».
 func test_an_ai_without_action_stops_with_a_clear_message() -> void:
 	screen.ai = StuckAi.new(BIRDS)
@@ -310,6 +338,27 @@ class PassingAi:
 		for action: MatchAction in ActionCatalog.legal_actions(game, player_index):
 			if action.kind == MatchAction.Kind.PASS:
 				return action
+		return super.choose_action(game)
+
+
+## Une IA qui active le Grand-Duc stratège dès qu'elle le peut : elle regarde son deck.
+class LookingAi:
+	extends AiPlayer
+
+	func choose_action(game: Match) -> MatchAction:
+		for action: MatchAction in ActionCatalog.legal_actions(game, player_index):
+			if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER and action.commander_line == Board.Line.FRONT:
+				return action
+		return super.choose_action(game)
+
+
+## Une IA boguée, qui regarde son deck puis n'a aucune action pour remettre ses cartes.
+class LookingThenStuckAi:
+	extends LookingAi
+
+	func choose_action(game: Match) -> MatchAction:
+		if game.awaited_decision() == MatchState.Decision.DECK_ORDER:
+			return null
 		return super.choose_action(game)
 
 

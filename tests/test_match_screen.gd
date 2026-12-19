@@ -209,6 +209,27 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_true(result.ok, result.reason)
 
 
+## Le Grand-Duc stratège fait regarder les 3 cartes du dessus du deck : une fenêtre les montre, le
+## joueur les numérote dans l'ordre où il les piochera, puis confirme.
+func test_the_player_orders_the_cards_put_back_on_the_deck_in_a_window() -> void:
+	_birds_look_at_their_deck()
+	var panel: DeckOrderPanel = screen.deck_order_panel()
+	assert_true(panel.visible)
+	assert_string_contains(screen.instruction_text(), "choisissez leur ordre dans la fenêtre")
+	var views: Array[CardView] = panel.card_views()
+	assert_eq(views.size(), 3)
+	var chosen: Array[CardInstance] = [views[2].card, views[0].card, views[1].card]
+	for index: int in [2, 0, 1]:
+		views[index].clicked.emit(views[index])
+	panel.confirm()
+	assert_false(panel.visible)
+	assert_true(performed[-1].ok)
+	assert_ne(screen.game.awaited_decision(), MatchState.Decision.DECK_ORDER)
+	var deck: Array[CardInstance] = screen.game.state.players[BIRDS].deck
+	var from_the_top: Array[CardInstance] = [deck[-1], deck[-2], deck[-3]]
+	assert_eq_deep(from_the_top, chosen)
+
+
 ## Clique les éléments de l'action ; si d'autres actions désignent les mêmes, la choisit dans la liste.
 func _play_like_a_player(action: MatchAction) -> void:
 	var count: int = performed.size()
@@ -226,6 +247,27 @@ func _play_like_a_player(action: MatchAction) -> void:
 		screen.cancel_selection()
 		screen.perform(action)
 	assert_same(performed_actions[-1], action, "le clic joue l'action choisie, pas une autre")
+
+
+## Les oiseaux, au premier tour, mettent le Grand-Duc stratège en ligne de front et l'activent : ils
+## regardent les 3 cartes du dessus de leur deck.
+func _birds_look_at_their_deck() -> void:
+	screen.game.state.players[BIRDS].swap_commanders()
+	if screen.game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN:
+		screen.perform(_legal_action(BIRDS, MatchAction.Kind.PASS))
+	var look: MatchAction = null
+	for action: MatchAction in ActionCatalog.legal_actions(screen.game, BIRDS):
+		if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER and action.commander_line == Board.Line.FRONT:
+			look = action
+	screen.perform(look)
+	assert_eq(screen.game.awaited_decision(), MatchState.Decision.DECK_ORDER)
+
+
+func _legal_action(player_index: int, kind: MatchAction.Kind) -> MatchAction:
+	for action: MatchAction in ActionCatalog.legal_actions(screen.game, player_index):
+		if action.kind == kind:
+			return action
+	return null
 
 
 ## Le Troubadour Batracien (prêté aux oiseaux), en combat, puis une grenouille qu'il peut attaquer.

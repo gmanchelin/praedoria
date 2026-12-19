@@ -49,7 +49,6 @@ const MAX_RANDOM_SEED: int = 1000000
 const LISTED_DECISIONS: Array[MatchState.Decision] = [
 	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
 	MatchState.Decision.NEW_ATTACK_TARGET, MatchState.Decision.HAND_DISCARD, MatchState.Decision.EFFECT_DISCARD,
-	MatchState.Decision.DECK_ORDER,
 ]
 const PHASE_NAMES: Dictionary[MatchState.Phase, String] = {
 	MatchState.Phase.NOT_STARTED: "Avant le match",
@@ -118,6 +117,7 @@ var _log_text: RichTextLabel
 var _response_panel: ModalPanel
 var _response_label: Label
 var _discard_panel: ModalPanel
+var _deck_order_panel: DeckOrderPanel
 var _discard_grid: GridContainer
 var _end_panel: ModalPanel
 var _end_label: Label
@@ -147,7 +147,7 @@ func start_new_match(new_seed: int) -> void:
 	_ai_failure = ""
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
 	_log_text.clear()
-	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel]:
+	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel]:
 		panel.close()
 	game = _factory.create_poc(new_seed)
 	if game == null:
@@ -243,6 +243,11 @@ func is_response_question_open() -> bool:
 
 func is_end_panel_open() -> bool:
 	return _end_panel.visible
+
+
+## La fenêtre où le joueur ordonne les cartes qu'il remet sur son deck.
+func deck_order_panel() -> DeckOrderPanel:
+	return _deck_order_panel
 
 
 ## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
@@ -578,7 +583,7 @@ func _instruction() -> String:
 		MatchState.Decision.EFFECT_DISCARD:
 			return "%s choisit la carte à défausser." % who
 		MatchState.Decision.DECK_ORDER:
-			return "%s remet les cartes regardées sur son deck : choisissez leur ordre à droite." % who
+			return "%s remet les cartes regardées sur son deck : choisissez leur ordre dans la fenêtre." % who
 	return "Le match est terminé."
 
 
@@ -614,6 +619,7 @@ func _update_panels() -> void:
 	var state: MatchState = game.state
 	if state.is_over():
 		_response_panel.close()
+		_deck_order_panel.close()
 		if state.outcome == MatchState.Outcome.VICTORY:
 			var side: ScenarioSide = _factory.scenario.sides[state.winner_index]
 			_end_label.text = "Victoire : %s (%s) !" % [side.allegiance, side.people]
@@ -631,6 +637,19 @@ func _update_panels() -> void:
 		_response_panel.open()
 	else:
 		_response_panel.close()
+	_update_deck_order_panel(decision)
+
+
+## Le joueur ordonne les cartes qu'il regarde dans leur fenêtre, ouverte tant que le moteur attend
+## cet ordre ; elle garde les numéros déjà choisis.
+func _update_deck_order_panel(decision: MatchState.Decision) -> void:
+	var ordering: bool = (
+		decision == MatchState.Decision.DECK_ORDER and not _ai_thinking and game.awaited_player() == viewer_index
+	)
+	if not ordering:
+		_deck_order_panel.close()
+	elif not _deck_order_panel.visible:
+		_deck_order_panel.show_cards(game, game.cards_to_put_back(), viewer_index)
 
 
 # --- Clics ----------------------------------------------------------------------------------------
@@ -897,6 +916,17 @@ func _build_panels() -> void:
 	_choice_panel.content.add_child(_choice_box)
 	_choice_panel.add_buttons(["Annuler"])[0].pressed.connect(cancel_selection)
 	add_child(_choice_panel)
+	_deck_order_panel = DeckOrderPanel.new(_glossary)
+	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
+	add_child(_deck_order_panel)
+
+
+## L'ordre choisi dans la fenêtre : l'écran joue l'action du moteur qui remet les cartes ainsi.
+func _on_deck_order_confirmed(order: Array[CardInstance]) -> void:
+	for action: MatchAction in picker.actions:
+		if action.kind == MatchAction.Kind.PUT_BACK_ON_DECK and action.order == order:
+			perform(action)
+			return
 
 
 func _open_choice(actions: Array[MatchAction]) -> void:
