@@ -97,12 +97,12 @@ static func _register_commanders() -> void:
 	_front_effects["general_batracien"] = ChooseOneEffect.new(
 		[CreateTadpolesEffect.new(1), SacrificeTadpoleToDrawEffect.new()] as Array[CardEffect]
 	)
-	# Arrière : « Engager : vos Batraciens en jeu gagnent +1/+2 jusqu'à votre prochain tour. »
-	_back_effects["general_batracien"] = RaceBoostEffect.new("Batracien", 1, 2)
-	# Front : « Engager : soignez 2 PV à l'une de vos créatures. »
-	_front_effects["pretresse_du_grand_etang"] = HealCreatureEffect.new(2)
-	# Arrière : « Engager : piochez une carte, puis défaussez une carte. »
-	_back_effects["pretresse_du_grand_etang"] = DrawThenDiscardEffect.new(1)
+	# Arrière : « Engager : vos Batraciens en jeu gagnent +1/+1 jusqu'à votre prochain tour. »
+	_back_effects["general_batracien"] = RaceBoostEffect.new("Batracien", 1, 1)
+	# Front : « Engager : piochez une carte, puis défaussez une carte. »
+	_front_effects["pretresse_du_grand_etang"] = DrawThenDiscardEffect.new(1)
+	# Arrière : « Engager : soignez 2 PV à l'une de vos créatures. »
+	_back_effects["pretresse_du_grand_etang"] = HealCreatureEffect.new(2)
 	# Front : « Engager : l'une de vos créatures Oiseau gagne +1/0 jusqu'à la fin du tour. »
 	_front_effects["seigneur_des_serres"] = BuffCreatureEffect.new(
 		1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN, CardEffect.CreatureTarget.OWN, "Oiseau"

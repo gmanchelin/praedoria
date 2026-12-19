@@ -190,10 +190,13 @@ func test_a_hand_discard_offers_each_card_of_the_hand() -> void:
 		assert_same(discards[index].card, first.hand[index])
 
 
+## La Prêtresse du Grand-Étang, en ligne de front, fait piocher puis défausser.
 func test_an_effect_discard_offers_each_card_of_the_hand() -> void:
-	_use(MatchFixture.new("", [], true))
+	_use(MatchFixture.new("", [], true), false)
+	second.swap_commanders()
+	game.start()
 	fixture.end_turn()
-	game.activate_commander(SECOND_PLAYER, BACK)
+	game.activate_commander(SECOND_PLAYER, FRONT)
 	assert_eq(game.awaited_decision(), MatchState.Decision.EFFECT_DISCARD)
 	var discards := ActionCatalog.legal_actions(game, SECOND_PLAYER)
 	assert_eq(discards.size(), second.hand.size())

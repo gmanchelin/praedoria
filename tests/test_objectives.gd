@@ -9,7 +9,7 @@ const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
 ## Les seuils du scénario du POC.
 const PEACE_THRESHOLD: int = 3
-const CONQUEST_THRESHOLD: int = 5
+const CONQUEST_THRESHOLD: int = 7
 ## La Paix se gagne à partir du 2e tour de l'adversaire.
 const PEACE_FROM_OPPONENT_TURN: int = 2
 ## L'adversaire sans créature rapporte la Conquête à partir du 2e tour des oiseaux.
