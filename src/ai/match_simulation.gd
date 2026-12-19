@@ -30,13 +30,27 @@ static func play_game(seed_value: int, report: SimulationReport) -> void:
 		allegiances.append(side.allegiance)
 	report.set_allegiances(allegiances)
 	game.start()
-	var why_not: String = play_to_the_end(game)
+	record_result(report, seed_value, game, play_to_the_end(game), allegiances)
+
+
+## Ajoute au bilan la partie de cette graine : `why_not` dit ce qui l'a arrêtée, vide si rien. Une
+## partie qui n'est pas terminée, ou terminée sans vainqueur valide, est une partie en erreur, jamais
+## une victoire.
+static func record_result(
+	report: SimulationReport, seed_value: int, game: Match, why_not: String, allegiances: Array[String]
+) -> void:
+	var state: MatchState = game.state
+	if why_not == "" and not state.is_over():
+		why_not = "la partie s'est arrêtée avant la fin (erreur du moteur ?)."
+	var has_winner: bool = state.winner_index >= 0 and state.winner_index < allegiances.size()
+	if why_not == "" and state.outcome == MatchState.Outcome.VICTORY and not has_winner:
+		why_not = "victoire sans vainqueur (joueur %d)." % state.winner_index
 	if why_not != "":
 		report.add_failure(seed_value, why_not)
-	elif game.state.outcome == MatchState.Outcome.TIE:
-		report.add_tie(seed_value, game.state.turn_number)
+	elif state.outcome == MatchState.Outcome.TIE:
+		report.add_tie(seed_value, state.turn_number)
 	else:
-		report.add_victory(allegiances[game.state.winner_index], game.state.turn_number)
+		report.add_victory(allegiances[state.winner_index], state.turn_number)
 
 
 ## Fait jouer l'IA pour chaque joueur jusqu'à la fin du match. Renvoie "" si le match se termine,
@@ -55,6 +69,10 @@ static func play_to_the_end(game: Match) -> String:
 		if action == null:
 			return "action %d : le joueur %d n'a aucune action." % [step, player_index]
 		var result: ActionResult = action.perform(game)
+		if result == null:
+			return "action %d (%s) : le moteur s'est arrêté sur une erreur." % [
+				step, MatchAction.Kind.keys()[action.kind]
+			]
 		if not result.ok:
 			return "action %d (%s) refusée : %s" % [step, MatchAction.Kind.keys()[action.kind], result.reason]
 	if game.state.is_over():

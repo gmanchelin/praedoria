@@ -162,43 +162,82 @@ static func own_buff_score(
 
 ## Déplacer une créature adverse (Chouette tacticienne) : ce que gagne ma meilleure attaque contre
 ## elle, sans la créature qui s'engage pour la déplacer. Déplacer l'une des miennes (Repli dans le
-## Grand-Étang) : la tirer de l'attaque déclarée.
+## Grand-Étang) : la tirer de l'attaque déclarée. Reculer la seule entité d'une ligne de front ne sert
+## à rien : la ligne arrière avance aussitôt, et elle avec.
 static func _move_score(
 	view: AiView, effect: MoveCreatureEffect, targets: EffectTargets, source: CardInstance
 ) -> float:
 	var creature: CardInstance = targets.creature
 	var new_line: Board.Line = targets.places[0].line
-	if view.opponent.board.contains(creature):
-		if not view.before_my_attacks_end():
-			return 0.0
-		var line: Board.Line = view.opponent.board.line_of(creature)
-		return view.best_attack_on(creature, new_line, 0, source) - view.best_attack_on(creature, line, 0, source)
-	return _dodge_score(view, creature, new_line, effect.defense_bonus)
+	if view.me.board.contains(creature):
+		return _dodge_score(view, creature, new_line, effect.defense_bonus)
+	# Seule en ligne de front, la créature adverse y revient aussitôt, avec sa ligne arrière : rien à
+	# gagner qu'on sache compter.
+	if new_line == Board.Line.BACK and AiView.empties_front_line(view.opponent, creature):
+		return 0.0
+	if not view.before_my_attacks_end():
+		return 0.0
+	var line: Board.Line = view.opponent.board.line_of(creature)
+	return view.best_attack_on(creature, new_line, 0, source) - view.best_attack_on(creature, line, 0, source)
 
 
-## La créature visée par l'attaque adverse change de ligne : l'attaque la manque si elle sort de
-## portée, et lui fait moins de mal sinon, avec la Défense gagnée.
+## Ma créature visée par l'attaque adverse change de ligne, avec la Défense gagnée : ce que j'y gagne.
 static func _dodge_score(view: AiView, creature: CardInstance, new_line: Board.Line, defense_bonus: int) -> float:
 	var attacker: CardInstance = view.game.pending_attacker()
 	if attacker == null or view.game.pending_attack_target() != creature:
 		return 0.0
 	var harm_now: float = _harm(view, creature, view.attack_damage(attacker, creature))
-	var damage_after: int = 0
-	var attacker_line: Board.Line = view.opponent.board.line_of(attacker)
-	if CombatRules.is_in_range(attacker_line, new_line, view.game.range_of(attacker)):
-		damage_after = view.attack_damage(attacker, creature, 0, defense_bonus)
-	var gain: float = harm_now - _harm(view, creature, damage_after)
+	var gain: float = harm_now - _harm_after_move(view, attacker, creature, new_line, defense_bonus)
 	return gain + AiWeights.DODGE_BONUS if gain > 0.0 else gain
 
 
-## Le mal que me ferait une attaque qui inflige `damage` à ma créature : sa mort, ou ses dégâts, et
-## ma Paix brisée.
-static func _harm(view: AiView, creature: CardInstance, damage: int) -> float:
+## Le pire que me ferait l'attaque une fois ma créature déplacée, avec sa Défense gagnée. Encore à
+## portée, elle la subit ; hors de portée, l'attaquant la rejoue sur une autre de mes entités à sa
+## portée, la pire pour moi, ou la rate s'il n'y en a aucune. Si elle quitte seule la ligne de front,
+## ma ligne arrière avance aussitôt, et elle avec (GDD, avancée automatique) : voir _harm_after_advance.
+static func _harm_after_move(
+	view: AiView, attacker: CardInstance, creature: CardInstance, new_line: Board.Line, defense_bonus: int
+) -> float:
+	if new_line == Board.Line.BACK and AiView.empties_front_line(view.me, creature):
+		return _harm_after_advance(view, attacker, creature, defense_bonus)
+	var attacker_line: Board.Line = view.opponent.board.line_of(attacker)
+	if CombatRules.is_in_range(attacker_line, new_line, view.game.range_of(attacker)):
+		return _harm(view, creature, view.attack_damage(attacker, creature, 0, defense_bonus))
+	var harm: float = 0.0
+	for other: CardInstance in view.replay_targets(attacker, creature):
+		harm = maxf(harm, _harm(view, other, view.attack_damage(attacker, other)))
+	return harm
+
+
+## Ma créature, seule en ligne de front, recule : elle revient aussitôt en ligne de front avec mes
+## créatures de ligne arrière ; mes artéfacts restent. L'attaque se poursuit sur elle, ou, si une autre
+## créature est arrivée sur la ligne visée, se rejoue sur la pire de mes entités à portée. (Mes
+## artéfacts, restés en ligne arrière, ne sont pas à portée : l'attaquant atteignait ma ligne de front.)
+static func _harm_after_advance(
+	view: AiView, attacker: CardInstance, creature: CardInstance, defense_bonus: int
+) -> float:
+	var attacker_line: Board.Line = view.opponent.board.line_of(attacker)
+	var attack_range: int = view.game.range_of(attacker)
+	var harm: float = _harm(view, creature, view.attack_damage(attacker, creature, 0, defense_bonus))
+	for entity: CardInstance in view.me.board.entities():
+		if entity == creature:
+			continue
+		var line: Board.Line = Board.Line.FRONT if entity.data.is_creature() else view.me.board.line_of(entity)
+		if CombatRules.is_in_range(attacker_line, line, attack_range):
+			harm = maxf(harm, _harm(view, entity, view.attack_damage(attacker, entity)))
+	return harm
+
+
+## Le mal que me ferait une attaque qui inflige `damage` à mon entité : sa mort, ou ses dégâts ; pour
+## une créature, ma Paix brisée en plus. Un artéfact compte moins (AiWeights.ARTIFACT_WEIGHT).
+static func _harm(view: AiView, entity: CardInstance, damage: int) -> float:
 	if damage <= 0:
 		return 0.0
 	var harm: float = float(damage)
-	if damage >= view.game.remaining_hp_of(creature):
-		harm = AiWeights.KILL_BONUS + view.value_of(creature)
+	if damage >= view.game.remaining_hp_of(entity):
+		harm = AiWeights.KILL_BONUS + view.value_of(entity)
+	if not entity.data.is_creature():
+		return harm * AiWeights.ARTIFACT_WEIGHT
 	if view.my_peace_at_stake():
 		harm += AiWeights.PEACE_BREAK_BONUS
 	return harm

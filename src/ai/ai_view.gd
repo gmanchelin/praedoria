@@ -87,16 +87,19 @@ func can_still_attack(creature: CardInstance) -> bool:
 ## portée en plus. Une créature qui doit être attaquée en priorité (Crapaud-buffle), si elle est à
 ## portée, est la seule cible.
 func reachable_targets(creature: CardInstance, from_line: Board.Line, extra_range: int = 0) -> Array[CardInstance]:
-	var attack_range: int = game.range_of(creature) + extra_range
-	var in_range: Array[CardInstance] = []
-	var first: Array[CardInstance] = []
-	for entity: CardInstance in opponent.board.entities():
-		if CombatRules.is_in_range(from_line, opponent.board.line_of(entity), attack_range):
-			in_range.append(entity)
-			var effect: CardEffect = EffectRegistry.effect_of(entity.data.id)
-			if effect != null and effect.must_be_attacked_first():
-				first.append(entity)
-	return first if not first.is_empty() else in_range
+	return _in_reach(opponent.board, from_line, game.range_of(creature) + extra_range, null)
+
+
+## Mes entités que l'attaquant adverse pourrait viser au replay, si `leaving`, sa cible, sortait de sa
+## portée (GDD, Cible qui change pendant une attaque).
+func replay_targets(attacker: CardInstance, leaving: CardInstance) -> Array[CardInstance]:
+	return _in_reach(me.board, opponent.board.line_of(attacker), game.range_of(attacker), leaving)
+
+
+## Cette créature est la seule entité de la ligne de front de son propriétaire : si elle recule, la
+## ligne de front vide, sa ligne arrière avance aussitôt, et elle avec (GDD, Portée et lignes).
+static func empties_front_line(owner: PlayerState, creature: CardInstance) -> bool:
+	return owner.board.line_of(creature) == Board.Line.FRONT and owner.board.entities_in(Board.Line.FRONT).size() == 1
 
 
 ## Les dégâts qu'infligerait cette attaque (Attaque − Défense, Piqué, Curée), avec `extra_attack` pour
@@ -187,6 +190,23 @@ func threat_to(creature: CardInstance) -> int:
 		if CombatRules.is_in_range(opponent.board.line_of(enemy), line, game.range_of(enemy)):
 			worst = maxi(worst, attack_damage(enemy, creature))
 	return worst
+
+
+## Les entités de `board` qu'une attaque de cette portée atteint depuis `from_line`, sans `excluded` :
+## celles qui doivent être attaquées en priorité (Crapaud-buffle), s'il y en a à portée.
+func _in_reach(
+	board: Board, from_line: Board.Line, attack_range: int, excluded: CardInstance
+) -> Array[CardInstance]:
+	var in_range: Array[CardInstance] = []
+	var first: Array[CardInstance] = []
+	for entity: CardInstance in board.entities():
+		if entity == excluded or not CombatRules.is_in_range(from_line, board.line_of(entity), attack_range):
+			continue
+		in_range.append(entity)
+		var effect: CardEffect = EffectRegistry.effect_of(entity.data.id)
+		if effect != null and effect.must_be_attacked_first():
+			first.append(entity)
+	return first if not first.is_empty() else in_range
 
 
 ## Une autre entité adverse à portée doit être attaquée en priorité (Crapaud-buffle).

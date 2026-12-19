@@ -63,6 +63,30 @@ func test_a_game_that_cannot_finish_is_reported_with_its_seed() -> void:
 	assert_false(report.is_clean())
 
 
+## Une partie qui s'arrête sans être finie (le moteur a échoué) est une erreur, pas une victoire.
+func test_a_game_stopped_before_its_end_is_a_failure() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	MatchSimulation.record_result(report, 9, MatchFactory.new().create_poc(9), "", ALLEGIANCES)
+	assert_eq(report.games, 0)
+	var expected: Array[String] = ["graine 9 : la partie s'est arrêtée avant la fin (erreur du moteur ?)."]
+	assert_eq_deep(report.failures, expected)
+
+
+func test_a_victory_without_a_winner_is_a_failure() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	var game: Match = MatchFactory.new().create_poc(9)
+	game.state.outcome = MatchState.Outcome.VICTORY
+	MatchSimulation.record_result(report, 9, game, "", ALLEGIANCES)
+	assert_eq(report.games, 0)
+	assert_eq(report.failures.size(), 1)
+	assert_string_contains(report.failures[0], "victoire sans vainqueur")
+	game.state.winner_index = 1
+	MatchSimulation.record_result(report, 9, game, "", ALLEGIANCES)
+	assert_eq(report.wins[ALLEGIANCES[1]], 1)
+
+
 func test_a_clean_report_has_no_tie_and_no_failure() -> void:
 	var report := SimulationReport.new()
 	report.set_allegiances(ALLEGIANCES)

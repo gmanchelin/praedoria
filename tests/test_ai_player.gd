@@ -133,6 +133,15 @@ func test_a_creature_taps_to_bring_a_target_within_another_creature_reach() -> v
 	assert_eq(chosen.targets.creature, prey)
 
 
+## Seule en ligne de front, la créature adverse que la Chouette ferait reculer reviendrait aussitôt
+## (avancée automatique) : l'IA ne s'engage pas pour rien.
+func test_a_creature_does_not_move_back_the_only_enemy_front_creature() -> void:
+	fixture.put_card(first, "chouette_tacticienne", BACK, 0)
+	fixture.put(first, MatchFixture.creature(3, 0, 1, 2), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 2, 1), FRONT, 0)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
 # --- Combat ---------------------------------------------------------------------------------------
 
 
@@ -190,7 +199,8 @@ func test_a_flyer_changes_line_then_attacks() -> void:
 	assert_eq(attack.target, prey)
 
 
-## Repli dans le Grand-Étang : la créature attaquée, qui serait blessée, recule hors de portée.
+## Repli dans le Grand-Étang : la créature attaquée, qui serait blessée, recule hors de portée ;
+## l'attaque rejouée ne blesserait pas la Salamandre restée devant.
 func test_the_ai_answers_an_attack_with_a_retreat_when_its_creature_would_be_wounded() -> void:
 	var frog := _attacked_frog("grenouille_sentinelle")
 	assert_eq(game.awaited_player(), SECOND_PLAYER, "le défenseur peut répondre")
@@ -203,6 +213,33 @@ func test_the_ai_answers_an_attack_with_a_retreat_when_its_creature_would_be_wou
 
 func test_the_ai_keeps_its_retreat_when_the_attack_does_no_harm() -> void:
 	_attacked_frog("salamandre_gardienne")
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
+## Hors de portée, la créature n'est plus visée : l'attaque est rejouée sur l'autre Grenouille, qui
+## serait blessée tout autant. Reculer ne sauve rien.
+func test_the_ai_keeps_its_retreat_when_the_replay_would_wound_another_creature() -> void:
+	_attacked_frog("grenouille_sentinelle", "grenouille_sentinelle")
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+
+
+## Seule en ligne de front, la créature qui recule y revient aussitôt (avancée automatique), mais
+## garde +0/+2 : l'attaque ne la blesse plus.
+func test_the_last_front_creature_retreats_for_the_defense_it_gains() -> void:
+	var frog := _attacked_frog("grenouille_sentinelle", "")
+	var chosen: MatchAction = frogs_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.CAST_SPELL)
+	assert_eq(chosen.targets.creature, frog)
+	assert_true(chosen.perform(game).ok)
+	fixture.pass_all()
+	assert_eq(second.board.line_of(frog), FRONT, "elle est revenue en ligne de front")
+	assert_eq(frog.damage, 0, "l'attaque ne l'a pas blessée")
+
+
+## La ligne arrière avance avec elle : l'attaque rejouée blesserait la Grenouille arrivée devant.
+func test_the_last_front_creature_keeps_its_retreat_when_a_creature_behind_would_be_wounded() -> void:
+	_attacked_frog("grenouille_sentinelle", "")
+	fixture.put_card(second, "grenouille_sentinelle", BACK, 1)
 	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.PASS)
 
 
@@ -358,12 +395,14 @@ func _peace_board() -> CardInstance:
 	return wounder
 
 
-## Une Buse attaque cette créature des batraciens, qui ont Repli dans le Grand-Étang en main et de
-## quoi le lancer. Renvoie la créature attaquée.
-func _attacked_frog(id: String) -> CardInstance:
+## Une Buse attaque la créature `id` des batraciens, en ligne de front avec la créature `beside`
+## (aucune si vide) ; ils ont Repli dans le Grand-Étang en main, et de quoi le lancer. Renvoie la
+## créature attaquée.
+func _attacked_frog(id: String, beside: String = "salamandre_gardienne") -> CardInstance:
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	var frog := fixture.put_card(second, id, FRONT, 0)
-	fixture.put_card(second, "grenouille_sentinelle", FRONT, 1)
+	if beside != "":
+		fixture.put_card(second, beside, FRONT, 1)
 	fixture.to_hand(second, "repli_dans_le_grand_etang")
 	second.resources = 1
 	_to_combat(FIRST_PLAYER)
