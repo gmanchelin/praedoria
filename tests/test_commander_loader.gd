@@ -29,7 +29,7 @@ func test_commander_fields_are_read() -> void:
 	assert_eq(general.id, "general_batracien")
 	assert_eq(general.display_name, "Général Batracien")
 	assert_string_contains(general.front_effect_text, "invoquez un jeton Têtard")
-	assert_string_contains(general.back_effect_text, "+1/+2")
+	assert_string_contains(general.back_effect_text, "+1/+1")
 
 
 func test_missing_back_effect_gives_a_clear_error() -> void:

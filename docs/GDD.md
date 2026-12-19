@@ -172,14 +172,14 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
 - L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
-- Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+2 aux Batraciens en jeu.
+- Exemple, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
 - Le scénario fixe les commandants de chaque camp et leur ligne de départ ; le joueur peut les échanger sur l’écran d’avant-combat.
 
 **Précisions sur les commandants du POC**
 
 - Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
-- Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +2 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
-- Prêtresse du Grand-Étang, arrière : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
+- Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
+- Prêtresse du Grand-Étang, front : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
 - Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
 - Grand-Duc stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
 
@@ -302,7 +302,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 5 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
 
 - Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
 - La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
