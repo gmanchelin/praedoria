@@ -7,7 +7,7 @@ axolotl_regenerant,Axolotl Régénérant,2,Créature,4,1,1,3,1,Batracien,Pacifis
 dendrobate,Archer Dendrobate,2,Créature,4,2,1,3,2,Batracien,Pacifistes,Peau toxique,
 troubadour_batracien,Troubadour Batracien,2,Créature,3,1,1,2,2,Batracien,Pacifistes,,Engager et perdre 1 PV : engagez une créature adverse jusqu'à la fin du prochain tour.
 pretresse_de_la_couveuse,Guérisseuse de la Couveuse,2,Créature,4,0,2,3,1,Batracien,Pacifistes,,Engager : soignez 3 PV à l'une de vos créatures.
-crapaud_buffle,Hoplite Crapaud-buffle,2,Créature,5,2,4,5,1,Batracien,Pacifistes,,Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité.
+crapaud_buffle,Hoplite Crapaud-Buffle,2,Créature,5,2,4,5,1,Batracien,Pacifistes,,Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité.
 grande_salamandre_ancestrale,Soldat Salamandre Ancestrale,1,Créature,7,4,4,6,1,Batracien,Pacifistes,,"Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1."
 grappe_d_oeufs_du_grand_etang,Grappe d'Œufs du Grand-Étang,2,Artéfact biologique,4,,1,4,,,,,Engager : invoquez un jeton Têtard 0/0 (1 PV).
 palissade_de_roseaux,Palissade de Roseaux,1,Artéfact technologique,2,,2,3,,,,,Engager : l'une de vos créatures gagne +0/+2 jusqu'à la fin du tour adverse.

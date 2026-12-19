@@ -896,7 +896,7 @@ func _why_creature_cannot_attack(player: PlayerState, attacker: CardInstance, ta
 
 
 ## La cible peut-elle être choisie pour cette attaque ? À la déclaration et au replay. Une créature
-## adverse qui doit être attaquée en priorité (Hoplite Crapaud-buffle), si elle est à portée, doit être visée.
+## adverse qui doit être attaquée en priorité (Hoplite Crapaud-Buffle), si elle est à portée, doit être visée.
 func _why_target_cannot_be_attacked(player: PlayerState, attacker: CardInstance, target: CardInstance) -> String:
 	var why_not: String = _why_target_out_of_reach(player, attacker, target)
 	if why_not != "" or _must_be_attacked_first(target):

@@ -316,7 +316,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 
 **Précisions sur les cartes**
 
-- Hoplite Crapaud-buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
+- Hoplite Crapaud-Buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
 - Axolotl Régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
 - Aigle Royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 - Axolotl Régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.

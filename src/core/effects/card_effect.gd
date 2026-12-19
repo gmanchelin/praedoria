@@ -88,7 +88,7 @@ func attack_bonus_when_attacking(attacker: CardInstance) -> int:
 	return 0
 
 
-## Les créatures adverses qui peuvent attaquer cette créature doivent la viser (Hoplite Crapaud-buffle).
+## Les créatures adverses qui peuvent attaquer cette créature doivent la viser (Hoplite Crapaud-Buffle).
 func must_be_attacked_first() -> bool:
 	return false
 
