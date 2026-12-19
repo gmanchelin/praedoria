@@ -240,15 +240,14 @@ func test_after_a_swap_each_commander_produces_the_effect_of_its_new_line() -> v
 	fixture.end_turn()
 	fixture.end_turn()
 	var salamander := fixture.put_card(second, "salamandre_gardienne", FRONT, 0)
-	salamander.damage = 2
-	assert_true(
-		game.activate_commander(SECOND_PLAYER, FRONT, EffectTargets.on(salamander)).ok,
-		"la Prêtresse, devant, soigne"
-	)
-	assert_eq(salamander.damage, 0)
+	var hand_size: int = second.hand.size()
+	assert_true(game.activate_commander(SECOND_PLAYER, FRONT).ok, "la Prêtresse, devant, fait piocher")
+	assert_eq(second.hand.size(), hand_size + 1)
+	assert_true(game.discard_for_effect(SECOND_PLAYER, second.hand.back()).ok, "puis défausser")
+	fixture.pass_all()
 	assert_true(game.activate_commander(SECOND_PLAYER, BACK).ok, "le Général, derrière, renforce les Batraciens")
 	assert_eq(game.attack_of(salamander), 3)
-	assert_eq(game.defense_of(salamander), 5)
+	assert_eq(game.defense_of(salamander), 4)
 
 
 # --- Général Batracien ----------------------------------------------------------------------------
@@ -331,13 +330,13 @@ func test_the_general_at_the_back_strengthens_your_batrachians_until_your_next_t
 	var stranger := fixture.put(second, MatchFixture.creature(1, 1, 3), FRONT, 2)
 	assert_true(game.activate_commander(SECOND_PLAYER, BACK).ok)
 	assert_eq(game.attack_of(frog), 2)
-	assert_eq(game.defense_of(frog), 4)
+	assert_eq(game.defense_of(frog), 3)
 	assert_eq(game.defense_of(tadpole), 0, "un Têtard est un Bébé Batracien")
 	assert_eq(game.defense_of(stranger), 1)
 	var latecomer := fixture.put_card(second, "salamandre_gardienne", BACK, 0)
 	assert_eq(game.defense_of(latecomer), 3, "seuls les Batraciens déjà en jeu en profitent")
 	fixture.end_turn()
-	assert_eq(game.defense_of(frog), 4, "le bonus dure pendant le tour adverse")
+	assert_eq(game.defense_of(frog), 3, "le bonus dure pendant le tour adverse")
 	fixture.end_turn()
 	assert_eq(game.attack_of(frog), 1)
 	assert_eq(game.defense_of(frog), 2)
@@ -346,8 +345,7 @@ func test_the_general_at_the_back_strengthens_your_batrachians_until_your_next_t
 # --- Prêtresse du Grand-Étang ---------------------------------------------------------------------
 
 
-func test_the_priestess_at_the_front_heals_2_hp_to_one_of_your_creatures() -> void:
-	second.swap_commanders()
+func test_the_priestess_at_the_back_heals_2_hp_to_one_of_your_creatures() -> void:
 	game.start()
 	_to_second_player_main()
 	var buffalo := fixture.put_card(second, "crapaud_buffle", FRONT, 0)
@@ -355,13 +353,14 @@ func test_the_priestess_at_the_front_heals_2_hp_to_one_of_your_creatures() -> vo
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	bird.damage = 1
 	_assert_refused(
-		game.activate_commander(SECOND_PLAYER, FRONT, EffectTargets.on(bird)), "Ciblez l'une de vos créatures."
+		game.activate_commander(SECOND_PLAYER, BACK, EffectTargets.on(bird)), "Ciblez l'une de vos créatures."
 	)
-	assert_true(game.activate_commander(SECOND_PLAYER, FRONT, EffectTargets.on(buffalo)).ok)
+	assert_true(game.activate_commander(SECOND_PLAYER, BACK, EffectTargets.on(buffalo)).ok)
 	assert_eq(buffalo.damage, 1)
 
 
-func test_the_priestess_at_the_back_draws_then_waits_for_the_discard_of_your_choice() -> void:
+func test_the_priestess_at_the_front_draws_then_waits_for_the_discard_of_your_choice() -> void:
+	second.swap_commanders()
 	game.start()
 	_to_second_player_main()
 	fixture.put_card(first, "buse_chasseresse", FRONT, 0)
@@ -372,7 +371,7 @@ func test_the_priestess_at_the_back_draws_then_waits_for_the_discard_of_your_cho
 	game.events.decision_required.connect(
 		func(_player_index: int, decision: MatchState.Decision) -> void: decisions.append(decision)
 	)
-	assert_true(game.activate_commander(SECOND_PLAYER, BACK).ok)
+	assert_true(game.activate_commander(SECOND_PLAYER, FRONT).ok)
 	assert_eq(second.hand.size(), hand_size + 1)
 	assert_eq(game.awaited_decision(), MatchState.Decision.EFFECT_DISCARD)
 	assert_eq(game.awaited_player(), SECOND_PLAYER)
@@ -386,9 +385,10 @@ func test_the_priestess_at_the_back_draws_then_waits_for_the_discard_of_your_cho
 
 
 func test_while_the_priestess_waits_for_a_discard_nothing_else_can_be_done() -> void:
+	second.swap_commanders()
 	game.start()
 	_to_second_player_main()
-	game.activate_commander(SECOND_PLAYER, BACK)
+	game.activate_commander(SECOND_PLAYER, FRONT)
 	_assert_refused(game.end_phase(SECOND_PLAYER), "Choisissez d'abord la carte à défausser.")
 	_assert_refused(game.discard_for_effect(FIRST_PLAYER, first.hand[0]), "Ce n'est pas à vous de défausser.")
 	_assert_refused(game.discard_for_effect(SECOND_PLAYER, first.hand[0]), "Cette carte n'est pas dans votre main.")

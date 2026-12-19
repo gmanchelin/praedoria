@@ -32,7 +32,7 @@ func test_the_screen_presents_the_scenario_and_its_seed() -> void:
 ## La prédiction de l'Oracle sur l'objectif adverse, chiffres compris, en italique et entre guillemets,
 ## à côté de son portrait.
 func test_the_oracle_predicts_the_opponent_objective() -> void:
-	var prediction: String = "Les serres ne quitteront pas l’étang avant d’avoir fauché 5 des nôtres."
+	var prediction: String = "Les serres ne quitteront pas l’étang avant d’avoir fauché 7 des nôtres."
 	assert_eq(pre_combat.oracle_text(), "« %s »" % prediction)
 	assert_true(pre_combat.is_oracle_text_italic())
 	assert_not_null(pre_combat.portrait())
@@ -56,9 +56,9 @@ func test_the_player_sees_his_commanders_and_their_effects() -> void:
 	assert_eq(texts[0], "\n".join([
 		"Ligne de front", "Général Batracien",
 		"Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",
-		"Ligne arrière : Engager : vos Batraciens en jeu gagnent +1/+2 jusqu'à votre prochain tour.",
+		"Ligne arrière : Engager : vos Batraciens en jeu gagnent +1/+1 jusqu'à votre prochain tour.",
 	]))
-	assert_string_starts_with(texts[1], "Ligne arrière\nPrêtresse du Grand-Étang\nEngager : piochez une carte")
+	assert_string_starts_with(texts[1], "Ligne arrière\nPrêtresse du Grand-Étang\nEngager : soignez 2 PV")
 
 
 ## GDD : les effets des deux commandants adverses, que l'Oracle ne révèle pas avant cet écran.
@@ -76,7 +76,7 @@ func test_the_player_swaps_his_commanders_before_the_combat() -> void:
 	assert_eq(setup.back_commanders[BATRACHIANS].id, "general_batracien")
 	assert_eq(setup.front_commanders[BIRDS].id, "seigneur_des_serres", "ceux de l'adversaire ne bougent pas")
 	var texts: Array[String] = pre_combat.own_commander_texts()
-	assert_string_starts_with(texts[0], "Ligne de front\nPrêtresse du Grand-Étang\nEngager : soignez 2 PV")
+	assert_string_starts_with(texts[0], "Ligne de front\nPrêtresse du Grand-Étang\nEngager : piochez une carte")
 	assert_string_starts_with(texts[1], "Ligne arrière\nGénéral Batracien\nEngager : vos Batraciens")
 
 
