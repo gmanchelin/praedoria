@@ -22,6 +22,56 @@ func test_the_simulation_reports_a_win_rate_per_allegiance() -> void:
 	assert_gt(report.average_turns(), 0.0)
 	for allegiance: String in ALLEGIANCES:
 		assert_string_contains(report.summary(), "%s : %d victoires" % [allegiance, report.wins[allegiance]])
+	# T11 : le perdant de chaque partie a son compteur, sous son seuil.
+	var objectives: Array[ObjectiveData] = MatchFactory.new().create_poc_setup(FIRST_SEED).objectives
+	var defeat_count: int = 0
+	for index: int in ALLEGIANCES.size():
+		var allegiance: String = ALLEGIANCES[index]
+		var defeats: int = report.defeats.get(allegiance, 0)
+		assert_eq(defeats, report.games - report.tie_seeds.size() - report.wins[allegiance])
+		defeat_count += defeats
+		if defeats > 0:
+			assert_eq(report.thresholds[allegiance], objectives[index].threshold)
+			assert_lt(report.average_defeat_counter(allegiance), float(objectives[index].threshold))
+	assert_eq(defeat_count, GAME_COUNT - report.tie_seeds.size(), "un perdant par partie gagnée")
+
+
+## T11 : la simulation se joue sur le terrain du scénario, ou sans terrain, pour mesurer les decks
+## seuls.
+func test_the_simulation_plays_on_the_scenario_terrain_or_without_terrain() -> void:
+	assert_string_contains(MatchSimulation.run(1, FIRST_SEED).summary(), "Terrain : Marécage")
+	var without_terrain: SimulationReport = MatchSimulation.run(1, FIRST_SEED, Callable(), true)
+	assert_string_contains(without_terrain.summary(), "Terrain : aucun")
+	assert_eq(without_terrain.games, 1)
+
+
+## T11 : le bilan donne le compteur moyen de chaque allégeance dans ses défaites, sur son seuil : il
+## dit si elle est passée près de la victoire.
+func test_the_report_gives_the_average_counter_of_each_allegiance_in_its_defeats() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	report.add_victory(ALLEGIANCES[0], 10)
+	report.add_defeat_counter(ALLEGIANCES[1], 4, 7)
+	report.add_victory(ALLEGIANCES[0], 12)
+	report.add_defeat_counter(ALLEGIANCES[1], 5, 7)
+	report.add_victory(ALLEGIANCES[1], 14)
+	report.add_defeat_counter(ALLEGIANCES[0], 2, 3)
+	assert_eq(report.average_defeat_counter(ALLEGIANCES[1]), 4.5)
+	assert_string_contains(
+		report.summary(), "Pacifistes : 2 victoires (66,7 %), compteur moyen dans ses défaites : 2,0 / 3"
+	)
+	assert_string_contains(
+		report.summary(), "Armée des prédateurs : 1 victoires (33,3 %), compteur moyen dans ses défaites : 4,5 / 7"
+	)
+
+
+func test_an_allegiance_that_never_lost_has_no_average_defeat_counter() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	report.add_victory(ALLEGIANCES[0], 10)
+	report.add_defeat_counter(ALLEGIANCES[1], 4, 7)
+	assert_eq(report.average_defeat_counter(ALLEGIANCES[0]), 0.0)
+	assert_string_contains(report.summary(), "Pacifistes : 1 victoires (100,0 %)\n")
 
 
 func test_the_simulation_calls_back_after_each_game() -> void:
@@ -71,6 +121,7 @@ func test_a_game_stopped_before_its_end_is_a_failure() -> void:
 	assert_eq(report.games, 0)
 	var expected: Array[String] = ["graine 9 : la partie s'est arrêtée avant la fin (erreur du moteur ?)."]
 	assert_eq_deep(report.failures, expected)
+	assert_true(report.defeats.is_empty(), "pas de compteur pour une partie en erreur")
 
 
 func test_a_victory_without_a_winner_is_a_failure() -> void:

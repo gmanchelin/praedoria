@@ -3,7 +3,7 @@ crecerelle_eclaireuse,Crécerelle éclaireuse,3,Créature,1,2,0,1,1,Oiseau,Armé
 pie_grieche_ecorcheuse,Pie-grièche écorcheuse,3,Créature,2,2,1,2,1,Oiseau,Armée des prédateurs,,"Quand cette créature tue une créature au combat, piochez une carte."
 buse_chasseresse,Buse chasseresse,3,Créature,3,3,1,3,1,Oiseau,Armée des prédateurs,,
 faucon_pelerin,Faucon pèlerin,2,Créature,3,3,0,2,1,Oiseau,Armée des prédateurs,,"Piqué : si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne +2/0 pour cette attaque."
-balbuzard_pecheur,Balbuzard pêcheur,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,,"Sur le terrain Marécage, cette créature a +1/0."
+balbuzard_pecheur,Balbuzard pêcheur,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,,"Sur le terrain Marécage, cette créature a +2/0."
 chouette_tacticienne,Chouette tacticienne,2,Créature,4,2,1,3,2,Oiseau,Armée des prédateurs,,Engager : changez de ligne une créature adverse.
 milan_depeceur,Milan dépeceur,2,Créature,4,3,1,3,1,Oiseau,Armée des prédateurs,Serres coupantes,
 hibou_grand_duc,Hibou grand-duc,2,Créature,5,4,2,4,2,Oiseau,Armée des prédateurs,,

@@ -31,8 +31,10 @@ var _cards: Dictionary[String, CardData] = {}
 ## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut. `objectives` : celui
 ## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut. `with_commanders` : les commandants
 ## du scénario du POC (le Général Batracien et le Seigneur des Serres devant), aucun par défaut.
+## `terrain` : un terrain construit par le test, à la place de celui de `terrain_id`.
 func _init(
-	terrain_id: String = "", objectives: Array[ObjectiveData] = [], with_commanders: bool = false
+	terrain_id: String = "", objectives: Array[ObjectiveData] = [], with_commanders: bool = false,
+	terrain: TerrainData = null
 ) -> void:
 	for path: String in DECK_PATHS:
 		for card: CardData in CardLoader.new().load_file(path):
@@ -49,6 +51,8 @@ func _init(
 	if terrain_id != "":
 		setup.terrain = TerrainLoader.find(TerrainLoader.new().load_file(TERRAINS_PATH), terrain_id)
 		assert(setup.terrain != null, "terrain « %s » absent de %s." % [terrain_id, TERRAINS_PATH])
+	if terrain != null:
+		setup.terrain = terrain
 	setup.objectives = objectives
 	if with_commanders:
 		_add_poc_commanders(setup)

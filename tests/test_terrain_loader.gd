@@ -18,8 +18,8 @@ func test_the_swamp_is_loaded_with_its_bonus_and_its_token() -> void:
 	assert_not_null(swamp)
 	assert_eq(swamp.display_name, "Marécage")
 	assert_eq(swamp.bonus_race, "Batracien")
-	assert_eq(swamp.bonus_attack, 1)
-	assert_eq(swamp.bonus_defense, 1)
+	assert_eq(swamp.bonus_attack, 0)
+	assert_eq(swamp.bonus_defense, 0)
 	assert_eq(swamp.bonus_hp, 1)
 	assert_eq(swamp.main_phase_token_id, CardIds.TADPOLE_TOKEN)
 

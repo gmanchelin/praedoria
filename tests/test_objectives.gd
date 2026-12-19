@@ -7,8 +7,9 @@ const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
 const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
 const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
+## Les seuils du scénario du POC.
 const PEACE_THRESHOLD: int = 3
-const CONQUEST_THRESHOLD: int = 7
+const CONQUEST_THRESHOLD: int = 6
 ## La Paix se gagne à partir du 2e tour de l'adversaire.
 const PEACE_FROM_OPPONENT_TURN: int = 2
 

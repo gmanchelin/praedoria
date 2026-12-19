@@ -19,7 +19,7 @@ const POISONED_STATUS: String = "Empoisonné"
 const HEMORRHAGE_STATUS: String = "Hémorragie"
 ## Le jeton Têtard, dans data/tokens.csv.
 const TADPOLE_TOKEN: String = "tetard"
-## Le terrain Marécage, celui du scénario du POC (Balbuzard pêcheur y a +1/0).
+## Le terrain Marécage, celui du scénario du POC (Balbuzard pêcheur y a +2/0).
 const SWAMP_TERRAIN: String = "marecage"
 ## Les types d'objectifs de data/scenarios.csv (voir ObjectiveFactory).
 ## Contenir l'invasion : les Pacifistes gagnent des compteurs Paix.

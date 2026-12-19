@@ -2,6 +2,9 @@ class_name MatchSimulation
 extends RefCounted
 ## Le mode simulation (T09) : des parties du POC, IA contre IA, en headless, pour l'équilibrage. La
 ## partie de graine N est toujours la même : un nul ou une erreur se rejoue avec sa graine.
+##
+## `without_terrain` joue le scénario sans son terrain (T11) : sans le Marécage, ni ses bonus ni son
+## Têtard, pour mesurer l'équilibre des deux decks seuls.
 
 ## Garde-fou : une partie qui dépasse ce nombre d'actions ne se termine pas (un bug à étudier).
 const MAX_ACTIONS: int = 20000
@@ -9,22 +12,28 @@ const MAX_ACTIONS: int = 20000
 
 ## Joue `game_count` parties, de graines first_seed, first_seed + 1… `on_game_played`, s'il est donné,
 ## est appelé après chaque partie avec le nombre de parties jouées.
-static func run(game_count: int, first_seed: int, on_game_played: Callable = Callable()) -> SimulationReport:
+static func run(
+	game_count: int, first_seed: int, on_game_played: Callable = Callable(), without_terrain: bool = false
+) -> SimulationReport:
 	var report := SimulationReport.new()
 	for offset: int in game_count:
-		play_game(first_seed + offset, report)
+		play_game(first_seed + offset, report, without_terrain)
 		if on_game_played.is_valid():
 			on_game_played.call(offset + 1)
 	return report
 
 
 ## Joue la partie de cette graine jusqu'au bout et l'ajoute au bilan.
-static func play_game(seed_value: int, report: SimulationReport) -> void:
+static func play_game(seed_value: int, report: SimulationReport, without_terrain: bool = false) -> void:
 	var factory := MatchFactory.new()
-	var game: Match = factory.create_poc(seed_value)
-	if game == null:
+	var setup: MatchSetup = factory.create_poc_setup(seed_value)
+	if setup == null:
 		report.add_failure(seed_value, "match impossible à monter : " + ", ".join(factory.errors))
 		return
+	if without_terrain:
+		setup.terrain = null
+	report.terrain_name = setup.terrain.display_name if setup.terrain != null else SimulationReport.NO_TERRAIN
+	var game := Match.new(setup)
 	var allegiances: Array[String] = []
 	for side: ScenarioSide in factory.scenario.sides:
 		allegiances.append(side.allegiance)
@@ -51,6 +60,11 @@ static func record_result(
 		report.add_tie(seed_value, state.turn_number)
 	else:
 		report.add_victory(allegiances[state.winner_index], state.turn_number)
+	if why_not == "" and state.outcome == MatchState.Outcome.VICTORY:
+		for player_index: int in allegiances.size():
+			var objective: Objective = game.objective_of(player_index)
+			if player_index != state.winner_index and objective != null:
+				report.add_defeat_counter(allegiances[player_index], objective.counter, objective.threshold)
 
 
 ## Fait jouer l'IA pour chaque joueur jusqu'à la fin du match. Renvoie "" si le match se termine,
