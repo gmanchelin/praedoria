@@ -25,6 +25,18 @@ func test_the_poc_match_follows_its_scenario() -> void:
 	assert_eq(game.state.players[BIRDS].back_commander.data.id, "grand_duc_stratege")
 
 
+## L'écran d'avant-combat ajuste la configuration du match (position des commandants du joueur) avant
+## que le match existe.
+func test_the_setup_of_the_poc_match_can_be_adjusted_before_the_match() -> void:
+	var setup: MatchSetup = factory.create_poc_setup(SEED)
+	assert_not_null(setup, ", ".join(factory.errors))
+	assert_eq(setup.seed_value, SEED)
+	setup.swap_starting_commanders(BATRACHIANS)
+	var game := Match.new(setup)
+	assert_eq(game.state.players[BATRACHIANS].front_commander.data.id, "pretresse_du_grand_etang")
+	assert_eq(game.state.players[BATRACHIANS].back_commander.data.id, "general_batracien")
+
+
 func test_each_player_plays_the_deck_of_his_people() -> void:
 	var game: Match = factory.create_poc(SEED)
 	for player: PlayerState in game.state.players:

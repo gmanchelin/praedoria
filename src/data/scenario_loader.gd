@@ -5,13 +5,21 @@ extends CsvDataLoader
 ## commandants de départ d'un camp, et dit s'il joue en premier. L'ordre des lignes est celui des
 ## joueurs du match. Changer un seuil dans ce fichier change la condition de victoire, sans toucher au
 ## code.
+##
+## Chaque camp a aussi sa condition de victoire en clair (obligatoire) et ce qu'en prédit l'Oracle au
+## camp adverse (facultatif), que montre l'écran d'avant-combat. Leurs chiffres s'écrivent {threshold}
+## et {from_opponent_turn}.
 
 const COLUMNS: Array[String] = [
 	"scenario", "name", "terrain", "people", "allegiance", "plays_first", "objective", "threshold",
-	"from_opponent_turn", "front_commander", "back_commander",
+	"from_opponent_turn", "front_commander", "back_commander", "objective_text", "oracle_text",
 ]
+## Une marque qui reste après remplacement des chiffres : « {mot} ».
+const MARK_PATTERN: String = "\\{[^}]*\\}"
 const YES: String = "oui"
 const NO: String = "non"
+
+var _mark_regex: RegEx = RegEx.create_from_string(MARK_PATTERN)
 
 
 ## Le scénario de cet id, ou null.
@@ -95,7 +103,23 @@ func _parse_side(row: Dictionary, problems: Array[String]) -> ScenarioSide:
 	side.back_commander_id = _read_commander_id(row, "back_commander", "d'arrière", problems)
 	if side.front_commander_id != "" and side.front_commander_id == side.back_commander_id:
 		problems.append("le même commandant ne peut pas commander les deux lignes.")
+	side.objective_text = _read_required_text(
+		row, "objective_text", "la condition de victoire en clair est vide.", problems
+	)
+	side.oracle_text = row["oracle_text"]
+	_check_marks(side, "objective_text", side.objective_text, problems)
+	_check_marks(side, "oracle_text", side.oracle_text, problems)
 	return side
+
+
+## Une marque inconnue resterait telle quelle à l'écran : c'est une erreur de données.
+func _check_marks(side: ScenarioSide, column: String, text: String, problems: Array[String]) -> void:
+	var unknown: RegExMatch = _mark_regex.search(side.with_numbers(text))
+	if unknown != null:
+		problems.append(
+			"%s : marque inconnue « %s » (connues : {%s}, {%s})."
+			% [column, unknown.get_string(), ScenarioSide.THRESHOLD_MARK, ScenarioSide.START_TURN_MARK]
+		)
 
 
 func _read_commander_id(row: Dictionary, column: String, line_name: String, problems: Array[String]) -> String:

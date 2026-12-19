@@ -37,6 +37,13 @@ var allegiances: Array[AllegianceData] = []
 ## Le match de ce scénario, avant son début : l'UI s'abonne à ses événements, puis appelle start().
 ## `seed_value` : la même graine donne le même match.
 func create(scenario_id: String, seed_value: int) -> Match:
+	var setup: MatchSetup = create_setup(scenario_id, seed_value)
+	return Match.new(setup) if setup != null else null
+
+
+## La configuration du match de ce scénario, que l'écran d'avant-combat montre et ajuste (position des
+## commandants du joueur) avant de lancer le match ; null si elle ne peut pas être montée.
+func create_setup(scenario_id: String, seed_value: int) -> MatchSetup:
 	errors.clear()
 	terrain = null
 	traits = []
@@ -72,12 +79,16 @@ func create(scenario_id: String, seed_value: int) -> Match:
 	if not errors.is_empty():
 		return null
 	setup.apply_scenario(scenario, terrain, commanders)
-	return Match.new(setup)
+	return setup
 
 
 ## Le match du POC : L'invasion du Grand-Étang.
 func create_poc(seed_value: int) -> Match:
 	return create(POC_SCENARIO, seed_value)
+
+
+func create_poc_setup(seed_value: int) -> MatchSetup:
+	return create_setup(POC_SCENARIO, seed_value)
 
 
 func _load_scenario(scenario_id: String) -> ScenarioData:

@@ -20,6 +20,7 @@ func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
+	screen.launch_combat()
 	performed.clear()
 	results.clear()
 	screen.action_performed.connect(
@@ -27,6 +28,31 @@ func before_each() -> void:
 			performed.append(action)
 			results.append(result)
 	)
+
+
+## Contre l'IA, l'écran d'avant-combat présente le match ; il commence quand le joueur le lance.
+func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
+	screen.start_new_match(SEED)
+	assert_true(screen.pre_combat_screen().visible)
+	assert_null(screen.game, "le match n'existe pas encore")
+	assert_false(screen.is_ai_thinking())
+	assert_eq(screen.pre_combat_screen().objective_heading(), "Votre condition de victoire : Contenir l'invasion")
+	screen.pre_combat_screen().launch()
+	assert_false(screen.pre_combat_screen().visible)
+	assert_not_null(screen.game)
+	assert_true(screen.is_ai_thinking(), "les Prédateurs Aériens commencent")
+
+
+## Critère T10 : le bouton lance le match avec la bonne configuration.
+func test_the_match_starts_with_the_commanders_placed_before_the_combat() -> void:
+	screen.start_new_match(SEED)
+	screen.pre_combat_screen().swap_commanders()
+	screen.pre_combat_screen().launch()
+	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
+	assert_eq(batrachians.front_commander.data.id, "pretresse_du_grand_etang")
+	assert_eq(batrachians.back_commander.data.id, "general_batracien")
+	assert_eq(screen.game.state.players[BIRDS].front_commander.data.id, "seigneur_des_serres")
+	assert_eq(screen.seed_value, SEED)
 
 
 func test_by_default_the_player_faces_the_ai_which_plays_the_birds() -> void:
@@ -182,6 +208,7 @@ func test_after_its_delay_the_ai_without_a_useful_answer_hands_back() -> void:
 ## Une partie entière : le joueur joue au hasard parmi les actions de l'écran, l'IA joue les Oiseaux.
 func test_a_whole_match_against_the_ai_ends() -> void:
 	screen.start_new_match(PLAYED_SEED)
+	screen.launch_combat()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = PLAYED_SEED
 	var steps: int = 0

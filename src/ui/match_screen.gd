@@ -118,6 +118,9 @@ var _response_panel: ModalPanel
 var _response_label: Label
 var _discard_panel: ModalPanel
 var _deck_order_panel: DeckOrderPanel
+## L'écran d'avant-combat, et la configuration du match qu'il présente avant de le lancer.
+var _pre_combat: PreCombatScreen
+var _setup: MatchSetup = null
 var _discard_grid: GridContainer
 var _end_panel: ModalPanel
 var _end_label: Label
@@ -134,7 +137,8 @@ func _ready() -> void:
 	start_new_match(_initial_seed())
 
 
-## Monte un nouveau match du POC avec cette graine et le lance.
+## Monte un nouveau match du POC avec cette graine. Contre l'IA, l'écran d'avant-combat le présente
+## d'abord, et le joueur le lance (launch_combat) ; à deux joueurs, il se lance aussitôt.
 func start_new_match(new_seed: int) -> void:
 	seed_value = new_seed
 	_response_answered = false
@@ -149,10 +153,24 @@ func start_new_match(new_seed: int) -> void:
 	_log_text.clear()
 	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel]:
 		panel.close()
-	game = _factory.create_poc(new_seed)
-	if game == null:
+	game = null
+	_pre_combat.visible = false
+	_setup = _factory.create_poc_setup(new_seed)
+	if _setup == null:
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
+	if ai != null:
+		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
+	else:
+		launch_combat()
+
+
+## Lance le match présenté, dans la configuration choisie avant le combat.
+func launch_combat() -> void:
+	if _setup == null or game != null:
+		return
+	_pre_combat.visible = false
+	game = Match.new(_setup)
 	_glossary.set_data(_factory.traits, _factory.races, _factory.allegiances)
 	_names.clear()
 	for side: ScenarioSide in _factory.scenario.sides:
@@ -250,6 +268,10 @@ func deck_order_panel() -> DeckOrderPanel:
 	return _deck_order_panel
 
 
+func pre_combat_screen() -> PreCombatScreen:
+	return _pre_combat
+
+
 ## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
 func choice_actions() -> Array[MatchAction]:
 	if not _choice_panel.visible:
@@ -328,7 +350,7 @@ func _input(event: InputEvent) -> void:
 func _refresh() -> void:
 	_choice_panel.close()
 	if ai != null:
-		viewer_index = RulesConfig.PLAYER_COUNT - 1 - ai_player_index
+		viewer_index = _human_index()
 	elif game.awaited_player() >= 0:
 		viewer_index = game.awaited_player()
 	var actions: Array[MatchAction] = []
@@ -336,6 +358,11 @@ func _refresh() -> void:
 		actions = ActionCatalog.legal_actions(game, viewer_index)
 	picker = ActionPicker.new(actions, game)
 	_update_view()
+
+
+## Contre l'IA, le joueur joue l'autre camp.
+func _human_index() -> int:
+	return RulesConfig.PLAYER_COUNT - 1 - ai_player_index
 
 
 ## Après une action du joueur : l'IA prend son délai. Le joueur n'a plus d'action, et l'écran ne
@@ -756,6 +783,9 @@ func _build_layout() -> void:
 	_add_info_label(board_column, BOTTOM_PLAYER)
 	_add_hand_row(board_column, BOTTOM_PLAYER)
 	_build_panels()
+	_pre_combat = PreCombatScreen.new()
+	_pre_combat.launch_requested.connect(launch_combat)
+	add_child(_pre_combat)
 	_ai_timer = Timer.new()
 	_ai_timer.one_shot = true
 	_ai_timer.timeout.connect(_on_ai_timer_timeout)
