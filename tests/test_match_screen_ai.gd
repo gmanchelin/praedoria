@@ -44,6 +44,25 @@ func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
 	assert_true(screen.is_ai_thinking(), "les Prédateurs Aériens commencent")
 
 
+## La musique de combat part au lancement du combat ; l'écran d'avant-combat est silencieux.
+func test_the_battle_music_plays_during_the_combat_only() -> void:
+	assert_true(screen.is_music_playing(), "le combat est lancé")
+	screen.start_new_match(SEED)
+	assert_false(screen.is_music_playing(), "l'écran d'avant-combat")
+	screen.pre_combat_screen().launch()
+	assert_true(screen.is_music_playing())
+
+
+## La musique boucle après son intro : son import fixe le point de reprise, qu'une réimportation
+## pourrait effacer.
+func test_the_battle_music_loops_after_its_intro() -> void:
+	var music: AudioStreamOggVorbis = load(MatchScreen.BATTLE_MUSIC_PATH) as AudioStreamOggVorbis
+	assert_not_null(music)
+	assert_true(music.loop)
+	assert_gt(music.loop_offset, 0.0, "l'intro ne se rejoue pas")
+	assert_lt(music.loop_offset, music.get_length())
+
+
 ## Critère T10 : le bouton lance le match avec la bonne configuration.
 func test_the_match_starts_with_the_commanders_placed_before_the_combat() -> void:
 	screen.start_new_match(SEED)
