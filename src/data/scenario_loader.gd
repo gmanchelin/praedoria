@@ -7,12 +7,13 @@ extends CsvDataLoader
 ## code.
 ##
 ## Chaque camp a aussi sa condition de victoire en clair (obligatoire) et ce qu'en prédit l'Oracle au
-## camp adverse (facultatif), que montre l'écran d'avant-combat. Leurs chiffres s'écrivent {threshold}
-## et {from_opponent_turn}.
+## camp adverse (facultatif), que montre l'écran d'avant-combat. Leurs chiffres s'écrivent {threshold},
+## {from_opponent_turn} et {from_own_turn}.
 
 const COLUMNS: Array[String] = [
 	"scenario", "name", "terrain", "people", "allegiance", "plays_first", "objective", "threshold",
-	"from_opponent_turn", "front_commander", "back_commander", "objective_text", "oracle_text",
+	"from_opponent_turn", "from_own_turn", "front_commander", "back_commander", "objective_text",
+	"oracle_text",
 ]
 ## Une marque qui reste après remplacement des chiffres : « {mot} ».
 const MARK_PATTERN: String = "\\{[^}]*\\}"
@@ -117,8 +118,11 @@ func _check_marks(side: ScenarioSide, column: String, text: String, problems: Ar
 	var unknown: RegExMatch = _mark_regex.search(side.with_numbers(text))
 	if unknown != null:
 		problems.append(
-			"%s : marque inconnue « %s » (connues : {%s}, {%s})."
-			% [column, unknown.get_string(), ScenarioSide.THRESHOLD_MARK, ScenarioSide.START_TURN_MARK]
+			"%s : marque inconnue « %s » (connues : {%s}, {%s}, {%s})."
+			% [
+				column, unknown.get_string(), ScenarioSide.THRESHOLD_MARK, ScenarioSide.OPPONENT_START_TURN_MARK,
+				ScenarioSide.OWN_START_TURN_MARK,
+			]
 		)
 
 
@@ -137,17 +141,34 @@ func _read_commander_id(row: Dictionary, column: String, line_name: String, prob
 func _parse_objective(row: Dictionary, problems: Array[String]) -> ObjectiveData:
 	var objective := ObjectiveData.new()
 	objective.type = row["objective"]
-	if not ObjectiveFactory.is_known(objective.type):
+	var known := ObjectiveFactory.is_known(objective.type)
+	if not known:
 		problems.append(
 			"objectif inconnu : « %s » (connus : %s)."
 			% [objective.type, ", ".join(PackedStringArray(ObjectiveFactory.TYPES))]
 		)
 	objective.threshold = _read_int(row, "threshold", 1, problems)
-	if ObjectiveFactory.needs_start_turn(objective.type):
-		objective.from_opponent_turn = _read_int(row, "from_opponent_turn", 1, problems)
-	elif row["from_opponent_turn"] != "":
-		problems.append("tour adverse de départ : inutile pour l'objectif « %s »." % objective.type)
+	if not known:
+		return objective  # On ne sait pas de quels tours de départ il aurait besoin.
+	objective.from_opponent_turn = _read_start_turn(
+		row, "from_opponent_turn", ObjectiveFactory.needs_opponent_start_turn(objective.type), objective.type,
+		problems
+	)
+	objective.from_own_turn = _read_start_turn(
+		row, "from_own_turn", ObjectiveFactory.needs_own_start_turn(objective.type), objective.type, problems
+	)
 	return objective
+
+
+## Le tour de départ de cette colonne, si l'objectif en a besoin ; sinon la cellule reste vide (0).
+func _read_start_turn(
+	row: Dictionary, column: String, needed: bool, objective_type: String, problems: Array[String]
+) -> int:
+	if needed:
+		return _read_int(row, column, 1, problems)
+	if row[column] != "":
+		problems.append("%s : inutile pour l'objectif « %s »." % [COLUMN_LABELS[column], objective_type])
+	return 0
 
 
 ## Un camp par joueur, et un seul qui joue en premier.

@@ -302,7 +302,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 6 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 6 compteurs Conquête = victoire. |
 
 - Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
 - La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
@@ -311,6 +311,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Une créature tuée rapporte un compteur Conquête si elle meurt d’une attaque ou d’une riposte, quel que soit le tour ; pas si elle meurt d’un sort, même en phase de combat, ni du poison.
 - Adversaire sans créature : la condition se vérifie à la fin de votre phase de combat, et le compteur Conquête tombe à la fin de votre tour.
 - Le départ au 2e tour adverse évite une Paix gratuite au premier tour, où l’adversaire n’a qu’1 ressource.
+- De même, l’adversaire sans créature ne rapporte de compteur Conquête qu’à partir de votre 2e tour : au premier, il n’a pas encore pu en jouer.
 - Les deux objectifs ne peuvent pas se remplir au même tour : sans créature, les Pacifistes ne gagnent pas de Paix.
 
 **Précisions sur les cartes**

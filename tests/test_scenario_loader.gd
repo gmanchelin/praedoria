@@ -5,15 +5,15 @@ const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const POC_SCENARIO: String = "invasion_du_grand_etang"
 const HEADER: String = (
 	"scenario,name,terrain,people,allegiance,plays_first,objective,threshold,from_opponent_turn,"
-	+ "front_commander,back_commander,objective_text,oracle_text\n"
+	+ "from_own_turn,front_commander,back_commander,objective_text,oracle_text\n"
 )
 const PEACE_ROW: String = (
-	"duel,Duel,marecage,Peuple A,Pacifistes,non,contenir_l_invasion,3,2,general,pretresse,"
+	"duel,Duel,marecage,Peuple A,Pacifistes,non,contenir_l_invasion,3,2,,general,pretresse,"
 	+ "Tenez {threshold} fois dès le {from_opponent_turn}e tour adverse.,\n"
 )
 const CONQUEST_ROW: String = (
-	"duel,Duel,marecage,Peuple B,Armée des prédateurs,oui,decimer_l_ennemi,7,,seigneur,grand_duc,"
-	+ "Tuez {threshold} créatures.,Ils en voudront {threshold}.\n"
+	"duel,Duel,marecage,Peuple B,Armée des prédateurs,oui,decimer_l_ennemi,7,,2,seigneur,grand_duc,"
+	+ "Tuez {threshold} créatures ou videz son plateau dès votre {from_own_turn}e tour.,Ils en voudront {threshold}.\n"
 )
 
 var loader: ScenarioLoader
@@ -38,10 +38,13 @@ func test_the_poc_scenario_is_loaded() -> void:
 	assert_eq(frogs.objective.type, CardIds.CONTAIN_INVASION_OBJECTIVE)
 	assert_eq(frogs.objective.threshold, 3)
 	assert_eq(frogs.objective.from_opponent_turn, 2)
+	assert_eq(frogs.objective.from_own_turn, 0, "la Paix n'a pas de tour de départ à elle")
 	assert_eq(birds.people, "Peuple des Prédateurs Aériens")
 	assert_eq(birds.allegiance, "Armée des prédateurs")
 	assert_eq(birds.objective.type, CardIds.DECIMATE_OBJECTIVE)
 	assert_eq(birds.objective.threshold, 6)
+	assert_eq(birds.objective.from_opponent_turn, 0, "la Conquête n'a pas de tour adverse de départ")
+	assert_eq(birds.objective.from_own_turn, 2)
 	assert_eq(scenario.first_player_index(), 1, "les Prédateurs Aériens jouent en premier")
 	assert_eq(frogs.front_commander_id, "general_batracien")
 	assert_eq(frogs.back_commander_id, "pretresse_du_grand_etang")
@@ -55,7 +58,7 @@ func test_each_side_has_its_objective_in_plain_words_and_the_oracle_prediction()
 	var scenario: ScenarioData = loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW, "test.csv")[0]
 	assert_eq(scenario.sides[0].objective_description(), "Tenez 3 fois dès le 2e tour adverse.")
 	assert_eq(scenario.sides[0].oracle_prediction(), "", "l'Oracle peut ne rien en dire")
-	assert_eq(scenario.sides[1].objective_description(), "Tuez 7 créatures.")
+	assert_eq(scenario.sides[1].objective_description(), "Tuez 7 créatures ou videz son plateau dès votre 2e tour.")
 	assert_eq(scenario.sides[1].oracle_prediction(), "Ils en voudront 7.")
 
 
@@ -65,12 +68,14 @@ func test_the_texts_of_the_poc_scenario_give_its_numbers() -> void:
 	var birds: ScenarioSide = scenario.sides[1]
 	assert_string_starts_with(frogs.objective_description(), "À partir du 2e tour de l’adversaire,")
 	assert_string_ends_with(frogs.objective_description(), "3 compteurs Paix = victoire.")
+	assert_string_contains(birds.objective_description(), "; à partir de votre 2e tour, +1 à la fin de votre tour")
 	assert_string_ends_with(birds.objective_description(), "6 compteurs Conquête = victoire.")
 	assert_eq(birds.oracle_prediction(), "Les serres ne quitteront pas l’étang avant d’avoir fauché 6 des nôtres.")
 
 
 func test_the_objective_in_plain_words_is_required() -> void:
-	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace("Tuez {threshold} créatures.", ""), "test.csv")
+	var text := "Tuez {threshold} créatures ou videz son plateau dès votre {from_own_turn}e tour."
+	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace(text, ""), "test.csv")
 	assert_eq_deep(loader.errors, ["test.csv, ligne 3 (duel) : la condition de victoire en clair est vide."])
 
 
@@ -80,7 +85,7 @@ func test_an_unknown_mark_in_a_text_gives_a_clear_error() -> void:
 		loader.errors,
 		[
 			"test.csv, ligne 3 (duel) : oracle_text : marque inconnue « {seuil} »"
-			+ " (connues : {threshold}, {from_opponent_turn})."
+			+ " (connues : {threshold}, {from_opponent_turn}, {from_own_turn})."
 		]
 	)
 
@@ -160,11 +165,24 @@ func test_containing_the_invasion_needs_its_start_turn() -> void:
 	assert_eq_deep(loader.errors, ["test.csv, ligne 2 (duel) : tour adverse de départ : valeur manquante."])
 
 
-func test_decimating_has_no_start_turn() -> void:
-	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace(",7,", ",7,2"), "test.csv")
+func test_decimating_has_no_opponent_start_turn() -> void:
+	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace(",7,,2,", ",7,2,2,"), "test.csv")
 	assert_eq_deep(
 		loader.errors,
 		["test.csv, ligne 3 (duel) : tour adverse de départ : inutile pour l'objectif « decimer_l_ennemi »."]
+	)
+
+
+func test_decimating_needs_its_own_start_turn() -> void:
+	loader.parse(HEADER + PEACE_ROW + CONQUEST_ROW.replace(",7,,2,", ",7,,,"), "test.csv")
+	assert_eq_deep(loader.errors, ["test.csv, ligne 3 (duel) : tour de départ : valeur manquante."])
+
+
+func test_containing_the_invasion_has_no_own_start_turn() -> void:
+	loader.parse(HEADER + PEACE_ROW.replace(",3,2,,", ",3,2,2,") + CONQUEST_ROW, "test.csv")
+	assert_eq_deep(
+		loader.errors,
+		["test.csv, ligne 2 (duel) : tour de départ : inutile pour l'objectif « contenir_l_invasion »."]
 	)
 
 
@@ -196,8 +214,8 @@ func test_a_missing_column_gives_a_clear_error() -> void:
 		loader.errors,
 		[
 			"test.csv : colonne(s) manquante(s) dans l'en-tête : terrain, people, allegiance, plays_first,"
-			+ " objective, threshold, from_opponent_turn, front_commander, back_commander, objective_text,"
-			+ " oracle_text."
+			+ " objective, threshold, from_opponent_turn, from_own_turn, front_commander, back_commander,"
+			+ " objective_text, oracle_text."
 		]
 	)
 
