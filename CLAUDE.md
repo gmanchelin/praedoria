@@ -31,6 +31,10 @@ option par défaut, et attendre la validation avant de coder la règle.
 - Lancer le match du POC : `godot --path .` (le joueur, les Batraciens, contre l'IA, les Oiseaux).
   À deux sur le même écran : `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ;
   pour rejouer une partie : `godot --path . -- --seed=1234`.
+- Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
+  `%APPDATA%\Godot\app_userdata\Praedoria\journaux`), un fichier par partie nommé avec sa date et sa
+  graine. Pour étudier une situation de jeu signalée par Gabriel, lire d'abord ce fichier. Les tests
+  de l'écran mettent `log_directory` à vide pour ne pas y écrire.
 - Simulation IA contre IA (équilibrage) :
   `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
