@@ -20,6 +20,9 @@ extends Control
 ## La musique de combat part de son début au lancement du combat ; l'écran d'avant-combat est
 ## silencieux. Le fichier boucle de lui-même : après l'intro, il reprend au point fixé dans son import
 ## (loop_offset).
+##
+## Chaque partie écrit son journal dans un fichier (MatchLogFile), dans log_directory : on peut la
+## relire après coup pour retrouver une situation de jeu non voulue.
 
 ## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
 signal action_performed(action: MatchAction, result: ActionResult)
@@ -60,6 +63,8 @@ const AI_ATTACK_DELAY_SECONDS: float = 0.9
 const MAX_AI_ACTIONS_AT_ONCE: int = 100
 const MAX_RANDOM_SEED: int = 1000000
 const BATTLE_MUSIC_PATH: String = "res://data/audio/battle_music.ogg"
+## Le dossier des journaux de partie. Sous Windows : %APPDATA%\Godot\app_userdata\Praedoria\journaux.
+const LOG_DIRECTORY: String = "user://journaux"
 ## Les décisions où la liste des choix montre d'emblée toutes les actions possibles.
 const LISTED_DECISIONS: Array[MatchState.Decision] = [
 	MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW, MatchState.Decision.TERRAIN_TOKEN,
@@ -82,6 +87,11 @@ var viewer_index: int = 0
 ## Le joueur que joue l'IA, ou NO_AI. À choisir avant que l'écran n'entre dans l'arbre ; il vaut pour
 ## chaque nouveau match.
 var ai_player_index: int = TOP_PLAYER
+## Le dossier où chaque partie écrit son journal ; vide, aucun fichier (les tests). À choisir avant que
+## l'écran n'entre dans l'arbre ; il vaut pour chaque nouveau match.
+var log_directory: String = LOG_DIRECTORY
+## Le fichier du journal de la partie en cours, ou null.
+var log_file: MatchLogFile = null
 
 var _factory: MatchFactory = MatchFactory.new()
 ## Les textes des infobulles des cartes, rechargés à chaque match avec data/.
@@ -157,6 +167,11 @@ func _ready() -> void:
 	start_new_match(_initial_seed())
 
 
+## Le jeu se ferme, ou l'écran quitte l'arbre : le fichier du journal se ferme avec lui.
+func _exit_tree() -> void:
+	_close_log_file()
+
+
 ## Monte un nouveau match du POC avec cette graine. Contre l'IA, l'écran d'avant-combat le présente
 ## d'abord, et le joueur le lance (launch_combat) ; à deux joueurs, il se lance aussitôt.
 func start_new_match(new_seed: int) -> void:
@@ -170,6 +185,7 @@ func start_new_match(new_seed: int) -> void:
 	_view_held = false
 	_held_log_lines.clear()
 	_ai_failure = ""
+	_close_log_file()
 	_attack_arrow.clear()
 	_arrow_attacker = null
 	_arrow_target = null
@@ -209,6 +225,7 @@ func launch_combat() -> void:
 	_header_label.text = "%s\nGraine : %d" % [title, seed_value]
 	if ai != null:
 		_header_label.text += "    ·    IA : %s" % _names[ai_player_index]
+	_open_log_file(title)
 	_music.play()
 	game.start()
 	if ai != null:
@@ -485,6 +502,36 @@ static func _is_attack(action: MatchAction) -> bool:
 func _stop_ai(reason: String) -> void:
 	_ai_failure = "L'IA ne peut plus jouer : %s. C'est un bug à étudier (graine %d)." % [reason, seed_value]
 	push_error(_ai_failure)
+	if log_file != null:
+		log_file.write_line(_ai_failure)
+
+
+## Le fichier du journal de la partie qui commence : un en-tête (scénario, graine, IA, place des
+## commandants choisie avant le combat, date), puis chaque ligne du journal, dès qu'elle arrive.
+func _open_log_file(title: String) -> void:
+	_close_log_file()
+	if log_directory == "":
+		return
+	var started_at: Dictionary = Time.get_datetime_dict_from_system()
+	var header: Array[String] = ["Praedoria — journal de partie", title, "Graine : %d" % seed_value]
+	header.append("IA : %s" % _names[ai_player_index] if ai != null else "Deux joueurs sur le même écran")
+	for player: PlayerState in game.state.players:
+		if player.has_commanders():
+			header.append("%s : %s (front), %s (arrière)." % [
+				_names[player.index], player.commander_on(Board.Line.FRONT).data.display_name,
+				player.commander_on(Board.Line.BACK).data.display_name,
+			])
+	header.append("Partie lancée le %s." % MatchLogFile.date_text(started_at))
+	log_file = MatchLogFile.create(log_directory, seed_value, started_at, header)
+	if log_file != null:
+		match_log.line_added.connect(log_file.write_line)
+		print("Journal de la partie : %s" % ProjectSettings.globalize_path(log_file.path))
+
+
+func _close_log_file() -> void:
+	if log_file != null:
+		log_file.close()
+		log_file = null
 
 
 func _update_view() -> void:

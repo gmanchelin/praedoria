@@ -10,6 +10,8 @@ const SEED: int = 7
 const PLAYED_SEED: int = 11
 ## Garde-fou d'une partie jouée au hasard.
 const MAX_ACTIONS: int = 3000
+## Le dossier des journaux de partie des tests qui en écrivent un : les autres n'en écrivent aucun.
+const LOG_DIRECTORY: String = "user://test_journaux_ecran"
 
 var screen: MatchScreen
 var performed: Array[MatchAction] = []
@@ -18,6 +20,7 @@ var results: Array[ActionResult] = []
 
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
+	screen.log_directory = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	screen.launch_combat()
@@ -290,7 +293,69 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 		assert_true(result.ok, result.reason)
 
 
+# --- Journal de la partie ------------------------------------------------------------------------
+
+
+## Chaque partie écrit son journal dans un fichier, nommé avec sa graine : un en-tête, avec la place
+## des commandants choisie avant le combat, puis chaque ligne du journal, dès qu'elle arrive.
+func test_each_match_writes_its_log_to_a_file() -> void:
+	screen.log_directory = LOG_DIRECTORY
+	screen.start_new_match(SEED)
+	screen.pre_combat_screen().swap_commanders()
+	screen.launch_combat()
+	_play_ai_turn()
+	var path: String = screen.log_file.path
+	assert_string_starts_with(path, LOG_DIRECTORY)
+	assert_string_ends_with(path, "_graine-%d.txt" % SEED)
+	var lines: Array[String] = _file_lines(path)
+	assert_eq_deep(lines.slice(0, 6), [
+		"Praedoria — journal de partie",
+		"L'invasion du Grand-Étang — Marécage",
+		"Graine : 7",
+		"IA : Peuple des Prédateurs Aériens",
+		"Peuple du Grand-Étang : Prêtresse du Grand-Étang (front), Général Batracien (arrière).",
+		"Peuple des Prédateurs Aériens : Seigneur des Serres (front), Grand-Duc stratège (arrière).",
+	])
+	assert_string_starts_with(lines[6], "Partie lancée le ")
+	assert_eq(lines[7], "")
+	assert_gt(screen.match_log.lines.size(), 4, "l'IA a joué son tour")
+	assert_eq_deep(lines.slice(8), screen.match_log.lines)
+	_remove_log_files()
+
+
+## Une IA qui ne peut plus jouer (un bug) le dit aussi dans le journal de la partie.
+func test_a_stuck_ai_is_noted_in_the_log_file() -> void:
+	screen.log_directory = LOG_DIRECTORY
+	screen.start_new_match(SEED)
+	screen.launch_combat()
+	screen.ai = StuckAi.new(BIRDS)
+	screen.finish_ai_thinking()
+	assert_push_error("L'IA ne peut plus jouer : elle n'a aucune action")
+	assert_eq(
+		_file_lines(screen.log_file.path)[-1],
+		"L'IA ne peut plus jouer : elle n'a aucune action. C'est un bug à étudier (graine 7)."
+	)
+	_remove_log_files()
+
+
 # --- Outils ---------------------------------------------------------------------------------------
+
+
+## Les lignes de ce fichier, sans la fin de ligne qui suit la dernière.
+static func _file_lines(path: String) -> Array[String]:
+	var lines: Array[String] = []
+	lines.assign(FileAccess.get_file_as_string(path).split("\n"))
+	if not lines.is_empty() and lines[-1] == "":
+		lines.pop_back()
+	return lines
+
+
+## Ferme le journal de la partie (une nouvelle partie le ferme), puis efface les journaux du test.
+func _remove_log_files() -> void:
+	screen.start_new_match(SEED)
+	for file_name: String in DirAccess.get_files_at(LOG_DIRECTORY):
+		DirAccess.remove_absolute(LOG_DIRECTORY.path_join(file_name))
+	DirAccess.remove_absolute(LOG_DIRECTORY)
 
 
 ## Laisse l'IA jouer jusqu'à ce que le joueur ait la main.

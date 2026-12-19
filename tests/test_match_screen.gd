@@ -19,6 +19,7 @@ var performed_actions: Array[MatchAction] = []
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.ai_player_index = MatchScreen.NO_AI
+	screen.log_directory = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	performed.clear()
