@@ -92,3 +92,12 @@ func _labels() -> Array[String]:
 	for action: MatchAction in ActionCatalog.legal_actions(game, FIRST_PLAYER):
 		labels.append(ActionLabels.of(action, game))
 	return labels
+
+
+## Le journal, lu par les deux joueurs, nomme une entité en jeu avec sa place, sans dire à qui elle est.
+func test_the_board_name_gives_the_place_without_the_side() -> void:
+	var frog := fixture.put_card(second, "grenouille_sentinelle", BACK, 2)
+	assert_eq(ActionLabels.board_name(game, frog), "Grenouille sentinelle (arrière 3)")
+	assert_eq(ActionLabels.entity_name(game, frog, FIRST_PLAYER), "Grenouille sentinelle (adverse, arrière 3)")
+	second.board.remove(frog)
+	assert_eq(ActionLabels.board_name(game, frog), "Grenouille sentinelle", "hors du plateau, son nom seul")

@@ -8,6 +8,9 @@ const PANEL_COLOR: Color = Color(0.13, 0.13, 0.17)
 
 var title_label: Label
 var content: VBoxContainer
+## La zone où la fenêtre se centre : tout l'écran, ou une colonne à droite (in_right_column).
+var _area: CenterContainer
+var _box: PanelContainer
 
 
 func _init(title: String = "") -> void:
@@ -19,11 +22,12 @@ func _init(title: String = "") -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
+	_area = CenterContainer.new()
+	_area.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_area)
 	var panel := PanelContainer.new()
+	_box = panel
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL_COLOR
 	style.border_color = CardView.BORDER_COLORS[CardView.Highlight.CLICKABLE]
@@ -31,7 +35,7 @@ func _init(title: String = "") -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(16)
 	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
+	_area.add_child(panel)
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 12)
 	panel.add_child(content)
@@ -39,6 +43,18 @@ func _init(title: String = "") -> void:
 	title_label.text = title
 	title_label.add_theme_font_size_override("font_size", 20)
 	content.add_child(title_label)
+
+
+## La fenêtre se centre dans la colonne de cette largeur, à droite de l'écran, au lieu du milieu : elle
+## laisse voir le plateau.
+func in_right_column(width: float) -> void:
+	_area.anchor_left = 1.0
+	_area.offset_left = -width
+
+
+## Le rectangle de la fenêtre à l'écran, sans le voile qui assombrit le reste.
+func box_rect() -> Rect2:
+	return _box.get_global_rect()
 
 
 func open() -> void:

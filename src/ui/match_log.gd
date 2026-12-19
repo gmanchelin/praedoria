@@ -3,6 +3,10 @@ extends RefCounted
 ## Le journal du match : chaque événement du moteur devient une ligne en français. Il ne dit que ce que
 ## les deux joueurs voient : une carte piochée, ou celles que regarde le Grand-Duc stratège, restent
 ## cachées.
+##
+## Une entité en jeu est nommée avec sa place, au moment de l'événement : « Crapaud à peau toxique
+## (arrière 2) ». Deux cartes de même nom se distinguent ainsi. La phrase qui donne déjà sa place
+## (invocation, déplacement) ne la répète pas ; une entité détruite n'a plus de place.
 
 signal line_added(text: String)
 
@@ -122,7 +126,7 @@ func _on_entity_destroyed(player_index: int, entity: CardInstance, cause: MatchE
 
 
 func _on_entity_untap_skipped_next_turn(_player_index: int, entity: CardInstance) -> void:
-	_add("%s ne se dégagera pas au prochain tour." % entity.data.display_name)
+	_add("%s ne se dégagera pas au prochain tour." % _on_board(entity))
 
 
 func _on_entity_moved(
@@ -133,24 +137,22 @@ func _on_entity_moved(
 
 
 func _on_attack_declared(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
-	_add("%s attaque %s." % [attacker.data.display_name, target.data.display_name])
+	_add("%s attaque %s." % [_on_board(attacker), _on_board(target)])
 
 
 func _on_damage_dealt(
 	_player_index: int, target: CardInstance, amount: int, _source: CardInstance, kind: MatchEvents.DamageKind,
 	_dealer_index: int
 ) -> void:
-	_add("%s perd %d PV (%s)." % [target.data.display_name, amount, DAMAGE_KINDS[kind]])
+	_add("%s perd %d PV (%s)." % [_on_board(target), amount, DAMAGE_KINDS[kind]])
 
 
 func _on_attack_missed(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
-	_add("L'attaque de %s sur %s est ratée." % [
-		attacker.data.display_name, target.data.display_name
-	])
+	_add("L'attaque de %s sur %s est ratée." % [_on_board(attacker), _on_board(target)])
 
 
 func _on_attack_retargeted(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
-	_add("%s attaque finalement %s." % [attacker.data.display_name, target.data.display_name])
+	_add("%s attaque finalement %s." % [_on_board(attacker), _on_board(target)])
 
 
 func _on_spell_cast(player_index: int, card: CardInstance, targets: EffectTargets) -> void:
@@ -166,7 +168,7 @@ func _on_spell_fizzled(_player_index: int, card: CardInstance) -> void:
 
 
 func _on_ability_activated(player_index: int, source: CardInstance, targets: EffectTargets) -> void:
-	_add("%s active %s%s." % [_names[player_index], source.data.display_name, _target_text(targets)])
+	_add("%s active %s%s." % [_names[player_index], _on_board(source), _target_text(targets)])
 
 
 func _on_commander_activated(
@@ -184,15 +186,15 @@ func _on_commanders_swapped(player_index: int, front_commander: Commander, back_
 
 
 func _on_entity_healed(_player_index: int, entity: CardInstance, amount: int) -> void:
-	_add("%s récupère %d PV." % [entity.data.display_name, amount])
+	_add("%s récupère %d PV." % [_on_board(entity), amount])
 
 
 func _on_entity_hemorrhaging(_player_index: int, entity: CardInstance) -> void:
-	_add("%s subit Hémorragie : plus aucun soin possible." % entity.data.display_name)
+	_add("%s subit Hémorragie : plus aucun soin possible." % _on_board(entity))
 
 
 func _on_entity_poisoned(_player_index: int, entity: CardInstance) -> void:
-	_add("Le poison atteint %s." % entity.data.display_name)
+	_add("Le poison atteint %s." % _on_board(entity))
 
 
 func _on_objective_progressed(player_index: int, counter: int, threshold: int) -> void:
@@ -211,7 +213,13 @@ static func _place(line: Board.Line, slot: int) -> String:
 	return ActionLabels.place_name(BoardPlace.new(line, slot))
 
 
-static func _target_text(targets: EffectTargets) -> String:
+## La cible d'un sort ou d'une capacité, à sa place d'avant l'effet : le sort est annoncé avant de se
+## résoudre (Repli dans le Grand-Étang dit d'où part la créature, puis où elle va).
+func _target_text(targets: EffectTargets) -> String:
 	if targets != null and targets.creature != null:
-		return " sur %s" % targets.creature.data.display_name
+		return " sur %s" % _on_board(targets.creature)
 	return ""
+
+
+func _on_board(entity: CardInstance) -> String:
+	return ActionLabels.board_name(_game, entity)

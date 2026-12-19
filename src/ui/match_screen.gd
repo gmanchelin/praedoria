@@ -13,6 +13,9 @@ extends Control
 ## L'écran ne contient aucune règle : il affiche l'état du moteur et ne propose que les actions que le
 ## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
 ## l'API du match. Une carte qu'on ne peut pas jouer est grisée.
+##
+## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
+## pointe la nouvelle cible d'un replay, et s'efface une fois l'attaque finie.
 
 ## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
 signal action_performed(action: MatchAction, result: ActionResult)
@@ -21,6 +24,8 @@ signal action_performed(action: MatchAction, result: ActionResult)
 const BOTTOM_PLAYER: int = 0
 const TOP_PLAYER: int = 1
 const RIGHT_PANEL_WIDTH: float = 470
+## La question de la réponse s'affiche dans la colonne de droite, plus étroite que le milieu de l'écran.
+const RESPONSE_TEXT_WIDTH: float = 420
 const FONT_SIZE: int = 14
 const BACKGROUND_COLOR: Color = Color(0.06, 0.07, 0.09)
 const NOTICE_COLOR: Color = Color(1.0, 0.5, 0.45)
@@ -32,6 +37,8 @@ const RESPONSE_QUESTION: String = (
 	"Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en main."
 	+ " Voulez-vous répondre ?"
 )
+## La même question, quand l'action est une attaque : elle dit qui attaque qui.
+const ATTACK_RESPONSE_QUESTION: String = "%s. Vous avez une réponse en main : voulez-vous répondre ?"
 ## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots.
 const PHASE_WINDOW_QUESTION: String = "Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
 ## Rejouer une partie : godot --path . -- --seed=1234
@@ -42,6 +49,9 @@ const TWO_PLAYERS_ARGUMENT: String = "--deux-joueurs"
 const NO_AI: int = -1
 ## Le délai de l'IA, le même après chaque action du joueur (moins d'une seconde, GDD).
 const AI_DELAY_SECONDS: float = 0.6
+## Après une attaque de l'IA, son délai avant l'action suivante est un peu plus long : le temps de voir
+## la flèche de l'attaque et ce qu'elle a fait. Il reste sous la seconde.
+const AI_ATTACK_DELAY_SECONDS: float = 0.9
 ## Garde-fou : l'IA ne joue jamais autant d'actions d'affilée sans délai.
 const MAX_AI_ACTIONS_AT_ONCE: int = 100
 const MAX_RANDOM_SEED: int = 1000000
@@ -128,6 +138,10 @@ var _end_label: Label
 var _choice_panel: ModalPanel
 var _choice_box: VBoxContainer
 var _choice_actions: Array[MatchAction] = []
+var _attack_arrow: AttackArrow
+## L'attaque que montre la flèche tant qu'elle n'est pas finie : son attaquant et sa cible, ou null.
+var _arrow_attacker: CardInstance = null
+var _arrow_target: CardInstance = null
 
 
 func _ready() -> void:
@@ -149,6 +163,9 @@ func start_new_match(new_seed: int) -> void:
 	_view_held = false
 	_held_log_lines.clear()
 	_ai_failure = ""
+	_attack_arrow.clear()
+	_arrow_attacker = null
+	_arrow_target = null
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
 	_log_text.clear()
 	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel]:
@@ -177,6 +194,8 @@ func launch_combat() -> void:
 		_names.append(side.people)
 	match_log = MatchLog.new(game, _names)
 	match_log.line_added.connect(_on_log_line)
+	game.events.attack_declared.connect(_on_attack_aimed)
+	game.events.attack_retargeted.connect(_on_attack_aimed)
 	var title: String = _factory.scenario.display_name
 	if _factory.terrain != null:
 		title += " — " + _factory.terrain.display_name
@@ -314,6 +333,21 @@ func slot_view(player_index: int, line: Board.Line, slot: int) -> CardView:
 	return _slot_views[_slot_id(player_index, line, slot)]
 
 
+## La flèche de l'attaque en cours, ou de la dernière, qui s'efface.
+func attack_arrow() -> AttackArrow:
+	return _attack_arrow
+
+
+## La fenêtre de la question de la réponse.
+func response_panel() -> ModalPanel:
+	return _response_panel
+
+
+## La durée du délai de l'IA en cours, ou du dernier.
+func ai_delay_seconds() -> float:
+	return _ai_timer.wait_time
+
+
 ## La main affichée de ce joueur : ses cartes si c'est le joueur attendu, leur dos sinon.
 func hand_views(player_index: int) -> Array[CardView]:
 	return _shown_views(_hand_rows[player_index])
@@ -378,9 +412,9 @@ func _hold_view_for_ai() -> void:
 	_update_choices()
 
 
-func _start_ai_delay() -> void:
+func _start_ai_delay(seconds: float = AI_DELAY_SECONDS) -> void:
 	_ai_thinking = true
-	_ai_timer.start(AI_DELAY_SECONDS)
+	_ai_timer.start(seconds)
 
 
 ## La fin du délai : l'écran rattrape le moteur, puis l'IA joue si le moteur l'attend.
@@ -399,10 +433,12 @@ func _release_view() -> void:
 
 
 ## L'IA joue tant que le moteur l'attend. Passer ne se voit pas : elle passe aussitôt. Avant une
-## action qui se voit, elle prend son délai, sauf s'il vient de s'écouler (`delay_spent`). Puis
-## l'écran montre le nouvel état ; le joueur a la main si le moteur l'attend.
+## action qui se voit, elle prend son délai, sauf s'il vient de s'écouler (`delay_spent`) ; un délai
+## plus long si elle vient d'attaquer. Puis l'écran montre le nouvel état ; le joueur a la main si le
+## moteur l'attend.
 func _play_ai(delay_spent: bool) -> void:
 	var spent: bool = delay_spent
+	var delay: float = AI_DELAY_SECONDS
 	var played: int = 0
 	while not game.state.is_over() and game.awaited_player() == ai_player_index:
 		if played == MAX_AI_ACTIONS_AT_ONCE:
@@ -414,16 +450,22 @@ func _play_ai(delay_spent: bool) -> void:
 			break
 		var seen: bool = action.kind != MatchAction.Kind.PASS
 		if seen and not spent:
-			_start_ai_delay()
+			_start_ai_delay(delay)
 			break
 		var result: ActionResult = action.perform(game)
 		played += 1
+		if seen:
+			delay = AI_ATTACK_DELAY_SECONDS if _is_attack(action) else AI_DELAY_SECONDS
 		action_performed.emit(action, result)
 		if not result.ok:
 			_stop_ai("« %s » refusée (%s)" % [ActionLabels.of(action, game), result.reason])
 			break
 		spent = spent and not seen
 	_refresh()
+
+
+static func _is_attack(action: MatchAction) -> bool:
+	return action.kind in [MatchAction.Kind.ATTACK, MatchAction.Kind.CHOOSE_NEW_TARGET]
 
 
 ## L'IA ne peut plus jouer : un bug, que la simulation aurait dû trouver. L'écran le dit au lieu de
@@ -439,6 +481,7 @@ func _update_view() -> void:
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		_update_player(player_index)
 	_update_resolution_zone()
+	_update_attack_arrow()
 	_update_highlights()
 	_update_bar()
 	_update_choices()
@@ -518,6 +561,44 @@ func _update_resolution_zone() -> void:
 		_resolution_row.add_child(view)
 
 
+## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche part de l'attaquant vers elle.
+func _on_attack_aimed(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
+	_arrow_attacker = attacker
+	_arrow_target = target
+	_attack_arrow.point(_board_view_of(attacker), _board_view_of(target))
+
+
+## Avec le plateau affiché, la flèche suit l'attaquant et la cible là où ils sont (Repli dans le
+## Grand-Étang…) ; une fois l'attaque finie, elle s'efface.
+func _update_attack_arrow() -> void:
+	if _arrow_attacker == null:
+		return
+	_attack_arrow.follow(_board_view_of(_arrow_attacker), _board_view_of(_arrow_target))
+	if game.pending_attacker() == null:
+		var misleading: bool = (
+			_shows_another_card(_attack_arrow.from_view, _arrow_attacker)
+			or _shows_another_card(_attack_arrow.to_view, _arrow_target)
+		)
+		_attack_arrow.release(not misleading)
+		_arrow_attacker = null
+		_arrow_target = null
+
+
+## La carte a quitté le plateau, et une autre est sur sa dernière place (la ligne arrière a avancé) : la
+## flèche qui s'attarderait là désignerait cette autre carte. Elle s'efface donc aussitôt.
+static func _shows_another_card(view: Control, entity: CardInstance) -> bool:
+	var card_view: CardView = view as CardView
+	return card_view != null and card_view.card != null and card_view.card != entity
+
+
+## La vue de l'emplacement où est cette entité, ou null si elle n'est plus sur le plateau.
+func _board_view_of(entity: CardInstance) -> CardView:
+	var place: BoardPlace = ActionLabels.place_of(game, entity)
+	if place == null:
+		return null
+	return slot_view(game.owner_index_of(entity), place.line, place.slot)
+
+
 func _update_highlights() -> void:
 	var clickable: Dictionary[String, bool] = picker.clickable_keys()
 	for view: CardView in _keyed_views:
@@ -593,6 +674,9 @@ func _instruction() -> String:
 				return "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase." % who
 			return "%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase." % who
 		MatchState.Decision.RESPOND:
+			var attack: String = _pending_attack_text()
+			if attack != "":
+				return "%s : %s peut répondre avec un sort rapide, ou passer." % [attack, who]
 			return "%s peut répondre avec un sort rapide, ou passer." % who
 		MatchState.Decision.PHASE_WINDOW:
 			return "%s peut jouer un sort rapide, ou passer." % who
@@ -602,7 +686,9 @@ func _instruction() -> String:
 				_factory.terrain.display_name, who
 			]
 		MatchState.Decision.NEW_ATTACK_TARGET:
-			return "L'attaque est rejouée : %s choisit sa nouvelle cible, ou y renonce." % who
+			return "L'attaque de %s est rejouée : %s choisit sa nouvelle cible, ou y renonce." % [
+				ActionLabels.entity_name(game, game.pending_attacker(), viewer_index), who
+			]
 		MatchState.Decision.HAND_DISCARD:
 			return "%s défausse jusqu'à %d cartes en main : encore %d." % [
 				who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()
@@ -660,11 +746,33 @@ func _update_panels() -> void:
 	var asked: bool = not _ai_thinking and game.awaited_player() == viewer_index and not _response_answered
 	if decision in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW] and asked:
 		_response_panel.title_label.text = _names[viewer_index]
-		_response_label.text = RESPONSE_QUESTION if decision == MatchState.Decision.RESPOND else PHASE_WINDOW_QUESTION
+		_response_label.text = _response_question(decision)
 		_response_panel.open()
 	else:
 		_response_panel.close()
 	_update_deck_order_panel(decision)
+
+
+## La question posée au joueur qui peut répondre : à une attaque, elle dit qui attaque qui.
+func _response_question(decision: MatchState.Decision) -> String:
+	if decision == MatchState.Decision.PHASE_WINDOW:
+		return PHASE_WINDOW_QUESTION
+	var attack: String = _pending_attack_text()
+	if attack == "":
+		return RESPONSE_QUESTION
+	return ATTACK_RESPONSE_QUESTION % attack
+
+
+## L'attaque qui attend une réponse, vue par le joueur affiché : « Milan dépeceur (adverse, front 2)
+## attaque Crapaud à peau toxique (arrière 2) » ; vide s'il n'y en a pas.
+func _pending_attack_text() -> String:
+	var attacker: CardInstance = game.pending_attacker()
+	if attacker == null:
+		return ""
+	return "%s attaque %s" % [
+		ActionLabels.entity_name(game, attacker, viewer_index),
+		ActionLabels.entity_name(game, game.pending_attack_target(), viewer_index),
+	]
 
 
 ## Le joueur ordonne les cartes qu'il regarde dans leur fenêtre, ouverte tant que le moteur attend
@@ -783,6 +891,11 @@ func _build_layout() -> void:
 	_add_info_label(board_column, BOTTOM_PLAYER)
 	_add_hand_row(board_column, BOTTOM_PLAYER)
 	_build_panels()
+	# Au-dessus du voile de la question de la réponse, qui porte souvent sur cette attaque ; sous les
+	# autres fenêtres.
+	_attack_arrow = AttackArrow.new()
+	add_child(_attack_arrow)
+	move_child(_attack_arrow, _response_panel.get_index() + 1)
 	_pre_combat = PreCombatScreen.new()
 	_pre_combat.launch_requested.connect(launch_combat)
 	add_child(_pre_combat)
@@ -920,8 +1033,11 @@ func _add_title(parent: Control, text: String) -> void:
 
 
 func _build_panels() -> void:
+	# À droite, sur la colonne des choix, qui attendent la décision : le plateau et la flèche de
+	# l'attaque restent visibles.
 	_response_panel = ModalPanel.new()
-	_response_label = _response_panel.add_text("")
+	_response_panel.in_right_column(RIGHT_PANEL_WIDTH)
+	_response_label = _response_panel.add_text("", RESPONSE_TEXT_WIDTH)
 	var response_buttons: Array[Button] = _response_panel.add_buttons(["Répondre", "Passer"])
 	response_buttons[0].pressed.connect(answer_response)
 	response_buttons[1].pressed.connect(_on_pass_response)

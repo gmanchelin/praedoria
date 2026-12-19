@@ -4,6 +4,7 @@ extends GutTest
 const FIRST_PLAYER: int = MatchFixture.FIRST_PLAYER
 const SECOND_PLAYER: int = MatchFixture.SECOND_PLAYER
 const FRONT: Board.Line = Board.Line.FRONT
+const BACK: Board.Line = Board.Line.BACK
 const NAMES: Array[String] = ["Grand-Étang", "Prédateurs"]
 
 var fixture: MatchFixture
@@ -40,8 +41,8 @@ func test_a_summon_and_a_fight_are_logged() -> void:
 	assert_eq_deep(match_log.lines, [
 		"Prédateurs invoque Buse chasseresse en front 1.",
 		"Phase de combat.",
-		"Buse chasseresse attaque Grenouille sentinelle.",
-		"Grenouille sentinelle perd 1 PV (attaque).",
+		"Buse chasseresse (front 1) attaque Grenouille sentinelle (front 2).",
+		"Grenouille sentinelle (front 2) perd 1 PV (attaque).",
 	])
 
 
@@ -53,8 +54,34 @@ func test_a_destruction_tells_its_cause() -> void:
 	match_log.lines.clear()
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(frog))
 	assert_eq_deep(match_log.lines, [
-		"Prédateurs lance Serres lacérantes sur Grenouille sentinelle.",
-		"Grenouille sentinelle perd 2 PV (effet).",
+		"Prédateurs lance Serres lacérantes sur Grenouille sentinelle (front 1).",
+		"Grenouille sentinelle (front 1) perd 2 PV (effet).",
 		"Destruction de Grenouille sentinelle (Grand-Étang) par un effet.",
 		"Serres lacérantes se résout.",
 	])
+
+
+## Deux cartes de même nom se distinguent par leur place : le Repli part du front 1, et le replay vise
+## l'autre Crapaud, au front 2. Le Crapaud détruit n'a plus de place.
+func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
+	game.start()
+	var milan := fixture.put_card(first, "milan_depeceur", FRONT, 0)
+	var retreating := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 0)
+	var other := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 1)
+	other.damage = 1
+	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
+	second.resources = 10
+	game.end_phase(FIRST_PLAYER)
+	match_log.lines.clear()
+	game.attack(FIRST_PLAYER, milan, retreating)
+	game.cast_spell(SECOND_PLAYER, retreat, EffectTargets.moving(retreating, BoardPlace.new(BACK, 0)))
+	game.choose_new_target(FIRST_PLAYER, other)
+	for line: String in [
+		"Milan dépeceur (front 1) attaque Crapaud à peau toxique (front 1).",
+		"Grand-Étang lance Repli dans le Grand-Étang sur Crapaud à peau toxique (front 1).",
+		"Crapaud à peau toxique passe en arrière 1.",
+		"Milan dépeceur (front 1) attaque finalement Crapaud à peau toxique (front 2).",
+		"Crapaud à peau toxique (front 2) perd 2 PV (attaque).",
+		"Destruction de Crapaud à peau toxique (Grand-Étang) au combat.",
+	]:
+		assert_has(match_log.lines, line)
