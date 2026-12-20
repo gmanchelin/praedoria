@@ -105,3 +105,15 @@ Columns: 11
  42 122 122	Portée 1
  58 154 154	Portée 2
 122 208 200	Portée 3
+# Groupe : Illustrations (T18b) : étoffes des Batraciens (proposée)
+ 30  36  50	Étoffe 1
+ 46  58  72	Étoffe 2
+ 66  84  94	Étoffe 3
+ 92 112 114	Étoffe 4
+126 144 134	Étoffe 5
+# Groupe : Illustrations (T18b) : bois et cuir usés (proposée)
+ 44  34  36	Bois 1
+ 70  54  48	Bois 2
+100  78  60	Bois 3
+132 106  76	Bois 4
+164 138  98	Bois 5

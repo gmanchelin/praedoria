@@ -9,3 +9,25 @@
 - Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.
 - Pour les refaire : `python tools/art/interface/generer.py`, puis vérifier avec
   `python tools/art/interface/verifier.py`.
+
+## Cartes, commandants et originaux de Gabriel (T18b)
+
+| Image | Auteur | Source | Licence |
+|---|---|---|---|
+| `praedoria-art/portrait_crapaud_general.png` (Tritus, uniforme Empire) | Gabriel Manchelin | dessiné par script : `praedoria-art/portrait_crapaud_general.py` | propriété du projet |
+| `praedoria-art/portrait_crapaud_oracle.png` (l'Oracle) | Gabriel Manchelin | dessiné par script : `praedoria-art/portrait_crapaud_oracle.py` | propriété du projet |
+| `gabarits/*` (gabarits et planches annotées) | Gabriel Manchelin | `gabarits/make_gabarits.py` | propriété du projet |
+| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png` (Tritus redessiné) | Claude (IA, Anthropic), d'après le visage du portrait de Gabriel | `tools/art/portraits/general_batracien.py` | propriété du projet |
+| `cartes/crapaud_buffle.png`, `cartes/crapaud_buffle_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crapaud_buffle.py` | propriété du projet |
+| `cartes/faucon_pelerin.png`, `cartes/faucon_pelerin_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/faucon_pelerin.py` | propriété du projet |
+| `portraits/pretresse_du_grand_etang.png`, `portraits/pretresse_du_grand_etang_vignette.png` (Litoria) | Claude (IA, Anthropic) | `tools/art/portraits/pretresse_du_grand_etang.py` | propriété du projet |
+| `portraits/seigneur_des_serres.png`, `portraits/seigneur_des_serres_vignette.png` (Eprex) | Claude (IA, Anthropic) | `tools/art/portraits/seigneur_des_serres.py` | propriété du projet |
+| `portraits/grand_duc_stratege.png`, `portraits/grand_duc_stratege_vignette.png` (Bubos) | Claude (IA, Anthropic) | `tools/art/portraits/grand_duc_stratege.py` | propriété du projet |
+| `cartes/grenouille_sentinelle.png`, `cartes/grenouille_sentinelle_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/grenouille_sentinelle.py` | propriété du projet |
+| `cartes/crecerelle_eclaireuse.png`, `cartes/crecerelle_eclaireuse_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crecerelle_eclaireuse.py` | propriété du projet |
+
+**Images générées par IA.** Les images signées Claude ont été produites le 20 décembre 2026 par Claude
+(IA), qui a écrit les scripts Python de `tools/art/` ; chaque image se régénère à l'identique avec
+`python tools/art/build.py <id>`. Ce sont des propositions : Gabriel peut les reprendre ou les redessiner
+à la main quand il le souhaite. Steam demande de déclarer le contenu généré par IA : voir `docs/ART.md`,
+section 10.

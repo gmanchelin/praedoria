@@ -18,3 +18,5 @@ __pycache__/
 # Système
 .DS_Store
 Thumbs.db
+
+# Python : cache des scripts des outils (tools/)
