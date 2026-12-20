@@ -12,6 +12,9 @@ const PLAYED_SEED: int = 11
 const MAX_ACTIONS: int = 3000
 ## Le dossier des journaux de partie des tests qui en écrivent un : les autres n'en écrivent aucun.
 const LOG_DIRECTORY: String = "user://test_journaux_ecran"
+## L'échantillon où la musique de combat reprend en boucle : la mesure 0, juste après l'anacrouse du
+## début (tools/audio/fabriquer_sons.py, recette battle_music).
+const BATTLE_MUSIC_LOOP_SAMPLE: int = 89267
 
 var screen: MatchScreen
 var performed: Array[MatchAction] = []
@@ -22,6 +25,7 @@ func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.log_directory = ""
 	screen.animation_time_scale = 0.0
+	screen.settings_path = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	screen.launch_combat()
@@ -48,22 +52,29 @@ func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
 	assert_true(screen.is_ai_thinking(), "les Prédateurs Aériens commencent")
 
 
-## La musique de combat part au lancement du combat ; l'écran d'avant-combat est silencieux.
-func test_the_battle_music_plays_during_the_combat_only() -> void:
+## La musique d'avant-combat accompagne l'écran d'avant-combat ; la musique de combat part au lancement
+## du combat (T16).
+func test_each_screen_has_its_music() -> void:
+	var sound: SoundPlayer = screen.sound_player()
 	assert_true(screen.is_music_playing(), "le combat est lancé")
+	assert_eq(sound.current_music(), SoundTable.Sound.BATTLE_MUSIC)
 	screen.start_new_match(SEED)
-	assert_false(screen.is_music_playing(), "l'écran d'avant-combat")
+	assert_true(screen.is_music_playing(), "l'écran d'avant-combat")
+	assert_eq(sound.current_music(), SoundTable.Sound.PRE_COMBAT_MUSIC)
 	screen.pre_combat_screen().launch()
 	assert_true(screen.is_music_playing())
+	assert_eq(sound.current_music(), SoundTable.Sound.BATTLE_MUSIC)
 
 
-## La musique boucle après son intro : son import fixe le point de reprise, qu'une réimportation
-## pourrait effacer.
-func test_the_battle_music_loops_after_its_intro() -> void:
-	var music: AudioStreamOggVorbis = load(MatchScreen.BATTLE_MUSIC_PATH) as AudioStreamOggVorbis
+## La musique boucle sur son point de reprise : son import le fixe (loop_offset), et une réimportation
+## pourrait l'effacer. Godot tronque loop_offset en un numéro d'échantillon : c'est lui qui doit tomber
+## juste, sans quoi le raccord, cousu à l'échantillon près, se décale.
+func test_the_battle_music_loops_from_its_first_bar() -> void:
+	var music: AudioStreamOggVorbis = load(SoundLibrary.new().path_of(SoundTable.Sound.BATTLE_MUSIC)) as AudioStreamOggVorbis
 	assert_not_null(music)
 	assert_true(music.loop)
-	assert_gt(music.loop_offset, 0.0, "l'intro ne se rejoue pas")
+	var loop_sample: int = int(music.loop_offset * music.packet_sequence.sampling_rate)
+	assert_eq(loop_sample, BATTLE_MUSIC_LOOP_SAMPLE, "l'anacrouse du début ne se rejoue pas")
 	assert_lt(music.loop_offset, music.get_length())
 
 
@@ -317,6 +328,9 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 	# Le grand titre de la fin, vu par le joueur : sa victoire, ou sa défaite face à l'IA.
 	var lost: bool = screen.game.state.winner_index == screen.ai_player_index
 	assert_eq(screen.end_title_text(), MatchScreen.DEFEAT_TITLE if lost else MatchScreen.VICTORY_TITLE)
+	# La musique de combat laisse la place au jingle de la fin (T16).
+	var jingle: SoundTable.Sound = SoundTable.Sound.DEFEAT if lost else SoundTable.Sound.VICTORY
+	assert_eq(screen.sound_player().current_music(), jingle)
 	for result: ActionResult in results:
 		assert_true(result.ok, result.reason)
 

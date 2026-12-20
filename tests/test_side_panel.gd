@@ -14,6 +14,7 @@ func before_each() -> void:
 	screen.ai_player_index = MatchScreen.NO_AI
 	screen.log_directory = ""
 	screen.animation_time_scale = 0.0
+	screen.settings_path = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	panel = screen.side_panel()

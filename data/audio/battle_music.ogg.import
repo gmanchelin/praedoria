@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/battle_music.ogg-28f5ce30bc524d1d3a79bc133a84
 [params]
 
 loop=true
-loop_offset=33.375
+loop_offset=2.024206349
 bpm=0
 beat_count=0
 bar_beats=4

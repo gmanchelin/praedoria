@@ -306,6 +306,7 @@ func _new_screen(ai_index: int) -> void:
 	_shots.clear()
 	_screen = (load(MAIN_SCENE) as PackedScene).instantiate() as MatchScreen
 	_screen.log_directory = ""
+	_screen.settings_path = ""
 	_screen.ai_player_index = ai_index
 	_screen.animation_time_scale = AnimationSettings.TIME_SCALE
 	root.add_child(_screen)

@@ -37,7 +37,9 @@ option par défaut, et attendre la validation avant de coder la règle.
   de l'écran mettent `log_directory` à vide pour ne pas y écrire, et `animation_time_scale` à 0 : les
   animations y durent zéro, l'écran a rattrapé le moteur dès l'action jouée, sans attendre une image, et
   leurs moments sont tout de même annoncés (seul `tests/test_match_screen_animations.gd` anime en
-  temps réel).
+  temps réel). Ils mettent aussi `settings_path` à vide : ni lecture ni écriture des volumes du joueur
+  (`user://reglages.cfg`). Sans carte son, les tests audio tournent avec le pilote factice : ils lisent
+  le journal des sons lancés (`SoundPlayer.played`, signal `sound_started`) au lieu d'écouter.
 - Simulation IA contre IA (équilibrage) :
   `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
@@ -54,6 +56,12 @@ option par défaut, et attendre la validation avant de coder la règle.
   filme le premier tour de l'IA (`ia_film`) et affiche la durée de chaque scène. `--etats=partie`
   (seulement sur demande, 2 à 3 minutes) joue une partie entière contre l'IA à la vitesse du jeu et
   vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur.
+- Trace des sons (T16), pour vérifier sans écouter qu'un son part au bon instant : ajouter
+  `--trace-sons` aux arguments du jeu ou d'un outil (`godot --path . -- --trace-sons`, ou après
+  `--etats=partie`). Chaque moment d'animation et chaque son lancé s'écrivent dans la console, préfixés
+  `[sons]`, avec l'heure en secondes ; un moment muet est noté `(muet)`. Les outils de capture coupent
+  le bus Master : la trace s'écrit quand même. Mesurer les fichiers (durée, crête, intensité) :
+  `python -I -B tools/audio/mesurer.py data/audio/sfx/*.wav data/audio/*.ogg` (ffmpeg et numpy).
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
 - À chaque push, GitHub Actions lance les tests et une simulation de 100 parties
@@ -78,8 +86,9 @@ src/
 data/        Cartes (CSV), scénarios
   fonts/     Polices pixel et leurs licences (CREDITS.md)
   images/    Images du jeu, retrouvées par leur nom (docs/ART.md, sections 2 et 7)
+  audio/     Musiques et jingles (.ogg), bruitages (sfx/*.wav), crédits de chaque fichier (CREDITS.md)
 tests/       Tests GUT, un fichier par module du moteur
-tools/       Outils de développement (captures de l'écran)
+tools/       Outils de développement (captures de l'écran ; audio/ : fabriquer et mesurer les sons)
 docs/        GDD.md, TICKETS.md, ART.md
 ```
 
@@ -150,6 +159,28 @@ Les animations (T15). Le moteur résout tout d'un coup ; l'écran rejoue ses év
   `spell_cast`, `heal`, `match_ended`… : la liste est en tête du fichier), son rectangle à l'écran
   (pixels natifs), la carte (null si elle est cachée), le joueur, le montant et le type de dégâts. Les
   mêmes moments, dans le même ordre, à toute échelle de temps, 0 comprise.
+
+Le son (T16). Le moteur n'en sait rien : tout est dans `src/ui/`.
+
+- **La table** (`sound_table.gd`, `SoundTable`) : la seule qui relie un moment d'animation à un son
+  (`MOMENT_SOUNDS`, et `SILENT_MOMENTS` pour les moments muets par choix ; un test exige que chaque
+  moment d'`AnimationMoment` soit dans l'une ou l'autre) et un son à son fichier (`FILE_NAMES`). Les sons
+  du combat partent donc de la file, à l'instant de leur image (le coup à `impact`, jamais au bond) ; la
+  fin du match (`match_ended`) joue le jingle du joueur humain (à deux : la victoire).
+- **Le lecteur** (`sound_player.gd`, `SoundPlayer`, enfant de l'écran) : branché sur
+  `moment_reached` (`play_moment`), il joue aussi le son des boutons (à l'appui) et du survol des
+  cartes ; l'écran ne fait que choisir la musique (avant-combat, puis combat ; une nouvelle partie la
+  reprend du début). Bus Musique (une seule piste à la fois, le jingle coupe la musique de combat) et
+  Effets (une réserve fixe de lecteurs, créée une fois). `sound_library.gd` retrouve les fichiers : un
+  son qui manque laisse son moment muet, avec un seul avertissement.
+- **Les réglages** (`audio_settings.gd`, `AudioSettings`) : les volumes Musique et Effets (0 à 10),
+  réglés dans le menu Échap (`volume_controls.gd`), appliqués aussitôt et gardés dans
+  `user://reglages.cfg` ; et toutes les constantes du mixage : volume propre de chaque son, variation de
+  hauteur, plafond de voix par son, intervalle minimal du survol.
+- **Ajouter un son** : déposer le fichier dans `data/audio/sfx/` (ou `data/audio/` pour une musique),
+  lancer l'import, le créditer dans `data/audio/CREDITS.md` (source, auteur, licence), l'ajouter à
+  `SoundTable.Sound` et `FILE_NAMES`, puis le relier à son moment dans `MOMENT_SOUNDS`. Une musique de
+  fond boucle par son import (`loop=true`) ; un jingle ou un effet, non.
 
 ## Conventions
 

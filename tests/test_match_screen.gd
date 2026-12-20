@@ -21,6 +21,7 @@ func before_each() -> void:
 	screen.ai_player_index = MatchScreen.NO_AI
 	screen.log_directory = ""
 	screen.animation_time_scale = 0.0
+	screen.settings_path = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	performed.clear()
@@ -346,6 +347,7 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_eq(screen.game.state.outcome, MatchState.Outcome.VICTORY)
 		assert_true(screen.is_end_panel_open())
 		assert_eq(screen.end_title_text(), MatchScreen.VICTORY_TITLE, "à deux, le gagnant est devant l'écran")
+		assert_eq(screen.sound_player().current_music(), SoundTable.Sound.VICTORY, "le jingle du gagnant")
 	for result: ActionResult in performed:
 		assert_true(result.ok, result.reason)
 
