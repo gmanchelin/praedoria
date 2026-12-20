@@ -1,12 +1,10 @@
 extends GutTest
-## CardView : une carte à l'écran (T08b). Au survol, chaque trait, race et allégeance affiché a son
-## infobulle ; une créature empoisonnée ou qui subit Hémorragie porte son marqueur.
+## CardView : une mini-carte à l'écran (T08b, T14). Son texte complet, que le panneau de droite affiche
+## au survol, explique chacun de ses traits, sa race et son allégeance ; une créature empoisonnée ou qui
+## subit Hémorragie porte son icône, et son texte dit ce que fait le statut. La face suit le contrat des
+## cartes : un sort n'a pas de stats, un artéfact n'a que sa Défense et ses PV, un jeton a le cadre neutre.
 
 const SEED: int = 42
-## Pas du balayage de la carte, en pixels : les tests la parcourent comme une souris.
-const SWEEP_STEP: float = 3.0
-## Les images à attendre pour que les conteneurs placent les lignes de la carte.
-const LAYOUT_FRAMES: int = 2
 
 var glossary: CardGlossary
 var fixture: MatchFixture
@@ -23,120 +21,140 @@ func before_each() -> void:
 	fixture = MatchFixture.new()
 
 
-func test_every_trait_race_and_allegiance_shown_on_a_card_has_its_tooltip() -> void:
-	var views: Array[CardView] = []
+func test_the_text_of_every_card_explains_its_traits_race_and_allegiance() -> void:
 	for data: CardData in _cards_and_tokens():
 		var view := _view()
 		view.show_card(fixture.game, CardInstance.new(data), 0, false)
-		views.append(view)
-	await wait_process_frames(LAYOUT_FRAMES)
-	for view: CardView in views:
-		var data: CardData = view.card.data
-		var found: Dictionary[String, bool] = _sweep(view)
-		var expected: Array[String] = []
+		var text: String = view.full_text()
+		assert_string_contains(text, data.display_name)
 		for trait_name: String in data.traits:
-			expected.append(glossary.trait_tooltip(trait_name))
+			assert_string_contains(text, "%s : %s" % [trait_name, glossary.trait_effect(trait_name)], data.id)
 		if data.race != "":
-			expected.append(glossary.race_tooltip(data.race))
+			assert_string_contains(text, "%s : " % data.race, data.id)
+			for trait_name: String in glossary.race_traits(data.race):
+				assert_string_contains(text, "%s, " % trait_name, "%s : le trait de sa race" % data.id)
 		if data.allegiance != "":
-			expected.append(glossary.allegiance_tooltip(data.allegiance))
-		for tooltip: String in expected:
-			assert_true(found.has(tooltip), "%s : infobulle introuvable au survol :\n%s" % [data.id, tooltip])
-			assert_false(tooltip.contains(CardGlossary.MISSING_TEXT), "%s : %s" % [data.id, tooltip])
+			assert_string_contains(text, "%s : %s" % [data.allegiance, glossary.allegiance_lore(data.allegiance)], data.id)
+		assert_false(text.contains(CardGlossary.MISSING_TEXT), "%s : %s" % [data.id, text])
 
 
-func test_the_lines_with_tooltips_are_never_cut() -> void:
-	var views: Array[CardView] = []
-	for data: CardData in _cards_and_tokens():
-		var view := _view()
-		view.show_card(fixture.game, CardInstance.new(data), 0, false)
-		views.append(view)
-		if data.is_creature():
-			views.append(_with_every_status_in_play(data))
-	await wait_process_frames(LAYOUT_FRAMES)
-	for view: CardView in views:
-		for line: Node in view.find_children("*", "Label", true, false):
-			if line is SpanLabel:
-				assert_true((line as SpanLabel).fits(), "%s : « %s » est coupé" % [view.card.data.id, line.text])
-
-
-func test_a_poisoned_creature_bears_a_skull_that_explains_the_poison() -> void:
+func test_a_poisoned_creature_bears_a_skull_and_its_text_explains_the_poison() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.poisoned = true
-	var view: CardView = await _shown_in_play(frog)
+	var view: CardView = _shown_in_play(frog)
 	assert_eq(view.markers(), CardView.POISON_MARKER)
-	assert_true(_sweep(view).has(glossary.trait_tooltip(CardIds.POISONED_STATUS)))
+	assert_string_contains(view.full_text(), "Empoisonnée : %s" % glossary.trait_effect(CardIds.POISONED_STATUS))
 
 
-func test_a_hemorrhaging_creature_bears_a_drop_of_blood_that_explains_the_hemorrhage() -> void:
+func test_a_hemorrhaging_creature_bears_a_drop_of_blood_and_its_text_explains_the_hemorrhage() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.hemorrhaging = true
-	var view: CardView = await _shown_in_play(frog)
+	var view: CardView = _shown_in_play(frog)
 	assert_eq(view.markers(), CardView.HEMORRHAGE_MARKER)
-	assert_true(_sweep(view).has(glossary.trait_tooltip(CardIds.HEMORRHAGE_STATUS)))
+	assert_string_contains(view.full_text(), "Hémorragie : %s" % glossary.trait_effect(CardIds.HEMORRHAGE_STATUS))
 
 
 func test_a_creature_can_bear_both_markers() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.poisoned = true
 	frog.hemorrhaging = true
-	var view: CardView = await _shown_in_play(frog)
+	var view: CardView = _shown_in_play(frog)
 	assert_eq(view.markers(), "%s %s" % [CardView.POISON_MARKER, CardView.HEMORRHAGE_MARKER])
-	var found: Dictionary[String, bool] = _sweep(view)
-	assert_true(found.has(glossary.trait_tooltip(CardIds.POISONED_STATUS)))
-	assert_true(found.has(glossary.trait_tooltip(CardIds.HEMORRHAGE_STATUS)))
 
 
 func test_a_healthy_creature_bears_no_marker() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	var view: CardView = await _shown_in_play(frog)
+	var view: CardView = _shown_in_play(frog)
 	assert_eq(view.markers(), "")
+	assert_eq(view.status_icons(), [] as Array[String])
 
 
-func test_the_markers_lead_the_line_of_statuses() -> void:
+## Les icônes de statut, de gauche à droite en bas de l'illustration : poison, hémorragie, engagée.
+func test_the_markers_lead_the_status_icons() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.poisoned = true
 	frog.tapped = true
-	var view: CardView = await _shown_in_play(frog)
-	var lines: Array[String] = []
-	for line: Node in view.find_children("*", "Label", true, false):
-		lines.append((line as Label).text)
-	assert_has(lines, "%s Engagée" % CardView.POISON_MARKER)
+	var view: CardView = _shown_in_play(frog)
+	assert_eq(view.status_icons(), [CardView.POISON_MARKER, CardFace.TAPPED_ICON] as Array[String])
 
 
-func test_the_statuses_stay_written_in_full_in_the_tooltip_of_the_card() -> void:
+func test_the_statuses_stay_written_in_full_in_the_text_of_the_card() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.poisoned = true
 	frog.hemorrhaging = true
 	frog.tapped = true
-	var view: CardView = await _shown_in_play(frog)
-	var corner: Vector2 = view.size - Vector2.ONE
-	assert_eq(view.tooltip_at(corner), view.tooltip_text, "hors d'un mot, le texte entier de la carte")
-	assert_string_contains(view.tooltip_text, "Engagée · Empoisonnée · Hémorragie")
+	var view: CardView = _shown_in_play(frog)
+	assert_string_contains(view.full_text(), "Engagée · Empoisonnée · Hémorragie")
 
 
-func test_a_tapped_commander_says_so_on_its_card_and_in_its_tooltip() -> void:
+func test_a_tapped_commander_says_so_on_its_card_and_in_its_text() -> void:
 	var with_commanders := MatchFixture.new("", [], true)
 	var commander: Commander = with_commanders.first.commander_on(Board.Line.FRONT)
 	commander.tapped = true
 	var view := _view()
 	view.show_commander(commander, Board.Line.FRONT, MatchFixture.FIRST_PLAYER)
-	await wait_process_frames(LAYOUT_FRAMES)
-	assert_string_contains(view.tooltip_text, "Engagé")
+	assert_string_contains(view.full_text(), "Engagé")
 	assert_eq(view.markers(), "")
+	assert_eq(view.status_icons(), [CardFace.TAPPED_ICON] as Array[String])
 
 
-## La créature en jeu avec tous ses statuts à la fois : la ligne des statuts la plus longue.
-func _with_every_status_in_play(data: CardData) -> CardView:
-	var shown := fixture.put(fixture.first, data, Board.Line.FRONT, 0)
-	shown.tapped = true
-	shown.stays_tapped = true
-	shown.poisoned = true
-	shown.hemorrhaging = true
+## Le Vol se voit sur la carte : une icône, que le trait soit celui de la carte ou de sa race.
+func test_a_flying_creature_bears_the_flying_icon() -> void:
+	var falcon := fixture.put_card(fixture.first, "faucon_pelerin", Board.Line.FRONT, 0)
+	var frog := fixture.put_card(fixture.second, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	assert_has(_shown_in_play(falcon).status_icons(), CardFace.FLYING_ICON)
+	assert_does_not_have(_shown_in_play(frog).status_icons(), CardFace.FLYING_ICON)
+
+
+## Contrat des cartes : un sort n'a ni stats ni portée ; un artéfact n'a que sa Défense et ses PV ;
+## une créature a ses quatre stats.
+func test_each_kind_of_card_shows_its_own_stats() -> void:
+	var spell: CardFace = _face_of("serres_lacerantes")
+	assert_true(spell.is_spell)
+	assert_eq(spell.stats, [] as Array[CardFace.Stat])
+	var artifact: CardFace = _face_of("nid_de_guet")
+	assert_eq(artifact.stats, [CardFace.Stat.DEFENSE, CardFace.Stat.HP] as Array[CardFace.Stat])
+	var creature: CardFace = _face_of("buse_chasseresse")
+	assert_eq(creature.stats.size(), 4)
+	assert_eq(creature.cost_text, str(fixture.card("buse_chasseresse").cost))
+
+
+## Un jeton a le cadre neutre et pas de coût ; une carte a le cadre du peuple de son joueur.
+func test_a_token_has_the_neutral_frame_and_no_cost() -> void:
+	var tadpole := fixture.tadpole(fixture.second, Board.Line.FRONT, 0)
+	var token_face: CardFace = _shown_in_play(tadpole).face()
+	assert_eq(token_face.people, ImageLibrary.NEUTRAL)
+	assert_eq(token_face.cost_text, "")
 	var view := _view()
-	view.show_card(fixture.game, shown, 0, true)
-	fixture.first.board.remove(shown)
-	return view
+	view.show_card(fixture.game, CardInstance.new(fixture.card("buse_chasseresse")), 1, false)
+	assert_eq(view.face().people, ImageLibrary.BIRDS)
+
+
+## Les chiffres disent l'état du moment : les PV d'une créature blessée en rouge, une stat augmentée en
+## doré, une stat diminuée en orange.
+func test_the_digits_tell_damage_and_bonuses() -> void:
+	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var healthy: CardFace = _shown_in_play(frog).face()
+	assert_eq(healthy.colors[CardFace.Stat.HP], PixelTheme.STAT_NORMAL)
+	frog.damage = 1
+	var wounded: CardFace = _shown_in_play(frog).face()
+	assert_eq(wounded.values[CardFace.Stat.HP], fixture.game.max_hp_of(frog) - 1)
+	assert_eq(wounded.colors[CardFace.Stat.HP], PixelTheme.STAT_DAMAGED)
+	assert_ne(PixelTheme.STAT_RAISED, PixelTheme.STAT_NORMAL)
+	assert_ne(PixelTheme.STAT_LOWERED, PixelTheme.STAT_DAMAGED)
+
+
+func test_a_card_in_play_shows_its_hp_in_its_text() -> void:
+	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	frog.damage = 1
+	var maximum: int = fixture.game.max_hp_of(frog)
+	assert_string_contains(_shown_in_play(frog).full_text(), "PV %d / %d" % [maximum - 1, maximum])
+
+
+func _face_of(id: String) -> CardFace:
+	var view := _view()
+	view.show_card(fixture.game, CardInstance.new(fixture.card(id)), 0, false)
+	return view.face()
 
 
 func _view() -> CardView:
@@ -147,22 +165,8 @@ func _view() -> CardView:
 
 func _shown_in_play(shown: CardInstance) -> CardView:
 	var view := _view()
-	view.show_card(fixture.game, shown, 0, true)
-	await wait_process_frames(LAYOUT_FRAMES)
+	view.show_card(fixture.game, shown, fixture.game.owner_index_of(shown), true)
 	return view
-
-
-## Les infobulles rencontrées en parcourant toute la carte.
-func _sweep(view: CardView) -> Dictionary[String, bool]:
-	var found: Dictionary[String, bool] = {}
-	var x: float = 0.0
-	while x < view.size.x:
-		var y: float = 0.0
-		while y < view.size.y:
-			found[view.tooltip_at(Vector2(x, y))] = true
-			y += SWEEP_STEP
-		x += SWEEP_STEP
-	return found
 
 
 func _cards_and_tokens() -> Array[CardData]:

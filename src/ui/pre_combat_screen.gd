@@ -10,30 +10,24 @@ extends Control
 ## Le joueur a fini de se préparer : le match se lance avec la configuration choisie.
 signal launch_requested
 
-## Le portrait du Crapaud Oracle.
+## Le portrait du Crapaud Oracle, 64×64, affiché à sa taille native.
 const ORACLE_PORTRAIT_PATH: String = "res://data/images/praedoria-art/portrait_crapaud_oracle.png"
-## Le portrait est en pixel art : agrandi d'un facteur entier, sans lissage.
-const PORTRAIT_SCALE: int = 3
 const ORACLE_CAPTION: String = "L'Oracle a parlé :"
 const OBJECTIVE_CAPTION: String = "L'objectif adverse :"
 const OPEN_QUOTE: String = "« "
 const CLOSE_QUOTE: String = " »"
-## L'italique : le texte penché, comme celui du thème par défaut de Godot.
-const ITALIC_SLANT: float = 0.2
-const BACKGROUND_COLOR: Color = Color(0.07, 0.07, 0.09)
-const BOX_COLOR: Color = Color(0.13, 0.13, 0.17)
-const BOX_BORDER_COLOR: Color = Color(1.0, 0.78, 0.2)
-const MUTED_COLOR: Color = Color(0.65, 0.65, 0.72)
-const COMMANDER_WIDTH: float = 548
-const COLUMN_GAP: int = 24
-const CONTENT_WIDTH: float = COMMANDER_WIDTH * 2 + COLUMN_GAP
-## La marge intérieure des encadrés, et l'espace entre le portrait et la prédiction.
-const BOX_MARGIN: int = 14
-const PORTRAIT_GAP: int = 20
-const TITLE_FONT_SIZE: int = 26
-const QUOTE_FONT_SIZE: int = 20
-const HEADING_FONT_SIZE: int = 18
-const SMALL_FONT_SIZE: int = 13
+## L'écran de 640×360 : deux colonnes de 308 px, à 8 px des bords et l'une de l'autre.
+const MARGIN: int = 8
+const COLUMN_WIDTH: int = 308
+const GAP: int = 8
+## Le titre, en Jacquard 12 à sa taille native, sur la première ligne de l'écran.
+const TITLE_TOP: int = 3
+const TITLE_HEIGHT: int = 24
+## La marge intérieure des encadrés, et l'espace entre le portrait et son texte.
+const BOX_MARGIN: int = 4
+const PORTRAIT_GAP: int = 6
+const SWAP_BUTTON_SIZE: Vector2i = Vector2i(144, 22)
+const LAUNCH_BUTTON_SIZE: Vector2i = Vector2i(132, 22)
 const LINE_NAMES: Dictionary[Board.Line, String] = {
 	Board.Line.FRONT: "Ligne de front", Board.Line.BACK: "Ligne arrière",
 }
@@ -49,15 +43,17 @@ var _oracle_label: Label
 var _objective_heading: Label
 var _objective_label: Label
 var _first_player_label: Label
-var _own_commanders: HBoxContainer
+var _own_commanders: VBoxContainer
 var _opponent_heading: Label
-var _opponent_commanders: HBoxContainer
+var _opponent_commanders: VBoxContainer
+var _backdrop: TextureRect
 var _swap_button: Button
 var _launch_button: Button
 
 
 func _init() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = PixelTheme.theme()
+	position = Vector2.ZERO
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_build()
@@ -75,6 +71,7 @@ func show_setup(
 		title += " — " + terrain.display_name
 	_title_label.text = title
 	_seed_label.text = "Graine : %d" % setup.seed_value
+	_backdrop.texture = ImageLibrary.backdrop(terrain.id if terrain != null else scenario.terrain_id)
 	_show_oracle(scenario.sides[_opponent_index()])
 	var own_side: ScenarioSide = scenario.sides[player_index]
 	_objective_heading.text = "Votre condition de victoire : %s" % _objective_name(own_side, player_index)
@@ -150,7 +147,7 @@ func opponent_commander_texts() -> Array[String]:
 
 ## Les textes de chaque commandant, celui de front puis celui d'arrière : sa ligne, son nom, l'effet
 ## de sa ligne, puis celui de l'autre ligne.
-static func _commander_texts(row: HBoxContainer) -> Array[String]:
+static func _commander_texts(row: Container) -> Array[String]:
 	var texts: Array[String] = []
 	for box: Node in row.get_children():
 		if box.is_queued_for_deletion():
@@ -173,7 +170,7 @@ func _show_oracle(opponent_side: ScenarioSide) -> void:
 	if prediction != "":
 		_oracle_caption.text = ORACLE_CAPTION
 		_oracle_label.text = OPEN_QUOTE + prediction + CLOSE_QUOTE
-		_oracle_label.add_theme_font_override("font", _italic_font())
+		_oracle_label.add_theme_font_override("font", PixelTheme.italic_font())
 	else:
 		_oracle_caption.text = OBJECTIVE_CAPTION
 		_oracle_label.text = opponent_side.objective_description()
@@ -196,28 +193,34 @@ func _show_commanders() -> void:
 	_fill_commanders(_opponent_commanders, _opponent_index())
 
 
-func _fill_commanders(row: HBoxContainer, player_index: int) -> void:
-	for child: Node in row.get_children():
+func _fill_commanders(column: VBoxContainer, player_index: int) -> void:
+	for child: Node in column.get_children():
+		column.remove_child(child)
 		child.queue_free()
-	row.add_child(_commander_box(_setup.front_commanders[player_index], Board.Line.FRONT))
-	row.add_child(_commander_box(_setup.back_commanders[player_index], Board.Line.BACK))
+	column.add_child(_commander_box(_setup.front_commanders[player_index], Board.Line.FRONT, player_index))
+	column.add_child(_commander_box(_setup.back_commanders[player_index], Board.Line.BACK, player_index))
 
 
-## Un commandant : sa ligne, son nom, l'effet de sa ligne, et en plus discret celui de l'autre ligne,
-## puisqu'on peut les échanger pendant le match.
-static func _commander_box(commander: CommanderData, line: Board.Line) -> PanelContainer:
+## Un commandant : son portrait, sa ligne, son nom, l'effet de sa ligne, et en plus discret celui de
+## l'autre ligne, puisqu'on peut les échanger pendant le match.
+static func _commander_box(commander: CommanderData, line: Board.Line, player_index: int) -> PanelContainer:
 	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(COMMANDER_WIDTH, 0)
-	box.add_theme_stylebox_override("panel", _box_style(MUTED_COLOR, 1))
+	box.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
+	box.add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL, PixelTheme.PANEL_BORDER, BOX_MARGIN))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", PORTRAIT_GAP)
+	box.add_child(row)
+	row.add_child(_portrait_rect(ImageLibrary.portrait(commander.id, ImageLibrary.people_of_player(player_index))))
 	var lines := VBoxContainer.new()
-	box.add_child(lines)
-	var text_width: float = COMMANDER_WIDTH - 2 * BOX_MARGIN
+	lines.add_theme_constant_override("separation", 0)
+	row.add_child(lines)
+	var text_width: int = COLUMN_WIDTH - 2 * BOX_MARGIN - ScreenLayout.PORTRAIT_SIZE.x - PORTRAIT_GAP
 	var other_line: Board.Line = Board.other_line(line)
-	_add_label(lines, LINE_NAMES[line], SMALL_FONT_SIZE, MUTED_COLOR)
-	_add_label(lines, commander.display_name, HEADING_FONT_SIZE)
-	_add_label(lines, _effect_of(commander, line), 0, Color.WHITE, text_width)
+	_add_label(lines, LINE_NAMES[line], PixelTheme.TEXT_MUTED)
+	_add_label(lines, commander.display_name, PixelTheme.GOLD)
+	_add_label(lines, _effect_of(commander, line), PixelTheme.TEXT, text_width)
 	var other: String = "%s : %s" % [LINE_NAMES[other_line], _effect_of(commander, other_line)]
-	_add_label(lines, other, SMALL_FONT_SIZE, MUTED_COLOR, text_width)
+	_add_label(lines, other, PixelTheme.TEXT_MUTED, text_width)
 	return box
 
 
@@ -225,100 +228,127 @@ static func _effect_of(commander: CommanderData, line: Board.Line) -> String:
 	return commander.front_effect_text if line == Board.Line.FRONT else commander.back_effect_text
 
 
-static func _italic_font() -> FontVariation:
-	var italic := FontVariation.new()
-	italic.base_font = ThemeDB.fallback_font
-	italic.variation_transform = Transform2D(Vector2(1.0, ITALIC_SLANT), Vector2(0.0, 1.0), Vector2.ZERO)
-	return italic
+## Un portrait 64×64 à sa taille native.
+static func _portrait_rect(texture: Texture2D) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.custom_minimum_size = Vector2(ScreenLayout.PORTRAIT_SIZE)
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	rect.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return rect
 
 
 # --- Mise en page ---------------------------------------------------------------------------------
 
 
+## Le décor du terrain, assombri ; le titre ; puis deux colonnes : à gauche l'Oracle, vos commandants
+## et le bouton d'échange ; à droite votre condition de victoire, les commandants adverses et le bouton
+## du combat.
 func _build() -> void:
-	var background := ColorRect.new()
-	background.color = BACKGROUND_COLOR
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(CONTENT_WIDTH, 0)
-	column.add_theme_constant_override("separation", 14)
-	center.add_child(column)
-	_title_label = _add_label(column, "", TITLE_FONT_SIZE)
-	_seed_label = _add_label(column, "", SMALL_FONT_SIZE, MUTED_COLOR)
-	column.add_child(_build_oracle_box())
-	_objective_heading = _add_label(column, "", HEADING_FONT_SIZE, BOX_BORDER_COLOR)
-	_objective_label = _add_label(column, "", 0, Color.WHITE, CONTENT_WIDTH)
-	_first_player_label = _add_label(column, "", HEADING_FONT_SIZE)
-	_add_label(column, "Vos commandants", HEADING_FONT_SIZE, BOX_BORDER_COLOR)
-	_own_commanders = _add_row(column, BoxContainer.ALIGNMENT_BEGIN)
+	size = Vector2(ScreenLayout.SCREEN_SIZE)
+	_backdrop = TextureRect.new()
+	_backdrop.position = Vector2(ScreenLayout.BACKDROP_POSITION)
+	_backdrop.size = Vector2(ScreenLayout.BACKDROP_SIZE)
+	add_child(_backdrop)
+	var dim := ColorRect.new()
+	dim.color = PixelTheme.DIM
+	dim.size = size
+	add_child(dim)
+	_title_label = _add_label(self, "", PixelTheme.GOLD)
+	_title_label.add_theme_font_override("font", PixelTheme.title_font())
+	_title_label.add_theme_font_size_override("font_size", PixelTheme.TITLE_FONT_SIZE)
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.position = Vector2(MARGIN, TITLE_TOP)
+	_title_label.size = Vector2(ScreenLayout.SCREEN_SIZE.x - 2 * MARGIN, TITLE_HEIGHT)
+	_seed_label = _add_label(self, "", PixelTheme.TEXT_MUTED)
+	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_seed_label.position = Vector2(MARGIN, TITLE_TOP + 6)
+	_seed_label.size = Vector2(ScreenLayout.SCREEN_SIZE.x - 2 * MARGIN, PixelTheme.LINE_HEIGHT)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", GAP)
+	columns.position = Vector2(MARGIN, TITLE_TOP + TITLE_HEIGHT + 4)
+	add_child(columns)
+	var left := _column(columns)
+	var right := _column(columns)
+	left.add_child(_build_oracle_box())
+	right.add_child(_build_objective_box())
+	_add_label(left, "Vos commandants", PixelTheme.GOLD)
+	_own_commanders = _column(left)
 	_swap_button = Button.new()
 	_swap_button.text = "Échanger leurs positions"
+	_swap_button.custom_minimum_size = Vector2(SWAP_BUTTON_SIZE)
+	_swap_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_swap_button.pressed.connect(swap_commanders)
-	_add_row(column, BoxContainer.ALIGNMENT_END).add_child(_swap_button)
-	_opponent_heading = _add_label(column, "", HEADING_FONT_SIZE, BOX_BORDER_COLOR)
-	_opponent_commanders = _add_row(column, BoxContainer.ALIGNMENT_BEGIN)
+	_add_spacer(left)
+	left.add_child(_swap_button)
+	_opponent_heading = _add_label(right, "", PixelTheme.GOLD)
+	_opponent_commanders = _column(right)
 	_launch_button = Button.new()
 	_launch_button.text = "Lancer le combat"
-	_launch_button.custom_minimum_size = Vector2(260, 48)
-	_launch_button.add_theme_font_size_override("font_size", HEADING_FONT_SIZE)
+	_launch_button.custom_minimum_size = Vector2(LAUNCH_BUTTON_SIZE)
+	_launch_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_launch_button.pressed.connect(launch)
-	_add_row(column, BoxContainer.ALIGNMENT_END).add_child(_launch_button)
+	_add_spacer(right)
+	right.add_child(_launch_button)
 
 
-static func _add_row(parent: Control, alignment: BoxContainer.AlignmentMode) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = alignment
-	row.add_theme_constant_override("separation", COLUMN_GAP)
-	parent.add_child(row)
-	return row
+## Un espace qui prend la hauteur libre de la colonne : les deux boutons s'alignent en bas.
+static func _add_spacer(column: VBoxContainer) -> void:
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(spacer)
+
+
+static func _column(parent: Control) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
+	column.add_theme_constant_override("separation", BOX_MARGIN)
+	parent.add_child(column)
+	return column
 
 
 ## L'encadré de l'Oracle : son portrait, et sa prédiction.
 func _build_oracle_box() -> PanelContainer:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _box_style(BOX_BORDER_COLOR, 2))
+	box.add_theme_stylebox_override("panel", PixelTheme.window_box(ScreenLayout.WINDOW_FRAME_CORNER))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", PORTRAIT_GAP)
 	box.add_child(row)
-	_portrait = TextureRect.new()
-	_portrait.texture = load(ORACLE_PORTRAIT_PATH) as Texture2D
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if _portrait.texture != null:
-		_portrait.custom_minimum_size = _portrait.texture.get_size() * PORTRAIT_SCALE
+	var texture: Texture2D = ImageLibrary.load_or_placeholder(
+		ORACLE_PORTRAIT_PATH, ScreenLayout.PORTRAIT_SIZE, PlaceholderArt.portrait.bind(ImageLibrary.BATRACHIANS)
+	)
+	_portrait = _portrait_rect(texture)
 	row.add_child(_portrait)
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(words)
-	_oracle_caption = _add_label(words, "", SMALL_FONT_SIZE, MUTED_COLOR)
-	var quote_width: float = CONTENT_WIDTH - _portrait.custom_minimum_size.x - 2 * BOX_MARGIN - PORTRAIT_GAP
-	_oracle_label = _add_label(words, "", QUOTE_FONT_SIZE, Color.WHITE, quote_width)
+	_oracle_caption = _add_label(words, "", PixelTheme.TEXT_MUTED)
+	var quote_width: int = (
+		COLUMN_WIDTH - 2 * ScreenLayout.WINDOW_FRAME_CORNER - ScreenLayout.PORTRAIT_SIZE.x - PORTRAIT_GAP
+	)
+	_oracle_label = _add_label(words, "", PixelTheme.TEXT, quote_width)
 	return box
 
 
-static func _box_style(border: Color, border_width: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = BOX_COLOR
-	style.border_color = border
-	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(BOX_MARGIN)
-	return style
+## Votre condition de victoire, et qui joue en premier.
+func _build_objective_box() -> PanelContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL, PixelTheme.PANEL_BORDER, BOX_MARGIN))
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 2)
+	box.add_child(lines)
+	var width: int = COLUMN_WIDTH - 2 * BOX_MARGIN
+	_objective_heading = _add_label(lines, "", PixelTheme.GOLD, width)
+	_objective_label = _add_label(lines, "", PixelTheme.TEXT, width)
+	_first_player_label = _add_label(lines, "", PixelTheme.TEXT_MUTED, width)
+	return box
 
 
-## Un texte ; `font_size` 0 garde la taille du thème, `width` > 0 le coupe à cette largeur.
-static func _add_label(
-	parent: Control, text: String, font_size: int, color: Color = Color.WHITE, width: float = 0
-) -> Label:
+## Un texte de cette couleur ; `width` > 0 le coupe à cette largeur.
+static func _add_label(parent: Control, text: String, color: Color = PixelTheme.TEXT, width: int = 0) -> Label:
 	var label := Label.new()
 	label.text = text
-	if font_size > 0:
-		label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	if width > 0:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

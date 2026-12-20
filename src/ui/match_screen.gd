@@ -14,14 +14,23 @@ extends Control
 ## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
 ## l'API du match. Une carte qu'on ne peut pas jouer est grisée.
 ##
-## L'écran est découpé en zones, une par script : les deux moitiés du plateau (BoardHalf), les deux
-## mains (HandRow), les ressources et le compteur d'objectif de chaque joueur (PlayerCounters), le
-## bandeau de phase (PhaseBar) et le panneau de droite (SidePanel). Chaque zone affiche ce que l'écran
-## lui donne et lui remonte ses clics par des signaux. L'écran les coordonne : il tient le match, les
-## éléments choisis, les fenêtres (question de la réponse, défausse, fin du match…) et le tour de l'IA.
+## L'écran est en pixel art, de 640×360 (T14, docs/ART.md) : chaque zone est à sa place du gabarit
+## (ScreenLayout), sur le décor du terrain. Il est découpé en zones, une par script : les deux moitiés
+## du plateau (BoardHalf), les deux mains (HandRow), les ressources et le compteur d'objectif de chaque
+## joueur (PlayerCounters), le bandeau de phase, la consigne et le bouton de fin de phase (PhaseBar),
+## la zone de résolution (ResolutionZone), l'en-tête du match (MatchHeader) et le panneau de droite
+## (SidePanel), qui montre en grand la carte survolée et son texte complet. Chaque zone affiche ce que
+## l'écran lui donne et lui remonte ses clics et ses survols par des signaux. L'écran les coordonne : il
+## tient le match, les éléments choisis, les fenêtres (question de la réponse, défausse, fin du match,
+## menu…) et le tour de l'IA.
 ##
-## Les événements que l'écran écoute (le journal du match, les attaques) passent tous par un point
-## d'entrée unique, _receive_event, qui les distribue aux zones.
+## Le clavier : Échap annule les éléments choisis ou ferme la fenêtre ouverte, sinon ouvre le menu ; F11
+## passe du plein écran à la fenêtre (WindowMode). Le clic droit annule aussi. La molette au-dessus du
+## plateau fait défiler le texte de la carte survolée.
+##
+## Les événements que l'écran écoute (le journal du match, les attaques, les sorts lancés) passent tous
+## par un point d'entrée unique, _receive_event, qui les distribue aux zones. Le reste de l'affichage
+## se refait depuis l'état du moteur (_update_view).
 ##
 ## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
 ## pointe la nouvelle cible d'un replay, et s'efface une fois l'attaque finie.
@@ -39,14 +48,6 @@ signal action_performed(action: MatchAction, result: ActionResult)
 ## Les Batraciens (joueur 0) en bas, les Oiseaux (joueur 1) en haut.
 const BOTTOM_PLAYER: int = 0
 const TOP_PLAYER: int = 1
-## La largeur du panneau de droite (SidePanel) ; la question de la réponse s'ouvre dans cette colonne.
-const RIGHT_PANEL_WIDTH: float = 470
-## La question de la réponse s'affiche dans la colonne de droite, plus étroite que le milieu de l'écran.
-const RESPONSE_TEXT_WIDTH: float = 420
-const FONT_SIZE: int = 14
-## La taille des titres : la phase dans le bandeau, les titres du panneau de droite.
-const TITLE_FONT_SIZE: int = 17
-const BACKGROUND_COLOR: Color = Color(0.06, 0.07, 0.09)
 ## GDD, Quand jouer un sort rapide : la question posée quand le joueur a un sort rapide jouable.
 const RESPONSE_QUESTION: String = (
 	"Votre adversaire vient d'effectuer une action pour laquelle vous avez une réponse en main."
@@ -56,6 +57,21 @@ const RESPONSE_QUESTION: String = (
 const ATTACK_RESPONSE_QUESTION: String = "%s. Vous avez une réponse en main : voulez-vous répondre ?"
 ## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots.
 const PHASE_WINDOW_QUESTION: String = "Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
+## Les boutons de la question de la réponse, dans sa fenêtre étroite.
+const RESPONSE_BUTTON_SIZE: Vector2i = Vector2i(72, 20)
+## Le titre de la fenêtre de fin de match, en grand (Jacquard 12).
+const VICTORY_TITLE: String = "Victoire"
+const DEFEAT_TITLE: String = "Défaite"
+const DRAW_TITLE: String = "Match nul"
+## La question « Que voulez-vous faire ? » : ses boutons, et la hauteur au-delà de laquelle la liste
+## défile.
+const CHOICE_SEPARATION: int = 2
+const CHOICE_TEXT_MARGIN: int = 8
+const CHOICE_SCROLLBAR_ROOM: int = 5
+const CHOICE_LIST_MAX_HEIGHT: int = 200
+const MENU_TITLE: String = "Menu"
+const MENU_ITEMS: Array[String] = ["Reprendre", "Nouvelle partie", "Plein écran ou fenêtre (F11)", "Quitter le jeu"]
+const MENU_BUTTON_SIZE: Vector2i = Vector2i(150, 18)
 ## Rejouer une partie : godot --path . -- --seed=1234
 const SEED_ARGUMENT: String = "--seed="
 ## Jouer à deux sur le même écran : godot --path . -- --deux-joueurs
@@ -95,7 +111,7 @@ var log_directory: String = LOG_DIRECTORY
 var log_file: MatchLogFile = null
 
 var _factory: MatchFactory = MatchFactory.new()
-## Les textes des infobulles des cartes, rechargés à chaque match avec data/.
+## Les textes des races, des traits et des allégeances, rechargés à chaque match avec data/.
 var _glossary: CardGlossary = CardGlossary.new()
 var _names: Array[String] = []
 ## Le joueur a vu la question de la réponse et choisi de répondre : elle ne revient qu'après la
@@ -125,20 +141,32 @@ var _counters: Array[PlayerCounters] = []
 var _board_halves: Array[BoardHalf] = []
 var _phase_bar: PhaseBar
 var _side_panel: SidePanel
+var _header: MatchHeader
+var _resolution_zone: ResolutionZone
+var _backdrop: TextureRect
 var _response_panel: ModalPanel
 var _response_label: Label
-var _discard_panel: ModalPanel
+var _discard_panel: DiscardPanel
 var _deck_order_panel: DeckOrderPanel
 ## L'écran d'avant-combat, et la configuration du match qu'il présente avant de le lancer.
 var _pre_combat: PreCombatScreen
 var _setup: MatchSetup = null
-var _discard_grid: GridContainer
 var _end_panel: ModalPanel
+var _end_title: Label
 var _end_label: Label
+## Le menu (Échap) : reprendre, nouvelle partie, plein écran, quitter.
+var _menu_panel: ModalPanel
 ## La question « Que voulez-vous faire ? », quand les éléments cliqués désignent plusieurs actions.
 var _choice_panel: ModalPanel
+var _choice_scroll: ScrollContainer
 var _choice_box: VBoxContainer
 var _choice_actions: Array[MatchAction] = []
+## Le lanceur de chaque sort de la zone de résolution (l'événement spell_cast) : sa carte prend le cadre
+## de son peuple.
+var _casters: Dictionary[CardInstance, int] = {}
+## L'élément survolé, que montre le panneau de droite : une carte, un commandant, une pile, des
+## compteurs. Son texte suit l'état du match.
+var _hovered: Control = null
 var _attack_arrow: AttackArrow
 ## L'attaque que montre la flèche tant qu'elle n'est pas finie : son attaquant et sa cible, ou null.
 var _arrow_attacker: CardInstance = null
@@ -175,9 +203,11 @@ func start_new_match(new_seed: int) -> void:
 	_attack_arrow.clear()
 	_arrow_attacker = null
 	_arrow_target = null
+	_casters.clear()
+	_hovered = null
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
-	_side_panel.clear_log()
-	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel]:
+	_side_panel.reset()
+	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel, _menu_panel]:
 		panel.close()
 	game = null
 	_pre_combat.visible = false
@@ -185,6 +215,7 @@ func start_new_match(new_seed: int) -> void:
 	if _setup == null:
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
+	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
 	if ai != null:
 		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
 	else:
@@ -206,10 +237,7 @@ func launch_combat() -> void:
 	var title: String = _factory.scenario.display_name
 	if _factory.terrain != null:
 		title += " — " + _factory.terrain.display_name
-	var header: String = "%s\nGraine : %d" % [title, seed_value]
-	if ai != null:
-		header += "    ·    IA : %s" % _names[ai_player_index]
-	_side_panel.show_header(header)
+	_header.show_lines(_header_lines())
 	_open_log_file(title)
 	_music.play()
 	game.start()
@@ -369,19 +397,108 @@ func hand_views(player_index: int) -> Array[CardView]:
 
 ## Les cartes affichées dans la zone de résolution.
 func resolution_views() -> Array[CardView]:
-	return _side_panel.resolution_views()
+	return _resolution_zone.views()
+
+
+func resolution_zone() -> ResolutionZone:
+	return _resolution_zone
+
+
+## Le panneau de droite : la carte survolée, son texte, les actions et le journal.
+func side_panel() -> SidePanel:
+	return _side_panel
+
+
+func phase_bar() -> PhaseBar:
+	return _phase_bar
+
+
+func header() -> MatchHeader:
+	return _header
+
+
+func board_half(player_index: int) -> BoardHalf:
+	return _board_halves[player_index]
+
+
+func counters(player_index: int) -> PlayerCounters:
+	return _counters[player_index]
+
+
+func discard_panel() -> DiscardPanel:
+	return _discard_panel
+
+
+func end_title_text() -> String:
+	return _end_title.text
+
+
+## Le texte de l'élément survolé, dans le panneau de droite.
+func details_text() -> String:
+	return _side_panel.details_text()
+
+
+## Montre cet élément dans le panneau de droite, comme au survol de la souris : une carte, un
+## commandant, une pile (CardView), une carte en grand (BigCardView), des compteurs (PlayerCounters).
+func hover(element: Control) -> void:
+	_hovered = element
+	_show_hovered()
+
+
+## Ouvre la défausse de ce joueur en grand, comme un clic sur sa pile.
+func open_discard(player_index: int) -> void:
+	if game == null:
+		return
+	var clickable: Dictionary[String, bool] = picker.clickable_keys()
+	var highlight: Callable = func(key: String) -> CardView.Highlight: return _highlight_of(key, clickable)
+	_discard_panel.show_discard(game, game.state.players[player_index], _names[player_index], highlight)
+
+
+func open_menu() -> void:
+	_menu_panel.open()
+
+
+func is_menu_open() -> bool:
+	return _menu_panel.visible
 
 
 func _input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_F11:
+		WindowMode.toggle()
+		get_viewport().set_input_as_handled()
+		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
-	if right_click or event.is_action_pressed("ui_cancel"):
-		if _choice_panel.visible:
-			cancel_selection()
-		elif _discard_panel.visible:
-			_discard_panel.close()
-		elif not picker.selected.is_empty():
-			cancel_selection()
+	var escape: bool = event.is_action_pressed("ui_cancel")
+	if not right_click and not escape:
+		return
+	if _menu_panel.visible:
+		_menu_panel.close()
+	elif _choice_panel.visible:
+		cancel_selection()
+	elif _discard_panel.visible:
+		_discard_panel.close()
+	elif not picker.selected.is_empty():
+		cancel_selection()
+	elif escape:
+		open_menu()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+## La molette au-dessus du plateau fait défiler le texte de l'élément survolé.
+func _gui_input(event: InputEvent) -> void:
+	var wheel: InputEventMouseButton = event as InputEventMouseButton
+	if wheel == null or not wheel.pressed:
+		return
+	if wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		_side_panel.scroll_details(1)
+		accept_event()
+	elif wheel.button_index == MOUSE_BUTTON_WHEEL_UP:
+		_side_panel.scroll_details(-1)
+		accept_event()
 
 
 ## Un nouvel état : de nouvelles actions, et la question « Que voulez-vous faire ? » est fermée.
@@ -513,25 +630,27 @@ func _close_log_file() -> void:
 func _update_view() -> void:
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		_update_player(player_index)
-	_side_panel.show_resolution_zone(game)
+	_resolution_zone.show_zone(game, _casters)
 	_update_attack_arrow()
 	_update_highlights()
 	_update_bar()
 	_update_choices()
 	_update_panels()
+	_show_hovered()
 
 
 # --- Événements ------------------------------------------------------------------------------------
 
 
-## L'écran écoute le journal du match et les attaques (pour leur flèche) : chaque émission passe par
-## _receive_event. Le journal s'est abonné au moteur juste avant : il traduit chaque événement au moment
+## L'écran écoute le journal du match, les attaques (pour leur flèche) et les sorts lancés (pour le
+## cadre de leur carte dans la zone de résolution) : chaque émission passe par _receive_event. Le journal s'est abonné au moteur juste avant : il traduit chaque événement au moment
 ## où le moteur l'émet (une entité est nommée à sa place de ce moment), et sa ligne arrive à l'écran
 ## avant l'événement du moteur qui l'a produite, si l'écran écoute aussi celui-ci.
 func _listen_to_events() -> void:
 	_listen(match_log.line_added)
 	_listen(game.events.attack_declared)
 	_listen(game.events.attack_retargeted)
+	_listen(game.events.spell_cast)
 
 
 ## Chaque émission de ce signal passe par _receive_event, sous le nom du signal, avec ses arguments.
@@ -553,6 +672,8 @@ func _dispatch_event(event: StringName, args: Array) -> void:
 			_on_log_line(args[0])
 		&"attack_declared", &"attack_retargeted":
 			_on_attack_aimed(args[0], args[1], args[2])
+		&"spell_cast":
+			_on_spell_cast(args[0], args[1])
 		_:
 			push_error("L'écran ne sait pas distribuer l'événement %s." % event)
 
@@ -562,9 +683,15 @@ func _dispatch_event(event: StringName, args: Array) -> void:
 
 func _update_player(player_index: int) -> void:
 	var player: PlayerState = game.state.players[player_index]
-	_counters[player_index].show_player(game, player, _names[player_index])
+	var objective_text: String = _factory.scenario.sides[player_index].objective_description()
+	_counters[player_index].show_player(game, player, _names[player_index], objective_text)
 	_hand_rows[player_index].show_hand(game, player, player_index == viewer_index)
-	_board_halves[player_index].show_player(game, player)
+	_board_halves[player_index].show_player(game, player, player_index == viewer_index)
+
+
+## Un sort est lancé : sa carte, dans la zone de résolution, aura le cadre du peuple de son lanceur.
+func _on_spell_cast(player_index: int, card: CardInstance) -> void:
+	_casters[card] = player_index
 
 
 ## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche part de l'attaquant vers elle.
@@ -625,6 +752,7 @@ func _update_highlights() -> void:
 			any_clickable = any_clickable or clickable.has(ActionKeys.card(card))
 		var highlight: CardView.Highlight = CardView.Highlight.CLICKABLE if any_clickable else CardView.Highlight.NONE
 		_board_halves[player_index].discard_view().set_highlight(highlight)
+		_board_halves[player_index].set_swap_enabled(clickable.has(ActionKeys.SWAP_BUTTON))
 
 
 func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView.Highlight:
@@ -694,26 +822,25 @@ func _instruction() -> String:
 	return "Le match est terminé."
 
 
-## La liste des choix, dans le panneau de droite : ce qu'on peut cliquer, et les actions à choisir.
+## Que cliquer, sous la consigne, et les actions à choisir, dans le panneau de droite.
 func _update_choices() -> void:
 	var listed: Array[MatchAction] = []
 	var hint: String = ""
 	if game.state.is_over():
-		hint = "Le match est terminé."
+		pass # La consigne le dit déjà.
 	elif _ai_thinking:
 		hint = "%s réfléchit…" % _names[ai_player_index]
 	elif not picker.selected.is_empty():
 		listed = picker.candidates()
-		hint = (
-			"Cliquez une cible en surbrillance, recliquez un élément choisi pour valider, ou choisissez"
-			+ " ci-dessous. Clic droit : annuler."
-		)
+		# Court : la consigne est au-dessus, dans la même boîte, et « Annuler » est sur le bouton.
+		hint = "Cliquez une cible en surbrillance, ou recliquez l'élément choisi pour valider."
 	elif LISTED_DECISIONS.has(game.awaited_decision()):
 		listed = picker.actions
-		hint = "Cliquez un élément en surbrillance, ou choisissez ci-dessous."
+		hint = "Cliquez un élément en surbrillance, ou choisissez à droite."
 	else:
 		hint = "Cliquez une carte, une entité ou un commandant en surbrillance."
-	_side_panel.show_choices(hint, listed, game)
+	_phase_bar.show_hint(hint)
+	_side_panel.show_choices(listed, game)
 
 
 func _update_panels() -> void:
@@ -724,7 +851,10 @@ func _update_panels() -> void:
 		if state.outcome == MatchState.Outcome.VICTORY:
 			var side: ScenarioSide = _factory.scenario.sides[state.winner_index]
 			_end_label.text = "Victoire : %s (%s) !" % [side.allegiance, side.people]
+			var lost: bool = ai != null and state.winner_index == ai_player_index
+			_end_title.text = DEFEAT_TITLE if lost else VICTORY_TITLE
 		else:
+			_end_title.text = DRAW_TITLE
 			_end_label.text = "Match nul : c'est un bug à étudier (graine %d)." % seed_value
 		if not _end_shown:
 			_end_shown = true
@@ -733,7 +863,6 @@ func _update_panels() -> void:
 	var decision: MatchState.Decision = game.awaited_decision()
 	var asked: bool = not _ai_thinking and game.awaited_player() == viewer_index and not _response_answered
 	if decision in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW] and asked:
-		_response_panel.title_label.text = _names[viewer_index]
 		_response_label.text = _response_question(decision)
 		_response_panel.open()
 	else:
@@ -783,7 +912,7 @@ func _on_view_clicked(view: CardView) -> void:
 		return
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		if view == _board_halves[player_index].discard_view():
-			_open_discard(player_index)
+			open_discard(player_index)
 			return
 	if view.key == "":
 		return
@@ -795,19 +924,41 @@ func _on_discard_card_clicked(view: CardView) -> void:
 	click_key(view.key)
 
 
-func _open_discard(player_index: int) -> void:
-	_discard_panel.title_label.text = "Défausse de %s" % _names[player_index]
-	for child: Node in _discard_grid.get_children():
-		child.queue_free()
-	var clickable: Dictionary[String, bool] = picker.clickable_keys()
-	for card: CardInstance in game.state.players[player_index].discard:
-		var view := CardView.new(_glossary)
-		view.show_card(game, card, player_index, false)
-		view.key = ActionKeys.card(card)
-		view.set_highlight(_highlight_of(view.key, clickable))
-		view.clicked.connect(_on_discard_card_clicked)
-		_discard_grid.add_child(view)
-	_discard_panel.open()
+func _on_view_hovered(view: Control) -> void:
+	hover(view)
+
+
+## Le panneau de droite montre l'élément survolé, dans l'état du moment : une carte ou un commandant en
+## grand avec son texte, une pile (la carte du dessus de la défausse), le détail des compteurs. Le dos
+## d'une carte cachée et un emplacement vide n'y changent rien.
+func _show_hovered() -> void:
+	if game == null or _hovered == null or not is_instance_valid(_hovered) or not _hovered.is_inside_tree():
+		return
+	var view: CardView = _hovered as CardView
+	if view != null:
+		_show_card_view(view)
+		return
+	var big: BigCardView = _hovered as BigCardView
+	if big != null and big.card != null:
+		var text: String = CardText.of_card(game, big.card, _glossary, false)
+		_side_panel.show_card(game, big.card, viewer_index, false, text)
+		return
+	var shown_counters: PlayerCounters = _hovered as PlayerCounters
+	if shown_counters != null:
+		_side_panel.show_text_only(shown_counters.details_text())
+
+
+func _show_card_view(view: CardView) -> void:
+	match view.mode:
+		CardView.Mode.CARD:
+			_side_panel.show_card(game, view.card, view.owner_index, view.in_play, view.details_text())
+		CardView.Mode.COMMANDER:
+			_side_panel.show_commander(view.commander, view.commander_line, view.owner_index, view.details_text())
+		CardView.Mode.PILE:
+			if view.pile_top_visible and not view.pile_cards.is_empty():
+				_side_panel.show_card(game, view.pile_cards[-1], view.owner_index, false, view.details_text())
+			else:
+				_side_panel.show_text_only(view.details_text())
 
 
 ## Le match n'a pas pu être monté : l'écran le dit, et ne propose plus rien.
@@ -815,7 +966,7 @@ func _show_failure(message: String) -> void:
 	picker = ActionPicker.new()
 	_side_panel.clear_choices()
 	_phase_bar.disable_buttons()
-	_side_panel.show_header("")
+	_header.show_lines([])
 	_phase_bar.show_instruction(message)
 
 
@@ -831,6 +982,22 @@ func _on_log_line(text: String) -> void:
 		_side_panel.add_log_line(text)
 
 
+## L'en-tête du match : le scénario, le terrain et la graine, l'adversaire.
+func _header_lines() -> Array[String]:
+	var place: String = _factory.terrain.display_name + " · " if _factory.terrain != null else ""
+	var opponent: String = "Deux joueurs, même écran"
+	if ai != null:
+		opponent = "IA : " + PhaseBar.short_people_name(_names[ai_player_index])
+	return [_factory.scenario.display_name, "%sgraine %d" % [place, seed_value], opponent]
+
+
+## Le terrain du match, pour son décor ; vide sans terrain.
+func _terrain_id() -> String:
+	if _factory.terrain != null:
+		return _factory.terrain.id
+	return _factory.scenario.terrain_id if _factory.scenario != null else ""
+
+
 static func _initial_seed() -> int:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with(SEED_ARGUMENT):
@@ -841,43 +1008,44 @@ static func _initial_seed() -> int:
 # --- Construction de l'écran ----------------------------------------------------------------------
 
 
+## Chaque zone à sa place du gabarit, de l'arrière vers l'avant : le décor, le plateau, la zone de
+## résolution, les mains, les compteurs, le bandeau de phase et la consigne, l'en-tête, le panneau de
+## droite, puis les fenêtres.
 func _build_layout() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	theme = Theme.new()
-	theme.default_font_size = FONT_SIZE
-	var background := ColorRect.new()
-	background.color = BACKGROUND_COLOR
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
-	add_child(margin)
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 12)
-	margin.add_child(columns)
-	var board_column := VBoxContainer.new()
-	board_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	board_column.add_theme_constant_override("separation", 3)
-	columns.add_child(board_column)
-	_side_panel = SidePanel.new(_glossary)
-	_side_panel.new_match_requested.connect(_on_new_match_pressed)
-	_side_panel.action_chosen.connect(perform)
-	columns.add_child(_side_panel)
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = Vector2.ZERO
+	size = Vector2(ScreenLayout.SCREEN_SIZE)
+	theme = PixelTheme.theme()
+	clip_contents = true
+	_backdrop = TextureRect.new()
+	_backdrop.position = Vector2(ScreenLayout.BACKDROP_POSITION)
+	_backdrop.size = Vector2(ScreenLayout.BACKDROP_SIZE)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop.texture = ImageLibrary.backdrop(CardIds.SWAMP_TERRAIN)
+	add_child(_backdrop)
 	_hand_rows.resize(RulesConfig.PLAYER_COUNT)
 	_counters.resize(RulesConfig.PLAYER_COUNT)
 	_board_halves.resize(RulesConfig.PLAYER_COUNT)
-	_add_hand_row(board_column, TOP_PLAYER)
-	_add_counters(board_column, TOP_PLAYER)
-	_add_board_half(board_column, TOP_PLAYER, [Board.Line.BACK, Board.Line.FRONT])
+	_add_board_half(TOP_PLAYER, [Board.Line.BACK, Board.Line.FRONT], 0)
+	_add_board_half(BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK], 2)
+	_resolution_zone = ResolutionZone.new(_glossary)
+	_resolution_zone.card_hovered.connect(_on_view_hovered)
+	add_child(_resolution_zone)
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		_add_hand_row(player_index)
+	_add_counters(TOP_PLAYER, true)
+	_add_counters(BOTTOM_PLAYER, false)
 	_phase_bar = PhaseBar.new()
+	_phase_bar.top_player_index = TOP_PLAYER
 	_phase_bar.cancel_clicked.connect(cancel_selection)
 	_phase_bar.key_clicked.connect(click_key)
-	board_column.add_child(_phase_bar)
-	_add_board_half(board_column, BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK])
-	_add_counters(board_column, BOTTOM_PLAYER)
-	_add_hand_row(board_column, BOTTOM_PLAYER)
+	add_child(_phase_bar)
+	_header = MatchHeader.new()
+	_header.menu_requested.connect(open_menu)
+	add_child(_header)
+	_side_panel = SidePanel.new(_glossary)
+	_side_panel.action_chosen.connect(perform)
+	add_child(_side_panel)
 	_build_panels()
 	# Au-dessus du voile de la question de la réponse, qui porte souvent sur cette attaque ; sous les
 	# autres fenêtres.
@@ -887,6 +1055,7 @@ func _build_layout() -> void:
 	_pre_combat = PreCombatScreen.new()
 	_pre_combat.launch_requested.connect(launch_combat)
 	add_child(_pre_combat)
+	_build_menu()
 	_ai_timer = Timer.new()
 	_ai_timer.one_shot = true
 	_ai_timer.timeout.connect(_on_ai_timer_timeout)
@@ -896,60 +1065,96 @@ func _build_layout() -> void:
 	add_child(_music)
 
 
-func _add_hand_row(parent: Control, player_index: int) -> void:
+func _add_hand_row(player_index: int) -> void:
 	var hand := HandRow.new(_glossary)
 	hand.card_clicked.connect(_on_view_clicked)
-	parent.add_child(hand)
+	hand.card_hovered.connect(_on_view_hovered)
+	add_child(hand)
 	_hand_rows[player_index] = hand
 
 
-func _add_counters(parent: Control, player_index: int) -> void:
-	var counters := PlayerCounters.new()
-	parent.add_child(counters)
-	_counters[player_index] = counters
+func _add_counters(player_index: int, at_top: bool) -> void:
+	var shown := PlayerCounters.new(at_top)
+	shown.hovered.connect(_on_view_hovered)
+	add_child(shown)
+	_counters[player_index] = shown
 
 
-## La moitié du plateau de ce joueur, ses lignes de haut en bas à l'écran.
-func _add_board_half(parent: Control, player_index: int, lines: Array[Board.Line]) -> void:
-	var half := BoardHalf.new(lines, _glossary)
+## La moitié du plateau de ce joueur, ses lignes de haut en bas à l'écran, à partir de cette rangée du
+## gabarit.
+func _add_board_half(player_index: int, lines: Array[Board.Line], first_row: int) -> void:
+	var half := BoardHalf.new(lines, first_row, _glossary)
 	half.view_clicked.connect(_on_view_clicked)
-	parent.add_child(half)
+	half.view_hovered.connect(_on_view_hovered)
+	half.swap_clicked.connect(click_key.bind(ActionKeys.SWAP_BUTTON))
+	add_child(half)
 	_board_halves[player_index] = half
 
 
 func _build_panels() -> void:
-	# À droite, sur la colonne des choix, qui attendent la décision : le plateau et la flèche de
-	# l'attaque restent visibles.
+	# À droite du plateau, sous la zone de résolution, à la place de la consigne : le plateau, la carte
+	# en résolution et la flèche de l'attaque restent visibles.
 	_response_panel = ModalPanel.new()
-	_response_panel.in_right_column(RIGHT_PANEL_WIDTH)
-	_response_label = _response_panel.add_text("", RESPONSE_TEXT_WIDTH)
-	var response_buttons: Array[Button] = _response_panel.add_buttons(["Répondre", "Passer"])
+	_response_panel.place_at(ScreenLayout.RESPONSE_WINDOW, ScreenLayout.WINDOW_FRAME_CORNER)
+	# Pas de voile : la question porte sur ce qui se passe sur le plateau, qui reste lisible.
+	_response_panel.set_dimmed(false)
+	var text_width: int = ScreenLayout.RESPONSE_WINDOW.size.x - 2 * ScreenLayout.WINDOW_FRAME_CORNER
+	_response_label = _response_panel.add_text("", text_width)
+	_response_panel.add_spacer()
+	var response_buttons: Array[Button] = _response_panel.add_buttons(["Répondre", "Passer"], RESPONSE_BUTTON_SIZE)
 	response_buttons[0].pressed.connect(answer_response)
 	response_buttons[1].pressed.connect(_on_pass_response)
 	add_child(_response_panel)
-	_discard_panel = ModalPanel.new("Défausse")
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1100, 480)
-	_discard_panel.content.add_child(scroll)
-	_discard_grid = GridContainer.new()
-	_discard_grid.columns = 6
-	scroll.add_child(_discard_grid)
-	_discard_panel.add_buttons(["Fermer"])[0].pressed.connect(_discard_panel.close)
+	_discard_panel = DiscardPanel.new(_glossary)
+	_discard_panel.card_clicked.connect(_on_discard_card_clicked)
+	_discard_panel.card_hovered.connect(_on_view_hovered)
 	add_child(_discard_panel)
-	_end_panel = ModalPanel.new("Fin du match")
+	_end_panel = ModalPanel.new()
+	_end_title = Label.new()
+	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_title.add_theme_font_override("font", PixelTheme.title_font())
+	_end_title.add_theme_font_size_override("font_size", PixelTheme.BIG_TITLE_FONT_SIZE)
+	_end_title.add_theme_color_override("font_color", PixelTheme.GOLD)
+	_end_panel.content.add_child(_end_title)
 	_end_label = _end_panel.add_text("")
+	_end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var end_buttons: Array[Button] = _end_panel.add_buttons(["Voir le plateau", "Nouvelle partie"])
 	end_buttons[0].pressed.connect(_end_panel.close)
 	end_buttons[1].pressed.connect(_on_new_match_pressed)
 	add_child(_end_panel)
 	_choice_panel = ModalPanel.new("Que voulez-vous faire ?")
+	_choice_scroll = ScrollContainer.new()
+	_choice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_choice_panel.content.add_child(_choice_scroll)
 	_choice_box = VBoxContainer.new()
-	_choice_panel.content.add_child(_choice_box)
+	_choice_box.add_theme_constant_override("separation", CHOICE_SEPARATION)
+	_choice_scroll.add_child(_choice_box)
 	_choice_panel.add_buttons(["Annuler"])[0].pressed.connect(cancel_selection)
 	add_child(_choice_panel)
 	_deck_order_panel = DeckOrderPanel.new(_glossary)
 	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
+	_deck_order_panel.card_hovered.connect(_on_view_hovered)
 	add_child(_deck_order_panel)
+
+
+## Le menu, au-dessus de tout (l'écran d'avant-combat compris) : une colonne de boutons.
+func _build_menu() -> void:
+	_menu_panel = ModalPanel.new(MENU_TITLE, Rect2i(Vector2i.ZERO, ScreenLayout.SCREEN_SIZE))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", ModalPanel.SEPARATION)
+	_menu_panel.content.add_child(column)
+	var actions: Array[Callable] = [_menu_panel.close, _on_new_match_pressed, WindowMode.toggle, _quit]
+	for index: int in MENU_ITEMS.size():
+		var button := Button.new()
+		button.text = MENU_ITEMS[index]
+		button.custom_minimum_size = Vector2(MENU_BUTTON_SIZE)
+		button.pressed.connect(actions[index])
+		column.add_child(button)
+	add_child(_menu_panel)
+
+
+func _quit() -> void:
+	get_tree().quit()
 
 
 ## L'ordre choisi dans la fenêtre : l'écran joue l'action du moteur qui remet les cartes ainsi.
@@ -960,20 +1165,31 @@ func _on_deck_order_confirmed(order: Array[CardInstance]) -> void:
 			return
 
 
+## La question « Que voulez-vous faire ? » : un bouton par action ; au-delà de la hauteur permise, la
+## liste défile.
 func _open_choice(actions: Array[MatchAction]) -> void:
 	_choice_actions = actions
 	for child: Node in _choice_box.get_children():
+		_choice_box.remove_child(child)
 		child.queue_free()
 	var first_button: Button = null
+	var height: int = 0
 	for action: MatchAction in actions:
 		var button := Button.new()
 		button.text = ActionLabels.of(action, game)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(560, 36)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var text_height: int = PixelTheme.wrapped_height(button.text, ScreenLayout.DIALOG_TEXT_WIDTH - CHOICE_TEXT_MARGIN)
+		var button_height: int = text_height + int(PixelTheme.button_box("normal").get_minimum_size().y)
+		button.custom_minimum_size = Vector2(ScreenLayout.DIALOG_TEXT_WIDTH, button_height)
 		button.pressed.connect(choose.bind(action))
 		_choice_box.add_child(button)
+		height += button_height + CHOICE_SEPARATION
 		if first_button == null:
 			first_button = button
+	_choice_scroll.custom_minimum_size = Vector2(
+		ScreenLayout.DIALOG_TEXT_WIDTH + CHOICE_SCROLLBAR_ROOM, mini(height - CHOICE_SEPARATION, CHOICE_LIST_MAX_HEIGHT)
+	)
 	_choice_panel.open()
 	# Le clavier ne doit pas presser, sous la question, un bouton cliqué avant elle.
 	first_button.grab_focus()

@@ -144,23 +144,43 @@ func test_the_question_takes_the_keyboard_focus() -> void:
 		assert_eq(focused.text, ActionLabels.of(screen.choice_actions()[0], screen.game))
 
 
-## T08b : l'écran donne aux cartes les textes de data/ pour leurs infobulles.
+## T08b, T14 : survolée, une carte de l'écran se montre en grand dans le panneau de droite, avec le texte
+## de data/ : sa race et les traits de sa race (ici le Vol des Oiseaux).
 func test_the_cards_of_the_screen_explain_their_race() -> void:
 	var birds: PlayerState = screen.game.state.players[BIRDS]
 	birds.hand.append(CardInstance.new(_card("res://data/deck_birds.csv", "faucon_pelerin")))
 	screen.click_key(ActionKeys.PASS_BUTTON)
-	await wait_process_frames(2)
 	var falcon: CardView = screen.hand_views(BIRDS)[-1]
-	var found: Array[String] = []
-	for x: int in range(0, int(falcon.size.x), 3):
-		for y: int in range(0, int(falcon.size.y), 3):
-			var tooltip: String = falcon.tooltip_at(Vector2(x, y))
-			if tooltip.begins_with("Oiseau\n") and not found.has(tooltip):
-				found.append(tooltip)
-	assert_eq(found.size(), 1, "le survol de la race")
-	if found.size() == 1:
-		assert_string_contains(found[0], "%s : " % CardIds.FLYING_TRAIT)
-		assert_false(found[0].contains(CardGlossary.MISSING_TEXT))
+	falcon.hovered.emit(falcon)
+	assert_same(screen.side_panel().zoom().card, falcon.card, "la carte survolée, en grand")
+	var text: String = screen.details_text()
+	assert_string_contains(text, "Faucon Pèlerin")
+	assert_string_contains(text, "Oiseau : %s, " % CardIds.FLYING_TRAIT)
+	assert_false(text.contains(CardGlossary.MISSING_TEXT))
+
+
+## Le texte de la carte survolée suit l'état du match : la créature blessée dit ses PV du moment.
+func test_the_hovered_card_text_follows_the_match() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var frog_view: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0)
+	frog_view.hovered.emit(frog_view)
+	var before: String = screen.details_text()
+	fighters[1].damage = 1
+	screen.cancel_selection()
+	assert_ne(screen.details_text(), before, "les PV ont changé")
+	assert_string_contains(screen.details_text(), "PV %d / %d" % [
+		screen.game.remaining_hp_of(fighters[1]), screen.game.max_hp_of(fighters[1]),
+	])
+
+
+## Le survol des ressources et du compteur d'un joueur en donne le détail.
+func test_hovering_the_counters_explains_them() -> void:
+	screen.hover(screen.counters(BIRDS))
+	var text: String = screen.details_text()
+	assert_string_contains(text, "Peuple des Prédateurs Aériens")
+	assert_string_contains(text, "Ressources : ")
+	assert_string_contains(text, "Conquête : 0 / 7")
+	assert_null(screen.side_panel().zoom().card, "pas de carte en grand")
 
 
 ## GDD, Quand jouer un sort rapide : la question posée au joueur qui a un sort rapide jouable.
@@ -262,6 +282,7 @@ func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void
 			for slot: int in RulesConfig.SLOTS_PER_LINE:
 				var place: Rect2 = screen.slot_view(player_index, line, slot).get_global_rect()
 				assert_false(box.intersects(place), "la question cache %d:%d:%d" % [player_index, line, slot])
+	assert_false(screen.response_panel().is_dimmed(), "le plateau n'est pas assombri")
 	var arrow_index: int = screen.attack_arrow().get_index()
 	assert_eq(arrow_index, screen.response_panel().get_index() + 1, "au-dessus du voile de la question")
 	assert_lt(arrow_index, screen.deck_order_panel().get_index(), "sous les autres fenêtres")
@@ -317,8 +338,58 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_true(screen.game.state.is_over(), "graine %d : la partie se termine" % seed_value)
 		assert_eq(screen.game.state.outcome, MatchState.Outcome.VICTORY)
 		assert_true(screen.is_end_panel_open())
+		assert_eq(screen.end_title_text(), MatchScreen.VICTORY_TITLE, "à deux, le gagnant est devant l'écran")
 	for result: ActionResult in performed:
 		assert_true(result.ok, result.reason)
+
+
+# --- Menu et clavier (T14) ----------------------------------------------------------------------------
+
+
+## Échap, quand il n'y a rien à annuler, ouvre le menu ; Échap le referme.
+func test_escape_opens_the_menu_when_there_is_nothing_to_cancel() -> void:
+	assert_false(screen.is_menu_open())
+	screen._input(_escape())
+	assert_true(screen.is_menu_open())
+	screen._input(_escape())
+	assert_false(screen.is_menu_open())
+
+
+## Échap annule d'abord la sélection en cours, sans ouvrir le menu.
+func test_escape_cancels_the_selection_before_opening_the_menu() -> void:
+	var birds: PlayerState = screen.game.state.players[BIRDS]
+	birds.resources = 10
+	birds.hand.append(CardInstance.new(_card("res://data/deck_birds.csv", "faucon_pelerin")))
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	var falcon: CardView = screen.hand_views(BIRDS)[-1]
+	screen.click_key(falcon.key)
+	assert_eq_deep(screen.picker.selected, [falcon.key])
+	screen._input(_escape())
+	assert_true(screen.picker.selected.is_empty())
+	assert_false(screen.is_menu_open())
+
+
+## Le bouton « Menu » de l'en-tête ouvre le même menu, qui couvre tout l'écran.
+func test_the_menu_button_opens_the_menu() -> void:
+	screen.header().menu_button().pressed.emit()
+	assert_true(screen.is_menu_open())
+
+
+## L'en-tête dit le scénario, le terrain, la graine et l'adversaire.
+func test_the_header_names_the_match() -> void:
+	var header: String = screen.header().text()
+	assert_string_contains(header, "L'invasion du Grand-Étang")
+	assert_string_contains(header, "Marécage")
+	assert_string_contains(header, "graine %d" % SEED)
+	assert_string_contains(header, "Deux joueurs")
+
+
+func _escape() -> InputEventKey:
+	var key := InputEventKey.new()
+	key.keycode = KEY_ESCAPE
+	key.physical_keycode = KEY_ESCAPE
+	key.pressed = true
+	return key
 
 
 ## Le Bubos, Grand-Duc Stratège fait regarder les 3 cartes du dessus du deck : une fenêtre les montre, le
@@ -328,7 +399,7 @@ func test_the_player_orders_the_cards_put_back_on_the_deck_in_a_window() -> void
 	var panel: DeckOrderPanel = screen.deck_order_panel()
 	assert_true(panel.visible)
 	assert_string_contains(screen.instruction_text(), "choisissez leur ordre dans la fenêtre")
-	var views: Array[CardView] = panel.card_views()
+	var views: Array[BigCardView] = panel.card_views()
 	assert_eq(views.size(), 3)
 	var chosen: Array[CardInstance] = [views[2].card, views[0].card, views[1].card]
 	for index: int in [2, 0, 1]:

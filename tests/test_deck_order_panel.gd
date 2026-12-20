@@ -27,7 +27,7 @@ func before_each() -> void:
 func test_the_panel_shows_the_cards_none_numbered_and_confirm_greyed() -> void:
 	assert_true(panel.visible)
 	var shown: Array[CardInstance] = []
-	for view: CardView in panel.card_views():
+	for view: BigCardView in panel.card_views():
 		shown.append(view.card)
 		assert_eq(view.badge(), "")
 	assert_eq_deep(shown, cards)
@@ -83,12 +83,12 @@ func test_reopening_the_panel_starts_a_new_order() -> void:
 
 ## Clique la carte à cette position, comme à la souris.
 func _click(index: int) -> void:
-	var view: CardView = panel.card_views()[index]
+	var view: BigCardView = panel.card_views()[index]
 	view.clicked.emit(view)
 
 
 func _badges() -> Array[String]:
 	var badges: Array[String] = []
-	for view: CardView in panel.card_views():
+	for view: BigCardView in panel.card_views():
 		badges.append(view.badge())
 	return badges

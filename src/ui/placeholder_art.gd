@@ -1,0 +1,404 @@
+class_name PlaceholderArt
+extends RefCounted
+## Les images provisoires, dessinées par le code tant qu'une image de data/images/ manque (voir
+## ImageLibrary). Elles ont la taille de l'image attendue et suivent ses règles (docs/ART.md) : les
+## couleurs de la palette, chaque pixel opaque ou transparent, aucun texte. Elles suivent aussi le
+## contrat des cartes : le cadre laisse la fenêtre de l'illustration d'une couleur sombre unie et des
+## cases calmes pour les chiffres.
+
+## Les couleurs d'un peuple : contour, sombre, moyen, clair, lumière, accent.
+const PEOPLE_COLORS: Dictionary[String, Array] = {
+	ImageLibrary.BATRACHIANS: [
+		Color8(14, 12, 22), Color8(36, 46, 36), Color8(62, 76, 58), Color8(90, 106, 82),
+		Color8(150, 164, 130), Color8(86, 124, 134),
+	],
+	ImageLibrary.BIRDS: [
+		Color8(42, 20, 24), Color8(78, 32, 24), Color8(124, 52, 24), Color8(168, 82, 30),
+		Color8(232, 168, 90), Color8(100, 114, 126),
+	],
+	ImageLibrary.NEUTRAL: [
+		Color8(20, 20, 26), Color8(54, 58, 58), Color8(80, 84, 80), Color8(108, 112, 104),
+		Color8(168, 168, 156), Color8(112, 124, 144),
+	],
+}
+const OUTLINE: Color = Color8(14, 12, 22)
+const WINDOW_DARK: Color = Color8(30, 31, 42)
+const BAND_DARK: Color = Color8(20, 20, 26)
+const COST_CELL: Color = Color8(110, 66, 20)
+const ATTACK_CELL: Color = Color8(166, 40, 44)
+const DEFENSE_CELL: Color = Color8(44, 66, 122)
+const HP_CELL: Color = Color8(46, 106, 58)
+const RANGE_CELL: Color = Color8(42, 122, 122)
+const GOLD: Color = Color8(204, 146, 44)
+const GOLD_LIGHT: Color = Color8(250, 220, 118)
+const GOLD_DARK: Color = Color8(110, 66, 20)
+const CLEAR: Color = Color(0, 0, 0, 0)
+
+## Les icônes 8×8, ligne par ligne : « . » transparent, « o » contour, les autres lettres selon
+## ICON_COLORS.
+const ICON_PIXELS: Dictionary[String, Array] = {
+	"attaque": [".....ooo", "....oWWo", "...oWWo.", "o.oWWo..", "oooWo...", ".oHo....", "oHooo...", "oo..o..."],
+	"defense": [".oooooo.", "oBLBBBBo", "oBLBBBBo", "oBLBBBBo", "oBBBBBBo", ".oBBBBo.", "..oBBo..", "...oo..."],
+	"pv": ["........", ".oo..oo.", "oGGooGGo", "oGLGGGGo", "oGGGGGGo", ".oGGGGo.", "..oGGo..", "...oo..."],
+	"portee": ["..oooo..", ".oCCCCo.", "oCooooCo", "oCoLLoCo", "oCoLLoCo", "oCooooCo", ".oCCCCo.", "..oooo.."],
+	"ressource": ["...oo...", "..oYYo..", ".oYLYYo.", "oYLYYYYo", "oYYYYYDo", ".oYYYDo.", "..oYDo..", "...oo..."],
+	"ressource_vide": ["...oo...", "..oSSo..", ".oSKKSo.", "oSKKKKSo", "oSKKKKSo", ".oSKKSo.", "..oSSo..", "...oo..."],
+	"vol": ["ooo.....", "oWoo....", "oWWooo..", "oWWWWooo", "ooWWSWWo", ".ooWWWoo", "..ooooo.", "........"],
+	"poison": [".oooooo.", "oPPPPPPo", "oPoPPoPo", "oPoPPoPo", "oPPPPPPo", ".oPooPo.", ".oPPPPo.", "..oooo.."],
+	"hemorragie": ["...oo...", "...oRo..", "..oRRo..", ".oRRRRo.", "oRLRRRRo", "oRLRRRRo", ".oRRRRo.", "..oooo.."],
+	"engage": ["..ooo...", ".oWWWo..", "oWoooWo.", "oWo.oWo.", "oWooWWWo", ".oWooWo.", "..o..o..", "........"],
+}
+const ICON_COLORS: Dictionary[String, Color] = {
+	"o": Color8(14, 12, 22), "W": Color8(190, 200, 212), "H": Color8(122, 80, 24), "B": Color8(44, 66, 122),
+	"L": Color8(128, 198, 236), "G": Color8(62, 138, 70), "C": Color8(58, 154, 154), "Y": Color8(204, 146, 44),
+	"D": Color8(110, 66, 20), "S": Color8(78, 82, 104), "K": Color8(30, 31, 42), "P": Color8(116, 192, 94),
+	"R": Color8(166, 40, 44),
+}
+## Pour la grande icône des PV et l'icône de la ressource, les reflets prennent la couleur de leur
+## matière : vert clair, or clair, rouge clair.
+const ICON_HIGHLIGHTS: Dictionary[String, Color] = {
+	"pv": Color8(116, 192, 94), "ressource": Color8(250, 220, 118), "hemorragie": Color8(212, 82, 70),
+	"portee": Color8(122, 208, 200),
+}
+## Les compteurs d'objectif : allumés en roux vif, éteints en brun.
+const COUNTER_LIT: Array[Color] = [Color8(124, 52, 24), Color8(204, 122, 48), Color8(246, 208, 144)]
+const COUNTER_UNLIT: Array[Color] = [Color8(42, 20, 24), Color8(78, 32, 24), Color8(124, 52, 24)]
+## Les boutons : fond, lumière, ombre, et la couleur du liseré (doré au survol).
+const BUTTON_COLORS: Dictionary[String, Array] = {
+	"normal": [Color8(48, 50, 66), Color8(112, 124, 144), Color8(30, 31, 42), Color8(14, 12, 22)],
+	"survol": [Color8(78, 82, 104), Color8(244, 206, 100), Color8(48, 50, 66), Color8(14, 12, 22)],
+	"appuye": [Color8(30, 31, 42), Color8(20, 20, 26), Color8(112, 124, 144), Color8(14, 12, 22)],
+	"desactive": [Color8(30, 31, 42), Color8(48, 50, 66), Color8(30, 31, 42), Color8(20, 20, 26)],
+}
+## Le décor provisoire du Marécage : du ciel brumeux à l'eau sombre, en bandes.
+const SWAMP_BANDS: Array[Color] = [
+	Color8(22, 48, 42), Color8(34, 70, 58), Color8(22, 48, 42), Color8(12, 26, 24),
+]
+const REED: Color = Color8(58, 74, 34)
+const REED_LIGHT: Color = Color8(90, 106, 42)
+const WATER_LINE: Color = Color8(34, 70, 58)
+const LILY: Color = Color8(62, 76, 58)
+const LILY_LIGHT: Color = Color8(90, 106, 82)
+const MIST: Color = Color8(51, 96, 74)
+
+
+# --- Cartes --------------------------------------------------------------------------------------------
+
+
+## Un cadre de carte, mini ou zoomé selon sa taille : bois et liseré du peuple, fenêtre d'illustration
+## sombre, cases du coût, de la portée et des stats (pas de bandeau de stats pour un sort).
+static func card_frame(size: Vector2i, people: String, is_spell: bool) -> Image:
+	var colors: Array = PEOPLE_COLORS[people]
+	var image: Image = _blank(size)
+	image.fill(colors[2])
+	_bevel(image, Rect2i(Vector2i.ZERO, size), colors[4], colors[1], OUTLINE)
+	if size == ScreenLayout.CARD_SIZE:
+		_cell(image, ScreenLayout.MINI_ART, WINDOW_DARK)
+		_cell(image, ScreenLayout.MINI_COST, COST_CELL)
+		if not is_spell:
+			_cell(image, ScreenLayout.MINI_RANGE, RANGE_CELL)
+			_cell(image, ScreenLayout.MINI_STATS_BAND, BAND_DARK)
+			_cell(image, ScreenLayout.MINI_ATTACK, ATTACK_CELL)
+			_cell(image, ScreenLayout.MINI_DEFENSE, DEFENSE_CELL)
+			_cell(image, ScreenLayout.MINI_HP, HP_CELL)
+		else:
+			_gem(image, ScreenLayout.MINI_STATS_BAND.get_center(), colors[5])
+	else:
+		_cell(image, ScreenLayout.BIG_ART, WINDOW_DARK)
+		_cell(image, ScreenLayout.BIG_COST, COST_CELL)
+		_cell(image, ScreenLayout.BIG_NAME, BAND_DARK)
+		_cell(image, ScreenLayout.BIG_TYPE, BAND_DARK)
+		if not is_spell:
+			_cell(image, ScreenLayout.BIG_STATS_BAND, BAND_DARK)
+			var cells: Array[Color] = [ATTACK_CELL, DEFENSE_CELL, HP_CELL, RANGE_CELL]
+			for index: int in cells.size():
+				_cell(image, ScreenLayout.big_badge(index), cells[index])
+		else:
+			_gem(image, ScreenLayout.BIG_STATS_BAND.get_center(), colors[5])
+	return image
+
+
+## Un dos de carte : le bois du peuple, un liseré, un emblème au centre (rond pour les proies,
+## anguleux pour les prédateurs).
+static func card_back(people: String) -> Image:
+	var colors: Array = PEOPLE_COLORS[people]
+	var size: Vector2i = ScreenLayout.CARD_SIZE
+	var image: Image = _blank(size)
+	image.fill(colors[1])
+	_bevel(image, Rect2i(Vector2i.ZERO, size), colors[3], colors[0], OUTLINE)
+	_rect_outline(image, Rect2i(4, 4, size.x - 8, size.y - 8), colors[3])
+	_rect_outline(image, Rect2i(6, 6, size.x - 12, size.y - 12), colors[2])
+	var center := Vector2i(size.x / 2, size.y / 2)
+	if people == ImageLibrary.BIRDS:
+		_triangle(image, center, 9, colors[3], GOLD)
+	else:
+		_disc(image, center, 8, colors[3], OUTLINE)
+		_disc(image, center, 4, colors[5], OUTLINE)
+	return image
+
+
+## Un emplacement vide : un contour discret et des coins marqués ; le décor se voit au travers.
+static func slot() -> Image:
+	var size: Vector2i = ScreenLayout.SLOT_SIZE
+	var image: Image = _blank(size)
+	var inner := Rect2i(Vector2i(2, 2), ScreenLayout.CARD_SIZE)
+	_rect_outline(image, inner, Color8(30, 31, 42))
+	var corner: Color = Color8(112, 124, 144)
+	for point: Vector2i in [inner.position, Vector2i(inner.end.x - 1, inner.position.y),
+			Vector2i(inner.position.x, inner.end.y - 1), inner.end - Vector2i.ONE]:
+		var step_x: int = 1 if point.x == inner.position.x else -1
+		var step_y: int = 1 if point.y == inner.position.y else -1
+		for offset: int in 4:
+			image.set_pixelv(point + Vector2i(offset * step_x, 0), corner)
+			image.set_pixelv(point + Vector2i(0, offset * step_y), corner)
+	return image
+
+
+## Une illustration (112×96) ou une vignette (36×36) : un fond aux couleurs du peuple, en bandes, et
+## au centre la forme du type de carte (rond pour une créature des proies, triangle pour une créature
+## des prédateurs, carré pour un artéfact, losange pour un sort). La teinte de l'accent varie d'une
+## carte à l'autre.
+static func illustration(size: Vector2i, people: String, kind: CardData.CardType, seed_text: String) -> Image:
+	var colors: Array = PEOPLE_COLORS[people]
+	var image: Image = _blank(size)
+	var bands: Array[Color] = [colors[1], colors[2], colors[1], colors[0]]
+	for index: int in bands.size():
+		var top: int = size.y * index / bands.size()
+		image.fill_rect(Rect2i(0, top, size.x, size.y - top), bands[index])
+	var accents: Array[Color] = [colors[5], colors[4], colors[3], GOLD, Color8(66, 126, 196)]
+	var accent: Color = accents[absi(hash(seed_text)) % accents.size()]
+	var center := Vector2i(size.x / 2, size.y / 2 + size.y / 12)
+	var radius: int = maxi(5, size.y / 4)
+	match kind:
+		CardData.CardType.SPELL:
+			_gem(image, center, accent, radius)
+		CardData.CardType.ARTIFACT:
+			_square(image, center, radius, accent, OUTLINE)
+		_:
+			if people == ImageLibrary.BIRDS:
+				_triangle(image, center, radius + 2, accent, OUTLINE)
+			else:
+				_disc(image, center, radius, accent, OUTLINE)
+	return image
+
+
+## Un buste : tête ronde et yeux ronds pour les proies, tête anguleuse et bec pour les prédateurs ; fond
+## transparent.
+static func portrait(people: String) -> Image:
+	var colors: Array = PEOPLE_COLORS[people]
+	var size: Vector2i = ScreenLayout.PORTRAIT_SIZE
+	var image: Image = _blank(size)
+	_ellipse(image, Vector2i(32, 62), 26, 16, colors[2], OUTLINE)
+	if people == ImageLibrary.BIRDS:
+		_triangle(image, Vector2i(34, 30), 18, colors[3], OUTLINE)
+		for row: int in 6:
+			for column: int in range(0, 10 - row):
+				image.set_pixel(12 + column + row, 28 + row, GOLD if row < 5 else OUTLINE)
+		_disc(image, Vector2i(30, 26), 2, GOLD_LIGHT, OUTLINE)
+	else:
+		_disc(image, Vector2i(32, 30), 17, colors[3], OUTLINE)
+		_disc(image, Vector2i(25, 22), 4, colors[4], OUTLINE)
+		_disc(image, Vector2i(39, 22), 4, colors[4], OUTLINE)
+		image.set_pixel(25, 22, OUTLINE)
+		image.set_pixel(39, 22, OUTLINE)
+	return image
+
+
+## Le fond d'un portrait sur la carte zoomée d'un commandant : un ciel et un sol aux couleurs du peuple.
+static func portrait_backdrop(people: String) -> Image:
+	var colors: Array = PEOPLE_COLORS[people]
+	var size: Vector2i = ScreenLayout.ART_SIZE
+	var image: Image = _blank(size)
+	image.fill(colors[1])
+	image.fill_rect(Rect2i(0, 0, size.x, 30), colors[2])
+	image.fill_rect(Rect2i(0, 30, size.x, 4), colors[1])
+	image.fill_rect(Rect2i(0, 72, size.x, size.y - 72), colors[0])
+	_ellipse(image, Vector2i(size.x / 2, 96), 50, 14, colors[0], colors[0])
+	return image
+
+
+# --- Interface -------------------------------------------------------------------------------------------
+
+
+static func icon(icon_name: String) -> Image:
+	var image: Image = _blank(ScreenLayout.ICON_SIZE)
+	var rows: Array = ICON_PIXELS.get(icon_name, ICON_PIXELS["engage"])
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in row.length():
+			var letter: String = row[x]
+			if letter == ".":
+				continue
+			var color: Color = ICON_COLORS.get(letter, OUTLINE)
+			if letter == "L" and ICON_HIGHLIGHTS.has(icon_name):
+				color = ICON_HIGHLIGHTS[icon_name]
+			image.set_pixel(x, y, color)
+	return image
+
+
+## Un compteur d'objectif 12×12 : un nénuphar échancré pour la Paix, trois griffures pour la Conquête.
+static func counter(counter_name: String, lit: bool) -> Image:
+	var ramp: Array[Color] = COUNTER_LIT if lit else COUNTER_UNLIT
+	var image: Image = _blank(ScreenLayout.COUNTER_SIZE)
+	_disc_at(image, Vector2(5.5, 5.5), 5.6, ramp[1], OUTLINE)
+	_disc_at(image, Vector2(4.5, 4.5), 2.2, ramp[2], ramp[2])
+	if counter_name == "conquete":
+		for slash: int in 3:
+			for step: int in 5:
+				image.set_pixel(3 + slash * 2 + step / 2, 3 + step, OUTLINE)
+	else:
+		for step: int in 5:
+			image.set_pixel(6 + step / 2, 6 - step / 2 - 1, OUTLINE)
+			image.set_pixel(6, 6 - step, OUTLINE)
+	return image
+
+
+## Un bouton 16×16, coins 4×4 : relief vers le haut à gauche, creux une fois appuyé.
+static func button(state: String) -> Image:
+	var colors: Array = BUTTON_COLORS.get(state, BUTTON_COLORS["normal"])
+	var size := Vector2i(ScreenLayout.BUTTON_FRAME_SIZE, ScreenLayout.BUTTON_FRAME_SIZE)
+	var image: Image = _blank(size)
+	image.fill(colors[0])
+	_bevel(image, Rect2i(Vector2i.ZERO, size), colors[1], colors[2], colors[3])
+	# Les coins arrondis d'un pixel.
+	for corner: Vector2i in [Vector2i(0, 0), Vector2i(15, 0), Vector2i(0, 15), Vector2i(15, 15)]:
+		image.set_pixelv(corner, CLEAR)
+	return image
+
+
+## Le cadre d'une fenêtre 24×24, coins 8×8 : un liseré doré entre deux contours sombres, des coins
+## ornés, un fond sombre.
+static func window_frame() -> Image:
+	var side: int = ScreenLayout.WINDOW_FRAME_SIZE
+	var size := Vector2i(side, side)
+	var image: Image = _blank(size)
+	image.fill(Color8(20, 20, 26))
+	_rect_outline(image, Rect2i(Vector2i.ZERO, size), OUTLINE)
+	_rect_outline(image, Rect2i(1, 1, side - 2, side - 2), GOLD_DARK)
+	_rect_outline(image, Rect2i(2, 2, side - 4, side - 4), GOLD)
+	_rect_outline(image, Rect2i(3, 3, side - 6, side - 6), OUTLINE)
+	for corner: Vector2i in [Vector2i(1, 1), Vector2i(side - 6, 1), Vector2i(1, side - 6), Vector2i(side - 6, side - 6)]:
+		image.fill_rect(Rect2i(corner, Vector2i(5, 5)), GOLD_DARK)
+		image.fill_rect(Rect2i(corner + Vector2i(1, 1), Vector2i(3, 3)), GOLD_LIGHT)
+		image.set_pixelv(corner + Vector2i(2, 2), GOLD_DARK)
+	return image
+
+
+## Le décor provisoire du Marécage, 640×400 : brume, rive lointaine, eau sombre, nénuphars et roseaux.
+static func backdrop() -> Image:
+	var size: Vector2i = ScreenLayout.BACKDROP_SIZE
+	var image: Image = _blank(size)
+	var band_height: int = size.y / SWAMP_BANDS.size()
+	for index: int in SWAMP_BANDS.size():
+		image.fill_rect(Rect2i(0, index * band_height, size.x, size.y - index * band_height), SWAMP_BANDS[index])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1909
+	# La rive lointaine : une ligne d'arbres irrégulière.
+	for x: int in size.x:
+		var height: int = 8 + int(6.0 * sin(x / 23.0)) + int(4.0 * sin(x / 7.0 + 1.3))
+		image.fill_rect(Rect2i(x, 150 - height, 1, height), Color8(22, 48, 42))
+	# Les reflets sur l'eau.
+	for line: int in 70:
+		var y: int = rng.randi_range(160, size.y - 4)
+		var x: int = rng.randi_range(0, size.x - 40)
+		image.fill_rect(Rect2i(x, y, rng.randi_range(8, 36), 1), WATER_LINE if y < 300 else MIST)
+	# Les nénuphars.
+	for pad: int in 18:
+		var center := Vector2i(rng.randi_range(10, size.x - 10), rng.randi_range(180, size.y - 10))
+		_ellipse(image, center, rng.randi_range(5, 9), 3, LILY, Color8(12, 26, 24))
+		image.set_pixelv(center + Vector2i(-1, -1), LILY_LIGHT)
+	# Les roseaux, le long des bords.
+	for reed: int in 90:
+		var x: int = rng.randi_range(0, size.x - 1)
+		if x > 120 and x < 520 and rng.randf() < 0.7:
+			continue
+		var bottom: int = size.y - rng.randi_range(0, 30)
+		var height: int = rng.randi_range(20, 70)
+		image.fill_rect(Rect2i(x, bottom - height, 1, height), REED if rng.randf() < 0.7 else REED_LIGHT)
+		image.fill_rect(Rect2i(x, bottom - height - 4, 1, 4), Color8(90, 106, 42))
+	return image
+
+
+# --- Outils de dessin ---------------------------------------------------------------------------------------
+
+
+static func _blank(size: Vector2i) -> Image:
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	image.fill(CLEAR)
+	return image
+
+
+static func _rect_outline(image: Image, rect: Rect2i, color: Color) -> void:
+	image.fill_rect(Rect2i(rect.position, Vector2i(rect.size.x, 1)), color)
+	image.fill_rect(Rect2i(rect.position.x, rect.end.y - 1, rect.size.x, 1), color)
+	image.fill_rect(Rect2i(rect.position, Vector2i(1, rect.size.y)), color)
+	image.fill_rect(Rect2i(rect.end.x - 1, rect.position.y, 1, rect.size.y), color)
+
+
+## Un contour, puis une lumière en haut à gauche et une ombre en bas à droite, juste dedans.
+static func _bevel(image: Image, rect: Rect2i, light: Color, shadow: Color, outline: Color) -> void:
+	_rect_outline(image, rect, outline)
+	var inner := rect.grow(-1)
+	image.fill_rect(Rect2i(inner.position, Vector2i(inner.size.x, 1)), light)
+	image.fill_rect(Rect2i(inner.position, Vector2i(1, inner.size.y)), light)
+	image.fill_rect(Rect2i(inner.position.x, inner.end.y - 1, inner.size.x, 1), shadow)
+	image.fill_rect(Rect2i(inner.end.x - 1, inner.position.y, 1, inner.size.y), shadow)
+
+
+## Une case unie cernée de sombre.
+static func _cell(image: Image, rect: Rect2i, color: Color) -> void:
+	image.fill_rect(rect, color)
+	_rect_outline(image, rect, OUTLINE)
+
+
+static func _disc(image: Image, center: Vector2i, radius: int, color: Color, outline: Color) -> void:
+	_disc_at(image, Vector2(center), float(radius) + 0.4, color, outline)
+
+
+static func _disc_at(image: Image, center: Vector2, radius: float, color: Color, outline: Color) -> void:
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var distance: float = Vector2(x, y).distance_to(center)
+			if distance <= radius - 1.0:
+				image.set_pixel(x, y, color)
+			elif distance <= radius:
+				image.set_pixel(x, y, outline)
+
+
+static func _ellipse(image: Image, center: Vector2i, radius_x: int, radius_y: int, color: Color, outline: Color) -> void:
+	for y: int in range(center.y - radius_y, center.y + radius_y + 1):
+		for x: int in range(center.x - radius_x, center.x + radius_x + 1):
+			if x < 0 or y < 0 or x >= image.get_width() or y >= image.get_height():
+				continue
+			var normalized: float = pow((x - center.x) / float(radius_x), 2) + pow((y - center.y) / float(radius_y), 2)
+			if normalized <= 0.7:
+				image.set_pixel(x, y, color)
+			elif normalized <= 1.0:
+				image.set_pixel(x, y, outline)
+
+
+## Un triangle pointe en haut, de cette demi-largeur.
+static func _triangle(image: Image, center: Vector2i, half: int, color: Color, outline: Color) -> void:
+	for row: int in range(0, half * 2):
+		var y: int = center.y - half + row
+		var width: int = row / 2
+		for x: int in range(center.x - width, center.x + width + 1):
+			if x < 0 or y < 0 or x >= image.get_width() or y >= image.get_height():
+				continue
+			var edge: bool = absi(x - center.x) == width or row == half * 2 - 1
+			image.set_pixel(x, y, outline if edge else color)
+
+
+static func _square(image: Image, center: Vector2i, half: int, color: Color, outline: Color) -> void:
+	var rect := Rect2i(center - Vector2i(half, half), Vector2i(half * 2, half * 2))
+	image.fill_rect(rect, color)
+	_rect_outline(image, rect, outline)
+
+
+## Un losange, comme une gemme.
+static func _gem(image: Image, center: Vector2i, color: Color, half: int = 4) -> void:
+	for dy: int in range(-half, half + 1):
+		var width: int = half - absi(dy)
+		for dx: int in range(-width, width + 1):
+			var edge: bool = absi(dx) == width
+			image.set_pixel(center.x + dx, center.y + dy, OUTLINE if edge else color)
