@@ -40,14 +40,14 @@ static func rects() -> Array[Rect2i]:
 	return found
 
 
-## Les zones d'information d'une mini-carte, dans son repère (40×56) : coût, portée, icônes de statut,
-## bandeau des stats.
+## Les zones d'information d'une mini-carte, dans son repère (40×56) : coût, PV, icônes de statut,
+## bandeau des stats (Attaque, Défense, Portée ; bible section 6, T21).
 static func card_cells() -> Array[Rect2i]:
 	var statuses := Rect2i(
 		Vector2i(ScreenLayout.MINI_ART.position.x, ScreenLayout.MINI_STATUS_ORIGIN.y),
 		Vector2i(ScreenLayout.MINI_ART.size.x, ScreenLayout.ICON_SIZE.y)
 	)
-	return [ScreenLayout.MINI_COST, ScreenLayout.MINI_RANGE, statuses, ScreenLayout.MINI_STATS_BAND]
+	return [ScreenLayout.MINI_COST, ScreenLayout.MINI_HP, statuses, ScreenLayout.MINI_STATS_BAND]
 
 
 static func _information_rects() -> Array[Rect2i]:

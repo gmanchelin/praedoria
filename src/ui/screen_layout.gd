@@ -3,8 +3,9 @@ extends RefCounted
 ## Les rectangles de l'écran du match et des cartes, en pixels natifs (écran de 640×360, agrandi ×3 en
 ## 1080p) : c'est la seule source des positions de l'interface, et les dessins (le décor, T18) suivent les
 ## mêmes rectangles. Les tailles des cartes, des emplacements et du panneau de droite viennent du
-## gabarit, data/images/gabarits/make_gabarits.py (T14) ; la disposition du reste suit la maquette de
-## Gabriel, docs/maquettes/ecran_combat_2026-12-20.png (T20) :
+## gabarit, data/images/gabarits/make_gabarits.py (T14), l'intérieur des cartes de l'anatomie de la bible
+## (docs/ART.md section 6, T21) ; la disposition du reste suit la maquette de Gabriel,
+## docs/maquettes/ecran_combat_2026-12-20.png (T20) :
 ##
 ## - en haut : les ressources et le compteur d'objectif de l'IA à gauche, sa main au milieu, l'en-tête
 ##   du match (scénario, terrain, graine) et les boutons du journal et du menu à droite ;
@@ -60,16 +61,20 @@ const PHASE_BAND_FRAME_END: int = 8
 const PHASE_BAND_FRAME_EDGE: int = 3
 
 # --- Mini-carte 40×56, dans le repère de la carte ----------------------------------------------------
+# L'anatomie de la bible (section 6, T21) : le coût en haut à gauche, les PV en haut à droite (deux cases
+# posées sur les coins de la vignette), la vignette au centre, le bandeau Attaque, Défense, Portée en bas.
+# Le cadre n'a aucune case : la carte pose celles des stats qu'elle a (un artéfact n'a que sa Défense et
+# ses PV ; un sort, que son coût ; un jeton, pas de coût ; un commandant, rien).
 
 const MINI_ART: Rect2i = Rect2i(2, 2, 36, 36)
 const MINI_COST: Rect2i = Rect2i(1, 1, 10, 10)
-const MINI_RANGE: Rect2i = Rect2i(29, 1, 10, 10)
+const MINI_HP: Rect2i = Rect2i(29, 1, 10, 10)
 const MINI_STATS_BAND: Rect2i = Rect2i(2, 40, 36, 14)
 const MINI_ATTACK: Rect2i = Rect2i(3, 42, 10, 10)
 const MINI_DEFENSE: Rect2i = Rect2i(15, 42, 10, 10)
-const MINI_HP: Rect2i = Rect2i(27, 42, 10, 10)
-## Les icônes de statut (poison, hémorragie, vol), en bas de l'illustration, de gauche à droite (hors
-## gabarit). Une carte engagée n'en a pas : elle est couchée.
+const MINI_RANGE: Rect2i = Rect2i(27, 42, 10, 10)
+## Les icônes de statut (poison, hémorragie, vol), en bas de la vignette, de gauche à droite. Une carte
+## engagée n'en a pas : elle est couchée.
 const MINI_STATUS_ORIGIN: Vector2i = Vector2i(2, 29)
 const MINI_STATUS_STEP: int = 9
 
@@ -81,25 +86,61 @@ const LYING_CARD_SIZE: Vector2i = Vector2i(56, 40)
 const LYING_CARD_IN_SLOT: Vector2i = Vector2i(-6, 10)
 
 # --- Carte zoomée 120×168, dans le repère de la carte --------------------------------------------------
+# L'anatomie de la bible (section 6, T21) : le coût en haut à gauche, les PV en haut à droite, le nom entre
+# les deux ; la grande illustration ; le type et la race, sur deux lignes s'il le faut ; l'Attaque et la
+# Défense dans un cartouche en bas à gauche, la Portée dans un cartouche en bas à droite.
+#
+# Sur deux lignes, le bandeau du type grandit de 12 px : la fenêtre de l'illustration perd 4 px (l'image
+# 112×96 est rognée par le bas, jamais réduite : les visages, en haut, restent) et la plaque du bas en perd
+# 8. Les cadres ont une variante pour chaque cas (ImageLibrary.card_frame).
+
+## Les genres de carte, qui ont chacun leur cadre et leur rang du haut : une carte à stats (créature,
+## artéfact), un jeton (cadre neutre, sans coût), un sort (ni PV ni stats), un commandant (ni coût, ni PV,
+## ni stats).
+enum CardKind { CARD, TOKEN, SPELL, COMMANDER }
 
 const BIG_COST: Rect2i = Rect2i(4, 4, 14, 14)
-const BIG_NAME: Rect2i = Rect2i(20, 4, 96, 14)
-## Le texte du nom, dans son bandeau (hors gabarit) : la partie unie du bandeau des cadres de T18a, à
-## l'écart des liens de roseau (Batraciens), des rivets (Oiseaux) et du coin de métal. Un nom plus long
-## y défile.
-const BIG_NAME_TEXT: Rect2i = Rect2i(24, 4, 88, 14)
-const BIG_ART: Rect2i = Rect2i(4, 20, 112, 96)
-const BIG_TYPE: Rect2i = Rect2i(4, 118, 112, 12)
-const BIG_STATS_BAND: Rect2i = Rect2i(4, 132, 112, 32)
-## Les pastilles Att., Déf., PV et Portée : 16×16, à x = 10 + 28·i, y = 140. Le chiffre s'écrit dans la
-## pastille, l'icône de la stat au-dessus, centrée, dans la bande unie du haut du bandeau (y 132 à 139).
-const BIG_BADGE_ORIGIN: Vector2i = Vector2i(10, 140)
-const BIG_BADGE_STEP: int = 28
+const BIG_HP: Rect2i = Rect2i(102, 4, 14, 14)
+## Le bandeau du nom de chaque genre : entre le coût et les PV, ou jusqu'au bord quand l'un d'eux manque.
+const BIG_NAMES: Dictionary[CardKind, Rect2i] = {
+	CardKind.CARD: Rect2i(20, 4, 80, 14),
+	CardKind.TOKEN: Rect2i(4, 4, 96, 14),
+	CardKind.SPELL: Rect2i(20, 4, 96, 14),
+	CardKind.COMMANDER: Rect2i(4, 4, 112, 14),
+}
+## Le texte du nom, dans son bandeau : la partie unie, à 4 px des bords, où les cadres ne mettent ni lien
+## de roseau, ni rivet, ni clou. Un nom plus long y défile.
+const BIG_NAME_TEXT_INSET: int = 4
+const BIG_ART_LEFT: int = 4
+const BIG_ART_TOP: int = 20
+const BIG_ART_WIDTH: int = 112
+## La hauteur de la fenêtre de l'illustration, selon que le type tient sur une ligne ou deux.
+const BIG_ART_HEIGHT: int = 96
+const BIG_ART_HEIGHT_TWO_LINES: int = 92
+## Une ligne du bandeau du type et de la race.
+const BIG_TYPE_LINE_HEIGHT: int = 12
+## L'écart entre deux éléments encastrés (illustration, type, plaque) : leur pourtour.
+const BIG_GAP: int = 2
+## Le bas de la plaque du bas (exclu) : le cadre en garde 4 px.
+const BIG_INNER_BOTTOM: int = 164
+## Les cartouches du bas : le double (Attaque, Défense) à gauche, le simple (Portée, ou la seule Défense
+## d'un artéfact) à droite, centrés dans la hauteur de la plaque. Dans un cartouche, chaque stat a son
+## icône 8×8 puis sa pastille 16×16 où s'écrit le chiffre ; la seconde stat du double, 28 px plus loin.
+const BIG_CARTOUCHE_DOUBLE_SIZE: Vector2i = Vector2i(59, 20)
+const BIG_CARTOUCHE_SINGLE_SIZE: Vector2i = Vector2i(31, 20)
+const BIG_CARTOUCHE_LEFT: int = 6
+const BIG_CARTOUCHE_RIGHT_END: int = 114
+const BIG_SLOT_ICON: Vector2i = Vector2i(3, 6)
+const BIG_SLOT_BADGE: Vector2i = Vector2i(12, 2)
+const BIG_SLOT_STEP: int = 28
 const BIG_BADGE_SIZE: Vector2i = Vector2i(16, 16)
-const BIG_BADGE_ICON_TOP: int = 132
-## Les icônes de statut de la carte zoomée, en bas de l'illustration (hors gabarit).
-const BIG_STATUS_ORIGIN: Vector2i = Vector2i(6, 106)
-const BIG_STATUS_STEP: int = 10
+## Les marqueurs de statut de la carte zoomée (16×16, animés), en bas à gauche de l'illustration, de
+## gauche à droite.
+const STATUS_MARKER_SIZE: Vector2i = Vector2i(16, 16)
+const BIG_STATUS_LEFT: int = 6
+const BIG_STATUS_STEP: int = 18
+## Leur écart au bas de la fenêtre de l'illustration.
+const BIG_STATUS_BOTTOM_MARGIN: int = 2
 
 # --- Plateau -----------------------------------------------------------------------------------------
 
@@ -239,9 +280,75 @@ static func slot_for_card(card_position: Vector2i) -> Vector2i:
 	return card_position - CARD_IN_SLOT
 
 
-## Les rectangles d'une pastille de stat de la carte zoomée, `index` de 0 (Att.) à 3 (Portée).
-static func big_badge(index: int) -> Rect2i:
-	return Rect2i(BIG_BADGE_ORIGIN + Vector2i(index * BIG_BADGE_STEP, 0), BIG_BADGE_SIZE)
+## Le bandeau du nom d'un genre de carte zoomée, et la partie de ce bandeau où s'écrit le nom.
+static func big_name(kind: CardKind) -> Rect2i:
+	return BIG_NAMES[kind]
+
+
+static func big_name_text(kind: CardKind) -> Rect2i:
+	return BIG_NAMES[kind].grow_individual(-BIG_NAME_TEXT_INSET, 0, -BIG_NAME_TEXT_INSET, 0)
+
+
+## La fenêtre de l'illustration de la carte zoomée, son type sur une ligne ou deux.
+static func big_art(two_lines: bool) -> Rect2i:
+	var height: int = BIG_ART_HEIGHT_TWO_LINES if two_lines else BIG_ART_HEIGHT
+	return Rect2i(BIG_ART_LEFT, BIG_ART_TOP, BIG_ART_WIDTH, height)
+
+
+## Le bandeau du type et de la race : sous l'illustration, une ligne ou deux de BIG_TYPE_LINE_HEIGHT.
+static func big_type(two_lines: bool) -> Rect2i:
+	var top: int = big_art(two_lines).end.y + BIG_GAP
+	return Rect2i(BIG_ART_LEFT, top, BIG_ART_WIDTH, BIG_TYPE_LINE_HEIGHT * (2 if two_lines else 1))
+
+
+## Une ligne du bandeau du type, `index` 0 ou 1 (un pixel de marge de chaque côté, pour le contour).
+static func big_type_line(index: int, two_lines: bool) -> Rect2i:
+	var band: Rect2i = big_type(two_lines)
+	return Rect2i(band.position.x + 1, band.position.y + index * BIG_TYPE_LINE_HEIGHT, band.size.x - 2, BIG_TYPE_LINE_HEIGHT)
+
+
+## La plaque du bas, jusqu'au bord intérieur du cadre : les cartouches (carte, jeton), l'emblème (sort,
+## commandant).
+static func big_stats_band(two_lines: bool) -> Rect2i:
+	var top: int = big_type(two_lines).end.y + BIG_GAP
+	return Rect2i(BIG_ART_LEFT, top, BIG_ART_WIDTH, BIG_INNER_BOTTOM - top)
+
+
+## Le cartouche double (à gauche) ou simple, à gauche (`right` faux : la Défense d'un artéfact) ou à
+## droite (la Portée).
+static func big_cartouche(double: bool, right: bool, two_lines: bool) -> Rect2i:
+	var band: Rect2i = big_stats_band(two_lines)
+	var size: Vector2i = BIG_CARTOUCHE_DOUBLE_SIZE if double else BIG_CARTOUCHE_SINGLE_SIZE
+	var left: int = BIG_CARTOUCHE_RIGHT_END - size.x if right else BIG_CARTOUCHE_LEFT
+	return Rect2i(left, band.position.y + (band.size.y - size.y) / 2, size.x, size.y)
+
+
+## La pastille (16×16) de la stat `slot` (0 ou 1) d'un cartouche, et la place de son icône 8×8.
+static func big_slot_badge(cartouche: Rect2i, slot: int) -> Rect2i:
+	return Rect2i(cartouche.position + BIG_SLOT_BADGE + Vector2i(slot * BIG_SLOT_STEP, 0), BIG_BADGE_SIZE)
+
+
+static func big_slot_icon(cartouche: Rect2i, slot: int) -> Rect2i:
+	return Rect2i(cartouche.position + BIG_SLOT_ICON + Vector2i(slot * BIG_SLOT_STEP, 0), ICON_SIZE)
+
+
+## Le marqueur de statut `index` de la carte zoomée, en bas à gauche de l'illustration.
+static func big_status(index: int, two_lines: bool) -> Rect2i:
+	var art: Rect2i = big_art(two_lines)
+	var top: int = art.end.y - BIG_STATUS_BOTTOM_MARGIN - STATUS_MARKER_SIZE.y
+	return Rect2i(BIG_STATUS_LEFT + index * BIG_STATUS_STEP, top, STATUS_MARKER_SIZE.x, STATUS_MARKER_SIZE.y)
+
+
+## La case où écrire un nombre de cette largeur (PixelTheme.text_width) pour qu'il reste centré dans
+## `cell` mais que son contour d'un pixel ne sorte pas de `bounds` (la carte) : un nombre à deux chiffres
+## (12 px, encre comprise) déborde d'une case de 10 px, et une case posée sur le bord se décale vers
+## l'intérieur. La police avance de 6 px par chiffre, dont 1 d'espace à droite.
+static func fit_number(cell: Rect2i, text_width: int, bounds: Rect2i) -> Rect2i:
+	var left: int = cell.position.x + floori((cell.size.x - text_width) / 2.0)
+	var lowest: int = bounds.position.x + 1
+	var highest: int = bounds.end.x - text_width
+	var shift: int = clampi(left, lowest, maxi(lowest, highest)) - left
+	return Rect2i(cell.position + Vector2i(shift, 0), cell.size)
 
 
 ## Le dessin d'une carte couchée, dans le repère de son emplacement : un quart de tour dans le sens

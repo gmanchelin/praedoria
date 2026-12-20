@@ -12,6 +12,17 @@
 - Ajouts de T20 (mêmes auteur, licence et palette) : `interface/icones/journal.png` et
   `interface/icones/reglages.png` (les boutons du journal et du menu) ; `decors/marecage.png` suit le
   plateau recentré (dalle et pierre déplacées, mêmes éléments de décor).
+- Refaits en T21, selon l'anatomie de la bible (mêmes auteur, licence et palette, aucune couleur
+  ajoutée ; scripts `cartes.py`, `cellules.py`, `icones.py` et le nouveau `statuts.py`) : les cadres de
+  carte (variantes `_commandant` et `_2lignes` en plus), le dos unique `interface/carte_dos.png` (il
+  remplace `carte_dos_batraciens.png` et `carte_dos_oiseaux.png`), les cases et les cartouches de
+  `interface/cellules/` (`mini_cout.png`, `zoom_cout.png`, `zoom_pv.png`, `mini_<stat>_<peuple>.png`,
+  `zoom_<stat>_<peuple>.png`, `cartouche_double_<peuple>.png`, `cartouche_simple_<peuple>.png` ; les
+  anciennes cases `mini_cout_<peuple>`, `mini_vide_<peuple>` et `zoom_vide_<peuple>` sont retirées), les
+  icônes `portee` (un œil), `ressource` et `ressource_vide` (le rond orange clair du coût), `poison` (un
+  crâne dans un cercle vert) et `hemorragie` (une goutte dans un cercle noir), et les marqueurs animés
+  de la carte zoomée, `interface/statuts/poison.png`, `hemorragie.png` (4 images chacun), `vol.png` et
+  `engage.png`.
 
 ## Particules (T19)
 

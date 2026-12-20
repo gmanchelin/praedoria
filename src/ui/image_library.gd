@@ -1,14 +1,20 @@
 class_name ImageLibrary
 extends RefCounted
 ## Les images du jeu sont des données, rangées dans data/images/ et retrouvées par leur nom (T14,
-## docs/ART.md section 7) :
-## - interface/ : les cadres de carte (carte_mini_<peuple>.png 40×56, carte_zoom_<peuple>.png 120×168,
-##   variante _sort pour les sorts), les dos de carte, l'emplacement 44×60 et sa surbrillance, le cadre
-##   de fenêtre 24×24, les boutons 16×16, le panneau des boîtes de texte 12×12, le bandeau de phase
-##   32×12, le fond des portraits (fond_portrait_<peuple>.png 112×96) ;
-## - interface/cellules/ : les cases du coût et de la portée de la mini-carte (mini_cout_<peuple>.png,
-##   mini_portee_<peuple>.png 10×10), posées par-dessus la vignette qui les chevauche, et les cases
-##   vides d'une stat que la carte n'a pas (mini_vide_<peuple>.png 10×10, zoom_vide_<peuple>.png 16×16) ;
+## docs/ART.md section 7 ; cartes refaites selon la bible en T21) :
+## - interface/ : les cadres de carte (carte_mini_<peuple>.png 40×56, carte_zoom_<peuple>.png 120×168 ;
+##   variantes _sort et _commandant, et _2lignes pour une carte zoomée dont le type tient sur deux
+##   lignes ; un jeton prend le cadre neutre), le dos de carte unique (carte_dos.png), l'emplacement
+##   44×60 et sa surbrillance, le cadre de fenêtre 24×24, les boutons 16×16, le panneau des boîtes de
+##   texte 12×12, le bandeau de phase 32×12, le fond des portraits (fond_portrait_<peuple>.png 112×96) ;
+## - interface/cellules/ : les cases que le code pose sur les cadres, seulement pour les stats que la
+##   carte a : le coût (mini_cout.png 10×10, zoom_cout.png 14×14, un rond orange clair pour tous), les
+##   PV de la carte zoomée (zoom_pv.png 14×14, un cœur vert), les cases de la mini-carte
+##   (mini_<stat>_<peuple>.png 10×10 : pv, attaque, defense, portee), les pastilles de la carte zoomée
+##   (zoom_<stat>_<peuple>.png 16×16 : attaque, defense, portee) et leurs cartouches
+##   (cartouche_double_<peuple>.png 59×20, cartouche_simple_<peuple>.png 31×20) ;
+## - interface/statuts/<nom>.png : les marqueurs de statut de la carte zoomée, 16×16 par image, les images
+##   d'une animation côte à côte (poison et hemorragie : 4 images ; vol et engage : 1) ;
 ## - interface/icones/<nom>.png 8×8 et interface/compteurs/<nom>.png 12×12 ;
 ## - decors/<terrain>.png 640×400 ;
 ## - cartes/<id>.png 112×96 (carte zoomée) et cartes/<id>_vignette.png 36×36 (mini-carte) ;
@@ -25,6 +31,8 @@ const BIRDS: String = "oiseaux"
 const NEUTRAL: String = "neutre"
 ## Le peuple de chaque joueur, dans l'ordre des joueurs (le POC : les Batraciens, puis les Oiseaux).
 const PEOPLE_BY_PLAYER: Array[String] = [BATRACHIANS, BIRDS]
+## Le nombre d'images de chaque marqueur de statut (interface/statuts/).
+const STATUS_FRAMES: Dictionary[String, int] = {"poison": 4, "hemorragie": 4, "vol": 1, "engage": 1}
 const DEFAULT_ROOT: String = "res://data/images/"
 const PLACEHOLDER_META: StringName = &"placeholder"
 const MISSING_NOTE: String = (
@@ -48,18 +56,28 @@ static func people_of_player(player_index: int) -> String:
 # --- Interface ---------------------------------------------------------------------------------------
 
 
-## Le cadre d'une carte : mini (40×56) ou zoomée (120×168), sa variante de sort pour un sort.
-static func card_frame(people: String, is_spell: bool, zoomed: bool) -> Texture2D:
-	var kind: String = "zoom" if zoomed else "mini"
-	var spell: bool = is_spell and people != NEUTRAL
-	var path: String = "interface/carte_%s_%s%s.png" % [kind, people, "_sort" if spell else ""]
+## Le cadre d'une carte de ce genre, mini (40×56) ou zoomée (120×168). Un jeton prend le cadre neutre ; un
+## sort et un commandant ont le leur. La carte zoomée dont le type tient sur deux lignes (`two_lines`) a
+## sa variante : l'illustration et la bande du bas y perdent quelques pixels.
+static func card_frame(people: String, kind: ScreenLayout.CardKind, zoomed: bool, two_lines: bool = false) -> Texture2D:
+	var shown_people: String = NEUTRAL if kind == ScreenLayout.CardKind.TOKEN else people
+	var suffix: String = ""
+	if shown_people != NEUTRAL:
+		if kind == ScreenLayout.CardKind.SPELL:
+			suffix = "_sort"
+		elif kind == ScreenLayout.CardKind.COMMANDER:
+			suffix = "_commandant"
+	var shown_two_lines: bool = zoomed and two_lines
+	if shown_two_lines:
+		suffix += "_2lignes"
+	var path: String = "interface/carte_%s_%s%s.png" % ["zoom" if zoomed else "mini", shown_people, suffix]
 	var size: Vector2i = ScreenLayout.BIG_CARD_SIZE if zoomed else ScreenLayout.CARD_SIZE
-	return _texture(path, size, PlaceholderArt.card_frame.bind(size, people, spell))
+	return _texture(path, size, PlaceholderArt.card_frame.bind(size, shown_people, kind, shown_two_lines))
 
 
-static func card_back(people: String) -> Texture2D:
-	var path: String = "interface/carte_dos_%s.png" % people
-	return _texture(path, ScreenLayout.CARD_SIZE, PlaceholderArt.card_back.bind(people))
+## Le dos de carte, le même pour tous les peuples.
+static func card_back() -> Texture2D:
+	return _texture("interface/carte_dos.png", ScreenLayout.CARD_SIZE, PlaceholderArt.card_back)
 
 
 static func slot() -> Texture2D:
@@ -71,17 +89,48 @@ static func slot_highlight() -> Texture2D:
 	return _texture("interface/emplacement_surbrillance.png", ScreenLayout.SLOT_SIZE, PlaceholderArt.slot_highlight)
 
 
-## Une case de la mini-carte (10×10) : cout, portee, ou vide (une stat que la carte n'a pas).
-static func mini_cell(cell_name: String, people: String) -> Texture2D:
-	var path: String = "interface/cellules/mini_%s_%s.png" % [cell_name, people]
-	var size: Vector2i = ScreenLayout.MINI_COST.size
-	return _texture(path, size, PlaceholderArt.cell.bind(size, cell_name))
+## La case du coût, la même pour tous les peuples : 10×10 sur la mini-carte, 14×14 sur la carte zoomée.
+static func cost_cell(zoomed: bool) -> Texture2D:
+	var size: Vector2i = ScreenLayout.BIG_COST.size if zoomed else ScreenLayout.MINI_COST.size
+	var path: String = "interface/cellules/%s_cout.png" % ("zoom" if zoomed else "mini")
+	return _texture(path, size, PlaceholderArt.cell.bind(size, "cout"))
 
 
-## La pastille vide de la carte zoomée (16×16) : une stat que la carte n'a pas.
-static func empty_badge(people: String) -> Texture2D:
-	var path: String = "interface/cellules/zoom_vide_%s.png" % people
-	return _texture(path, ScreenLayout.BIG_BADGE_SIZE, PlaceholderArt.cell.bind(ScreenLayout.BIG_BADGE_SIZE, "vide"))
+## La case des PV de la carte zoomée (14×14), la même pour tous les peuples.
+static func zoom_hp_cell() -> Texture2D:
+	var size: Vector2i = ScreenLayout.BIG_HP.size
+	return _texture("interface/cellules/zoom_pv.png", size, PlaceholderArt.cell.bind(size, "pv"))
+
+
+## Une case de la mini-carte (10×10) : pv, attaque, defense ou portee.
+static func mini_cell(stat_name: String, people: String) -> Texture2D:
+	var path: String = "interface/cellules/mini_%s_%s.png" % [stat_name, people]
+	var size: Vector2i = ScreenLayout.MINI_HP.size
+	return _texture(path, size, PlaceholderArt.cell.bind(size, stat_name))
+
+
+## Une pastille de la carte zoomée (16×16) : attaque, defense ou portee.
+static func zoom_badge(stat_name: String, people: String) -> Texture2D:
+	var path: String = "interface/cellules/zoom_%s_%s.png" % [stat_name, people]
+	var size: Vector2i = ScreenLayout.BIG_BADGE_SIZE
+	return _texture(path, size, PlaceholderArt.cell.bind(size, stat_name))
+
+
+## Le cartouche du bas de la carte zoomée : double (l'Attaque et la Défense) ou simple (la Portée, ou la
+## Défense d'un artéfact).
+static func cartouche(people: String, double: bool) -> Texture2D:
+	var size: Vector2i = ScreenLayout.BIG_CARTOUCHE_DOUBLE_SIZE if double else ScreenLayout.BIG_CARTOUCHE_SINGLE_SIZE
+	var path: String = "interface/cellules/cartouche_%s_%s.png" % ["double" if double else "simple", people]
+	return _texture(path, size, PlaceholderArt.cartouche.bind(size, people))
+
+
+## La planche d'un marqueur de statut de la carte zoomée (poison, hemorragie, vol, engage) : ses images
+## de 16×16 côte à côte, de gauche à droite.
+static func status_sheet(status_name: String) -> Texture2D:
+	var frames: int = STATUS_FRAMES.get(status_name, 1)
+	var size := Vector2i(ScreenLayout.STATUS_MARKER_SIZE.x * frames, ScreenLayout.STATUS_MARKER_SIZE.y)
+	var path: String = "interface/statuts/%s.png" % status_name
+	return _texture(path, size, PlaceholderArt.status_sheet.bind(status_name, frames))
 
 
 ## Le panneau extensible des boîtes de texte (12×12, coins 4×4).

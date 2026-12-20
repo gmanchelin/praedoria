@@ -76,15 +76,16 @@ dessine à sa place une image provisoire de la bonne taille.
 
 | Dossier | Fichiers |
 |---|---|
-| `data/images/interface/` | `carte_mini_<peuple>.png` 40×56, `carte_zoom_<peuple>.png` 120×168, leurs variantes de sort `carte_mini_<peuple>_sort.png` et `carte_zoom_<peuple>_sort.png`, `carte_dos_<peuple>.png` 40×56, `emplacement.png` 44×60, `fenetre_cadre.png` 24×24, `bouton_normal.png`, `bouton_survol.png`, `bouton_appuye.png`, `bouton_desactive.png` 16×16, `fond_portrait_<peuple>.png` 112×96 ; ajoutés en T18a : `emplacement_surbrillance.png` 44×60 (claire, teintée par le code), `panneau_texte.png` 12×12 (boîtes de texte, coins 4×4), `bandeau_phase.png` 32×12 (bouts de 8 px, bords de 3 px), `embleme_<peuple>.png` 16×16 (pas encore affiché) |
-| `data/images/interface/cellules/` | `mini_cout_<peuple>.png`, `mini_portee_<peuple>.png` 10×10 (posées par-dessus la vignette, qui chevauche ces cases), `mini_vide_<peuple>.png` 10×10 et `zoom_vide_<peuple>.png` 16×16 (une stat que la carte n'a pas, l'Attaque et la Portée d'un artéfact) |
-| `data/images/interface/icones/` | 8×8 : `attaque`, `defense`, `pv`, `portee`, `ressource`, `ressource_vide`, `vol`, `poison`, `hemorragie`, `engage` (`.png`) |
+| `data/images/interface/` | `carte_mini_<peuple>.png` 40×56, `carte_zoom_<peuple>.png` 120×168, leurs variantes de sort (`_sort`) et de commandant (`_commandant`), et pour chaque cadre zoomé sa variante au type sur deux lignes (`carte_zoom_<peuple>_2lignes.png`, `carte_zoom_<peuple>_sort_2lignes.png`…, T21), `carte_dos.png` 40×56 (le dos unique, T21), `emplacement.png` 44×60, `fenetre_cadre.png` 24×24, `bouton_normal.png`, `bouton_survol.png`, `bouton_appuye.png`, `bouton_desactive.png` 16×16, `fond_portrait_<peuple>.png` 112×96 ; ajoutés en T18a : `emplacement_surbrillance.png` 44×60 (claire, teintée par le code), `panneau_texte.png` 12×12 (boîtes de texte, coins 4×4), `bandeau_phase.png` 32×12 (bouts de 8 px, bords de 3 px), `embleme_<peuple>.png` 16×16 (pas encore affiché) |
+| `data/images/interface/cellules/` | T21 : `mini_cout.png` 10×10 et `zoom_cout.png` 14×14 (le coût, un rond orange clair pour tous), `zoom_pv.png` 14×14 (les PV de la carte zoomée, un cœur vert), `mini_<stat>_<peuple>.png` 10×10 (`pv`, `attaque`, `defense`, `portee`), `zoom_<stat>_<peuple>.png` 16×16 (`attaque`, `defense`, `portee`), `cartouche_double_<peuple>.png` 59×20 et `cartouche_simple_<peuple>.png` 31×20 |
+| `data/images/interface/statuts/` | T21 : les marqueurs de statut de la carte zoomée, 16×16 par image, côte à côte : `poison.png` et `hemorragie.png` 64×16 (4 images), `vol.png` et `engage.png` 16×16 |
+| `data/images/interface/icones/` | 8×8 : `attaque`, `defense`, `pv`, `portee`, `ressource`, `ressource_vide`, `vol`, `poison`, `hemorragie`, `engage`, `journal`, `reglages` (`.png`) |
 | `data/images/interface/compteurs/` | 12×12 : `paix_eteint`, `paix_allume`, `conquete_eteint`, `conquete_allume` (`.png`) |
 | `data/images/decors/` | `<terrain>.png` 640×400 (`marecage.png`), posé en haut à gauche : l'écran en montre les 360 premières lignes |
 | `data/images/cartes/` | `<id>.png` 112×96 et `<id>_vignette.png` 36×36 (section 7) |
 | `data/images/portraits/` | `<id du commandant>.png` 64×64 et `<id>_vignette.png` 36×36 (section 7) |
 
-`<peuple>` vaut `batraciens`, `oiseaux` ou `neutre` (les jetons, qui n'ont pas de variante de sort).
+`<peuple>` vaut `batraciens`, `oiseaux` ou `neutre` (les jetons, qui n'ont ni sort ni commandant).
 Les rectangles exacts de l'écran et des cartes sont ceux du gabarit, recopiés dans
 `src/ui/screen_layout.gd`.
 
@@ -195,8 +196,7 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 
 ## 6. Cartes et interface
 
-**Anatomie d'une carte** (décidé par Gabriel le 20 décembre ; les cadres de T14 et T18a suivent encore
-l'ancienne anatomie, T21 les refait) :
+**Anatomie d'une carte** (décidé par Gabriel le 20 décembre ; les cadres refaits en T21 la suivent) :
 
 - **Mini-carte** : coût en haut à gauche, PV en haut à droite, vignette au centre, bandeau Attaque,
   Défense, Portée en bas. La carte est debout quand elle est dégagée, couchée (tournée de 90° dans le
@@ -228,29 +228,67 @@ l'ancienne anatomie, T21 les refait) :
   sans texte : le journal du combat (une feuille de parchemin écrite, `icones/journal.png`) et le menu
   (un rouage d'acier, `icones/reglages.png`).
 
-**Ce que Godot pose sur les cadres (T14, à revoir en T21)**, dans cet ordre : le cadre, l'illustration
-dans sa fenêtre, les icônes, puis les chiffres et les textes.
+**Ce que Godot pose sur les cadres (T21)**, dans cet ordre : le cadre du genre de la carte, l'illustration
+dans sa fenêtre, les cases des stats que la carte a (`interface/cellules/`), leurs icônes, puis les chiffres
+et les textes. Les cadres n'ont plus aucune case peinte : une stat absente n'a pas de case du tout. Les
+rectangles vivent dans `src/ui/screen_layout.gd` ; `tests/test_card_anatomy.gd` vérifie chaque genre sur
+les deux cartes.
 
-- Sur la mini-carte, les cases du coût et de la portée chevauchent la fenêtre de la vignette : Godot
-  pose par-dessus la vignette les cases de `interface/cellules/` (`mini_cout_<peuple>.png`,
-  `mini_portee_<peuple>.png`, T18a), puis leur chiffre.
-- Sur la carte zoomée (T18a), le chiffre de chaque stat s'écrit dans sa pastille et son icône au-dessus,
-  dans la bande unie du haut du bandeau (y 132 à 139). Le nom s'écrit en sombre dans la partie unie de
-  son bandeau, de x 24 à 111 (`ScreenLayout.BIG_NAME_TEXT`) : le cadre n'y met ni lien, ni rivet, ni
-  coin, et un nom plus long y défile (`tests/test_images.gd` le vérifie sur chaque cadre zoomé).
-- Les icônes de statut (poison, hémorragie, vol ; engagée sur la carte zoomée seulement) s'alignent en
-  bas à gauche de l'illustration : à partir de (2, 29) tous les 9 px sur la mini-carte, de (6, 106) tous
-  les 10 px sur la carte zoomée. Une carte engagée a aussi son illustration assombrie. Sur le plateau,
-  la mini-carte engagée (et le commandant engagé) est couchée, tournée de 90° dans le sens horaire
-  autour du centre de son emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa
-  voisine (T20) ; elle n'a plus l'icône engagée, la carte couchée la dit.
-- Un artéfact n'a que Défense et PV : Godot couvre ses cases d'Attaque et de Portée d'une case vide,
-  creusée (`interface/cellules/mini_vide_<peuple>.png`, `zoom_vide_<peuple>.png`, T18a). Un sort n'a
-  pas de bandeau ; les cadres de sort servent aussi aux commandants, qui n'ont pas de stats.
+- **Les genres de cadre** : la carte (créature, artéfact), le sort (`_sort`), le commandant
+  (`_commandant`), et le jeton, qui prend le cadre neutre. Le commandant a son propre cadre : un liseré
+  doré, le nom dans un bandeau doré sur toute la largeur, une couronne dans le bandeau de la mini-carte
+  et, sur la carte zoomée, l'emblème du peuple entre deux couronnes ; ni coût, ni PV, ni stats. Le jeton
+  n'a pas de coût : son nom part du bord gauche. Le sort n'a ni PV ni stats : son nom va jusqu'au bord
+  droit et sa plaque du bas porte l'emblème du peuple (l'étang et son nénuphar pour les Batraciens,
+  l'écu à l'aigle pour les Oiseaux).
+- **Mini-carte 40×56** : le coût en haut à gauche (1, 1) et les PV en haut à droite (29, 1), deux cases
+  10×10 posées sur les coins de la vignette 36×36 (2, 2) ; le bandeau du bas (2, 40, 36×14) tient
+  l'Attaque (3, 42), la Défense (15, 42) et la Portée (27, 42). Un artéfact n'y a que sa Défense, au
+  milieu ; un sort, son seul coût. Le coût est un rond orange clair, le même pour tous les peuples et le
+  même que l'icône de la ressource (`mini_cout.png`) ; les autres cases sont rondes chez les Batraciens
+  et les jetons, taillées chez les Oiseaux (`mini_<stat>_<peuple>.png`).
+- **Carte zoomée 120×168** : le coût (4, 4) et les PV (102, 4) en cases 14×14 (un rond orange clair, un
+  cœur vert : `zoom_cout.png`, `zoom_pv.png`), le nom entre les deux (20, 4, 80×14 ; il s'écrit à 4 px
+  des bords, dans la partie unie du bandeau, et défile s'il est trop long) ; l'illustration (4, 20,
+  112×96) ; le type et la race sous l'illustration, sur une ligne de 12 px (« Créature · Batracien ») ou
+  sur deux si « type · race » ne tient pas en 108 px (« Jeton » / « Bébé Batracien », « Artéfact » /
+  « technologique ») ; la plaque du bas jusqu'à y 164. L'Attaque et la Défense sont dans un cartouche
+  double 59×20 en bas à gauche (x 6), la Portée dans un cartouche simple 31×20 en bas à droite (fin en
+  x 114), centrés dans la hauteur de la plaque ; dans un cartouche, chaque stat a son icône 8×8 puis sa
+  pastille 16×16 où s'écrit le chiffre (`zoom_<stat>_<peuple>.png`, `cartouche_double_<peuple>.png`,
+  `cartouche_simple_<peuple>.png`). Un artéfact n'a que sa Défense, dans un cartouche simple à gauche.
+- **Le type sur deux lignes** : chaque cadre zoomé a sa variante `_2lignes`. Le bandeau du type passe à
+  24 px, la fenêtre de l'illustration perd 4 px (112×92) et la plaque du bas 8 (24 px). L'illustration
+  112×96 n'est jamais réduite : Godot n'en montre que le haut (rognée par le bas, ancrée en haut au
+  centre), les visages restent. Les vignettes 36×36 gardent leur taille.
+- **Les statuts** : sur la mini-carte, les icônes 8×8 (poison, hémorragie, vol) en bas à gauche de la
+  vignette, à partir de (2, 29) tous les 9 px. Sur la carte zoomée, des marqueurs 16×16
+  (`interface/statuts/<nom>.png`, les images côte à côte) en bas à gauche de l'illustration, à 6 px du
+  bord et 2 px au-dessus du bas de la fenêtre, tous les 18 px : le crâne dans son cercle vert, la goutte
+  dans son cercle noir, l'aile du Vol dans un cercle bleu, le sablier d'une carte engagée dans un cercle
+  d'acier. Le poison et l'hémorragie s'animent, 4 images dessinées d'avance, posées au pixel près, un pas
+  toutes les 0,125 s (`AnimationSettings.STATUS_CYCLES`) : les bulles violettes montent sous la mâchoire,
+  passent par le nez, ressortent par les yeux et s'envolent au-dessus du crâne (1 s par tour) ; la
+  goutte reste au repos, puis une perle de sang gonfle, tombe et s'écrase (1,25 s par tour). Le
+  temps suit l'échelle de la file d'animations : à l'échelle 0 (les tests, les captures), les marqueurs
+  restent sur leur première image ; la carte ne compte le temps que si elle montre un statut animé, et
+  ne se redessine que quand une image change.
+- Une carte engagée a son illustration assombrie. Sur le plateau, la mini-carte engagée (et le
+  commandant engagé) est couchée, tournée de 90° dans le sens horaire autour du centre de son
+  emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa voisine (T20) ; ses cases et
+  ses chiffres tournent avec elle, et elle n'a plus l'icône engagée : la carte couchée la dit.
 - Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, le fond de portrait du
-  peuple (112×96) et le portrait 64×64 centré, posé sur le bas de la fenêtre.
+  peuple (112×96, rogné comme une illustration) et le portrait 64×64 centré, posé sur le bas de la
+  fenêtre ; leur nom dans le bandeau du nom, leur titre dans celui du type.
+- **Le dos de carte** : un seul, `carte_dos.png`, pour les deux peuples : une rose des vents dorée dans
+  un médaillon, sur un fond violet encré, des liserés et des fleurons dorés.
 - Les chiffres sont blancs à la valeur de la carte, dorés au-dessus (un bonus), orangés en dessous (un
-  malus), rouges pour les PV d'une créature blessée ; tous cernés d'un pixel sombre (section 9).
+  malus), rouges pour les PV d'une créature blessée ; tous cernés d'un pixel sombre (section 9). Un
+  nombre à deux chiffres déborde d'une case 10×10 en restant centré, et se décale vers l'intérieur
+  quand son contour sortirait de la carte (`ScreenLayout.fit_number`).
+- Les gabarits de Gabriel, dans `data/images/gabarits/`, restent tels quels : ils montrent encore
+  l'ancienne anatomie (la Portée en haut à droite, quatre pastilles dans le bandeau). Ce sont les
+  rectangles ci-dessus, dans `screen_layout.gd`, qui font foi.
 
 ---
 

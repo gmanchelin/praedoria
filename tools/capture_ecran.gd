@@ -52,12 +52,21 @@ const STATES: Array[Array] = [
 	["echange", "_prepare_swap"],
 	["couchees", "_prepare_lying"],
 	["journal", "_prepare_log"],
+	["planche_cartes", "_prepare_card_sheet"],
 ]
+## La planche des cartes (T21) : chaque genre de carte de chaque peuple, mini et zoomée, debout et
+## couchée, saine, blessée, renforcée, empoisonnée, en hémorragie, volante, avec et sans illustration ;
+## sur le décor, dans une image plus grande que l'écran.
+const SHEET_SIZE: Vector2i = Vector2i(1000, 508)
+const SHEET_MINI_STEP: int = 62
+const SHEET_ZOOM_STEP: int = 124
 
 var _folder: String = ""
 var _wanted: Array[String] = []
 var _screen: MatchScreen = null
 var _cards: Dictionary[String, CardData] = {}
+## La planche en cours, capturée à la place de l'écran.
+var _sheet: SubViewport = null
 
 
 func _initialize() -> void:
@@ -175,6 +184,155 @@ func _prepare_statuses() -> void:
 	_put(birds, "hibou_grand_duc", Board.Line.BACK, 2)
 	_refresh()
 	await _hover(_screen.slot_view(BIRDS, Board.Line.FRONT, 0))
+
+
+## La planche des cartes (T21) : deux rangées de mini-cartes (une par peuple, le jeton et les dos au
+## bout), puis deux rangées de cartes zoomées. Les états qu'un match met du temps à montrer (un bonus, un
+## nombre à deux chiffres) se posent sur la face affichée, comme le fait la file d'animations.
+func _prepare_card_sheet() -> void:
+	_launch()
+	_let_ai_play()
+	var game: Match = _screen.game
+	var glossary: CardGlossary = _screen.get("_glossary")
+	_screen.visible = false
+	_sheet = SubViewport.new()
+	_sheet.size = SHEET_SIZE
+	_sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_sheet.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	root.add_child(_sheet)
+	for x: int in [0, ScreenLayout.BACKDROP_SIZE.x]:
+		var backdrop := TextureRect.new()
+		backdrop.texture = ImageLibrary.backdrop(CardIds.SWAMP_TERRAIN)
+		backdrop.position = Vector2(x, 0)
+		backdrop.size = Vector2(ScreenLayout.BACKDROP_SIZE)
+		_sheet.add_child(backdrop)
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var birds: PlayerState = game.state.players[BIRDS]
+	_clear_board(batrachians)
+	_clear_board(birds)
+	var commanders := CommanderLoader.new().load_file("res://data/commanders.csv")
+	var people_rows: Array[Array] = [
+		[BATRACHIANS, batrachians, "grenouille_sentinelle", "crapaud_a_peau_toxique", "palissade_de_roseaux", "brume_du_marais", "general_batracien"],
+		[BIRDS, birds, "faucon_pelerin", "aigle_royal", "nid_de_guet", "serres_lacerantes", "seigneur_des_serres"],
+	]
+	for row: int in people_rows.size():
+		var entry: Array = people_rows[row]
+		var owner: int = entry[0]
+		var player: PlayerState = entry[1]
+		var top: int = 4 + row * 66
+		var minis: Array[Dictionary] = [
+			{"id": entry[2]}, {"id": entry[3], "damage": 2}, {"id": entry[2], "buff": 1},
+			{"id": entry[3], "poisoned": true}, {"id": entry[2], "hemorrhaging": true},
+			{"id": entry[3], "poisoned": true, "hemorrhaging": true}, {"id": entry[2], "two_digits": true},
+			{"id": entry[2], "tapped": true, "poisoned": true}, {"id": entry[4]}, {"id": entry[4], "tapped": true},
+			{"id": entry[5]},
+		]
+		for index: int in minis.size():
+			var view := CardView.new(glossary)
+			view.position = Vector2(4 + index * SHEET_MINI_STEP, top)
+			_sheet.add_child(view)
+			_show_on_sheet(view, game, player, owner, minis[index], glossary)
+		var commander := Commander.new(CommanderLoader.find(commanders, entry[6]))
+		for lying: int in 2:
+			commander.tapped = lying == 1
+			var view := CardView.new(glossary)
+			view.position = Vector2(4 + (minis.size() + lying) * SHEET_MINI_STEP, top)
+			_sheet.add_child(view)
+			view.show_commander(commander, Board.Line.FRONT, owner)
+			commander = Commander.new(commander.data)
+		var back := CardView.new(glossary)
+		back.position = Vector2(4 + (minis.size() + 2) * SHEET_MINI_STEP, top)
+		_sheet.add_child(back)
+		back.show_back(owner)
+		var token := CardView.new(glossary)
+		token.position = Vector2(4 + (minis.size() + 3) * SHEET_MINI_STEP, top)
+		_sheet.add_child(token)
+		var tadpole: CardInstance = _put_token(player, row)
+		tadpole.tapped = row == 1
+		token.show_card(game, tadpole, owner, true)
+	# Les cartes zoomées : une rangée par peuple.
+	var zooms: Array[Array] = [
+		[BATRACHIANS, batrachians, [
+			{"id": "grenouille_sentinelle", "poisoned": true, "hemorrhaging": true}, {"id": "crapaud_a_peau_toxique", "damage": 2, "buff": 1},
+			{"id": "grappe_d_oeufs_du_grand_etang"}, {"id": "brume_du_marais"}, {"commander": "general_batracien"},
+			{"commander": "pretresse_du_grand_etang", "tapped": true}, {"token": true}, {"id": "crapaud_buffle", "long_race": true},
+		]],
+		[BIRDS, birds, [
+			{"id": "faucon_pelerin", "tapped": true}, {"id": "milan_depeceur", "poisoned": true, "hemorrhaging": true, "two_digits": true},
+			{"id": "nid_de_guet", "damage": 1}, {"id": "cri_de_chasse"}, {"commander": "seigneur_des_serres"},
+			{"commander": "grand_duc_stratege"}, {"id": "autel_des_serres_lacerantes"}, {"id": "crecerelle_eclaireuse", "buff": -1},
+		]],
+	]
+	for row: int in zooms.size():
+		var owner: int = zooms[row][0]
+		var player: PlayerState = zooms[row][1]
+		var cards: Array = zooms[row][2]
+		for index: int in cards.size():
+			var spec: Dictionary = cards[index]
+			var big := BigCardView.new(glossary)
+			big.animation_queue = _screen.animation_queue() # à l'échelle 0 : la première image des marqueurs
+			big.position = Vector2(4 + index * SHEET_ZOOM_STEP, 140 + row * 184)
+			_sheet.add_child(big)
+			if spec.has("commander"):
+				var commander := Commander.new(CommanderLoader.find(commanders, spec["commander"]))
+				commander.tapped = spec.get("tapped", false)
+				big.show_commander(commander, Board.Line.FRONT, owner)
+			elif spec.get("token", false):
+				big.show_card(game, _put_token(player, 2), owner, true)
+			else:
+				_show_on_sheet(big, game, player, owner, spec, glossary)
+	await _settle()
+
+
+## Pose cette carte en jeu, dans l'état décrit, et la montre sur la vue (mini ou zoomée).
+func _show_on_sheet(view: Control, game: Match, player: PlayerState, owner: int, spec: Dictionary, glossary: CardGlossary) -> void:
+	var data: CardData = _cards[spec["id"]]
+	if spec.get("long_race", false):
+		var copy := CardData.new()
+		for property: String in ["id", "display_name", "card_type", "cost", "attack", "defense", "hp", "attack_range", "traits"]:
+			copy.set(property, data.get(property))
+		copy.race = "Grand Batracien des Marais Profonds"
+		data = copy
+	var card := CardInstance.new(data)
+	if data.is_creature() or data.is_artifact():
+		var slot: int = RulesConfig.SLOTS_PER_LINE - 1
+		var existing: CardInstance = player.board.entity_at(Board.Line.BACK, slot)
+		if existing != null:
+			player.board.remove(existing)
+		player.board.place(card, Board.Line.BACK, slot)
+	card.damage = spec.get("damage", 0)
+	card.poisoned = spec.get("poisoned", false)
+	card.hemorrhaging = spec.get("hemorrhaging", false)
+	card.tapped = spec.get("tapped", false)
+	var in_play: bool = data.is_creature() or data.is_artifact()
+	var face: CardFace = CardFace.of(game, card, owner, in_play, glossary)
+	var buff: int = spec.get("buff", 0)
+	if buff != 0 and face.stats.has(CardFace.Stat.ATTACK):
+		face.values[CardFace.Stat.ATTACK] += buff
+		face.colors[CardFace.Stat.ATTACK] = PixelTheme.STAT_RAISED if buff > 0 else PixelTheme.STAT_LOWERED
+	if spec.get("two_digits", false):
+		for stat: CardFace.Stat in [CardFace.Stat.DEFENSE, CardFace.Stat.HP]:
+			if face.stats.has(stat):
+				face.values[stat] = 10
+				face.colors[stat] = PixelTheme.STAT_RAISED
+	if view is CardView:
+		(view as CardView).show_card(game, card, owner, in_play, face)
+	else:
+		(view as BigCardView).show_card(game, card, owner, in_play, face)
+	if in_play:
+		player.board.remove(card)
+
+
+## Un Têtard en jeu, de ce joueur, sur la ligne arrière.
+func _put_token(player: PlayerState, slot: int) -> CardInstance:
+	var tokens: Array[CardData] = TokenLoader.new().load_file("res://data/tokens.csv")
+	var tadpole := CardInstance.new(tokens[0])
+	tadpole.is_token = true
+	var existing: CardInstance = player.board.entity_at(Board.Line.BACK, slot)
+	if existing != null:
+		player.board.remove(existing)
+	player.board.place(tadpole, Board.Line.BACK, slot)
+	return tadpole
 
 
 ## Une attaque de l'IA, sa flèche tracée, que le joueur ne peut pas contrer.
@@ -330,6 +488,9 @@ func _prepare_log() -> void:
 
 
 func _new_screen() -> void:
+	if _sheet != null:
+		_sheet.queue_free()
+		_sheet = null
 	if _screen != null:
 		_screen.queue_free()
 		await process_frame
@@ -460,7 +621,7 @@ func _settle() -> void:
 
 
 func _save(file_name: String) -> void:
-	var image: Image = root.get_texture().get_image()
+	var image: Image = (_sheet.get_texture() if _sheet != null else root.get_texture()).get_image()
 	var path: String = _folder.path_join(file_name + ".png")
 	image.save_png(path)
 	var large: Image = image.duplicate() as Image

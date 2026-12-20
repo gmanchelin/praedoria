@@ -48,29 +48,29 @@ ICONS: dict[str, tuple[list[str], dict[str, str]]] = {
         "...oo...",
         "........",
     ], {"o": "contour_1", "H": "rouge_3", "R": "rouge_2", "S": "rouge_1"}),
-    # arc bandé et flèche
+    # œil (T21, bible section 6) : un œil en amande, l'iris cyan de la portée, éclat en haut à gauche
     "portee": ([
-        ".ooo....",
-        "oHBBo...",
-        ".oosBo..",
-        "..o.sBo.",
-        "...o.sBo",
-        "....osHo",
-        ".....oHo",
-        "......o.",
-    ], {"o": "contour_1", "B": "or_2", "H": "or_3", "s": "gris_8"}),
-    # perle d'ambre du Grand-Étang (ressource pleine)
+        "........",
+        "..oooo..",
+        ".oWCCWo.",
+        "oWCkkCWo",
+        "oWCkHCWo",
+        ".oWCCWo.",
+        "..oooo..",
+        "........",
+    ], {"o": "contour_1", "W": "gris_10", "C": "portee_2", "k": "contour_1", "H": "brume_2"}),
+    # ressource (T21) : un rond orange clair, le même orange et la même forme que la case du coût des cartes
     "ressource": ([
         "..oooo..",
-        ".oHLLLo.",
-        "oHWLLLSo",
-        "oLLLLLSo",
-        "oLLLLSSo",
-        "oLLLSSSo",
+        ".oELLLo.",
+        "oELBBBSo",
+        "oLBBBBSo",
+        "oLBBBBSo",
+        "oLBBBSSo",
         ".oSSSSo.",
         "..oooo..",
-    ], {"o": "roux_1", "W": "or_6", "H": "or_5", "L": "or_3", "S": "roux_4"}),
-    # alvéole vide
+    ], {"o": "roux_2", "E": "gris_11", "L": "roux_7", "B": "roux_6", "S": "roux_5"}),
+    # ressource dépensée : le même rond, creux et éteint
     "ressource_vide": ([
         "..oooo..",
         ".oDDDDo.",
@@ -80,8 +80,8 @@ ICONS: dict[str, tuple[list[str], dict[str, str]]] = {
         "oDccccLo",
         ".oLLLLo.",
         "..oooo..",
-    ], {"o": "contour_1", "D": "contour_2", "c": "peau_grise_1", "L": "peau_grise_3"}),
-    # aile déployée
+    ], {"o": "roux_1", "D": "contour_2", "c": "peau_grise_1", "L": "roux_3"}),
+    # Vol : une aile déployée, ses rémiges en bas à gauche (la même qu'avant T21 : elle se lisait bien)
     "vol": ([
         "......oo",
         "....ooLo",
@@ -92,29 +92,28 @@ ICONS: dict[str, tuple[list[str], dict[str, str]]] = {
         ".oSoSo..",
         "..o.o...",
     ], {"o": "contour_1", "L": "gris_10", "S": "gris_5"}),
-    # crâne verdâtre (Peau toxique)
+    # poison (T21) : un crâne d'os dans un cercle vert
     "poison": ([
-        ".oooooo.",
-        "oHLLLLLo",
-        "LooLLooS",
-        "LooLLooS",
-        "oLLooLSo",
-        ".oLLLSo.",
-        ".oLoSoo.",
         "..oooo..",
-    ], {"o": "vase_1", "H": "roseau_4", "L": "pv_3", "S": "pv_2"}),
-    # goutte de sang
+        ".oGGGGo.",
+        "oGwwwwGo",
+        "oGkwwkGo",
+        "oGwwwwGo",
+        "oGGwwGGo",
+        ".oGGGGo.",
+        "..oooo..",
+    ], {"o": "vase_1", "G": "pv_2", "w": "gris_10", "k": "contour_1"}),
+    # hémorragie (T21) : une goutte de sang dans un cercle noir
     "hemorragie": ([
-        "...oo...",
-        "..oHRo..",
-        "..oRRo..",
-        ".oHRRRo.",
-        "oHRRRRSo",
-        "oRRRRRSo",
-        ".oRRSSo.",
         "..oooo..",
-    ], {"o": "contour_1", "H": "rouge_3", "R": "rouge_2", "S": "rouge_1"}),
-    # engagé : flèche courbe (la carte a pivoté)
+        ".oDDHDo.",
+        "oDDHRDDo",
+        "oDHRRRDo",
+        "oDRRRSDo",
+        "oDDRSDDo",
+        ".oDDDDo.",
+        "..oooo..",
+    ], {"o": "contour_1", "D": "contour_3", "H": "rouge_3", "R": "rouge_2", "S": "rouge_1"}),
     # engagé : sablier (la carte attend son prochain tour)
     "engage": ([
         "oooooooo",

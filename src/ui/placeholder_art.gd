@@ -2,9 +2,9 @@ class_name PlaceholderArt
 extends RefCounted
 ## Les images provisoires, dessinées par le code tant qu'une image de data/images/ manque (voir
 ## ImageLibrary). Elles ont la taille de l'image attendue et suivent ses règles (docs/ART.md) : les
-## couleurs de la palette, chaque pixel opaque ou transparent, aucun texte. Elles suivent aussi le
-## contrat des cartes : le cadre laisse la fenêtre de l'illustration d'une couleur sombre unie et des
-## cases calmes pour les chiffres.
+## couleurs de la palette, chaque pixel opaque ou transparent, aucun texte. Elles suivent aussi
+## l'anatomie des cartes (T21) : le cadre laisse la fenêtre de l'illustration, le bandeau du nom, celui
+## du type et la bande du bas d'une couleur sombre unie ; les cases des chiffres sont des images à part.
 
 ## Les couleurs d'un peuple : contour, sombre, moyen, clair, lumière, accent.
 const PEOPLE_COLORS: Dictionary[String, Array] = {
@@ -24,7 +24,7 @@ const PEOPLE_COLORS: Dictionary[String, Array] = {
 const OUTLINE: Color = Color8(14, 12, 22)
 const WINDOW_DARK: Color = Color8(30, 31, 42)
 const BAND_DARK: Color = Color8(20, 20, 26)
-const COST_CELL: Color = Color8(110, 66, 20)
+const COST_CELL: Color = Color8(232, 168, 90)
 const ATTACK_CELL: Color = Color8(166, 40, 44)
 const DEFENSE_CELL: Color = Color8(44, 66, 122)
 const HP_CELL: Color = Color8(46, 106, 58)
@@ -33,6 +33,15 @@ const GOLD: Color = Color8(204, 146, 44)
 const GOLD_LIGHT: Color = Color8(250, 220, 118)
 const GOLD_DARK: Color = Color8(110, 66, 20)
 const CLEAR: Color = Color(0, 0, 0, 0)
+## La couleur de chaque case de stat.
+const STAT_CELLS: Dictionary[String, Color] = {
+	"cout": COST_CELL, "pv": HP_CELL, "attaque": ATTACK_CELL, "defense": DEFENSE_CELL, "portee": RANGE_CELL,
+}
+## Le fond des marqueurs de statut : vert pour le poison, noir pour l'hémorragie.
+const STATUS_DISCS: Dictionary[String, Color] = {
+	"poison": Color8(46, 106, 58), "hemorragie": Color8(20, 20, 26), "vol": Color8(44, 66, 122),
+	"engage": Color8(78, 82, 104),
+}
 
 ## Les icônes 8×8, ligne par ligne : « . » transparent, « o » contour, les autres lettres selon
 ## ICON_COLORS.
@@ -86,54 +95,40 @@ const MIST: Color = Color8(51, 96, 74)
 
 
 ## Un cadre de carte, mini ou zoomé selon sa taille : bois et liseré du peuple, fenêtre d'illustration
-## sombre, cases du coût, de la portée et des stats (pas de bandeau de stats pour un sort).
-static func card_frame(size: Vector2i, people: String, is_spell: bool) -> Image:
+## sombre, bandeaux du nom et du type, bande du bas pour les stats (une gemme à la place pour un sort et
+## un commandant). Les cases des chiffres n'y sont pas : le code les pose.
+static func card_frame(size: Vector2i, people: String, kind: ScreenLayout.CardKind, two_lines: bool) -> Image:
 	var colors: Array = PEOPLE_COLORS[people]
 	var image: Image = _blank(size)
 	image.fill(colors[2])
 	_bevel(image, Rect2i(Vector2i.ZERO, size), colors[4], colors[1], OUTLINE)
+	var has_stats: bool = kind == ScreenLayout.CardKind.CARD or kind == ScreenLayout.CardKind.TOKEN
 	if size == ScreenLayout.CARD_SIZE:
 		_cell(image, ScreenLayout.MINI_ART, WINDOW_DARK)
-		_cell(image, ScreenLayout.MINI_COST, COST_CELL)
-		if not is_spell:
-			_cell(image, ScreenLayout.MINI_RANGE, RANGE_CELL)
+		if has_stats:
 			_cell(image, ScreenLayout.MINI_STATS_BAND, BAND_DARK)
-			_cell(image, ScreenLayout.MINI_ATTACK, ATTACK_CELL)
-			_cell(image, ScreenLayout.MINI_DEFENSE, DEFENSE_CELL)
-			_cell(image, ScreenLayout.MINI_HP, HP_CELL)
 		else:
 			_gem(image, ScreenLayout.MINI_STATS_BAND.get_center(), colors[5])
 	else:
-		_cell(image, ScreenLayout.BIG_ART, WINDOW_DARK)
-		_cell(image, ScreenLayout.BIG_COST, COST_CELL)
-		_cell(image, ScreenLayout.BIG_NAME, BAND_DARK)
-		_cell(image, ScreenLayout.BIG_TYPE, BAND_DARK)
-		if not is_spell:
-			_cell(image, ScreenLayout.BIG_STATS_BAND, BAND_DARK)
-			var cells: Array[Color] = [ATTACK_CELL, DEFENSE_CELL, HP_CELL, RANGE_CELL]
-			for index: int in cells.size():
-				_cell(image, ScreenLayout.big_badge(index), cells[index])
+		_cell(image, ScreenLayout.big_art(two_lines), WINDOW_DARK)
+		_cell(image, ScreenLayout.big_name(kind), BAND_DARK)
+		_cell(image, ScreenLayout.big_type(two_lines), BAND_DARK)
+		var band: Rect2i = ScreenLayout.big_stats_band(two_lines)
+		if has_stats:
+			_cell(image, band, BAND_DARK)
 		else:
-			_gem(image, ScreenLayout.BIG_STATS_BAND.get_center(), colors[5])
+			_gem(image, band.get_center(), colors[5])
 	return image
 
 
-## Un dos de carte : le bois du peuple, un liseré, un emblème au centre (rond pour les proies,
-## anguleux pour les prédateurs).
-static func card_back(people: String) -> Image:
-	var colors: Array = PEOPLE_COLORS[people]
+## Le dos de carte, le même pour tous les peuples : un fond violet, un liseré doré, une gemme au centre.
+static func card_back() -> Image:
 	var size: Vector2i = ScreenLayout.CARD_SIZE
 	var image: Image = _blank(size)
-	image.fill(colors[1])
-	_bevel(image, Rect2i(Vector2i.ZERO, size), colors[3], colors[0], OUTLINE)
-	_rect_outline(image, Rect2i(4, 4, size.x - 8, size.y - 8), colors[3])
-	_rect_outline(image, Rect2i(6, 6, size.x - 12, size.y - 12), colors[2])
-	var center := Vector2i(size.x / 2, size.y / 2)
-	if people == ImageLibrary.BIRDS:
-		_triangle(image, center, 9, colors[3], GOLD)
-	else:
-		_disc(image, center, 8, colors[3], OUTLINE)
-		_disc(image, center, 4, colors[5], OUTLINE)
+	image.fill(Color8(96, 64, 150))
+	_bevel(image, Rect2i(Vector2i.ZERO, size), GOLD, GOLD_DARK, OUTLINE)
+	_rect_outline(image, Rect2i(4, 4, size.x - 8, size.y - 8), GOLD)
+	_gem(image, Vector2i(size.x / 2, size.y / 2), GOLD_LIGHT, 6)
 	return image
 
 
@@ -291,11 +286,35 @@ static func slot_highlight() -> Image:
 	return image
 
 
-## Une case de stat de cette taille : cout, portee, ou vide (une stat que la carte n'a pas).
-static func cell(size: Vector2i, cell_name: String) -> Image:
+## Une case de stat de cette taille : cout, pv, attaque, defense ou portee.
+static func cell(size: Vector2i, stat_name: String) -> Image:
 	var image: Image = _blank(size)
-	var colors: Dictionary[String, Color] = {"cout": COST_CELL, "portee": RANGE_CELL}
-	_cell(image, Rect2i(Vector2i.ZERO, size), colors.get(cell_name, BAND_DARK))
+	_cell(image, Rect2i(Vector2i.ZERO, size), STAT_CELLS.get(stat_name, BAND_DARK))
+	return image
+
+
+## Un cartouche du bas de la carte zoomée : un fond sombre et le liseré du peuple.
+static func cartouche(size: Vector2i, people: String) -> Image:
+	var colors: Array = PEOPLE_COLORS[people]
+	var image: Image = _blank(size)
+	image.fill(BAND_DARK)
+	_bevel(image, Rect2i(Vector2i.ZERO, size), colors[4], colors[1], OUTLINE)
+	return image
+
+
+## La planche d'un marqueur de statut : par image, un disque de la couleur du statut, son icône au centre
+## et un point clair qui tourne d'une image à l'autre (l'animation se voit, même provisoire).
+static func status_sheet(status_name: String, frames: int) -> Image:
+	var marker: Vector2i = ScreenLayout.STATUS_MARKER_SIZE
+	var image: Image = _blank(Vector2i(marker.x * frames, marker.y))
+	var glyph: Image = icon(status_name)
+	var spots: Array[Vector2i] = [Vector2i(7, 2), Vector2i(12, 7), Vector2i(7, 12), Vector2i(2, 7)]
+	for frame: int in frames:
+		var left: int = frame * marker.x
+		_disc_at(image, Vector2(left + 7.5, 7.5), 7.6, STATUS_DISCS.get(status_name, BAND_DARK), OUTLINE)
+		image.blend_rect(glyph, Rect2i(Vector2i.ZERO, ScreenLayout.ICON_SIZE), Vector2i(left + 4, 4))
+		if frames > 1:
+			image.set_pixelv(Vector2i(left, 0) + spots[frame % spots.size()], GOLD_LIGHT)
 	return image
 
 
