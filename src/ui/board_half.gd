@@ -70,15 +70,18 @@ func _init(lines: Array[Board.Line], first_row: int, glossary: CardGlossary) -> 
 
 
 ## Les entités, les commandants, le deck et la défausse de ce joueur. Le bouton d'échange des
-## commandants n'apparaît que pour le joueur affiché (`is_viewer`).
-func show_player(game: Match, player: PlayerState, is_viewer: bool) -> void:
+## commandants n'apparaît que pour le joueur affiché (`is_viewer`). `faces`, s'il est donné, fixe la face
+## des entités : celle d'un instant passé (DisplayFrame, T15).
+func show_player(
+	game: Match, player: PlayerState, is_viewer: bool, faces: Dictionary[CardInstance, CardFace] = {}
+) -> void:
 	_keyed_views.clear()
 	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
 		for slot: int in RulesConfig.SLOTS_PER_LINE:
 			var view: CardView = _slot_views[_slot_id(line, slot)]
 			var entity: CardInstance = player.board.entity_at(line, slot)
 			if entity != null:
-				view.show_card(game, entity, player.index, true)
+				view.show_card(game, entity, player.index, true, faces.get(entity) as CardFace)
 				view.key = ActionKeys.card(entity)
 			else:
 				view.show_empty(ActionLabels.place_name(BoardPlace.new(line, slot)))

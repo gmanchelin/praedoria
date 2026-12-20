@@ -20,6 +20,7 @@ func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.ai_player_index = MatchScreen.NO_AI
 	screen.log_directory = ""
+	screen.animation_time_scale = 0.0
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	performed.clear()
@@ -214,17 +215,24 @@ func test_a_player_with_a_fast_spell_is_asked_whether_to_respond() -> void:
 	assert_eq(screen.viewer_index, BIRDS)
 
 
-## Une attaque sans réponse possible : la flèche va de l'attaquant à sa cible, puis s'efface, l'attaque
-## finie.
+## Une attaque sans réponse possible : la flèche va de l'attaquant à sa cible, puis s'efface quand
+## l'attaque se joue à l'écran (le bond de l'attaquant, T15).
 func test_an_attack_shows_an_arrow_from_the_attacker_to_its_target() -> void:
 	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var arrow: AttackArrow = screen.attack_arrow()
+	var declared: Array[Control] = []
+	screen.animation_queue().step_finished.connect(
+		func(step: AnimationStep) -> void:
+			if step.event == &"attack_declared" and arrow.visible and arrow.is_pointing():
+				declared.append_array([arrow.from_view, arrow.to_view])
+	)
 	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
 	assert_true(performed[-1].ok)
-	var arrow: AttackArrow = screen.attack_arrow()
-	assert_true(arrow.visible)
-	assert_same(arrow.from_view, screen.slot_view(BIRDS, Board.Line.FRONT, 0))
-	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0))
-	assert_false(arrow.is_pointing(), "l'attaque est finie : la flèche s'efface")
+	assert_eq_deep(declared, [
+		screen.slot_view(BIRDS, Board.Line.FRONT, 0), screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0)
+	] as Array[Control])
+	assert_false(arrow.is_pointing(), "l'attaque est finie")
+	assert_false(arrow.visible, "elle s'est jouée à l'écran : la flèche s'est effacée")
 
 
 ## La partie du 19/12 : deux créatures de même nom, le joueur ne savait pas laquelle était attaquée.
@@ -296,19 +304,18 @@ func test_after_a_kill_the_arrow_does_not_linger_on_the_card_that_took_the_place
 	frog.damage = screen.game.max_hp_of(frog) - 1
 	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
 	assert_same(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0).card, fighters[2], "la ligne arrière a avancé")
-	await wait_seconds(AttackArrow.GROW_SECONDS + AttackArrow.FADE_SECONDS + 0.2)
 	assert_false(screen.attack_arrow().visible)
 
 
-## La cible tuée laisse sa place vide : la flèche s'y attarde, le temps de voir l'attaque.
-func test_after_a_kill_the_arrow_lingers_on_the_empty_place() -> void:
+## La cible tuée laisse sa place vide : la flèche ne s'y attarde plus (T15). Le bond de l'attaquant, le
+## coup et la mort à l'écran ont montré l'attaque ; la flèche traverserait les animations suivantes.
+func test_after_a_kill_the_arrow_does_not_linger_on_the_empty_place() -> void:
 	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
 	var frog: CardInstance = fighters[1]
 	frog.damage = screen.game.max_hp_of(frog) - 1
 	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
 	assert_null(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0).card)
-	await wait_seconds(AttackArrow.GROW_SECONDS + AttackArrow.FADE_SECONDS + 0.2)
-	assert_true(screen.attack_arrow().visible)
+	assert_false(screen.attack_arrow().visible)
 
 
 ## Une nouvelle partie efface la flèche de la précédente.

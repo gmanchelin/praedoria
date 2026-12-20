@@ -61,6 +61,12 @@ var _highlight: Highlight = Highlight.NONE
 var _badge: String = ""
 var _hover: bool = false
 var _count_box: StyleBoxTexture = PixelTheme.text_panel_box(0)
+## Au survol, la carte se soulève (une carte de la main, T15) : son dessin seul monte, sa zone de clic
+## ne bouge pas (sinon la souris en sortirait par le bas).
+var lift_on_hover: bool = false
+## De combien de pixels la carte est soulevée en ce moment.
+var _lift: int = 0
+var _lift_tween: Tween = null
 
 
 ## `glossary` donne le texte des races et des traits (l'icône de Vol, le texte complet).
@@ -75,14 +81,17 @@ func _init(glossary: CardGlossary) -> void:
 
 
 ## Une carte, face visible. En jeu, ses stats sont celles du moment (bonus compris) ; ailleurs, celles
-## de la carte.
-func show_card(game: Match, shown: CardInstance, shown_owner: int, shown_in_play: bool) -> void:
+## de la carte. `shown_face`, s'il est donné, remplace la face lue dans le moteur : celle d'un instant
+## passé, que rejoue la file d'animations (DisplayFrame, T15).
+func show_card(
+	game: Match, shown: CardInstance, shown_owner: int, shown_in_play: bool, shown_face: CardFace = null
+) -> void:
 	_reset(Mode.CARD)
 	_game = game
 	card = shown
 	owner_index = shown_owner
 	in_play = shown_in_play
-	_face = CardFace.of(game, shown, shown_owner, shown_in_play, _glossary)
+	_face = shown_face if shown_face != null else CardFace.of(game, shown, shown_owner, shown_in_play, _glossary)
 	_people = _face.people
 	queue_redraw()
 
@@ -208,6 +217,8 @@ func _reset(new_mode: Mode) -> void:
 func _draw() -> void:
 	if show_slot:
 		draw_texture(ImageLibrary.slot(), Vector2.ZERO)
+	if _lift != 0:
+		draw_set_transform(Vector2(0, -_lift))
 	var origin := Vector2(ScreenLayout.CARD_IN_SLOT)
 	match mode:
 		Mode.CARD:
@@ -317,9 +328,36 @@ func _on_gui_input(event: InputEvent) -> void:
 func _on_mouse_entered() -> void:
 	_hover = true
 	queue_redraw()
+	if lift_on_hover:
+		_lift_to(AnimationSettings.HOVER_LIFT_PIXELS)
 	hovered.emit(self)
 
 
 func _on_mouse_exited() -> void:
 	_hover = false
 	queue_redraw()
+	_lift_to(0)
+
+
+## De combien de pixels la carte est soulevée (survol).
+func lift() -> int:
+	return _lift
+
+
+## La carte monte (ou redescend) jusqu'à cette hauteur, pixel par pixel.
+func _lift_to(pixels: int) -> void:
+	if _lift_tween != null:
+		_lift_tween.kill()
+		_lift_tween = null
+	var duration: float = AnimationSettings.HOVER_LIFT_SECONDS * AnimationSettings.TIME_SCALE
+	if duration <= 0.0 or not is_inside_tree():
+		_set_lift(pixels)
+		return
+	_lift_tween = create_tween()
+	_lift_tween.tween_method(_set_lift, _lift, pixels, duration).set_ease(Tween.EASE_OUT)
+
+
+func _set_lift(pixels: int) -> void:
+	if _lift != pixels:
+		_lift = pixels
+		queue_redraw()

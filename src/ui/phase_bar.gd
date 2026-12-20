@@ -47,6 +47,12 @@ const ARROW_INSET: int = ScreenLayout.PHASE_BAND_FRAME_END
 
 ## Le joueur dont la moitié est en haut de l'écran.
 var top_player_index: int = 1
+## Le décalage du texte du bandeau, en pixels vers la droite : la file d'animations le fait glisser à sa
+## place quand la phase change (T15).
+var band_text_offset: int = 0:
+	set(value):
+		band_text_offset = value
+		queue_redraw()
 var _band_text: String = ""
 var _active_player: int = -1
 var _instruction: String = ""
@@ -171,8 +177,8 @@ static func short_people_name(people: String) -> String:
 func _draw() -> void:
 	var band := Rect2(ScreenLayout.PHASE_BAND)
 	_band_box.draw(get_canvas_item(), band)
-	PixelTheme.draw_centered_text(self, band, _band_text, PixelTheme.TEXT)
-	if _active_player < 0 or not arrows_fit(band, _band_text):
+	PixelTheme.draw_centered_text(self, Rect2(band.position + Vector2(band_text_offset, 0), band.size), _band_text, PixelTheme.TEXT)
+	if _active_player < 0 or not arrows_fit(band, _band_text, band_text_offset):
 		return
 	var up: bool = _active_player == top_player_index
 	for x: float in arrow_lefts(band):
@@ -184,12 +190,13 @@ static func arrow_lefts(band: Rect2) -> Array[float]:
 	return [band.position.x + ARROW_INSET, band.end.x - ARROW_INSET - ARROW_WIDTH]
 
 
-## Les flèches tiennent entre les bouts du bandeau et son texte centré. Sinon (la fin de tour des
-## Prédateurs Aériens), elles ne se dessinent pas plutôt que de cacher des lettres : le texte nomme déjà
-## le joueur actif.
-static func arrows_fit(band: Rect2, text: String) -> bool:
+## Les flèches tiennent entre les bouts du bandeau et son texte centré, décalé de `offset` pixels vers
+## la droite (le texte qui glisse quand la phase change, T15). Sinon (la fin de tour des Prédateurs
+## Aériens), elles ne se dessinent pas plutôt que de cacher des lettres : le texte nomme déjà le joueur
+## actif.
+static func arrows_fit(band: Rect2, text: String, offset: int = 0) -> bool:
 	var width: float = PixelTheme.text_width(text)
-	var left: float = band.position.x + floorf((band.size.x - width) / 2.0)
+	var left: float = band.position.x + floorf((band.size.x - width) / 2.0) + offset
 	var lefts: Array[float] = arrow_lefts(band)
 	return left >= lefts[0] + ARROW_WIDTH and left + width <= lefts[1]
 

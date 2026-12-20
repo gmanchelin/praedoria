@@ -6,9 +6,11 @@ extends Control
 ## dont le moteur attend la décision, celle de l'autre face cachée.
 ##
 ## GDD : l'IA prend le même bref délai après chaque action du joueur, qu'elle ait une réponse ou non.
-## Pendant ce délai, l'écran ne bouge plus (plateau, phase, journal) : rien ne dit si le moteur
-## l'attend. Elle passe sans délai, ce qui ne se voit pas ; avant chacune de ses autres actions, elle
-## reprend ce délai, pour qu'on la voie jouer.
+## Pendant ce délai, l'écran n'anime que la part de l'action du joueur qui précède toute réponse
+## possible (la carte qui vole, la flèche de l'attaque) ; le reste attend la fin du délai : rien ne dit
+## si le moteur attend l'IA. Elle passe sans délai, ce qui ne se voit pas ; avant chacune de ses
+## autres actions, elle reprend ce délai, pour qu'on la voie jouer, et ne joue qu'une fois l'animation
+## précédente finie.
 ##
 ## L'écran ne contient aucune règle : il affiche l'état du moteur et ne propose que les actions que le
 ## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
@@ -28,12 +30,15 @@ extends Control
 ## passe du plein écran à la fenêtre (WindowMode). Le clic droit annule aussi. La molette au-dessus du
 ## plateau fait défiler le texte de la carte survolée.
 ##
-## Les événements que l'écran écoute (le journal du match, les attaques, les sorts lancés) passent tous
-## par un point d'entrée unique, _receive_event, qui les distribue aux zones. Le reste de l'affichage
-## se refait depuis l'état du moteur (_update_view).
+## Les événements que l'écran écoute (le journal du match et ceux du moteur) passent tous par un point
+## d'entrée unique, _receive_event, qui les met dans la file d'animations (AnimationQueue, T15) avec
+## l'image du match à leur instant (DisplayFrame). La file les anime un par un (MatchAnimator), dans
+## l'ordre où le moteur les a émis ; pendant ce temps, les zones montrent l'image de l'étape en cours,
+## jamais l'état final avant son heure, et le joueur ne peut rien jouer. La file vide, l'affichage se
+## refait depuis l'état du moteur (_update_view).
 ##
 ## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
-## pointe la nouvelle cible d'un replay, et s'efface une fois l'attaque finie.
+## pointe la nouvelle cible d'un replay, et s'efface dès que l'attaque se joue à l'écran (le bond).
 ##
 ## La musique de combat part de son début au lancement du combat ; l'écran d'avant-combat est
 ## silencieux. Le fichier boucle de lui-même : après l'intro, il reprend au point fixé dans son import
@@ -83,6 +88,21 @@ const AI_DELAY_SECONDS: float = 0.6
 ## Après une attaque de l'IA, son délai avant l'action suivante est un peu plus long : le temps de voir
 ## la flèche de l'attaque et ce qu'elle a fait. Il reste sous la seconde.
 const AI_ATTACK_DELAY_SECONDS: float = 0.9
+## Les événements du moteur que l'écran met dans la file d'animations. Pas decision_required : il dirait
+## si le moteur attend l'IA ; ni deck_top_looked : il porte des cartes cachées.
+const ANIMATED_EVENTS: Array[StringName] = [
+	&"turn_started", &"phase_changed", &"card_drawn", &"deck_reshuffled", &"deck_reordered", &"resources_changed",
+	&"card_discarded", &"card_left_discard", &"entity_summoned", &"token_created", &"entity_destroyed",
+	&"entity_tapped", &"entity_untapped", &"entity_moved", &"attack_declared", &"damage_dealt", &"attack_missed",
+	&"attack_retargeted", &"attack_ended", &"spell_cast", &"spell_resolved", &"spell_fizzled", &"ability_activated",
+	&"commander_activated", &"commander_untapped", &"commanders_swapped", &"entity_healed", &"entity_hemorrhaging",
+	&"entity_poisoned", &"entity_stats_changed", &"combat_phase_ended", &"objective_progressed", &"turn_ended",
+	&"match_ended",
+]
+## Après une action du joueur, contre l'IA : la file n'anime, pendant le délai de l'IA, que les étapes
+## jusqu'au premier de ces événements. Juste après lui, le moteur peut donner la main à l'IA si elle a
+## une réponse, ou poursuivre sans elle : la suite dirait laquelle (T09). Un passe ne montre rien.
+const RESPONSE_POINT_EVENTS: Array[StringName] = [&"spell_cast", &"attack_declared", &"attack_retargeted", &"phase_changed"]
 ## Garde-fou : l'IA ne joue jamais autant d'actions d'affilée sans délai.
 const MAX_AI_ACTIONS_AT_ONCE: int = 100
 const MAX_RANDOM_SEED: int = 1000000
@@ -109,6 +129,9 @@ var ai_player_index: int = TOP_PLAYER
 var log_directory: String = LOG_DIRECTORY
 ## Le fichier du journal de la partie en cours, ou null.
 var log_file: MatchLogFile = null
+## L'échelle de temps des animations (AnimationSettings) : 0, tout est instantané (les tests). À choisir
+## avant que l'écran n'entre dans l'arbre ; ensuite, par animation_queue().time_scale.
+var animation_time_scale: float = AnimationSettings.TIME_SCALE
 
 var _factory: MatchFactory = MatchFactory.new()
 ## Les textes des races, des traits et des allégeances, rechargés à chaque match avec data/.
@@ -126,10 +149,21 @@ var ai: AiPlayer = null
 var _ai_timer: Timer
 ## L'IA réfléchit (son délai court) : le joueur attend.
 var _ai_thinking: bool = false
-## Après une action du joueur, l'écran reste tel quel jusqu'à la fin du délai de l'IA ; les lignes du
-## journal attendent avec lui.
-var _view_held: bool = false
-var _held_log_lines: Array[String] = []
+## Le délai de l'IA s'est écoulé pendant une animation : elle joue quand la file a fini.
+var _ai_waiting_for_queue: bool = false
+## La file d'animations, et les animations elles-mêmes (le calque des cartes qui volent).
+var _queue: AnimationQueue
+var _animator: MatchAnimator
+## L'image du match que montrent les zones pendant les animations, ou null : elles suivent le moteur.
+var _shown_frame: DisplayFrame = null
+## L'image de la dernière étape jouée par la file, ou null.
+var _last_frame: DisplayFrame = null
+## Un compteur d'objectif progresse pendant l'événement qui le fait monter (une mort…) : son étape, et
+## sa ligne du journal, passent après celle de cet événement.
+var _deferred_steps: Array[AnimationStep] = []
+## Les compteurs d'objectif de la dernière image prise hors d'un report : l'étape de l'événement qui
+## fait monter un compteur les montre encore (le compteur monte à l'écran après elle).
+var _counters_before_progress: Array[int] = []
 ## Pourquoi l'IA ne peut plus jouer (un bug), ou vide.
 var _ai_failure: String = ""
 
@@ -171,6 +205,9 @@ var _attack_arrow: AttackArrow
 ## L'attaque que montre la flèche tant qu'elle n'est pas finie : son attaquant et sa cible, ou null.
 var _arrow_attacker: CardInstance = null
 var _arrow_target: CardInstance = null
+## L'attaque que montre encore la flèche qui s'efface : elle disparaît si une autre carte prend sa place.
+var _arrow_shown_attacker: CardInstance = null
+var _arrow_shown_target: CardInstance = null
 var _music: AudioStreamPlayer
 
 
@@ -196,19 +233,28 @@ func start_new_match(new_seed: int) -> void:
 	_ai_timer.stop()
 	_music.stop()
 	_ai_thinking = false
-	_view_held = false
-	_held_log_lines.clear()
+	_ai_waiting_for_queue = false
+	_queue.clear()
+	_animator.clear()
+	_deferred_steps.clear()
+	_counters_before_progress.clear()
+	_shown_frame = null
+	_last_frame = null
 	_ai_failure = ""
 	_close_log_file()
 	_attack_arrow.clear()
 	_arrow_attacker = null
 	_arrow_target = null
+	_arrow_shown_attacker = null
+	_arrow_shown_target = null
 	_casters.clear()
 	_hovered = null
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
 	_side_panel.reset()
 	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel, _menu_panel]:
 		panel.close()
+	# La consigne du match passé ne reste pas affichée pendant la donne du nouveau.
+	_phase_bar.show_instruction("")
 	game = null
 	_pre_combat.visible = false
 	_setup = _factory.create_poc_setup(new_seed)
@@ -244,12 +290,12 @@ func launch_combat() -> void:
 	if ai != null:
 		_play_ai(false)
 	else:
-		_refresh()
+		_play_queue()
 
 
 ## Clique l'élément de cette clé (ActionKeys), comme à la souris.
 func click_key(key: String) -> void:
-	if game == null or game.state.is_over() or _ai_thinking:
+	if game == null or game.state.is_over() or _ai_thinking or is_animating():
 		return
 	var before: Array[String] = picker.selected.duplicate()
 	var action: MatchAction = picker.click(key)
@@ -266,22 +312,38 @@ func click_key(key: String) -> void:
 		_open_choice(undecided)
 
 
-## Joue cette action du joueur par l'API du match, puis affiche le nouvel état. Contre l'IA, l'écran
-## reste tel quel pendant le délai de l'IA, qu'elle ait à décider ou non.
+## Joue cette action du joueur par l'API du match, puis l'anime ; la file vide, l'écran montre le nouvel
+## état. Contre l'IA, pendant son délai, l'écran n'anime que ce qui précède toute réponse possible,
+## qu'elle ait à décider ou non. Rien ne se joue pendant une animation.
 func perform(action: MatchAction) -> void:
-	if game == null or _ai_thinking:
+	if game == null or _ai_thinking or is_animating():
 		return
-	# Le journal de cette action attend déjà : il dirait si le moteur attend l'IA.
-	_view_held = ai != null
+	var first_step: int = _queue.pending_count()
 	var result: ActionResult = action.perform(game)
 	_notice = "" if result.ok else result.reason
 	_response_answered = false
+	_flush_deferred_steps()
 	if result.ok and ai != null and not game.state.is_over():
+		_queue.hold_from(_steps_shown_during_ai_delay(action, first_step))
 		_hold_view_for_ai()
-	else:
-		_release_view()
-		_refresh()
+	_play_queue()
 	action_performed.emit(action, result)
+
+
+## Les animations n'ont pas fini : l'écran montre un instant passé du match, le joueur attend.
+func is_animating() -> bool:
+	return _queue.is_playing() or _queue.pending_count() > 0
+
+
+## La file d'animations : son échelle de temps, ses étapes, et le signal moment_reached de ses
+## animations (bruitages, particules).
+func animation_queue() -> AnimationQueue:
+	return _queue
+
+
+## Le calque des animations (les cartes qui volent, les chiffres qui montent).
+func animator() -> MatchAnimator:
+	return _animator
 
 
 func is_ai_thinking() -> bool:
@@ -393,6 +455,10 @@ func ai_delay_seconds() -> float:
 ## La main affichée de ce joueur : ses cartes si c'est le joueur attendu, leur dos sinon.
 func hand_views(player_index: int) -> Array[CardView]:
 	return _hand_rows[player_index].views()
+
+
+func hand_row(player_index: int) -> HandRow:
+	return _hand_rows[player_index]
 
 
 ## Les cartes affichées dans la zone de résolution.
@@ -522,9 +588,9 @@ func _human_index() -> int:
 
 
 ## Après une action du joueur : l'IA prend son délai. Le joueur n'a plus d'action, et l'écran ne
-## montre pas le nouvel état avant la fin du délai : qu'elle ait à décider ou non, il est le même.
+## montre pas ce qui suit le premier point de réponse avant la fin du délai : qu'elle ait à décider ou
+## non, il est le même.
 func _hold_view_for_ai() -> void:
-	_view_held = true
 	_start_ai_delay()
 	_choice_panel.close()
 	_response_panel.close()
@@ -539,19 +605,15 @@ func _start_ai_delay(seconds: float = AI_DELAY_SECONDS) -> void:
 	_ai_timer.start(seconds)
 
 
-## La fin du délai : l'écran rattrape le moteur, puis l'IA joue si le moteur l'attend.
+## La fin du délai : la file anime ce qu'elle retenait, puis l'IA joue si le moteur l'attend. Si une
+## animation joue encore, l'IA attend qu'elle finisse.
 func _on_ai_timer_timeout() -> void:
+	if _queue.is_busy():
+		_ai_waiting_for_queue = true
+		return
 	_ai_thinking = false
-	_release_view()
+	_queue.release()
 	_play_ai(true)
-
-
-## L'écran suit de nouveau le moteur : les lignes du journal en attente s'affichent.
-func _release_view() -> void:
-	_view_held = false
-	for line: String in _held_log_lines:
-		_side_panel.add_log_line(line)
-	_held_log_lines.clear()
 
 
 ## L'IA joue tant que le moteur l'attend. Passer ne se voit pas : elle passe aussitôt. Avant une
@@ -583,7 +645,7 @@ func _play_ai(delay_spent: bool) -> void:
 			_stop_ai("« %s » refusée (%s)" % [ActionLabels.of(action, game), result.reason])
 			break
 		spent = spent and not seen
-	_refresh()
+	_play_queue()
 
 
 static func _is_attack(action: MatchAction) -> bool:
@@ -627,11 +689,14 @@ func _close_log_file() -> void:
 		log_file = null
 
 
+## L'affichage suit l'état du moteur ; pendant les animations, les zones montrent l'image de l'étape en
+## cours (display_frame) et seuls les surbrillances, la consigne et les choix suivent.
 func _update_view() -> void:
-	for player_index: int in RulesConfig.PLAYER_COUNT:
-		_update_player(player_index)
-	_resolution_zone.show_zone(game, _casters)
-	_update_attack_arrow()
+	if not is_animating():
+		for player_index: int in RulesConfig.PLAYER_COUNT:
+			_update_player(player_index)
+		_resolution_zone.show_zone(game, _casters)
+		_update_attack_arrow()
 	_update_highlights()
 	_update_bar()
 	_update_choices()
@@ -642,15 +707,14 @@ func _update_view() -> void:
 # --- Événements ------------------------------------------------------------------------------------
 
 
-## L'écran écoute le journal du match, les attaques (pour leur flèche) et les sorts lancés (pour le
-## cadre de leur carte dans la zone de résolution) : chaque émission passe par _receive_event. Le journal s'est abonné au moteur juste avant : il traduit chaque événement au moment
-## où le moteur l'émet (une entité est nommée à sa place de ce moment), et sa ligne arrive à l'écran
-## avant l'événement du moteur qui l'a produite, si l'écran écoute aussi celui-ci.
+## L'écran écoute le journal du match et les événements du moteur qu'il anime (ANIMATED_EVENTS) : chaque
+## émission passe par _receive_event. Le journal s'est abonné au moteur juste avant : il traduit chaque
+## événement au moment où le moteur l'émet (une entité est nommée à sa place de ce moment), et sa ligne
+## arrive à l'écran avant l'événement du moteur qui l'a produite.
 func _listen_to_events() -> void:
 	_listen(match_log.line_added)
-	_listen(game.events.attack_declared)
-	_listen(game.events.attack_retargeted)
-	_listen(game.events.spell_cast)
+	for event_name: StringName in ANIMATED_EVENTS:
+		_listen(Signal(game.events, event_name))
 
 
 ## Chaque émission de ce signal passe par _receive_event, sous le nom du signal, avec ses arguments.
@@ -659,23 +723,181 @@ func _listen(source: Signal) -> void:
 
 
 ## Le point d'entrée unique des événements côté écran : chacun de ceux que l'écran écoute passe par ici,
-## dans l'ordre où le moteur l'émet, avant d'aller aux zones qu'il concerne. Pour l'instant, il est
-## distribué aussitôt ; c'est ici que se branchera la file d'animations (T15).
+## dans l'ordre où le moteur l'émet, et entre dans la file d'animations avec l'image du match à cet
+## instant. La file ne joue qu'une fois l'action du moteur finie (_play_queue) : l'écran ne relit jamais
+## un moteur au milieu d'une action.
 func _receive_event(event: StringName, args: Array) -> void:
-	_dispatch_event(event, args)
+	var frame: DisplayFrame = null if event == &"line_added" else DisplayFrame.capture(game, _glossary)
+	if frame != null and event != &"objective_progressed":
+		_hold_counters_until_progress(frame)
+	var step: AnimationStep = _queue.push(event, args, frame)
+	if event == &"objective_progressed":
+		_defer_with_its_log_line(step)
+	elif event != &"line_added":
+		_flush_deferred_steps()
 
 
-## Remet l'événement aux zones qu'il concerne.
-func _dispatch_event(event: StringName, args: Array) -> void:
-	match event:
+## Le compteur d'objectif progresse pendant l'événement qui le fait monter, avant que l'écran ne le
+## reçoive : son étape et sa ligne du journal attendent l'étape de cet événement (la créature meurt à
+## l'écran, puis le compteur monte).
+func _defer_with_its_log_line(step: AnimationStep) -> void:
+	var pending: Array[AnimationStep] = _queue.pending()
+	var index: int = pending.find(step)
+	if index > 0 and pending[index - 1].is_log_line():
+		_queue.take(pending[index - 1])
+		_deferred_steps.append(pending[index - 1])
+	_queue.take(step)
+	_deferred_steps.append(step)
+
+
+## L'image de l'événement qui a fait monter un compteur (reporté) montre ce compteur d'avant ; une
+## autre image devient la référence des compteurs.
+func _hold_counters_until_progress(frame: DisplayFrame) -> void:
+	var held: bool = false
+	for step: AnimationStep in _deferred_steps:
+		if step.event == &"objective_progressed" and _counters_before_progress.size() == frame.objective_counters.size():
+			var player_index: int = step.args[0]
+			frame.objective_counters[player_index] = _counters_before_progress[player_index]
+			held = true
+	if not held:
+		_counters_before_progress = frame.objective_counters.duplicate()
+
+
+## Les étapes reportées rejoignent la file. Une fois montré, le compteur qui a progressé devient la
+## valeur d'avant pour sa prochaine progression.
+func _flush_deferred_steps() -> void:
+	for step: AnimationStep in _deferred_steps:
+		_queue.append(step)
+		if step.event == &"objective_progressed":
+			var player_index: int = step.args[0]
+			if player_index < _counters_before_progress.size():
+				_counters_before_progress[player_index] = step.args[1]
+	_deferred_steps.clear()
+
+
+## Joue la file d'animations. Pendant qu'elle joue, le joueur n'a aucune action.
+func _play_queue() -> void:
+	_flush_deferred_steps()
+	if not _queue.is_instant() and _queue.is_busy() and not _queue.is_playing():
+		_lock_input()
+	_queue.play()
+
+
+## Plus aucune action pour le joueur, le temps des animations.
+func _lock_input() -> void:
+	picker = ActionPicker.new()
+	_choice_panel.close()
+	_update_highlights()
+	_update_bar()
+	_update_choices()
+
+
+## Contre l'IA, après cette action du joueur (ses étapes commencent à `first_step` dans la file) : le
+## nombre d'étapes de la file que l'écran anime pendant le délai de l'IA. Toutes celles qui précèdent
+## le premier point de réponse (RESPONSE_POINT_EVENTS), lui compris ; aucune pour un passe.
+func _steps_shown_during_ai_delay(action: MatchAction, first_step: int) -> int:
+	if action.kind == MatchAction.Kind.PASS:
+		return first_step
+	var pending: Array[AnimationStep] = _queue.pending()
+	for index: int in range(first_step, pending.size()):
+		if RESPONSE_POINT_EVENTS.has(pending[index].event):
+			return index + 1
+	return pending.size()
+
+
+## Joue une étape de la file : la ligne du journal s'affiche, la flèche suit l'attaque, puis l'animation
+## de l'événement (en un temps nul à l'échelle de temps 0).
+func _play_step(step: AnimationStep) -> void:
+	if step.frame != null:
+		_last_frame = step.frame
+	match step.event:
 		&"line_added":
-			_on_log_line(args[0])
-		&"attack_declared", &"attack_retargeted":
-			_on_attack_aimed(args[0], args[1], args[2])
+			_side_panel.add_log_line(step.args[0])
+			return
 		&"spell_cast":
-			_on_spell_cast(args[0], args[1])
-		_:
-			push_error("L'écran ne sait pas distribuer l'événement %s." % event)
+			_casters[step.args[1]] = step.args[0]
+		&"attack_declared", &"attack_retargeted":
+			_aim_arrow(step.args[1], step.args[2], step.frame)
+		&"attack_ended":
+			_vanish_arrow()
+	await _animator.animate(step)
+
+
+## L'attaquant bondit, ou l'attaque est ratée : la flèche a fini de servir, elle s'efface vite (elle ne
+## traverse pas les animations qui suivent ni le texte du bandeau).
+func _on_animation_moment(moment: AnimationMoment) -> void:
+	if moment.name in [AnimationMoment.ATTACK_LUNGE, AnimationMoment.ATTACK_MISSED]:
+		_vanish_arrow()
+
+
+## La flèche de l'attaque s'efface vite : l'attaque se joue, ou elle est finie.
+func _vanish_arrow() -> void:
+	_arrow_attacker = null
+	_arrow_target = null
+	_attack_arrow.vanish(_queue.seconds(AnimationSettings.ARROW_FADE_SECONDS))
+
+
+## La file s'est arrêtée. Vide, l'écran rattrape le moteur ; retenue par la barrière (le délai de l'IA),
+## l'écran montre l'image de la dernière étape jouée. Si le délai de l'IA s'est écoulé pendant les
+## animations, elle joue après un court instant : que la barrière retienne la suite ou non (la suite
+## n'existe que si l'IA n'a pas de réponse), le moment où elle joue est le même (T09).
+func _on_queue_idle() -> void:
+	if game == null:
+		return
+	if _queue.is_holding():
+		if _last_frame != null:
+			display_frame(_last_frame)
+		_update_view()
+	else:
+		_shown_frame = null
+		_last_frame = null
+		_refresh()
+	if _ai_waiting_for_queue:
+		_ai_waiting_for_queue = false
+		var pause: float = _queue.seconds(AnimationSettings.AI_PAUSE_AFTER_ANIMATION_SECONDS)
+		if pause > 0.0:
+			_ai_timer.start(pause)
+		else:
+			_on_ai_timer_timeout()
+
+
+## Les zones montrent cette image du match (pendant les animations) : mains, plateau, compteurs, zone de
+## résolution, bandeau de phase.
+func display_frame(frame: DisplayFrame) -> void:
+	_shown_frame = frame
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		var player: PlayerState = frame.state.players[player_index]
+		var objective_text: String = _factory.scenario.sides[player_index].objective_description()
+		_counters[player_index].show_player(
+			game, player, _names[player_index], objective_text, frame.objective_counters[player_index]
+		)
+		_hand_rows[player_index].show_hand(game, player, player_index == viewer_index)
+		_board_halves[player_index].show_player(game, player, player_index == viewer_index, frame.faces)
+	_resolution_zone.show_cards(game, frame.state.resolution_zone, _casters)
+	_phase_bar.show_phase(frame.state, _names)
+	_clear_misleading_arrow()
+	_update_highlights()
+	_show_hovered()
+
+
+## L'image affichée, de nouveau (une animation a caché une carte le temps de son mouvement).
+func redisplay() -> void:
+	if _shown_frame != null:
+		display_frame(_shown_frame)
+
+
+## L'image du match que montrent les zones pendant les animations, ou null.
+func shown_frame() -> DisplayFrame:
+	return _shown_frame
+
+
+## Ce que secoue la secousse de l'écran (une mort) : le décor, le plateau, les mains, les compteurs, le
+## bandeau, la zone de résolution, les animations et la flèche.
+func shaken_nodes() -> Array[Control]:
+	var nodes: Array[Control] = [_backdrop, _phase_bar, _resolution_zone, _animator, _attack_arrow]
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		nodes.append_array([_board_halves[player_index], _hand_rows[player_index], _counters[player_index]])
+	return nodes
 
 
 # --- Plateau ---------------------------------------------------------------------------------------
@@ -689,32 +911,48 @@ func _update_player(player_index: int) -> void:
 	_board_halves[player_index].show_player(game, player, player_index == viewer_index)
 
 
-## Un sort est lancé : sa carte, dans la zone de résolution, aura le cadre du peuple de son lanceur.
-func _on_spell_cast(player_index: int, card: CardInstance) -> void:
-	_casters[card] = player_index
-
-
-## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche part de l'attaquant vers elle.
-func _on_attack_aimed(_player_index: int, attacker: CardInstance, target: CardInstance) -> void:
+## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche part de l'attaquant vers elle,
+## à leurs places de l'instant de l'événement (`frame`).
+func _aim_arrow(attacker: CardInstance, target: CardInstance, frame: DisplayFrame) -> void:
 	_arrow_attacker = attacker
 	_arrow_target = target
-	_attack_arrow.point(_board_view_of(attacker), _board_view_of(target))
+	_arrow_shown_attacker = attacker
+	_arrow_shown_target = target
+	_attack_arrow.point(
+		_frame_view_of(frame, attacker), _frame_view_of(frame, target), _queue.seconds(AnimationSettings.ARROW_SECONDS)
+	)
 
 
-## Avec le plateau affiché, la flèche suit l'attaquant et la cible là où ils sont (Repli dans le
-## Grand-Étang…) ; une fois l'attaque finie, elle s'efface.
+## Pendant les animations, la flèche qui s'efface disparaît dès qu'une autre carte prend la place qu'elle
+## désigne (la ligne arrière a avancé).
+func _clear_misleading_arrow() -> void:
+	if not _attack_arrow.visible or _attack_arrow.is_pointing() or _arrow_shown_attacker == null:
+		return
+	if (
+		_shows_another_card(_attack_arrow.from_view, _arrow_shown_attacker)
+		or _shows_another_card(_attack_arrow.to_view, _arrow_shown_target)
+	):
+		_attack_arrow.clear()
+
+
+## La vue de l'emplacement de cette entité dans cette image du match (ou dans le moteur, sans image), ou
+## null si elle n'y est pas sur le plateau.
+func _frame_view_of(frame: DisplayFrame, entity: CardInstance) -> CardView:
+	if frame == null:
+		return _board_view_of(entity)
+	var place: BoardPlace = frame.place_of(entity)
+	if place == null:
+		return null
+	return slot_view(frame.owner_of(entity), place.line, place.slot)
+
+
+## Avec le plateau affiché, la flèche d'une attaque qui attend (une réponse, une nouvelle cible) suit
+## l'attaquant et la cible là où ils sont (Repli dans le Grand-Étang…). Elle s'efface quand l'attaque se
+## joue à l'écran (_vanish_arrow) : au bond de l'attaquant, à l'attaque ratée, ou à la fin de l'attaque.
 func _update_attack_arrow() -> void:
 	if _arrow_attacker == null:
 		return
 	_attack_arrow.follow(_board_view_of(_arrow_attacker), _board_view_of(_arrow_target))
-	if game.pending_attacker() == null:
-		var misleading: bool = (
-			_shows_another_card(_attack_arrow.from_view, _arrow_attacker)
-			or _shows_another_card(_attack_arrow.to_view, _arrow_target)
-		)
-		_attack_arrow.release(not misleading)
-		_arrow_attacker = null
-		_arrow_target = null
 
 
 ## La carte a quitté le plateau, et une autre est sur sa dernière place (la ligne arrière a avancé) : la
@@ -768,15 +1006,19 @@ func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView
 # --- Bandeau de phase et liste des choix -----------------------------------------------------------
 
 
-## Pendant le délai de l'IA après une action du joueur, la phase affichée reste celle d'avant.
+## Pendant les animations, le bandeau montre la phase de l'image affichée (display_frame), et la consigne
+## reste celle d'avant l'action (ou dit que l'IA réfléchit) : elle ne dit pas l'état du moteur avant son
+## heure (le match fini, la main rendue au joueur).
 func _update_bar() -> void:
 	var state: MatchState = game.state
-	if not _view_held:
+	var animating: bool = is_animating()
+	if not animating:
 		var decider: String = ""
 		if not state.is_over() and not _ai_thinking and viewer_index != state.active_player_index:
 			decider = _names[viewer_index]
 		_phase_bar.show_phase(state, _names, decider)
-	_phase_bar.show_instruction(_instruction())
+	if _ai_thinking or not animating:
+		_phase_bar.show_instruction(_instruction())
 	_phase_bar.show_notice(_notice)
 	_phase_bar.show_buttons(picker, game)
 
@@ -830,6 +1072,8 @@ func _update_choices() -> void:
 		pass # La consigne le dit déjà.
 	elif _ai_thinking:
 		hint = "%s réfléchit…" % _names[ai_player_index]
+	elif is_animating():
+		pass # Le temps des animations, rien à cliquer.
 	elif not picker.selected.is_empty():
 		listed = picker.candidates()
 		# Court : la consigne est au-dessus, dans la même boîte, et « Annuler » est sur le bouton.
@@ -843,7 +1087,10 @@ func _update_choices() -> void:
 	_side_panel.show_choices(listed, game)
 
 
+## Les fenêtres attendent la fin des animations : la fin du match, la question de la réponse.
 func _update_panels() -> void:
+	if is_animating():
+		return
 	var state: MatchState = game.state
 	if state.is_over():
 		_response_panel.close()
@@ -908,7 +1155,7 @@ func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 
 
 func _on_view_clicked(view: CardView) -> void:
-	if game == null or _view_held:
+	if game == null or is_animating():
 		return
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		if view == _board_halves[player_index].discard_view():
@@ -951,7 +1198,12 @@ func _show_hovered() -> void:
 func _show_card_view(view: CardView) -> void:
 	match view.mode:
 		CardView.Mode.CARD:
-			_side_panel.show_card(game, view.card, view.owner_index, view.in_play, view.details_text())
+			# La face de la vue, et pendant les animations le texte de l'image affichée : jamais l'état
+			# du moteur avant son heure (les PV d'après le coup, la réponse cachée de l'IA).
+			var text: String = view.details_text()
+			if _shown_frame != null and view.in_play and _shown_frame.texts.has(view.card):
+				text = _shown_frame.texts[view.card]
+			_side_panel.show_card(game, view.card, view.owner_index, view.in_play, text, view.face())
 		CardView.Mode.COMMANDER:
 			_side_panel.show_commander(view.commander, view.commander_line, view.owner_index, view.details_text())
 		CardView.Mode.PILE:
@@ -973,13 +1225,6 @@ func _show_failure(message: String) -> void:
 func _on_pass_response() -> void:
 	_response_panel.close()
 	click_key(ActionKeys.PASS_BUTTON)
-
-
-func _on_log_line(text: String) -> void:
-	if _view_held:
-		_held_log_lines.append(text)
-	else:
-		_side_panel.add_log_line(text)
 
 
 ## L'en-tête du match : le scénario, le terrain et la graine, l'adversaire.
@@ -1043,6 +1288,15 @@ func _build_layout() -> void:
 	_header = MatchHeader.new()
 	_header.menu_requested.connect(open_menu)
 	add_child(_header)
+	# Les cartes qui volent passent au-dessus du plateau et des mains, sous les fenêtres.
+	_queue = AnimationQueue.new()
+	_queue.time_scale = animation_time_scale
+	_queue.player = _play_step
+	_queue.idle.connect(_on_queue_idle)
+	_queue.moment_reached.connect(_on_animation_moment)
+	add_child(_queue)
+	_animator = MatchAnimator.new(self, _queue, _glossary)
+	add_child(_animator)
 	_side_panel = SidePanel.new(_glossary)
 	_side_panel.action_chosen.connect(perform)
 	add_child(_side_panel)

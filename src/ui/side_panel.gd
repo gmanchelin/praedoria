@@ -96,9 +96,12 @@ func reset() -> void:
 # --- La carte survolée --------------------------------------------------------------------------------
 
 
-## Une carte en grand, et son texte (BBCode).
-func show_card(game: Match, card: CardInstance, owner_index: int, in_play: bool, details: String) -> void:
-	_zoom.show_card(game, card, owner_index, in_play)
+## Une carte en grand, et son texte (BBCode). `face`, s'il est donné : la face que montre l'écran
+## (pendant les animations, celle d'un instant passé).
+func show_card(
+	game: Match, card: CardInstance, owner_index: int, in_play: bool, details: String, face: CardFace = null
+) -> void:
+	_zoom.show_card(game, card, owner_index, in_play, face)
 	show_details(details)
 
 

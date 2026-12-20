@@ -17,6 +17,9 @@ var _glossary: CardGlossary
 var _views: Array[CardView] = []
 ## La main est affichée face visible : chaque carte a sa clé.
 var _face_up: bool = false
+## Les cartes de la main affichée, dans l'ordre, même face cachée : la file d'animations y retrouve la
+## place d'une carte qui part (T15). Elles ne sont jamais montrées.
+var _cards: Array[CardInstance] = []
 
 
 ## `glossary` donne le texte des races et des traits des cartes.
@@ -30,6 +33,7 @@ func _init(glossary: CardGlossary) -> void:
 ## clique ; sinon, en haut, on ne voit que le bas de leur dos.
 func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 	_face_up = face_up
+	_cards = player.hand.duplicate()
 	var count: int = player.hand.size()
 	while _views.size() > count:
 		var extra: CardView = _views.pop_back()
@@ -42,10 +46,9 @@ func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 		view.hovered.connect(card_hovered.emit)
 		add_child(view)
 		_views.append(view)
-	var origin: Vector2i = ScreenLayout.HAND_BOTTOM_ORIGIN if face_up else ScreenLayout.HAND_TOP_ORIGIN
-	var step: int = card_step(count)
 	for index: int in count:
 		var view: CardView = _views[index]
+		view.lift_on_hover = face_up
 		if face_up:
 			view.show_card(game, player.hand[index], player.index, false)
 			view.key = ActionKeys.card(player.hand[index])
@@ -54,7 +57,7 @@ func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 			view.key = ""
 			view.set_highlight(CardView.Highlight.NONE)
 			view.set_dimmed(false)
-		view.position = Vector2(ScreenLayout.slot_for_card(origin + Vector2i(index * step, 0)))
+		view.position = Vector2(view_position(index, count, face_up))
 
 
 ## L'écart entre deux cartes d'une main de `count` cartes : celui du gabarit, ou moins pour qu'elles
@@ -63,6 +66,23 @@ static func card_step(count: int) -> int:
 	if count <= 1:
 		return ScreenLayout.HAND_STEP
 	return mini(ScreenLayout.HAND_STEP, (ScreenLayout.HAND_WIDTH - ScreenLayout.CARD_SIZE.x) / (count - 1))
+
+
+## La place de la vue (44×60) de la carte `index` d'une main de `count` cartes, en bas de l'écran
+## (`face_up`) ou en haut.
+static func view_position(index: int, count: int, face_up: bool) -> Vector2i:
+	var origin: Vector2i = ScreenLayout.HAND_BOTTOM_ORIGIN if face_up else ScreenLayout.HAND_TOP_ORIGIN
+	return ScreenLayout.slot_for_card(origin + Vector2i(index * card_step(count), 0))
+
+
+## La place de cette carte dans la main affichée, ou -1.
+func index_of(shown: CardInstance) -> int:
+	return _cards.find(shown)
+
+
+## La main est affichée face visible.
+func is_face_up() -> bool:
+	return _face_up
 
 
 ## Les cartes affichées : la main face visible, ou leur dos.

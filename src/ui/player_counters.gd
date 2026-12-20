@@ -38,17 +38,28 @@ func _init(at_top: bool) -> void:
 
 
 ## Les ressources et le compteur de ce joueur, nommé `player_name` ; `objective_text` décrit son
-## objectif (pour le survol).
-func show_player(game: Match, player: PlayerState, player_name: String, objective_text: String = "") -> void:
+## objectif (pour le survol). `shown_counter`, s'il est positif ou nul, remplace le compteur du moteur :
+## celui d'un instant passé (DisplayFrame, T15).
+func show_player(
+	game: Match, player: PlayerState, player_name: String, objective_text: String = "", shown_counter: int = -1
+) -> void:
 	player_index = player.index
 	resources = mini(player.resources, ScreenLayout.MAX_RESOURCE_ICONS)
 	max_resources = mini(player.max_resources, ScreenLayout.MAX_RESOURCE_ICONS)
 	var objective: Objective = game.objective_of(player.index)
 	counter_image = image_name(objective.counter_name()) if objective != null else ""
 	threshold = mini(objective.threshold, ScreenLayout.MAX_OBJECTIVE_ICONS) if objective != null else 0
-	counter = mini(objective.counter, threshold) if objective != null else 0
-	_details = CardText.of_player(game, player, player_name, objective_text)
+	var objective_counter: int = shown_counter if shown_counter >= 0 else (objective.counter if objective != null else 0)
+	counter = mini(objective_counter, threshold)
+	_details = CardText.of_player(game, player, player_name, objective_text, shown_counter)
 	queue_redraw()
+
+
+## Le rectangle de l'icône `index` (0 : la première) du compteur d'objectif, dans l'écran.
+func objective_icon_rect(index: int) -> Rect2i:
+	var offset: Vector2i = ScreenLayout.OBJECTIVE_TOP_ORIGIN - ScreenLayout.RESOURCES_TOP_ORIGIN
+	var in_row := Vector2i(index * ScreenLayout.OBJECTIVE_STEP, 0)
+	return Rect2i(Vector2i(position) + offset + in_row, ScreenLayout.COUNTER_SIZE)
 
 
 ## Le détail des compteurs, pour le panneau de droite (BBCode).

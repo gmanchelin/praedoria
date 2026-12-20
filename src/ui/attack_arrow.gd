@@ -43,17 +43,21 @@ func _init() -> void:
 	set_process(false)
 
 
-## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche s'allonge de l'une à l'autre.
-func point(attacker_view: Control, target_view: Control) -> void:
+## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche s'allonge de l'une à l'autre,
+## en `grow_seconds` (l'écran du match lui donne la durée de son animation, T15 ; nulle : d'un coup).
+func point(attacker_view: Control, target_view: Control, grow_seconds: float = GROW_SECONDS) -> void:
 	_stop_tween()
 	from_view = attacker_view
 	to_view = target_view
 	_released = false
 	modulate.a = 1.0
 	visible = true
+	if grow_seconds <= 0.0:
+		progress = 1.0
+		return
 	progress = 0.0
 	_tween = create_tween()
-	_tween.tween_property(self, "progress", 1.0, GROW_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(self, "progress", 1.0, grow_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## L'attaquant ou la cible a changé de place : la flèche suit. Une vue nulle garde la précédente (la
@@ -78,6 +82,21 @@ func release(linger: bool = true) -> void:
 	if linger:
 		_tween.tween_interval(LINGER_SECONDS)
 	_tween.tween_property(self, "modulate:a", 0.0, FADE_SECONDS)
+	_tween.tween_callback(hide)
+
+
+## L'attaque se joue à l'écran (l'attaquant bondit) : la flèche s'efface en `duration` secondes, sans
+## s'attarder (T15). Une durée nulle : tout de suite.
+func vanish(duration: float) -> void:
+	if not visible:
+		return
+	_released = true
+	_stop_tween()
+	if duration <= 0.0:
+		hide()
+		return
+	_tween = create_tween()
+	_tween.tween_property(self, "modulate:a", 0.0, duration)
 	_tween.tween_callback(hide)
 
 
