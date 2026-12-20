@@ -830,9 +830,10 @@ func _vanish_arrow() -> void:
 	_attack_arrow.vanish(_queue.seconds(AnimationSettings.ARROW_FADE_SECONDS))
 
 
-## La file s'est arrêtée. Vide, l'écran rattrape le moteur ; et si l'IA attendait la fin des animations,
-## elle joue après un court instant. Retenue par la barrière (le délai de l'IA), l'écran montre l'image
-## de la dernière étape jouée.
+## La file s'est arrêtée. Vide, l'écran rattrape le moteur ; retenue par la barrière (le délai de l'IA),
+## l'écran montre l'image de la dernière étape jouée. Si le délai de l'IA s'est écoulé pendant les
+## animations, elle joue après un court instant : que la barrière retienne la suite ou non (la suite
+## n'existe que si l'IA n'a pas de réponse), le moment où elle joue est le même (T09).
 func _on_queue_idle() -> void:
 	if game == null:
 		return
@@ -840,10 +841,10 @@ func _on_queue_idle() -> void:
 		if _last_frame != null:
 			display_frame(_last_frame)
 		_update_view()
-		return
-	_shown_frame = null
-	_last_frame = null
-	_refresh()
+	else:
+		_shown_frame = null
+		_last_frame = null
+		_refresh()
 	if _ai_waiting_for_queue:
 		_ai_waiting_for_queue = false
 		var pause: float = _queue.seconds(AnimationSettings.AI_PAUSE_AFTER_ANIMATION_SECONDS)

@@ -154,6 +154,21 @@ func test_the_animations_do_not_betray_the_ai_hand() -> void:
 	assert_string_contains(without_answer[1], "zone 1 ", "à mi-délai, le sort attend dans la zone de résolution")
 
 
+## Le délai de l'IA finit alors que l'écran anime encore ce qui précède sa réponse possible (le sort du
+## joueur vole) : l'IA joue dès la fin de cette animation, qu'elle ait une réponse ou non. Elle ne reste
+## pas bloquée derrière la barrière qui retient la suite.
+func test_the_ai_plays_when_its_delay_ends_during_the_animation() -> void:
+	for ai_has_answer: bool in [false, true]:
+		_player_casts_a_spell_against_the_ai(ai_has_answer)
+		assert_true(screen.is_animating(), "le sort du joueur vole encore")
+		screen.finish_ai_thinking()
+		await _until_the_ai_is_done()
+		assert_false(screen.is_ai_thinking(), "l'IA a joué (réponse : %s)" % ai_has_answer)
+		assert_false(screen.is_animating())
+		assert_eq(screen.game.awaited_player(), BATRACHIANS, "le joueur a de nouveau la main")
+		assert_eq(screen.resolution_views().size(), 0, "le sort est résolu à l'écran")
+
+
 ## Les tests de l'écran tournent avec des durées nulles : à l'échelle 0, l'écran a rattrapé le moteur
 ## dès que l'action est jouée.
 func test_with_zero_durations_the_screen_catches_up_at_once() -> void:
@@ -393,6 +408,15 @@ func _until_idle() -> void:
 	fail_test("les animations n'ont pas fini")
 
 
+## Attend que l'IA ait fini de réfléchir et de jouer, et que la file ait fini.
+func _until_the_ai_is_done() -> void:
+	for _step: int in _max_steps():
+		if not screen.is_animating() and not screen.is_ai_thinking():
+			return
+		await wait_seconds(WAIT_STEP_SECONDS)
+	fail_test("l'IA n'a pas fini de jouer")
+
+
 static func _max_steps() -> int:
 	return ceili(MAX_WAIT_SECONDS / WAIT_STEP_SECONDS)
 
@@ -426,6 +450,19 @@ func _birds_in_combat_against_a_wounded_frog() -> Array[CardInstance]:
 ## puis à mi-délai, puis juste avant la fin du délai : le plateau, la zone de résolution, la phase, le
 ## journal, la main.
 func _screen_during_the_delay_after_a_spell(ai_has_answer: bool) -> Array[String]:
+	_player_casts_a_spell_against_the_ai(ai_has_answer)
+	var shown: Array[String] = [_screen_text()]
+	await wait_seconds(MatchScreen.AI_DELAY_SECONDS / 2.0)
+	shown.append(_screen_text())
+	await wait_seconds(MatchScreen.AI_DELAY_SECONDS / 2.0 - 0.1)
+	shown.append(_screen_text())
+	assert_true(screen.is_ai_thinking(), "toujours dans le délai")
+	return shown
+
+
+## Au premier tour du joueur, contre une IA qui passe, avec un Oiseau en ligne arrière et, en main, un
+## sort rapide qu'elle peut lancer, ou rien : le joueur lance Éclosion, à l'échelle de temps des tests.
+func _player_casts_a_spell_against_the_ai(ai_has_answer: bool) -> void:
 	screen = _new_screen(BIRDS)
 	screen.animation_queue().time_scale = 0.0
 	screen.start_new_match(SEED)
@@ -458,13 +495,6 @@ func _screen_during_the_delay_after_a_spell(ai_has_answer: bool) -> Array[String
 			spell = action
 	screen.perform(spell)
 	assert_eq(screen.game.awaited_player(), BIRDS if ai_has_answer else BATRACHIANS, "le moteur attend l'IA seulement si elle peut répondre")
-	var shown: Array[String] = [_screen_text()]
-	await wait_seconds(MatchScreen.AI_DELAY_SECONDS / 2.0)
-	shown.append(_screen_text())
-	await wait_seconds(MatchScreen.AI_DELAY_SECONDS / 2.0 - 0.1)
-	shown.append(_screen_text())
-	assert_true(screen.is_ai_thinking(), "toujours dans le délai")
-	return shown
 
 
 ## Ce que montre l'écran : délai, plateau, zone de résolution, phase, consigne, journal, main.
