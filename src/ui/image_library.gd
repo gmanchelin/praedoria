@@ -164,10 +164,14 @@ static func _texture(relative_path: String, size: Vector2i, placeholder: Callabl
 	return load_or_placeholder(root.path_join(relative_path), size, placeholder)
 
 
-## Une image importée par Godot, ou un PNG déposé et pas encore importé, ou null.
+## Une image importée par Godot, ou un PNG déposé et pas encore importé, ou null. Un PNG reçu avec son
+## .import mais pas encore importé sur cette machine (aucun fichier dans .godot/imported) ne se charge
+## pas comme une ressource : il se lit alors lui aussi depuis le fichier.
 static func _load_file(path: String) -> Texture2D:
 	if ResourceLoader.exists(path, "Texture2D"):
-		return load(path) as Texture2D
+		var imported: Texture2D = load(path) as Texture2D
+		if imported != null:
+			return imported
 	if FileAccess.file_exists(path):
 		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if image != null and not image.is_empty():

@@ -63,6 +63,31 @@ func test_an_imported_image_is_loaded_as_a_resource() -> void:
 	assert_eq(Vector2i(texture.get_size()), ScreenLayout.PORTRAIT_SIZE)
 
 
+## Un PNG reçu avec son .import (un git pull), mais pas encore importé sur cette machine : Godot ne
+## trouve pas le fichier importé, l'image se lit quand même depuis le PNG au lieu de l'image provisoire.
+func test_an_image_whose_import_is_missing_is_read_from_its_file() -> void:
+	var relative_path: String = "interface/emplacement.png"
+	_drop_png(relative_path, ScreenLayout.SLOT_SIZE)
+	var path: String = TEST_ROOT + relative_path
+	var import_file := ConfigFile.new()
+	import_file.set_value("remap", "importer", "texture")
+	import_file.set_value("remap", "type", "CompressedTexture2D")
+	import_file.set_value("remap", "path", "res://.godot/imported/absent_du_test_image_library.ctex")
+	import_file.set_value("deps", "source_file", path)
+	assert_eq(import_file.save(path + ".import"), OK)
+	assert_true(ResourceLoader.exists(path, "Texture2D"), "Godot croit l'image importée")
+	var texture: Texture2D = ImageLibrary.slot()
+	# Godot signale le fichier importé absent (plusieurs lignes d'erreur) : c'est attendu.
+	var load_errors: int = 0
+	for error: GutTrackedError in get_errors():
+		if error.is_engine_error() and (error.contains_text("Failed loading") or error.contains_text("Unable to open")):
+			error.handled = true
+			load_errors += 1
+	assert_gt(load_errors, 0, "Godot a tenté de charger l'image importée")
+	assert_false(ImageLibrary.is_placeholder(texture), "le PNG est lu")
+	assert_eq(texture.get_image().get_pixel(0, 0), DROPPED_COLOR)
+
+
 ## Une image se lit une fois ; un fichier déposé ensuite est lu après clear_cache.
 func test_images_are_read_once_until_the_cache_is_cleared() -> void:
 	var first: Texture2D = ImageLibrary.slot()
