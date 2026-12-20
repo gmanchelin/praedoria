@@ -277,6 +277,7 @@ func _new_screen() -> void:
 		await process_frame
 	_screen = (load(MAIN_SCENE) as PackedScene).instantiate() as MatchScreen
 	_screen.log_directory = ""
+	_screen.animation_time_scale = 0.0
 	root.add_child(_screen)
 	await process_frame
 

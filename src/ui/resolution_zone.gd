@@ -29,19 +29,28 @@ func _init(glossary: CardGlossary) -> void:
 
 ## Les cartes de la zone, telles que le moteur les donne ; `casters` donne le lanceur de chacune.
 func show_zone(game: Match, casters: Dictionary[CardInstance, int]) -> void:
+	show_cards(game, game.state.resolution_zone, casters)
+
+
+## Ces cartes dans la zone, dans l'ordre (celles d'un instant passé, DisplayFrame, T15).
+func show_cards(game: Match, cards: Array[CardInstance], casters: Dictionary[CardInstance, int]) -> void:
 	for view: CardView in _views:
 		remove_child(view)
 		view.queue_free()
 	_views.clear()
-	var cards: Array[CardInstance] = game.state.resolution_zone
 	for index: int in cards.size():
 		var view := CardView.new(_glossary)
 		view.show_slot = false
 		view.show_card(game, cards[index], casters.get(cards[index], -1), false)
-		view.position = Vector2(ScreenLayout.RESOLUTION_SLOT.position + Vector2i(index * STACK_STEP, 0))
+		view.position = Vector2(card_position(index))
 		view.hovered.connect(card_hovered.emit)
 		add_child(view)
 		_views.append(view)
+
+
+## La place de la vue de la carte `index` de la zone : une réponse se décale vers la droite.
+static func card_position(index: int) -> Vector2i:
+	return ScreenLayout.RESOLUTION_SLOT.position + Vector2i(index * STACK_STEP, 0)
 
 
 ## L'emplacement vide de la zone, sous les cartes.

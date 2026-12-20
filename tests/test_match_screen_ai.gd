@@ -21,6 +21,7 @@ var results: Array[ActionResult] = []
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.log_directory = ""
+	screen.animation_time_scale = 0.0
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	screen.launch_combat()
@@ -186,14 +187,38 @@ func test_after_an_attack_the_ai_takes_a_longer_delay() -> void:
 	assert_lt(MatchScreen.AI_ATTACK_DELAY_SECONDS, 1.0, "le délai reste sous la seconde")
 
 
-## Le délai passé, l'écran rattrape le moteur : le Têtard invoqué paraît, au plateau et au journal.
+## Le délai passé, l'écran rattrape le moteur : le sort du joueur, qui attendait dans la zone de
+## résolution, s'y résout ; les Têtards d'Éclosion paraissent, au plateau et au journal.
 func test_after_the_delay_the_screen_shows_the_player_action() -> void:
-	_screen_after_a_player_action(false)
+	_screen_after_a_player_spell(false)
 	var held_log: String = screen.log_text()
 	var held_board: String = _board_text()
+	assert_eq(screen.resolution_views().size(), 1, "pendant le délai, le sort attend dans la zone")
 	screen.finish_ai_thinking()
 	assert_ne(screen.log_text(), held_log, "le journal reprend")
-	assert_ne(_board_text(), held_board, "le plateau montre le Têtard")
+	assert_ne(_board_text(), held_board, "le plateau montre les Têtards")
+	assert_eq(screen.resolution_views().size(), 0, "le sort est résolu")
+
+
+## T15 : ce qui précède toute réponse possible s'anime sans attendre le délai de l'IA. Le Têtard que le
+## joueur invoque paraît aussitôt, que l'IA puisse y répondre ou non : son invocation ne dépend pas de
+## sa main.
+func test_during_the_delay_the_player_sees_his_own_summon() -> void:
+	for ai_has_answer: bool in [false, true]:
+		before_each()
+		_play_ai_turn()
+		_give_the_birds_an_answer(ai_has_answer)
+		var token: MatchAction = null
+		for action: MatchAction in screen.picker.actions:
+			if action.kind == MatchAction.Kind.SUMMON_TERRAIN_TOKEN:
+				token = action
+				break
+		screen.perform(token)
+		assert_true(screen.is_ai_thinking(), "l'IA prend son délai")
+		var view: CardView = screen.slot_view(BATRACHIANS, token.place.line, token.place.slot)
+		assert_not_null(view.card, "le Têtard est déjà là")
+		if view.card != null:
+			assert_eq(view.card.data.id, "tetard")
 
 
 ## À la fin du combat du joueur, l'IA qui a un sort rapide a une fenêtre en fin de tour ; sans sort
