@@ -149,19 +149,22 @@ PAIX = [
     ".ffgggggggf.",
     "...ffffff...",
 ]
+# Conquête : une double griffure, deux entailles courbes en diagonale, effilées aux deux bouts. La
+# première serre (T18a) ressemblait à un ver de terre (Gabriel) ; une serre à trois griffes, essayée
+# aussi, se lisait mal à 12×12 (trois petits crochets).
 CONQUETE = [
-    "..oooo......",
-    ".oaaabo.....",
-    "oaabbbbo....",
-    "oabbbbbbo...",
-    ".obbbbbbbo..",
-    "..oocbbbbo..",
-    "....ocbbbo..",
-    ".....ocbbo..",
-    ".....ocbo...",
-    "....ocbo....",
-    "...occo.....",
-    "...oo.......",
+    ".........o..",
+    "........oao.",
+    "....o..oabo.",
+    "...oaooabco.",
+    "..oaboobco..",
+    "..obcoabco..",
+    ".oabcobco...",
+    ".obcoabco...",
+    ".obcobco....",
+    ".ocoobco....",
+    "..o.oco.....",
+    ".....o......",
 ]
 
 
