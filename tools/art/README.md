@@ -1,0 +1,234 @@
+# Dessiner l'art de Praedoria avec `tools/art/`
+
+Les illustrations des cartes et les portraits sont dessinés **par des scripts Python** (Pillow), comme les
+deux portraits de Gabriel (`data/images/praedoria-art/*.py`) : on construit l'image pixel par pixel, à sa
+taille native, avec les seules couleurs de la palette. Rien n'est lissé, rien n'est réduit. La bible
+(`docs/ART.md`) fixe les règles ; ce dossier donne les outils et la méthode.
+
+## Lancer
+
+Depuis la racine du projet :
+
+```
+python tools/art/build.py                                  # régénère toutes les images
+python tools/art/build.py crapaud_buffle                   # une seule carte (ou plusieurs ids)
+python tools/art/build.py crapaud_buffle --apercu C:/tmp/apercus   # + aperçus, HORS du dépôt
+python tools/art/check.py                                  # vérifie toutes les images livrées
+python tools/art/check.py --manquantes                     # + liste ce qui reste à dessiner
+```
+
+`build.py` refuse d'écrire une image hors des règles (taille, couleur hors palette, alpha autre que 0 ou
+255, trop de couleurs) ; avec `--apercu`, les aperçus sont écrits **avant** ce contrôle : on voit même un
+brouillon refusé. Une image inchangée n'est pas réécrite (pas de faux changement pour git). Le fichier
+`tools/art/.gdignore` empêche Godot d'importer quoi que ce soit de ce dossier. Après une **nouvelle** image,
+lancer `godot --headless --path . --import` et commiter son `.png.import` avec elle.
+
+Pour chaque id, `--apercu` écrit :
+
+| Fichier | Pour juger |
+|---|---|
+| `<id>_x4.png`, `<id>_x8.png` | l'illustration agrandie (au plus proche voisin) |
+| `<id>_vignette_x8.png` | la vignette agrandie |
+| `<id>_silhouette.png`, `<id>_silhouette_illustration.png` | le sujet rempli d'une seule couleur |
+| `<id>_maquette.png` | la carte zoomée et la mini-carte ×3, puis les deux à la taille réelle |
+| `<id>_comparaison.png` | **le contrôle obligatoire** : le portrait de Gabriel ×4 à côté de l'image ×4, la vignette et la silhouette |
+| `planche.png` | toutes les images construites, côte à côte |
+
+Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commiter les `.import` générés.
+
+## Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `px.py` | La boîte à outils : palette, toile, formes, lumière, contour, nettoyage, export strict |
+| `kit.py` | Les briques communes : fonds (marais, ciel), yeux, acier, épaulière, ailes d'oiseau |
+| `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement |
+| `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
+| `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
+| `cartes/<id>.py` | Une carte : `illustration()` 112×96 et `vignette()` 36×36 |
+| `portraits/<id>.py` | Un commandant : `portrait()` 64×64 et `vignette()` 36×36 |
+
+Les trois références : `portraits/general_batracien.py` (Tritus), `cartes/crapaud_buffle.py` (un
+Batracien dans le marais), `cartes/faucon_pelerin.py` (un Oiseau dans le ciel). Lisez-les avant de
+commencer : tout ce qui suit y est appliqué.
+
+## Les conventions
+
+| Image | Taille | Fond | Couleurs | Fichier |
+|---|---|---|---|---|
+| Illustration | 112×96 | opaque | ≤ 32 | `data/images/cartes/<id>.png` |
+| Vignette de carte | 36×36 | opaque | ≤ 16 | `data/images/cartes/<id>_vignette.png` |
+| Portrait de commandant | 64×64 | transparent | ≤ 32 | `data/images/portraits/<id>.png` |
+| Vignette de commandant | 36×36 | opaque | ≤ 16 | `data/images/portraits/<id>_vignette.png` |
+
+- `<id>` : l'id de la carte dans `data/deck_batrachians.csv`, `data/deck_birds.csv`, `data/tokens.csv`,
+  ou du commandant dans `data/commanders.csv`.
+- **Orientation** : les Batraciens regardent vers la droite, les Oiseaux vers la gauche. Ne retournez
+  jamais une créature entière en miroir : la lumière viendrait de la droite.
+- **Lumière** principale en haut à gauche (`px.LIGHT`). Une source locale est permise (`px.PointLight`).
+- **Contour** sombre, jamais noir pur, teinté par la matière : `Sauge 1` autour de la peau, `Bois 1`
+  autour du cuir, `Contour 1` ou `Contour 2` autour du métal.
+- **Vignette** : un gros plan **redessiné** sur la tête ou le buste, jamais une réduction. Deux façons :
+  reconstruire les mêmes formes à une autre échelle et reposer les yeux à la main (Tritus, le Hoplite),
+  ou recomposer à l'échelle native une tête déjà grande (le Faucon). Sur la mini-carte, Godot écrit le
+  coût et la portée dans les coins du haut (cases de 10×10 à (1,1) et (29,1)) : rien d'important dans
+  les 9 premiers pixels des deux coins du haut.
+- **Peuples** (art de cette nuit, `docs/ART.md`) : Batraciens = royaume des marais, fer terne et cuir,
+  tissus bleu-gris-vert ternes (`Étoffe`), bois usé (`Bois`), boucliers ronds, l'or en petites touches ;
+  Oiseaux = ordre de chevaliers conquérants, acier poli (`Acier`), roux pour l'héraldique et les plumets,
+  or et ocre pour les becs et les serres.
+
+## La structure d'un script de carte
+
+```python
+"""Hoplite Crapaud-Buffle : ce que montre l'image, en une ou deux phrases (pose, tenue, décor)."""
+from px import BELLY, IRON, SKIN, WOOD, Canvas, Ellipsoids, band, border, compose, despeckle
+import kit
+
+PEUPLE = "batraciens"            # cadre de la maquette : batraciens, oiseaux ou neutre
+W, H = 112, 96
+S0, S1, S2, S3, S4, S5 = SKIN    # nommer les tons une fois, en tête de fichier
+HEAD = [(56, 30, 24, 14), (72, 35, 12, 9), (56, 44.5, 21, 6.5)]   # formes principales, en constantes
+
+
+def draw_head(fg: Canvas) -> None:
+    form = Ellipsoids(HEAD)                       # relief : union d'ellipsoïdes
+    head = form.mask()
+    fg.paint(head, lambda x, y: band(form.lit(x, y), [S1, S2, S3, S4, S5], [0.08, 0.36, 0.64, 0.88]),
+             S0, S0, tag="peau")                  # remplissage + contour intérieur
+    despeckle(fg, head - border(head), keep=(S0,))
+    ...                                           # puis les détails à la main : bouche, pustules, yeux
+
+
+def illustration() -> Canvas:
+    bg = kit.swamp(W, H, horizon=58, seed=3)      # le fond, peu contrasté
+    fg = Canvas(W, H)                             # le sujet, sur un calque transparent
+    draw_legs(fg)                                 # de l'arrière vers l'avant
+    draw_body(fg)
+    draw_head(fg)
+    ...
+    fg.outline({"peau": S0, "cuir": "Bois 1"}, default="Contour 2")   # contour teinté par matière
+    return compose(bg, fg)                        # compose() retient le sujet pour la silhouette
+
+
+def vignette() -> Canvas:
+    bg = Canvas(36, 36, "Brume 1")
+    fg = Canvas(36, 36)
+    ...                                           # le gros plan, redessiné
+    fg.outline({"peau": S0}, default="Contour 2")
+    return compose(bg, fg)
+```
+
+Un portrait suit le même modèle avec `portrait()` (fond transparent, `cv.subject = cv.opaque()`).
+
+## La méthode, pas à pas
+
+1. **Lire la carte** (nom, race, effet) et décider de ce que l'image doit dire en un coup d'œil :
+   l'espèce, le rôle, l'attitude. Le Hoplite provoque (on doit l'attaquer d'abord) : il campe derrière
+   son bouclier. Le Faucon a « Piqué » : il fond sur sa proie.
+2. **Composer la silhouette** avant tout détail : grandes formes, proportions chibi (tête aussi grosse
+   que le corps, grands yeux), une diagonale ou une verticale qui porte le mouvement, du vide devant le
+   regard. Lancer `build.py --apercu` dès les grandes formes et regarder la silhouette.
+3. **Ombrer par la forme** : `Ellipsoids` pour l'organique, `Cylinder` pour les membres et les hampes,
+   `Relief` pour une plaque quelconque, `Plane` pour une facette, `band()` pour passer d'un éclairement
+   (-1 à 1) aux tons d'une rampe. Seuils serrés vers le haut : peu de pixels très clairs.
+4. **Nettoyer** : `despeckle()` après chaque ombrage calculé, puis regarder l'agrandissement ×8.
+5. **Les détails à la main** : bouche, yeux (`kit.frog_eye`, `kit.raptor_eye`), pustules, rivets,
+   usure. Petits dessins en grille de texte avec `sprite()`, listes de points pour les traits.
+6. **Le contour** : `outline()` à la fin du calque du sujet, couleur par étiquette de matière.
+7. **Le fond** : `kit.swamp()` ou `kit.sky()` (ou un fond propre au sujet, comme le ciel du Faucon),
+   puis `compose()`.
+8. **Juger** : ×8 pour la propreté, la maquette ×3 et 1:1 pour la lecture. Critiquer honnêtement
+   (l'espèce se lit-elle ? la pose ? la lumière ? des zones boueuses ? des marches irrégulières ?),
+   corriger, recommencer. Comptez cinq à dix passes par image.
+9. **La vignette**, puis `check.py`.
+
+## Le fond
+
+- Valeurs moyennes à claires, **peu de contraste**, formes simples ; le sujet, cerné de sombre, passe
+  toujours devant. 5 à 7 couleurs, si possible partagées avec le sujet.
+- Batraciens : `kit.swamp()` — ciel de brume, deux lisières d'arbres ronds (`Étoffe 5` puis `Gris 3`),
+  eau claire aux reflets brisés, touffes de roseaux et de massettes ; `kit.lily_pad()` pour un nénuphar.
+- Oiseaux : ciel clair d'altitude (`Gris 7` → `Gris 8`), nuages à base plate, et le marais tout petit
+  en bas quand ils fondent dessus (voir le Faucon) ; `kit.sky()` pour un ciel simple.
+- Le tramage n'est permis que sur ces grands fonds, et en douceur : `gradient_bands(..., dither=4)` ou
+  plus. Une transition tramée sur une seule ligne fait une couture visible.
+
+## Les briques du kit
+
+| Brique | Ce qu'elle fait |
+|---|---|
+| `kit.swamp(w, h, horizon, seed)` | Le marais dans la brume (6 couleurs) |
+| `kit.treeline`, `kit.reed_clump`, `kit.lily_pad` | Lisière d'arbres ronds, roseaux, nénuphar |
+| `kit.sky(w, h, seed)` | Ciel pâle et nuages |
+| `kit.frog_eye(cv, x, y, "grand" ou "petit", SKIN)` | L'œil ambré à paupière lourde des Batraciens |
+| `kit.raptor_eye(cv, x, y)` | L'œil sombre cerclé de jaune des rapaces |
+| `kit.worn_iron(form)` | Fer terne (Batraciens) : peu de reflets |
+| `kit.polished_steel(form)` | Acier poli (Oiseaux) : reflet du ciel, horizon net, éclat |
+| `kit.pauldron(cv, cx, cy, angle)` | Épaulière d'acier poli à deux lames, liseré roux |
+| `kit.bird_wing(cv, épaule, pointe, largeur, tons, ...)` | Aile d'oiseau en rangées, lames d'acier au bord d'attaque |
+
+Les briques gardent la troupe cohérente ; chaque créature reste composée à la main autour d'elles.
+Jamais une recoloration d'une autre carte.
+
+## Ce que les références ont appris
+
+**La barre : les portraits de Gabriel.** Avant de garder une image, ouvrir `<id>_comparaison.png`, noter
+ce qui est plus faible que son portrait (volume, visage, finition, silhouette), corriger, et recommencer
+au moins deux fois. Les trois premières pièces (Hoplite, Faucon, premier Tritus) ont été jugées plates
+et confuses ; les cinq suivantes ont été faites avec cette méthode.
+
+**À faire**
+
+- **Le visage d'abord** : il doit avoir du caractère (paupières lourdes et sourire de Litoria, garde de
+  casque qui coupe l'œil d'Eprex, monocle de Bubos). Dans un buste, la tête est grande (« chibi ») :
+  `kit.View` permet de la dessiner plus grande que le corps (Eprex : `HEAD_K = 1.3`).
+- **Des poses simples** : debout, perché, en buste. Pas de vol ni de piqué (le Faucon illisible). Une
+  silhouette tête-épaules-aile claire, une seule arme lisible.
+- **Montrer l'anatomie** : tête, buste, bras, cuisses et pieds séparés par la valeur et le contour (la
+  Sentinelle). Le Hoplite derrière son bouclier n'était qu'une masse.
+- **Éclairer une seule grande forme** : l'union de petits ellipsoïdes fait des taches claires partout.
+  Masque = l'union ; lumière = un grand ellipsoïde (plus les bosses des yeux). Voir Litoria, `head()`.
+- **Casser la silhouette** : les bosses des yeux d'une grenouille au-dessus du crâne (le voile passe
+  derrière), un fleuron, un cimier, des aigrettes. Un dôme lisse (capuche, casque) fait une bulle.
+- **Une aile repliée = trois masses** (couvertures, rémiges, pointes sombres), pas des plumes une à une.
+- **Dessiner une fois, à deux échelles** : `kit.View(k, cx, cy, ox, oy)` ; le même code sert au
+  portrait (k = 1) et à la vignette (k ≈ 0,6–0,95), les détails fins sautent quand `view.small`.
+
+- Garder les yeux comme point focal : la petite zone la plus claire et la plus saturée de l'image. Le
+  casque est plus sombre que le visage (Tritus) ; ses sourcils blancs passent devant le casque.
+- Mettre des matières voisines dans des teintes différentes : le gambison teal du premier Hoplite se
+  confondait avec son bouclier teal ; une brigandine de cuir brun les sépare.
+- Union d'ellipsoïdes : le haut de **chaque** ellipsoïde est éclairé. Une bajoue mal placée fait une
+  crête claire au milieu du visage ; placez-la pour que sa partie claire tombe sur la lèvre (bouche
+  lisible : mâchoire du haut dans l'ombre, lèvre du bas éclairée).
+- Traits et bords droits en **pentes nettes** (1:1, 2:1, 1:2) : les marches restent régulières.
+- Donner de l'épaisseur aux pièces : une pièce de moins de 5 ou 6 pixels avec un contour intérieur
+  devient une simple rayure (le premier bord du chapel de Tritus).
+- Textures répétées (rivets, mailles, matelassage) à faible contraste : un cran de rampe, jamais des
+  points blancs. Sinon on obtient des pois.
+- Rapaces : un faucon a des ailes **pointues**, sans « doigts » (c'est la buse, l'aigle) ; le pèlerin se
+  reconnaît à sa moustache noire sous l'œil, sa joue blanche, sa cire et son cercle orbital jaunes.
+  Crapaud-buffle : énorme glande parotoïde, peau très verruqueuse, crêtes au-dessus des yeux.
+- Compter les couleurs tôt (`build.py` les affiche) ; dans une vignette, fusionner les tons voisins
+  avec `Canvas.recolor()` et une table (voir la vignette du Faucon).
+
+**À éviter**
+
+- Les polygones fins en diagonale (ailes en lamelles, plumes séparées de 3 pixels) : bords en dents de
+  scie, effet « balai ». Une aile est **une masse** : `kit.bird_wing()`.
+- Le fer trop clair : un casque gris clair vole la vedette au visage et se lit comme un chapeau.
+- L'ombrage « coussin » (sombre tout autour, clair au milieu) : la lumière vient d'un côté.
+- Le noir pur, la semi-transparence, le texte, les chiffres, les couleurs hors palette (`save()` les
+  refuse de toute façon).
+- Laisser un fichier temporaire dans le dépôt : les aperçus vont dans un dossier extérieur.
+- Un objet pendu qui se lit comme autre chose (le cor de la Sentinelle ressemblait à une queue) : le
+  retirer plutôt que l'expliquer.
+
+## La palette
+
+`docs/art/praedoria.gpl`, lue par `px.PAL` ; une couleur s'appelle par son nom (`"Sauge 3"`), une rampe
+par `ramp("Acier")` ou `ramp("Sauge", 1, 2, 3)`. Les rampes communes sont prêtes dans `px` : `SKIN`,
+`BELLY`, `GREY_SKIN`, `IRON`, `STEEL`, `RUSSET`, `GOLD`, `CLOTH`, `WOOD`, `WATER`, `MUD`, `REED`. Pour une
+couleur vraiment nouvelle : l'ajouter à la fin du `.gpl` dans un groupe nommé, puis relancer
+`python docs/art/make_palette.py` pour redessiner la planche.

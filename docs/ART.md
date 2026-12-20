@@ -13,15 +13,26 @@
 - **Le mignon** : des proportions rondes et trapues, de grands yeux expressifs, des silhouettes simples.
 - **Le sérieux** : des tenues, des insignes et des regards qui disent le rang et l'enjeu ; des couleurs
   sourdes plutôt que vives.
-- **La violence se suggère (proposition)** : des plumes qui volent, une ombre, un regard. Jamais de sang
-  détaillé.
+- **La violence se suggère (proposition)** : des plumes qui volent, une ombre, un regard.
 
-**Ce que montrent déjà les deux portraits** :
+**Un monde médiéval-fantastique** (décidé par Gabriel) : les deux peuples vivent dans le même monde.
 
-- **Tritus, Général Batracien** : un uniforme d'inspiration Empire, avec bicorne, épaulettes d'or, col
-  rouge et habit bleu marine. Les tenues portent le rang et l'époque.
+- **Les Batraciens** (Peuple du Grand-Étang) : un royaume des marais. Fer terne et cuir, mailles,
+  tabards, capes à capuche, boucliers ronds en bois, arcs, bâtons, roseau et bois, bannières, magie de
+  l'étang (lueur bleue, nénuphars). L'or seulement en petites touches.
+- **Les Oiseaux** (Peuple des Prédateurs Aériens) **(proposition)** : un ordre de chevaliers
+  conquérants. Acier poli, casques pointus, héraldique et plumets roux, becs et serres or et ocre,
+  lances, flammes, aires perchées.
+
+**Les deux portraits de Gabriel** (`data/images/praedoria-art/`) restent la référence de technique :
+contour, lumière, rampes, texture de la peau, construction des yeux, densité de détail.
+
+- **Tritus, Général Batracien** : l'uniforme d'inspiration Empire (bicorne, épaulettes) est abandonné.
+  Tritus est redessiné (`data/images/portraits/general_batracien.png`, par Claude, proposition) avec le
+  même visage : chapel de fer cabossé cerclé d'or, gorgerin, épaulière, cotte de mailles, cape bleu-gris
+  fermée par deux agrafes d'or. Un vieux commandant d'un royaume des marais, mignon mais sérieux.
 - **L'Oracle** : une capuche violette, une peau grise et un orbe qui l'éclaire par en dessous. La magie
-  est une source de lumière.
+  est une source de lumière. Sa capuche reste.
 - **Le cadrage** : en buste, face au joueur.
 
 **L'esprit des Trois Royaumes** (GDD) : chaque peuple a une identité visuelle forte (tenues, insignes,
@@ -102,18 +113,26 @@ redessine avec `python docs/art/make_palette.py` après chaque modification.
 | Contours et ombres | Contours, ombres les plus profondes |
 | Peau sauge | Peau des Batraciens (Tritus) |
 | Peau grise | Peau âgée ou terne (l'Oracle) |
-| Bleu marine, rouge, or et ocre | Uniformes, insignes, métal précieux |
+| Bleu marine, rouge, or et ocre | Tissus nobles, insignes, métal précieux |
 | Violet, magie | Tissus sombres, magie de l'Oracle |
 | Eau et orbe | Eau, lumière magique, reflets |
 | Gris et blancs | Métal, tissus clairs, yeux, éclats |
+
+**Ajoutés pour les illustrations (T18b, propositions)** :
+
+| Groupe | Usage |
+|---|---|
+| Étoffes des Batraciens | Tissus bleu-gris-vert ternes : capes, gambisons, boucliers peints |
+| Bois et cuir usés | Hampes, boucliers, ceintures, brigandines, rouille |
 
 Deux paires sont presque identiques : `#cc922c` et `#cc9630`, `#dee0e6` et `#e0e2e6`. On peut les fusionner
 (en retouchant les portraits) ou les garder. C'est à Gabriel de décider.
 
 **Les couleurs par peuple** :
 
-- **Batraciens** : la peau sauge ; le bleu marine, le rouge et l'or des uniformes ; l'eau.
-- **Oiseaux (proposition)** : un plumage roux et gris acier ; l'or et l'ocre pour les becs et les serres.
+- **Batraciens** : la peau sauge ; l'eau ; des couleurs verdatres, bleutées, grises, plutôt ternes.
+- **Oiseaux (proposition)** : un plumage roux et ardoise, l'acier poli des armures ; le roux pour
+  l'héraldique et les plumets ; l'or et l'ocre pour les becs et les serres.
 - **Marécage (proposition)** : l'eau et la vase, les roseaux et la mousse, la brume.
 - Sur le plateau, le vert sauge d'un côté, le roux et l'acier de l'autre : on distingue les deux camps
   d'un coup d'œil.
@@ -140,6 +159,8 @@ Deux paires sont presque identiques : `#cc922c` et `#cc9630`, `#dee0e6` et `#e0e
   vignette de 36×36. Si ce n'est pas le cas, on simplifie la pose, on ne rajoute pas de détails.
 - **Le contraste** : la créature se détache toujours de son fond, en valeur (clair sur sombre ou
   l'inverse), pas seulement en teinte.
+- **Le point focal** : les yeux. C'est la petite zone la plus claire et la plus saturée de l'image ; un
+  casque ou une armure reste plus sombre que le visage.
 
 ---
 
@@ -157,7 +178,10 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
   automatique.
 - **Tramage (proposition)** : réservé aux grandes surfaces du décor (ciel, eau), jamais sur les
   personnages.
-- **Lignes propres** : pas de pixels isolés, pas de marches irrégulières dans les courbes.
+- **Lignes propres** : pas de pixels isolés, pas de marches irrégulières dans les courbes. Les bords
+  droits suivent des pentes nettes (1:1, 2:1, 1:2).
+- **Les métaux** : le fer des Batraciens est terne (ombrage doux, quelques éclats, bosses et rayures) ;
+  l'acier des Oiseaux est poli (reflet du ciel en haut, du sol en bas, ligne d'horizon nette, éclat).
 
 ---
 
@@ -212,16 +236,26 @@ les icônes, puis les chiffres et les textes.
 - **Deux images par carte** : la grande illustration (≈ 112×96) et la vignette (≈ 36×36).
 - **La vignette est redessinée**, jamais réduite automatiquement : réduire du pixel art le détruit. Elle
   se cadre serré sur la tête ou le buste.
-- **Le fond (proposition)** : une scène simple aux couleurs du terrain ou du peuple, peu contrastée,
-  pour que la créature ressorte au premier plan.
-- **L'orientation (proposition)** : les Batraciens regardent vers la droite, les Oiseaux vers la gauche.
-  D'une carte à l'autre, les deux camps se font face.
-- **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants.
+- **Le fond** : une scène simple aux couleurs du terrain ou du peuple, peu contrastée, pour que la
+  créature ressorte au premier plan. Batraciens : le marais dans la brume. Oiseaux : le ciel, une aire,
+  ou le marais vu de haut quand ils fondent dessus.
+- **L'orientation** : les Batraciens regardent vers la droite, les Oiseaux vers la gauche. D'une carte à
+  l'autre, les deux camps se font face.
+- **La vignette sur la mini-carte** : Godot redessine les cases du coût et de la portée dans les deux coins
+  du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
+- **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants. Sur la
+  carte zoomée, le portrait est posé, centré et calé en bas, sur le fond de portrait du peuple (112×96,
+  `data/images/interface/fond_portrait_<peuple>.png`). Chaque commandant a aussi une vignette 36×36
+  redessinée, opaque, pour sa mini-carte.
 - **Le nommage (fixé en T14)** : `data/images/cartes/<id>.png` pour la grande illustration et
   `data/images/cartes/<id>_vignette.png` pour la vignette ; l'id est celui de la carte dans `data/`
   (colonne `id` des decks et des jetons). Les commandants : `data/images/portraits/<id>.png` pour le
   portrait 64×64 et `data/images/portraits/<id>_vignette.png` pour la vignette 36×36 de leur
   mini-carte ; l'id est celui de `data/commanders.csv`.
+- **Les scripts** : les illustrations de la nuit du 20 décembre 2026 sont dessinées par des scripts Python,
+  comme les portraits de Gabriel : un script par image dans `tools/art/` (mode d'emploi :
+  `tools/art/README.md`). On régénère tout avec `python tools/art/build.py` et on vérifie avec
+  `python tools/art/check.py`.
 
 ---
 
@@ -273,6 +307,8 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
     publier.
 - **Sons, musiques et polices** : la source, l'auteur et la licence de chacun sont notés dans les
   crédits (T16). Les polices le sont déjà, dans `data/fonts/CREDITS.md`.
+- **Images** : `data/images/CREDITS.md` dit qui a fait quoi. Les illustrations générées par Claude (IA)
+  avec les scripts de `tools/art/` y sont déclarées comme telles.
 - **Références visuelles** : *à compléter par Gabriel* (jeux, artistes, planches qui donnent le ton).
 
 ---
@@ -291,8 +327,12 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 
 ## Questions ouvertes
 
-- Les Oiseaux : quel style de tenue, en face de l'uniforme Empire des Batraciens ?
+- ~~Les Oiseaux : quel style de tenue ?~~ **Proposition à valider** : un ordre de chevaliers
+  conquérants (acier poli, casques pointus, héraldique rousse), dans le même monde médiéval-fantastique
+  que le royaume des marais (section 1).
 - Quelle icône pour la ressource ?
 - Fusionner ou garder les deux paires de couleurs presque identiques ?
-- Faut-il que les deux camps se fassent face dans les illustrations ?
+- ~~Faut-il que les deux camps se fassent face dans les illustrations ?~~ Appliqué cette nuit
+  (proposition à valider) : Batraciens vers la droite, Oiseaux vers la gauche.
+- Les deux groupes de couleurs ajoutés (Étoffes, Bois) : à garder, ajuster ou remplacer ?
 - Quelles références visuelles donnent le ton ?
