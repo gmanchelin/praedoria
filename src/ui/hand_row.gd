@@ -2,7 +2,7 @@ class_name HandRow
 extends Control
 ## La main d'un joueur, en mini-cartes de gauche à droite (gabarit) : en bas de l'écran, face visible,
 ## celle du joueur affiché ; en haut, dont seul le bas dépasse, le dos des cartes de l'autre. Huit cartes
-## tiennent côte à côte ; au-delà (avant la défausse de fin de tour), elles se chevauchent.
+## tiennent côte à côte en bas, quatre en haut (ScreenLayout) ; au-delà, elles se chevauchent.
 ##
 ## Un clic ou un survol d'une carte visible remonte à l'écran, qui décide quoi en faire.
 
@@ -63,19 +63,20 @@ func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 		view.position = Vector2(view_position(index, count, face_up))
 
 
-## L'écart entre deux cartes d'une main de `count` cartes : celui du gabarit, ou moins pour qu'elles
-## tiennent dans sa largeur.
-static func card_step(count: int) -> int:
+## L'écart entre deux cartes d'une main de `count` cartes, en bas de l'écran (`face_up`) ou en haut :
+## celui du gabarit, ou moins pour qu'elles tiennent dans la largeur de leur main.
+static func card_step(count: int, face_up: bool = true) -> int:
 	if count <= 1:
 		return ScreenLayout.HAND_STEP
-	return mini(ScreenLayout.HAND_STEP, (ScreenLayout.HAND_WIDTH - ScreenLayout.CARD_SIZE.x) / (count - 1))
+	var width: int = ScreenLayout.HAND_BOTTOM_WIDTH if face_up else ScreenLayout.HAND_TOP_WIDTH
+	return mini(ScreenLayout.HAND_STEP, (width - ScreenLayout.CARD_SIZE.x) / (count - 1))
 
 
 ## La place de la vue (44×60) de la carte `index` d'une main de `count` cartes, en bas de l'écran
 ## (`face_up`) ou en haut.
 static func view_position(index: int, count: int, face_up: bool) -> Vector2i:
 	var origin: Vector2i = ScreenLayout.HAND_BOTTOM_ORIGIN if face_up else ScreenLayout.HAND_TOP_ORIGIN
-	return ScreenLayout.slot_for_card(origin + Vector2i(index * card_step(count), 0))
+	return ScreenLayout.slot_for_card(origin + Vector2i(index * card_step(count, face_up), 0))
 
 
 ## La place de cette carte dans la main affichée, ou -1.

@@ -92,6 +92,40 @@ func test_every_information_cell_of_every_board_card_is_protected() -> void:
 			_assert_all_protected(Rect2i(card_rect.position + cell.position, cell.size), "%s, case %s" % [view.name, cell])
 
 
+## T20 : une carte engagée se couche ; ses cases tournent avec elle et restent protégées, sur les
+## commandants et les emplacements des deux joueurs (le deck et la défausse ne s'engagent jamais).
+func test_the_cells_of_a_lying_card_are_protected_too() -> void:
+	for row: int in ScreenLayout.ROW_TOPS.size():
+		for column: int in RulesConfig.SLOTS_PER_LINE + 1:
+			var slot: Vector2i = ScreenLayout.board_slot(row, column).position
+			for cell: Rect2i in ProtectedArea.card_cells():
+				var lying: Rect2i = ScreenLayout.lying_cell(cell)
+				_assert_all_protected(Rect2i(slot + lying.position, lying.size), "rangée %d, colonne %d couchée, case %s" % [row, column, cell])
+
+
+## T20 : les bulles d'une créature couchée montent de son illustration, couchée avec elle (à droite de la
+## carte) ; ses plumes naissent de part et d'autre de la carte couchée.
+func test_particles_follow_a_lying_card() -> void:
+	_animate()
+	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	var slot: Rect2i = ScreenLayout.board_slot(2, 1)
+	var lying := Rect2i(slot.position + ScreenLayout.LYING_CARD_IN_SLOT, ScreenLayout.LYING_CARD_SIZE)
+	layer.on_moment(AnimationMoment.new(AnimationMoment.POISON_TICK, lying, frog, BATRACHIANS))
+	var art: Rect2i = ScreenLayout.in_lying_card(ScreenLayout.MINI_ART)
+	var art_on_screen := Rect2i(lying.position + art.position, art.size)
+	assert_eq(art, Rect2i(18, 2, 36, 36), "l'illustration couchée, à droite de la carte")
+	assert_eq(_count(Particle.Kind.BUBBLE), ParticleSettings.POISON_TICK_BUBBLES)
+	for particle: Particle in layer.particles():
+		assert_true(art_on_screen.has_point(Vector2i(particle.origin)), "née dans l'illustration couchée")
+	layer.clear()
+	var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
+	layer.on_moment(AnimationMoment.new(AnimationMoment.DEATH_START, lying, bird, BIRDS))
+	var shaken: Rect2i = lying.grow(AnimationSettings.HIT_SHAKE_PIXELS)
+	assert_gt(layer.particles().size(), 0)
+	for particle: Particle in layer.particles():
+		assert_false(shaken.has_point(particle.pixel_center()), "%s hors de la carte couchée qui tremble" % particle.pixel_center())
+
+
 ## La main, les compteurs, le bandeau de phase, l'en-tête, la zone de résolution et le panneau de droite,
 ## là où l'écran les affiche, sont protégés.
 func test_the_hand_counters_bands_header_resolution_and_side_panel_are_protected() -> void:
@@ -106,6 +140,11 @@ func test_the_hand_counters_bands_header_resolution_and_side_panel_are_protected
 	_assert_all_protected(ScreenLayout.HEADER, "en-tête")
 	_assert_all_protected(ScreenLayout.END_PHASE_BUTTON, "fin de phase")
 	_assert_all_protected(ScreenLayout.INSTRUCTION_BOX, "consigne")
+	_assert_all_protected(ScreenLayout.HELP_BOX, "aide")
+	_assert_all_protected(ScreenLayout.LOG_BUTTON, "bouton du journal")
+	_assert_all_protected(ScreenLayout.MENU_BUTTON, "bouton du menu")
+	for upper_row: int in [0, 2]:
+		_assert_all_protected(ScreenLayout.swap_button(upper_row), "bouton d'échange")
 	_assert_all_protected(ScreenLayout.RESOLUTION_SLOT, "zone de résolution")
 	_assert_all_protected(_rect_of(screen.side_panel()), "panneau de droite")
 

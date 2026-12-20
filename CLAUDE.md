@@ -34,7 +34,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   pour rejouer une partie : `godot --path . -- --seed=1234`.
 - Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
   `%APPDATA%\Godot\app_userdata\Praedoria\journaux`), un fichier par partie nommé avec sa date et sa
-  graine. Pour étudier une situation de jeu signalée par Gabriel, lire d'abord ce fichier. Les tests
+  graine (en jeu, le bouton du journal, en haut à droite, affiche le même journal depuis le premier
+  tour). Pour étudier une situation de jeu signalée par Gabriel, lire d'abord ce fichier. Les tests
   de l'écran mettent `log_directory` à vide pour ne pas y écrire, et `animation_time_scale` à 0 : les
   animations y durent zéro, l'écran a rattrapé le moteur dès l'action jouée, sans attendre une image, et
   leurs moments sont tout de même annoncés (seul `tests/test_match_screen_animations.gd` anime en
@@ -49,9 +50,11 @@ option par défaut, et attendre la validation avant de coder la règle.
 - Captures de l'écran (contrôle visuel, sans souris) : `godot --path . -s res://tools/capture_ecran.gd --
   --dossier=C:/chemin/vers/dossier` (option `--etats=debut,survol,…` pour n'en prendre que
   certains). Elle joue des situations types (avant-combat, début, milieu de partie, survol, texte long,
-  statuts, attaque, réponse, choix, défausse, fenêtre du Grand-Duc, fin, menu Échap avec les volumes) et
-  enregistre chacune en 640×360 et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran :
-  pas de `--headless` (sa fenêtre s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
+  statuts, attaque, réponse, choix, défausse, fenêtre du Grand-Duc, fin, menu Échap avec les volumes ;
+  depuis T20 : `tetard`, la fenêtre du Têtard, `echange`, le bouton Échanger, `couchees`, des cartes
+  engagées côte à côte, `journal`, la fenêtre du journal) et enregistre chacune en 640×360 et en ×3
+  (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
+  s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
   l'écran en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison),
@@ -61,6 +64,7 @@ option par défaut, et attendre la validation avant de coder la règle.
   `poison_bulles` (le poison frappe, des bulles montent), `plumes` (`plumes_coup` : un Oiseau blessé,
   `plumes_mort` : un Oiseau tué), `ambiance` (lucioles et brume, une image toutes les 0,5 s) et
   `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image).
+  T20 : `couchee` (une attaque entre cartes engagées : le bond, le coup et la mort d'une carte couchée).
 - Trace des sons (T16), pour vérifier sans écouter qu'un son part au bon instant : ajouter
   `--trace-sons` aux arguments du jeu ou d'un outil (`godot --path . -- --trace-sons`, ou après
   `--etats=partie`). Chaque moment d'animation et chaque son lancé s'écrivent dans la console, préfixés
@@ -119,26 +123,42 @@ Règles d'architecture, non négociables :
    snake_case ; ses effets sont codés dans `src/core/effects/` et retrouvés par cet id.
 
 L'écran du match (`src/ui/match_screen.gd`, `MatchScreen`) coordonne des zones, une par script :
-`board_half.gd` (une moitié du plateau), `hand_row.gd` (une main), `player_counters.gd` (ressources
-et compteur d'objectif d'un joueur), `phase_bar.gd` (bandeau de phase) et `side_panel.gd` (panneau de
-droite). Les zones affichent ce que l'écran leur donne et lui remontent les clics par des signaux ;
-l'écran garde le match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran
-écoute passe par `MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche
-la file d'animations.
+`board_half.gd` (une moitié du plateau, avec le bouton Échanger entre ses deux commandants),
+`hand_row.gd` (une main), `player_counters.gd` (ressources et compteur d'objectif d'un joueur),
+`phase_bar.gd` (le bandeau de phase entre les deux camps, la consigne et l'aide dans la colonne de
+gauche, le bouton principal en bas à gauche) et `side_panel.gd` (panneau de droite). Les zones
+affichent ce que l'écran leur donne et lui remontent les clics par des signaux ; l'écran garde le
+match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran écoute passe par
+`MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche la file
+d'animations.
+
+La disposition (T20, d'après `docs/maquettes/ecran_combat_2026-12-20.png`) : le plateau au centre de
+l'eau, la zone de résolution à sa gauche à mi-hauteur entre les camps, la consigne au-dessus d'elle et
+l'aide en dessous, les compteurs de chaque joueur à gauche de son côté, la main de l'IA et l'en-tête en
+haut, la main du joueur en bas. Les fenêtres de décision (répondre ou passer, le Têtard du terrain :
+Accepter, puis l'emplacement ; Refuser, le même passe que le bouton du bas) s'ouvrent au milieu du
+plateau, compactes, sans l'assombrir : la souris passe autour d'elles (on survole encore les cartes),
+mais leurs clics sur le plateau ne jouent rien. Une carte engagée est couchée, tournée d'un quart de
+tour dans le sens horaire (`CardView.is_lying`, `ScreenLayout.lying_transform`) : animations,
+flèche d'attaque et particules suivent son rectangle couché (`CardView.card_rect`).
 
 L'écran est en pixel art (T14) : 640×360 pixels natifs, agrandis d'un facteur entier par Godot
 (`project.godot` : stretch `viewport`, `integer`, filtre `Nearest`). Le jeu s'ouvre dans une fenêtre de
 1280×720 (×2), centrée ; F11 ou le menu passe en plein écran (×3 en 1080p, bandes noires si l'écran
 n'est pas un multiple) et revient à la fenêtre (`window_mode.gd`). Ses autres zones :
-`resolution_zone.gd` (zone de résolution), `match_header.gd` (en-tête et bouton Menu),
-`text_box.gd` (boîte de texte qui défile par lignes entières), les fenêtres `modal_panel.gd`,
-`discard_panel.gd`, `deck_order_panel.gd`. Les cartes : `card_view.gd` (mini-carte 40×56 dans son
+`resolution_zone.gd` (zone de résolution), `match_header.gd` (en-tête, et ses deux boutons carrés à
+icône : le journal et le menu), `text_box.gd` (boîte de texte qui défile par lignes entières), les
+fenêtres `modal_panel.gd`, `discard_panel.gd`, `deck_order_panel.gd`, `log_panel.gd` (le journal du
+combat en entier ; Échap le referme avant d'ouvrir le menu). Les cartes : `card_view.gd` (mini-carte 40×56 dans son
 emplacement 44×60), `big_card_view.gd` (carte zoomée 120×168), `card_face.gd` (ce qu'une carte montre :
 cadre, coût, stats et leur couleur, icônes de statut) et `card_text.gd` (son texte complet, pour le
 panneau de droite).
 
-- **Les positions** viennent du gabarit (`data/images/gabarits/make_gabarits.py`) et vivent dans un
-  seul fichier, `screen_layout.gd` (`ScreenLayout`) : aucune zone ne code un rectangle en dur.
+- **Les positions** vivent dans un seul fichier, `screen_layout.gd` (`ScreenLayout`) : aucune zone ne
+  code un rectangle en dur. Depuis T20, le gabarit d'origine (`data/images/gabarits/make_gabarits.py`)
+  ne les suit plus. Le décor du Marécage (`tools/art/interface/decor_marecage.py` : `COLS`, `BOARD`,
+  `RESOLUTION`) et l'ambiance (`ParticleSettings.AMBIENCE_EXCLUDED`, `MARECAGE_MIST`) recopient la
+  dalle et la pierre : si le plateau bouge, régénérer le décor et suivre ces rectangles.
 - **Les images sont des données** : `image_library.gd` (`ImageLibrary`) les retrouve par leur nom dans
   `data/images/` (cadres, dos, icônes, compteurs, décor, `cartes/<id>.png`, `portraits/<id>.png`…).
   Une image qui manque est remplacée par une image provisoire de la bonne taille, dessinée par

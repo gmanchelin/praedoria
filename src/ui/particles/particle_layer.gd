@@ -149,8 +149,8 @@ static func _frame_of(particle: Particle) -> ParticleSprites.Frame:
 # --- Naissances -------------------------------------------------------------------------------------------
 
 
-## Des plumes de part et d'autre de la carte touchée (`card_rect` : la carte 40×56 à l'écran), qui
-## partent vers l'extérieur et vers le haut.
+## Des plumes de part et d'autre de la carte touchée (`card_rect` : la carte à l'écran, 40×56 debout ou
+## 56×40 couchée), qui partent vers l'extérieur et vers le haut.
 func _spawn_feathers(card_rect: Rect2i, count: int) -> void:
 	for index: int in count:
 		var side: int = -1 if index % 2 == 0 else 1
@@ -195,8 +195,12 @@ func _spawn_rest_bubbles() -> void:
 		_add(particle)
 
 
+## Une bulle naît dans l'illustration de la carte : debout, ou couchée (T20), où l'illustration a tourné
+## avec elle.
 func _new_bubble(card_rect: Rect2i) -> Particle:
 	var area: Rect2i = ParticleSettings.BUBBLE_SPAWN_IN_CARD
+	if ScreenLayout.is_lying_card(card_rect):
+		area = ScreenLayout.in_lying_card(area)
 	var particle := Particle.new()
 	particle.kind = Particle.Kind.BUBBLE
 	particle.origin = Vector2(
@@ -214,8 +218,8 @@ func _add(particle: Particle) -> void:
 		_particles.append(particle)
 
 
-## Les cartes (40×56, à l'écran) des créatures empoisonnées que montre le plateau : l'image affichée,
-## celle de la file pendant les animations.
+## Les cartes (à l'écran, debout ou couchées) des créatures empoisonnées que montre le plateau : l'image
+## affichée, celle de la file pendant les animations.
 func _poisoned_card_rects() -> Array[Rect2i]:
 	var found: Array[Rect2i] = []
 	for player_index: int in RulesConfig.PLAYER_COUNT:
@@ -225,6 +229,6 @@ func _poisoned_card_rects() -> Array[Rect2i]:
 				var view: CardView = half.slot_view(line, slot)
 				var face: CardFace = view.face()
 				if face != null and face.status_icons.has(CardFace.POISON_ICON) and view.modulate.a > 0.0:
-					var corner := Vector2i(view.global_position - global_position) + ScreenLayout.CARD_IN_SLOT
-					found.append(Rect2i(corner, ScreenLayout.CARD_SIZE))
+					var drawn: Rect2i = view.card_rect()
+					found.append(Rect2i(Vector2i(view.global_position - global_position) + drawn.position, drawn.size))
 	return found

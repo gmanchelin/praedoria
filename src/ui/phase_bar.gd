@@ -1,11 +1,13 @@
 class_name PhaseBar
 extends Control
-## Le déroulement du tour, en trois places de l'écran :
+## Le déroulement du tour, en quatre places de l'écran :
 ## - le bandeau de phase, entre les deux moitiés du plateau (gabarit) : le tour, le joueur actif et la
 ##   phase ; deux flèches dorées pointent vers la moitié du joueur actif, si elles tiennent à côté du
 ##   texte ;
-## - la consigne, dans la boîte à droite du plateau, sous la zone de résolution : ce que le moteur
-##   attend, l'aide (que cliquer) et le message d'un clic qui ne mène à rien ;
+## - la consigne, dans la boîte à gauche du plateau, au-dessus de la zone de résolution : ce que le
+##   moteur attend ;
+## - l'aide, dans la boîte sous la zone de résolution : que cliquer, et le message d'un clic qui ne mène
+##   à rien ;
 ## - le bouton du bas à gauche (gabarit, « Fin de phase ») : il annule les éléments choisis s'il y en a,
 ##   sinon il termine la phase, ou passe (refuse le Têtard, renonce à l'attaque) quand c'est ce que le
 ##   moteur propose.
@@ -59,6 +61,7 @@ var _instruction: String = ""
 var _hint: String = ""
 var _notice: String = ""
 var _instruction_box: TextBox
+var _help_box: TextBox
 var _button: Button
 ## Ce que fait le bouton : annuler, ou cliquer cette clé.
 var _button_key: String = ""
@@ -71,10 +74,8 @@ func _init() -> void:
 	theme = PixelTheme.theme()
 	size = Vector2(ScreenLayout.SCREEN_SIZE)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_instruction_box = TextBox.new()
-	_instruction_box.position = Vector2(ScreenLayout.INSTRUCTION_BOX.position)
-	_instruction_box.size = Vector2(ScreenLayout.INSTRUCTION_BOX.size)
-	add_child(_instruction_box)
+	_instruction_box = _text_box(ScreenLayout.INSTRUCTION_BOX)
+	_help_box = _text_box(ScreenLayout.HELP_BOX)
 	_button = Button.new()
 	_button.text = END_PHASE_TEXT
 	_button.disabled = true
@@ -101,7 +102,7 @@ func show_instruction(text: String) -> void:
 	_update_box()
 
 
-## Que cliquer, en plus discret sous la consigne.
+## Que cliquer, en plus discret, dans la boîte de l'aide.
 func show_hint(text: String) -> void:
 	_hint = text
 	_update_box()
@@ -166,6 +167,10 @@ func instruction_box() -> TextBox:
 	return _instruction_box
 
 
+func help_box() -> TextBox:
+	return _help_box
+
+
 ## Le nom d'un peuple sans « Peuple du » : « Peuple du Grand-Étang » donne « Grand-Étang ».
 static func short_people_name(people: String) -> String:
 	for prefix: String in PEOPLE_PREFIXES:
@@ -210,12 +215,21 @@ func _draw_arrow(top_left: Vector2, up: bool) -> void:
 
 
 func _update_box() -> void:
-	var lines: Array[String] = [_escaped(_instruction)]
+	_instruction_box.set_text(_escaped(_instruction))
+	var lines: Array[String] = []
 	if _hint != "":
 		lines.append(_colored(_hint, PixelTheme.TEXT_MUTED))
 	if _notice != "":
 		lines.append(_colored(_notice, PixelTheme.NOTICE))
-	_instruction_box.set_text("\n".join(lines))
+	_help_box.set_text("\n".join(lines))
+
+
+func _text_box(rect: Rect2i) -> TextBox:
+	var box := TextBox.new()
+	box.position = Vector2(rect.position)
+	box.size = Vector2(rect.size)
+	add_child(box)
+	return box
 
 
 func _on_button_pressed() -> void:

@@ -174,8 +174,14 @@ static func _grown(triangle: PackedVector2Array, amount: float) -> PackedVector2
 	return grown
 
 
+## Le rectangle de la vue dans le repère de la flèche : son emplacement, ou la carte couchée (T20), qui
+## en déborde à gauche et à droite : la flèche part de son bord et s'arrête à son bord.
 func _local_rect(view: Control) -> Rect2:
 	var rect: Rect2 = view.get_global_rect()
+	var card_view: CardView = view as CardView
+	if card_view != null and card_view.is_lying():
+		var lying: Rect2i = card_view.card_rect()
+		rect = Rect2(rect.position + Vector2(lying.position), Vector2(lying.size))
 	rect.position -= get_global_rect().position
 	return rect
 

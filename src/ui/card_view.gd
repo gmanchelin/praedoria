@@ -10,6 +10,13 @@ extends Control
 ## la vignette dans la fenêtre d'illustration (les cases du coût et de la portée, interface/cellules/,
 ## se posent par-dessus), puis les icônes et les chiffres. La surbrillance (l'image de surbrillance de
 ## l'emplacement, teintée) se dessine dans la marge de 2 px.
+##
+## Une carte engagée (une entité ou un commandant) se couche (T20, bible section 6) : tout son dessin,
+## surbrillance comprise, tourne d'un quart de tour dans le sens horaire autour du centre de
+## l'emplacement (ScreenLayout.lying_transform), qui reste debout dessous. Couchée, elle déborde de 6 px
+## de chaque côté de l'emplacement : son survol et son clic la suivent (_has_point). Elle garde son
+## illustration assombrie ; l'icône « engagée » ne se pose plus sur la mini-carte, qui le dit en se
+## couchant (la carte zoomée, debout, la garde).
 
 signal clicked(view: CardView)
 signal hovered(view: CardView)
@@ -25,7 +32,7 @@ const HIGHLIGHT_COLORS: Dictionary[Highlight, Color] = {
 }
 ## Une carte qu'on ne peut pas jouer maintenant est assombrie.
 const DIMMED: Color = Color(0.45, 0.45, 0.5)
-## Une carte engagée a son illustration assombrie, en plus de son icône.
+## Une carte engagée a son illustration assombrie, en plus d'être couchée.
 const TAPPED_ART: Color = Color(0.55, 0.55, 0.62)
 ## Les marqueurs des statuts, en icônes (GDD, Anatomie des cartes) : un crâne pour le poison, une goutte
 ## de sang pour l'hémorragie.
@@ -170,13 +177,46 @@ func markers() -> String:
 	return " ".join(shown)
 
 
-## Toutes les icônes de statut, dans l'ordre où elles s'affichent.
+## Les icônes de statut posées sur la mini-carte, dans l'ordre où elles s'affichent : celles de sa face,
+## sauf « engagée » (la carte se couche).
 func status_icons() -> Array[String]:
+	var shown: Array[String] = []
 	if mode == Mode.CARD and _face != null:
-		return _face.status_icons.duplicate()
-	if mode == Mode.COMMANDER and commander.tapped:
-		return [CardFace.TAPPED_ICON]
-	return []
+		for icon_name: String in _face.status_icons:
+			if icon_name != CardFace.TAPPED_ICON:
+				shown.append(icon_name)
+	return shown
+
+
+## La carte est engagée : elle est couchée.
+func is_lying() -> bool:
+	if mode == Mode.CARD:
+		return _face != null and _face.tapped
+	if mode == Mode.COMMANDER:
+		return commander != null and commander.tapped
+	return false
+
+
+## Le rectangle de la carte dessinée, dans le repère de la vue (son emplacement 44×60) : debout (40×56),
+## ou couchée (56×40).
+func card_rect() -> Rect2i:
+	if is_lying():
+		return Rect2i(ScreenLayout.LYING_CARD_IN_SLOT, ScreenLayout.LYING_CARD_SIZE)
+	return Rect2i(ScreenLayout.CARD_IN_SLOT, ScreenLayout.CARD_SIZE)
+
+
+## Ce que couvre la vue à l'écran, dans son repère : son emplacement, et la carte couchée qui en déborde
+## avec la marge de sa surbrillance.
+func shown_rect() -> Rect2i:
+	var slot := Rect2i(Vector2i.ZERO, VIEW_SIZE)
+	if not is_lying():
+		return slot
+	return slot.merge(card_rect().grow(ScreenLayout.CARD_IN_SLOT.x))
+
+
+## Une carte couchée se survole et se clique aussi là où elle déborde de son emplacement.
+func _has_point(point: Vector2) -> bool:
+	return Rect2(shown_rect()).has_point(point)
 
 
 ## La face affichée (coût, stats, couleurs), ou null.
@@ -220,8 +260,13 @@ func _reset(new_mode: Mode) -> void:
 func _draw() -> void:
 	if show_slot:
 		draw_texture(ImageLibrary.slot(), Vector2.ZERO)
-	if _lift != 0:
-		draw_set_transform(Vector2(0, -_lift))
+	var lift := Vector2(0, -_lift)
+	if is_lying():
+		var lying: Transform2D = ScreenLayout.lying_transform()
+		lying.origin += lift
+		draw_set_transform_matrix(lying)
+	elif _lift != 0:
+		draw_set_transform(lift)
 	var origin := Vector2(ScreenLayout.CARD_IN_SLOT)
 	match mode:
 		Mode.CARD:
@@ -262,9 +307,10 @@ func _draw_face(origin: Vector2) -> void:
 		# La case de la portée est sous la vignette : rien à couvrir. Les autres prennent la case vide.
 		if stat != CardFace.Stat.RANGE:
 			_draw_cell(origin, cells[stat], "vide")
-	for index: int in _face.status_icons.size():
+	var icons: Array[String] = status_icons()
+	for index: int in icons.size():
 		var position: Vector2 = origin + Vector2(ScreenLayout.MINI_STATUS_ORIGIN + Vector2i(index * ScreenLayout.MINI_STATUS_STEP, 0))
-		draw_texture(ImageLibrary.icon(_face.status_icons[index]), position)
+		draw_texture(ImageLibrary.icon(icons[index]), position)
 
 
 func _draw_commander(origin: Vector2) -> void:
@@ -272,8 +318,6 @@ func _draw_commander(origin: Vector2) -> void:
 	var art_rect := Rect2(origin + Vector2(ScreenLayout.MINI_ART.position), Vector2(ScreenLayout.MINI_ART.size))
 	var art: Texture2D = ImageLibrary.portrait_thumbnail(commander.data.id, _people)
 	draw_texture_rect(art, art_rect, false, TAPPED_ART if commander.tapped else Color.WHITE)
-	if commander.tapped:
-		draw_texture(ImageLibrary.icon(CardFace.TAPPED_ICON), origin + Vector2(ScreenLayout.MINI_STATUS_ORIGIN))
 
 
 ## Le deck : un dos de carte ; la défausse : sa carte du dessus ; vide : l'emplacement seul. Puis le

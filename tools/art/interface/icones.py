@@ -126,6 +126,29 @@ ICONS: dict[str, tuple[list[str], dict[str, str]]] = {
         "oGGGGGSo",
         "oooooooo",
     ], {"o": "contour_1", "G": "or_3", "S": "or_3", "L": "gris_8", "e": "gris_2", "s": "or_5"}),
+    # journal du combat (T20) : une feuille de parchemin écrite, trois lignes d'encre
+    "journal": ([
+        ".oooooo.",
+        "oPPPPPSo",
+        "oPwwwwSo",
+        "oPPPPPSo",
+        "oPwwwSSo",
+        "oPPPPPSo",
+        "oPwwSSSo",
+        ".oooooo.",
+    ], {"o": "contour_1", "P": "roux_7", "S": "roux_6", "w": "bois_2"}),
+    # menu (T20) : une roue dentée d'acier ; à 8x8, un contour autour des dents les effacerait, seul le
+    # moyeu est cerné
+    "reglages": ([
+        "..L..S..",
+        ".LLLLSS.",
+        "LLLooSSS",
+        ".Lo..oS.",
+        ".Lo..oS.",
+        "LMSooSSS",
+        ".MSSSSS.",
+        "..S..S..",
+    ], {"o": "contour_1", "L": "acier_6", "S": "acier_4", "M": "acier_5"}),
 }
 
 

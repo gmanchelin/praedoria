@@ -4,13 +4,20 @@ Vue de dessus en 3/4 (les objets verticaux montent vers le haut de l'écran, leu
 à droite ; lumière du haut à gauche, nuit tombante). Le plateau repose sur une ancienne dalle de pierre
 du royaume du Grand-Étang, à demi engloutie : une dalle par emplacement, un canal d'eau entre les deux
 camps. Autour : l'eau sombre et calme, deux berges (gauche et droite), des roseaux, des nénuphars, les
-racines d'un vieux saule, de la brume ; une lance des Oiseaux fichée à droite de la pierre de résolution,
+racines d'un vieux saule, de la brume ; une lance des Oiseaux fichée dans l'eau à droite du plateau,
 une oriflamme du Grand-Étang en bas à droite. Les détails vivent dans les marges ; derrière le plateau,
 tout reste calme.
 
+T20 : le plateau est recentré et la pierre de résolution passe à sa gauche, à mi-hauteur
+(ScreenLayout : BOARD, RESOLUTION_SLOT). La dalle et la pierre ont suivi ; les nénuphars, les pierres
+moussues, les plumes, les roseaux et les lucioles qui seraient tombés sous la dalle ont glissé dans
+l'eau restée libre (le bord droit, entre la dalle et la berge, et autour de la pierre) ; les racines du
+saule s'arrêtent avant la dalle ; ses rameaux, au-dessus de l'en-tête du match, ne sont plus qu'une
+frange en haut à droite.
+
 L'écran montre les 360 premières lignes (ScreenLayout.BACKDROP_POSITION = (0, 0)) ; les 40 dernières
-(écrans 16:10) ne portent rien d'important. Sous les textes posés à même le décor (noms des lignes à
-gauche, en-tête du match en haut à droite, ScreenLayout), l'eau reste nue.
+(écrans 16:10) ne portent rien d'important. Sous les boîtes de texte de la colonne de gauche (consigne,
+aide), l'eau reste nue.
 
 Usage : python decor_marecage.py [dossier_de_sortie]   (par défaut : data/images/decors/)
 """
@@ -26,13 +33,13 @@ from pixel import (Canvas, ValueNoise, bayer, bezier, border, ellipse, lambert, 
 
 W, H = 640, 400
 
-# Plateau (make_gabarits.py) : colonnes et lignes des emplacements 44x60.
-COLS = [60, 112, 160, 208, 260]
+# Plateau (ScreenLayout, T20) : colonnes et lignes des emplacements 44x60.
+COLS = [126, 186, 246, 306, 366]
 ROWS = [30, 92, 168, 230]
 SLOT_W, SLOT_H = 44, 60
-BOARD = (52, 22, 313, 297)          # dalle : x0, y0, x1, y1 (surface du dessus)
+BOARD = (118, 22, 419, 297)         # dalle : x0, y0, x1, y1 (surface du dessus), 8 px autour des emplacements
 CHANNEL = (152, 167)                 # canal entre les deux camps (lignes y incluses)
-RESOLUTION = (336, 130)              # zone de résolution 44x60
+RESOLUTION = (36, 130)               # zone de résolution 44x60
 
 STONE = ["peau_grise_1", "peau_grise_2", "peau_grise_3", "peau_grise_4", "peau_grise_5"]
 STONE_DOWN = {"peau_grise_5": "peau_grise_4", "peau_grise_4": "peau_grise_3", "peau_grise_3": "peau_grise_2",
@@ -129,8 +136,8 @@ def shallows(mask: set[tuple[int, int]], width: int) -> None:
 def reflections() -> None:
     """Reflets horizontaux de la lumière sur l'eau, regroupés en nappes."""
     r = random.Random(5)
-    zones = [(330, 40, 140, 70, 26), (300, 200, 170, 80, 26), (4, 40, 46, 230, 18), (480, 40, 150, 300, 30),
-             (120, 300, 360, 50, 14), (10, 300, 100, 80, 8)]
+    zones = [(424, 30, 40, 80, 12), (424, 136, 38, 150, 14), (92, 116, 26, 90, 6), (0, 116, 26, 90, 4),
+             (480, 40, 150, 300, 30), (120, 300, 360, 50, 14), (10, 300, 100, 80, 8)]
     for (zx, zy, zw, zh, n) in zones:
         for _ in range(n):
             x = zx + r.randint(0, zw)
@@ -164,8 +171,8 @@ def ripple(x: float, y: float, rx: float) -> None:
 
 def mist() -> None:
     """Nappes de brume : un ton plus clair, tramé sur les bords, étirées à l'horizontale."""
-    wisps = [(410, 206, 80, 8), (400, 44, 70, 6), (30, 120, 50, 6), (330, 322, 120, 7), (560, 160, 100, 10),
-             (60, 372, 140, 9), (300, 232, 30, 4)]
+    wisps = [(440, 206, 26, 6), (440, 52, 24, 5), (60, 118, 50, 4), (330, 322, 120, 7), (560, 160, 100, 10),
+             (60, 372, 140, 9), (106, 196, 14, 4)]
     for (cx, cy, rx, ry) in wisps:
         for y in range(int(cy - ry * 2), int(cy + ry * 2)):
             for x in range(int(cx - rx * 1.3), int(cx + rx * 1.3)):
@@ -281,7 +288,7 @@ def paint_board() -> set[tuple[int, int]]:
 
 def paint_carving(mask) -> None:
     """Gravure ancienne : un filet creusé qui fait le tour du plateau, des rosaces aux coins."""
-    gx0, gy0, gx1, gy1 = 55, 26, 309, 293
+    gx0, gy0, gx1, gy1 = BOARD[0] + 3, BOARD[1] + 4, BOARD[2] - 4, BOARD[3] - 4
     cy0, cy1 = CHANNEL
 
     def groove(x, y, horizontal):
@@ -800,8 +807,8 @@ def willow_strands() -> None:
     des chapelets de feuilles en losange, plus clairs à gauche (lumière), ombre portée sur l'eau."""
     r = random.Random(12)
     leaf = [".a.", "abc", "bcd", ".d."]
-    # courts : ils s'arrêtent au-dessus de l'en-tête du match (ScreenLayout.HEADER, y = 30)
-    for i, (x, length) in enumerate([(410, 12), (423, 20), (436, 16), (449, 22), (462, 18), (474, 22)]):
+    # très courts : une frange au-dessus du titre du match (ScreenLayout.HEADER, en haut à droite depuis T20)
+    for i, (x, length) in enumerate([(410, 7), (423, 9), (436, 8), (449, 10), (462, 8), (474, 10)]):
         sway = r.uniform(-0.08, 0.08)
         pts = [(x + sway * k + math.sin(k / 10 + i) * 1.2, k) for k in range(length)]
         # ombre portée sur l'eau, décalée en bas à droite
@@ -842,47 +849,50 @@ def build() -> Canvas:
     board = paint_board()
     paint_resolution_stone()
     mist()
-    # racines du saule : elles sortent de la berge droite et plongent dans l'eau
-    root([(492, 120), (462, 112), (440, 132), (412, 126)], 6, 2.5, submerge=[(0.62, 0.72)])
-    root([(486, 236), (452, 226), (430, 250), (398, 246)], 5.5, 2, submerge=[(0.5, 0.6)])
+    # racines du saule : elles sortent de la berge droite et plongent dans l'eau, avant la dalle
+    root([(492, 120), (468, 112), (450, 130), (430, 126)], 6, 2.5, submerge=[(0.62, 0.72)])
+    root([(486, 236), (464, 226), (448, 248), (430, 244)], 5.5, 2, submerge=[(0.5, 0.6)])
     root([(482, 282), (462, 290), (446, 286)], 3.5, 1.8)
     # nénuphars, en groupes
+    # (T20 : les groupes qui seraient tombés sous la dalle ou sous la pierre ont glissé dans l'eau libre :
+    # le bord droit, entre la dalle et la berge, et autour de la pierre de résolution)
     groups = [
-        [(36, 84, 9, 0.6, "blanc", 0), (26, 100, 6, 2.2, None, 1), (44, 102, 5, 4.0, None, 0)],
-        [(40, 146, 7, 5.5, None, 0), (28, 156, 5, 1.0, None, 1)],
-        [(340, 100, 7, 1.2, "blanc", 0), (326, 108, 5, 4.4, None, 0)],
-        [(414, 174, 8, 2.5, "mauve", 0), (400, 186, 5, 4.4, None, 1), (428, 186, 5, 0.9, None, 0)],
-        [(338, 240, 8, 5.0, None, 0), (352, 256, 9, 3.3, "blanc", 0), (370, 246, 5, 1.6, None, 1)],
+        [(438, 44, 8, 0.6, "blanc", 0), (428, 60, 5, 2.2, None, 1), (448, 62, 4, 4.0, None, 0)],
+        [(104, 146, 6, 5.5, None, 0), (110, 160, 4, 1.0, None, 1)],
+        [(436, 146, 6, 1.2, "blanc", 0), (448, 154, 4, 4.4, None, 0)],
+        [(436, 180, 7, 2.5, "mauve", 0), (426, 194, 4, 4.4, None, 1), (444, 200, 4, 0.9, None, 0)],
+        [(434, 268, 6, 5.0, None, 0), (430, 312, 7, 3.3, "blanc", 0), (446, 300, 4, 1.6, None, 1)],
         [(300, 330, 6, 2.0, None, 1), (96, 346, 8, 4.2, None, 0), (380, 372, 8, 1.4, None, 0),
          (200, 382, 9, 4.4, "blanc", 0)],
         [(62, 316, 6, 0.4, None, 1), (40, 330, 7, 3.0, None, 0)],
-        [(318, 196, 5, 0.8, None, 0), (394, 146, 6, 3.9, None, 1),
-         (316, 274, 5, 4.6, None, 2), (46, 166, 5, 5.2, None, 0), (30, 292, 6, 1.7, "blanc", 1)],
+        [(106, 192, 5, 0.8, None, 0), (14, 124, 5, 3.9, None, 1),
+         (112, 304, 5, 4.6, None, 2), (100, 122, 4, 5.2, None, 0), (30, 292, 6, 1.7, "blanc", 1)],
     ]
     for g in groups:
         for p in g:
             lily_pad(*p)
-    mossy_stone(396, 92, 9, 7, 0.45, 1)
-    mossy_stone(408, 100, 5, 4, 0.5, 2)
-    mossy_stone(320, 296, 6, 5, 0.5, 3)
-    # roseaux : au bord de l'écran à gauche (sous les noms des lignes, rien qui dépasse), à droite
+    mossy_stone(434, 92, 7, 6, 0.45, 1)
+    mossy_stone(445, 99, 4, 3, 0.5, 2)
+    mossy_stone(110, 206, 5, 4, 0.5, 3)
+    # roseaux : au bord de l'écran à gauche (à côté de la pierre, rien qui dépasse sur la colonne des
+    # textes), à droite
     reed_bed(6, 140, 8, 16, 4, 2, 1, 0)
     reed_bed(8, 216, 10, 18, 5, 2, 2, 2)
     reed_bed(468, 158, 16, 26, 8, 3, 3, 2)
     reed_bed(462, 216, 26, 34, 12, 5, 4, 4)
-    reed_bed(400, 312, 14, 24, 7, 3, 5, 2)
-    reed_bed(330, 124, 6, 12, 3, 2, 6, 1)
+    reed_bed(440, 334, 10, 20, 5, 2, 5, 1)
+    reed_bed(100, 136, 6, 12, 3, 2, 6, 1)
     willow_strands()
-    # les deux peuples : la lance d'un chevalier oiseau à droite de la pierre de résolution, l'oriflamme
-    # du Grand-Étang et un bouclier englouti en bas à droite, à côté de la main du joueur
+    # les deux peuples : la lance d'un chevalier oiseau fichée à droite du plateau, l'oriflamme du
+    # Grand-Étang et un bouclier englouti en bas à droite, à côté de la main du joueur
     bird_lance(452, 188)
     frog_banner(456, 356)
     sunken_shield(432, 344)
-    feather(404, 160)
-    feather(300, 112, True)
-    for (x, y) in [(10, 176), (30, 230), (418, 104), (470, 296), (396, 290), (322, 98), (8, 30)]:
+    feather(428, 162)
+    feather(98, 172, True)
+    for (x, y) in [(10, 176), (30, 230), (432, 112), (470, 296), (446, 270), (104, 118), (8, 30)]:
         firefly(x, y)
-    for (x, y, r) in [(300, 124, 4), (440, 154, 5), (20, 146, 3), (376, 110, 3), (306, 262, 4)]:
+    for (x, y, r) in [(108, 128, 3), (440, 154, 5), (20, 146, 3), (446, 116, 3), (436, 290, 4)]:
         ripple(x, y, r)
     return c
 

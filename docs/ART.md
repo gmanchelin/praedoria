@@ -224,6 +224,9 @@ l'ancienne anatomie, T21 les refait) :
   de terre (Gabriel).
 - **Les fenêtres et les boutons** (proposition) : des cadres découpés en 9 morceaux (coins fixes, bords
   et centre étirés), dans les couleurs du peuple du joueur.
+- **Les boutons carrés de l'en-tête** (T20) : 16×16, le bouton 9 morceaux avec une icône 8×8 au centre,
+  sans texte : le journal du combat (une feuille de parchemin écrite, `icones/journal.png`) et le menu
+  (un rouage d'acier, `icones/reglages.png`).
 
 **Ce que Godot pose sur les cadres (T14, à revoir en T21)**, dans cet ordre : le cadre, l'illustration
 dans sa fenêtre, les icônes, puis les chiffres et les textes.
@@ -235,9 +238,12 @@ dans sa fenêtre, les icônes, puis les chiffres et les textes.
   dans la bande unie du haut du bandeau (y 132 à 139). Le nom s'écrit en sombre dans la partie unie de
   son bandeau, de x 24 à 111 (`ScreenLayout.BIG_NAME_TEXT`) : le cadre n'y met ni lien, ni rivet, ni
   coin, et un nom plus long y défile (`tests/test_images.gd` le vérifie sur chaque cadre zoomé).
-- Les icônes de statut (poison, hémorragie, engagée, vol) s'alignent en bas à gauche de
-  l'illustration : à partir de (2, 29) tous les 9 px sur la mini-carte, de (6, 106) tous les 10 px
-  sur la carte zoomée. Une carte engagée a aussi son illustration assombrie.
+- Les icônes de statut (poison, hémorragie, vol ; engagée sur la carte zoomée seulement) s'alignent en
+  bas à gauche de l'illustration : à partir de (2, 29) tous les 9 px sur la mini-carte, de (6, 106) tous
+  les 10 px sur la carte zoomée. Une carte engagée a aussi son illustration assombrie. Sur le plateau,
+  la mini-carte engagée (et le commandant engagé) est couchée, tournée de 90° dans le sens horaire
+  autour du centre de son emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa
+  voisine (T20) ; elle n'a plus l'icône engagée, la carte couchée la dit.
 - Un artéfact n'a que Défense et PV : Godot couvre ses cases d'Attaque et de Portée d'une case vide,
   creusée (`interface/cellules/mini_vide_<peuple>.png`, `zoom_vide_<peuple>.png`, T18a). Un sort n'a
   pas de bandeau ; les cadres de sort servent aussi aux commandants, qui n'ont pas de stats.

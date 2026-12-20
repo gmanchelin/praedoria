@@ -9,6 +9,9 @@ extends SceneTree
 ## Les scènes de T19 prennent des séries d'images : les bulles du poison (`poison_bulles_00`…), les plumes
 ## d'un Oiseau touché puis tué (`plumes_…`), l'ambiance du Marécage sur quelques secondes (`ambiance_…`) et
 ## chaque transition entre les écrans (`transition_combat_…`, `transition_fin_…`, `transition_nouvelle_…`).
+## T20 : la scène « couchee » joue une attaque dont l'attaquant s'engage et dont la cible est déjà engagée
+## (les deux cartes couchées pendant le bond, le coup et la mort) ; le Faucon empoisonné de
+## « poison_bulles » est engagé, ses bulles montent de sa carte couchée.
 ##
 ## Chaque scène monte un écran neuf (graine fixe), prépare le plateau, puis joue une action à la vitesse
 ## du jeu. Chaque prise attend un moment des animations (AnimationMoment), puis une part de la durée de
@@ -51,6 +54,7 @@ const SCENES: Array[Array] = [
 	["ia", "_scene_ai_turn"],
 	["sort", "_scene_spell"],
 	["attaque", "_scene_attack"],
+	["couchee", "_scene_lying"],
 	["ia_film", "_scene_ai_film"],
 	["poison_bulles", "_scene_poison_bubbles"],
 	["plumes", "_scene_feathers"],
@@ -211,6 +215,35 @@ func _scene_attack() -> void:
 	_note("fin de tour et poison", began)
 
 
+## T20 : à deux, une Buse Chasseresse attaque une Grenouille Sentinelle engagée et blessée. La Buse
+## s'engage en attaquant : elle bondit couchée ; la Grenouille est touchée couchée, puis meurt en fondu.
+func _scene_lying() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var bird := CardInstance.new(_cards["buse_chasseresse"])
+	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 1)
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+	batrachians.board.place(frog, Board.Line.FRONT, 1)
+	frog.damage = game.max_hp_of(frog) - 1
+	frog.tapped = true
+	batrachians.hand.clear()
+	await _act(ActionKeys.PASS_BUTTON)
+	await _act(ActionKeys.END_PHASE_BUTTON)
+	_shoot(AnimationMoment.ATTACK_LUNGE, BIRDS, 0.85, AnimationSettings.LUNGE_OUT_SECONDS, "couchee_bond")
+	_shoot(AnimationMoment.IMPACT, BATRACHIANS, -1.0, AnimationSettings.HIT_FLASH_SECONDS, "couchee_impact")
+	_shoot(AnimationMoment.DEATH_START, BATRACHIANS, 0.4, AnimationSettings.DEATH_SECONDS, "couchee_mort")
+	var began: int = Time.get_ticks_msec()
+	for action: MatchAction in _screen.picker.actions:
+		if action.kind == MatchAction.Kind.ATTACK and action.card == bird and action.target == frog:
+			_screen.perform(action)
+			break
+	await _until(func() -> bool: return not _screen.is_animating())
+	await RenderingServer.frame_post_draw
+	_keep("couchee_apres")
+	_note("attaque entre cartes couchées", began)
+
+
 ## Contre l'IA : son premier tour filmé, une image tous les FILM_EVERY_SECONDS (`ia_film_000`…), pour
 ## voir chaque action s'animer avant la suivante.
 func _scene_ai_film() -> void:
@@ -266,14 +299,15 @@ func _scene_full_match() -> void:
 		printerr("  écart : " + mismatch)
 
 
-## T19 : à deux, une Chevalier Faucon Pèlerin et une Grenouille Sentinelle empoisonnées ; la fin du tour
-## des oiseaux : le poison frappe le Faucon, des bulles montent de sa carte.
+## T19 : à deux, une Chevalier Faucon Pèlerin (engagé, T20) et une Grenouille Sentinelle empoisonnées ;
+## la fin du tour des oiseaux : le poison frappe le Faucon, des bulles montent de sa carte couchée.
 func _scene_poison_bubbles() -> void:
 	await _new_screen(MatchScreen.NO_AI)
 	var game: Match = _screen.game
 	var falcon := CardInstance.new(_cards["faucon_pelerin"])
 	game.state.players[BIRDS].board.place(falcon, Board.Line.FRONT, 1)
 	falcon.poisoned = true
+	falcon.tapped = true # T20 : ses bulles montent de sa carte couchée
 	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
 	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 1)
 	frog.poisoned = true

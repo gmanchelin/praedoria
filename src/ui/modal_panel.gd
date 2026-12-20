@@ -1,7 +1,7 @@
 class_name ModalPanel
 extends Control
-## Une fenêtre au-dessus du plateau, qui bloque les clics derrière elle : la question de la réponse, la
-## défausse, le choix d'une action, la fin du match, le menu. Elle a le cadre extensible des fenêtres
+## Une fenêtre au-dessus du plateau, qui bloque les clics derrière elle : la question de la réponse, le
+## Têtard du terrain, le journal du combat, la défausse, le choix d'une action, la fin du match, le menu. Elle a le cadre extensible des fenêtres
 ## (24×24, coins 8×8), un bandeau de titre, et son contenu va dans `content`.
 ##
 ## Son voile assombrit et bloque une zone de l'écran, le plateau par défaut (ScreenLayout.BOARD_AREA) :
@@ -63,6 +63,19 @@ func place_at(rect: Rect2i, margin: int = ScreenLayout.WINDOW_MARGIN) -> void:
 	add_child(_box)
 	_box.add_theme_stylebox_override("panel", PixelTheme.window_box(margin))
 	PixelTheme.place(_box, Rect2i(rect.position - Vector2i(position), rect.size))
+
+
+## La fenêtre posée (place_at), déjà dans l'arbre avec le thème du jeu, prend ce nouveau rectangle de
+## l'écran.
+func move_box(rect: Rect2i) -> void:
+	_box.position = Vector2(rect.position) - position
+	_box.size = Vector2(rect.size)
+
+
+## Une fenêtre de décision, au milieu du plateau (T20), laisse passer la souris autour de sa boîte : on
+## survole encore les cartes pour les lire. L'écran qui l'ouvre ignore alors les clics sur le plateau.
+func let_mouse_through() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## Avec un voile (par défaut), le plateau s'assombrit derrière la fenêtre ; sans, il reste lisible, et
