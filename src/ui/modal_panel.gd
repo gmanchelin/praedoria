@@ -1,55 +1,84 @@
 class_name ModalPanel
 extends Control
-## Une fenêtre au-dessus du plateau, qui bloque les clics derrière elle : la question de la réponse,
-## la défausse à consulter, la fin du match. Son contenu va dans `content`.
+## Une fenêtre au-dessus du plateau, qui bloque les clics derrière elle : la question de la réponse, la
+## défausse, le choix d'une action, la fin du match, le menu. Elle a le cadre extensible des fenêtres
+## (24×24, coins 8×8), un bandeau de titre, et son contenu va dans `content`.
+##
+## Son voile assombrit et bloque une zone de l'écran, le plateau par défaut (ScreenLayout.BOARD_AREA) :
+## le panneau de droite reste lisible, avec la carte survolée et son texte. La fenêtre se centre dans
+## cette zone, ou se pose à un rectangle du gabarit (place_at).
 
-const DIM_COLOR: Color = Color(0, 0, 0, 0.55)
-const PANEL_COLOR: Color = Color(0.13, 0.13, 0.17)
+## La marge entre les éléments de la fenêtre.
+const SEPARATION: int = 6
+## Le bandeau du titre, plus clair que la fenêtre.
+const TITLE_HEIGHT: int = 16
 
 var title_label: Label
 var content: VBoxContainer
-## La zone où la fenêtre se centre : tout l'écran, ou une colonne à droite (in_right_column).
+var _dim: ColorRect
 var _area: CenterContainer
 var _box: PanelContainer
+var _title_strip: PanelContainer
 
 
-func _init(title: String = "") -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+## `title` vide : pas de bandeau de titre. `area` : la zone que le voile couvre, où la fenêtre se centre.
+func _init(title: String = "", area: Rect2i = ScreenLayout.BOARD_AREA) -> void:
+	theme = PixelTheme.theme()
+	position = Vector2(area.position)
+	size = Vector2(area.size)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	var dim := ColorRect.new()
-	dim.color = DIM_COLOR
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = PixelTheme.DIM
+	_dim.size = size
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dim)
 	_area = CenterContainer.new()
-	_area.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_area.size = size
 	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_area)
-	var panel := PanelContainer.new()
-	_box = panel
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.border_color = CardView.BORDER_COLORS[CardView.Highlight.CLICKABLE]
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", style)
-	_area.add_child(panel)
+	_box = PanelContainer.new()
+	_box.add_theme_stylebox_override("panel", PixelTheme.window_box())
+	_area.add_child(_box)
 	content = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	panel.add_child(content)
+	content.add_theme_constant_override("separation", SEPARATION)
+	_box.add_child(content)
+	_title_strip = PanelContainer.new()
+	_title_strip.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
+	_title_strip.add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL_LIGHT, PixelTheme.PANEL_BORDER, 2))
+	_title_strip.visible = title != ""
+	content.add_child(_title_strip)
 	title_label = Label.new()
 	title_label.text = title
-	title_label.add_theme_font_size_override("font_size", 20)
-	content.add_child(title_label)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_label.add_theme_color_override("font_color", PixelTheme.GOLD)
+	_title_strip.add_child(title_label)
 
 
-## La fenêtre se centre dans la colonne de cette largeur, à droite de l'écran, au lieu du milieu : elle
-## laisse voir le plateau.
-func in_right_column(width: float) -> void:
-	_area.anchor_left = 1.0
-	_area.offset_left = -width
+## La fenêtre se pose à ce rectangle de l'écran (un rectangle du gabarit), au lieu de se centrer ; son
+## contenu commence à `margin` pixels du bord (le titre des fenêtres du gabarit, à 12 px).
+func place_at(rect: Rect2i, margin: int = ScreenLayout.WINDOW_MARGIN) -> void:
+	_area.remove_child(_box)
+	add_child(_box)
+	_box.add_theme_stylebox_override("panel", PixelTheme.window_box(margin))
+	PixelTheme.place(_box, Rect2i(rect.position - Vector2i(position), rect.size))
+
+
+## Avec un voile (par défaut), le plateau s'assombrit derrière la fenêtre ; sans, il reste lisible, et
+## ses clics restent bloqués.
+func set_dimmed(dimmed: bool) -> void:
+	_dim.visible = dimmed
+
+
+func is_dimmed() -> bool:
+	return _dim.visible
+
+
+## Change le titre ; vide, le bandeau disparaît.
+func set_title(text: String) -> void:
+	title_label.text = text
+	_title_strip.visible = text != ""
 
 
 ## Le rectangle de la fenêtre à l'écran, sans le voile qui assombrit le reste.
@@ -66,7 +95,7 @@ func close() -> void:
 
 
 ## Un texte à lire, coupé à cette largeur.
-func add_text(text: String, width: float = 640) -> Label:
+func add_text(text: String, width: float = ScreenLayout.DIALOG_TEXT_WIDTH) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -75,17 +104,27 @@ func add_text(text: String, width: float = 640) -> Label:
 	return label
 
 
-## Une rangée de boutons, de gauche à droite.
-func add_buttons(labels: Array[String]) -> Array[Button]:
+## Un espace qui prend la hauteur libre : dans une fenêtre de taille fixe (place_at), ce qui le suit
+## descend au bas de la fenêtre.
+func add_spacer() -> Control:
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(spacer)
+	return spacer
+
+
+## Une rangée de boutons, centrée.
+func add_buttons(labels: Array[String], button_size: Vector2i = ScreenLayout.DIALOG_BUTTON_SIZE) -> Array[Button]:
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", SEPARATION)
 	content.add_child(row)
 	var buttons: Array[Button] = []
 	for text: String in labels:
 		var button := Button.new()
 		button.text = text
-		button.custom_minimum_size = Vector2(140, 36)
+		button.custom_minimum_size = Vector2(button_size)
 		row.add_child(button)
 		buttons.append(button)
 	return buttons

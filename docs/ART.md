@@ -56,6 +56,23 @@ qui les agrandit, sans lissage.
 - Aucun lissage, ni à l'export ni dans le logiciel de dessin.
 - Aucun texte ni chiffre dans les images : Godot les écrit par-dessus.
 
+**Où ranger les images (fixé en T14)** : le jeu les retrouve par leur nom, sans toucher au code.
+Déposer le fichier suffit, même sans passer par l'éditeur de Godot ; tant qu'une image manque, le jeu
+dessine à sa place une image provisoire de la bonne taille.
+
+| Dossier | Fichiers |
+|---|---|
+| `data/images/interface/` | `carte_mini_<peuple>.png` 40×56, `carte_zoom_<peuple>.png` 120×168, leurs variantes de sort `carte_mini_<peuple>_sort.png` et `carte_zoom_<peuple>_sort.png`, `carte_dos_<peuple>.png` 40×56, `emplacement.png` 44×60, `fenetre_cadre.png` 24×24, `bouton_normal.png`, `bouton_survol.png`, `bouton_appuye.png`, `bouton_desactive.png` 16×16, `fond_portrait_<peuple>.png` 112×96 |
+| `data/images/interface/icones/` | 8×8 : `attaque`, `defense`, `pv`, `portee`, `ressource`, `ressource_vide`, `vol`, `poison`, `hemorragie`, `engage` (`.png`) |
+| `data/images/interface/compteurs/` | 12×12 : `paix_eteint`, `paix_allume`, `conquete_eteint`, `conquete_allume` (`.png`) |
+| `data/images/decors/` | `<terrain>.png` 640×400 (`marecage.png`) |
+| `data/images/cartes/` | `<id>.png` 112×96 et `<id>_vignette.png` 36×36 (section 7) |
+| `data/images/portraits/` | `<id du commandant>.png` 64×64 et `<id>_vignette.png` 36×36 (section 7) |
+
+`<peuple>` vaut `batraciens`, `oiseaux` ou `neutre` (les jetons, qui n'ont pas de variante de sort).
+Les rectangles exacts de l'écran et des cartes sont ceux du gabarit, recopiés dans
+`src/ui/screen_layout.gd`.
+
 ---
 
 ## 3. Palette
@@ -166,6 +183,22 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 - **Les fenêtres et les boutons** : des cadres découpés en 9 morceaux (coins fixes, bords et centre
   étirés), dans les couleurs du peuple du joueur.
 
+**Ce que Godot pose sur les cadres (T14)**, dans cet ordre : le cadre, l'illustration dans sa fenêtre,
+les icônes, puis les chiffres et les textes.
+
+- Sur la mini-carte, les cases du coût et de la portée chevauchent la fenêtre de la vignette : Godot
+  redessine ces deux cases du cadre par-dessus la vignette, puis leur chiffre.
+- Les icônes de statut (poison, hémorragie, engagée, vol) s'alignent en bas à gauche de
+  l'illustration : à partir de (2, 29) tous les 9 px sur la mini-carte, de (6, 106) tous les 10 px
+  sur la carte zoomée. Une carte engagée a aussi son illustration assombrie.
+- Un artéfact n'a que Défense et PV : Godot couvre les cases d'Attaque et de Portée du fond sombre du
+  bandeau (20, 20, 26). Un sort n'a pas de bandeau ; les cadres de sort servent aussi aux
+  commandants, qui n'ont pas de stats.
+- Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, le fond de portrait du
+  peuple (112×96) et le portrait 64×64 centré, posé sur le bas de la fenêtre.
+- Les chiffres sont blancs à la valeur de la carte, dorés au-dessus (un bonus), orangés en dessous (un
+  malus), rouges pour les PV d'une créature blessée ; tous cernés d'un pixel sombre (section 9).
+
 ---
 
 ## 7. Illustrations
@@ -178,9 +211,11 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 - **L'orientation (proposition)** : les Batraciens regardent vers la droite, les Oiseaux vers la gauche.
   D'une carte à l'autre, les deux camps se font face.
 - **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants.
-- **Le nommage (proposition, fixé en T14)** : `data/images/cartes/<id>.png` pour la grande illustration
-  et `data/images/cartes/<id>_vignette.png` pour la vignette ; l'id est celui de la carte dans
-  `data/`.
+- **Le nommage (fixé en T14)** : `data/images/cartes/<id>.png` pour la grande illustration et
+  `data/images/cartes/<id>_vignette.png` pour la vignette ; l'id est celui de la carte dans `data/`
+  (colonne `id` des decks et des jetons). Les commandants : `data/images/portraits/<id>.png` pour le
+  portrait 64×64 et `data/images/portraits/<id>_vignette.png` pour la vignette 36×36 de leur
+  mini-carte ; l'id est celui de `data/commanders.csv`.
 
 ---
 
@@ -199,8 +234,25 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 
 ## 9. Typographie
 
-Godot écrit tous les textes, avec une police pixel sous licence libre, choisie en T14. *(À compléter
-quand la police sera choisie : nom, taille native, licence.)*
+Godot écrit tous les textes avec trois polices pixel sous licence libre, choisies en T14. Elles sont
+rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/fonts/CREDITS.md`.
+
+| Police | Usage | Taille native | Licence |
+|---|---|---|---|
+| m5x7 (Daniel Linssen) | Tout le texte : cartes, consignes, journal, boutons, chiffres | 16 px | CC0 |
+| monogram extended (datagoblin) | Secours de m5x7, pour les signes qui lui manquent : ’ … – — − | 16 px | CC0 |
+| Jacquard 12 (The Soft Type Project) | Les grands titres seulement : l'écran d'avant-combat, Victoire et Défaite | 21 px | SIL OFL 1.1 |
+
+- **Toujours à la taille native**, ou à un multiple entier (le titre de fin du match : Jacquard à
+  42 px). Une taille intermédiaire déforme les lettres.
+- **Une ligne de texte fait 11 px** : m5x7 est remontée de 2 px pour tenir dans les cases ; ses
+  capitales font 7 px de haut.
+- **Import dans Godot** : anticrénelage *None*, hinting *None*, positionnement au sous-pixel
+  *Disabled*, sans police du système en secours. Les fichiers `.import` gardent ces réglages ; un test
+  les vérifie, et vérifie que chaque caractère des textes du jeu existe dans ces polices.
+- **Les chiffres** sur les cartes et les compteurs sont cernés d'un pixel sombre, lisibles sur
+  n'importe quel fond ; leur couleur dit leur état (section 6).
+- **L'italique** (la prédiction de l'Oracle) : m5x7 penchée par Godot, sans police de plus.
 
 ---
 
@@ -214,7 +266,7 @@ quand la police sera choisie : nom, taille native, licence.)*
   - noter quelles images sont générées par IA. Steam demande de le déclarer : à revérifier au moment de
     publier.
 - **Sons, musiques et polices** : la source, l'auteur et la licence de chacun sont notés dans les
-  crédits (T16).
+  crédits (T16). Les polices le sont déjà, dans `data/fonts/CREDITS.md`.
 - **Références visuelles** : *à compléter par Gabriel* (jeux, artistes, planches qui donnent le ton).
 
 ---

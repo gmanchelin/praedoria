@@ -40,6 +40,11 @@ option par défaut, et attendre la validation avant de coder la règle.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
   s'il y a un nul ou une partie en erreur). Comptez environ 4 minutes pour 1 000 parties. Avec
   `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
+- Captures de l'écran (contrôle visuel, sans souris) : `godot --path . -s res://tools/capture_ecran.gd --
+  --dossier=C:/chemin/vers/dossier` (option `--etats=debut,survol,…` pour n'en prendre que
+  certains). Elle joue des situations types (début, survol, texte long, statuts, attaque, réponse,
+  choix, défausse, fenêtre du Grand-Duc, fin, avant-combat) et enregistre chacune en 640×360 et en ×3
+  (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless`.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
 - À chaque push, GitHub Actions lance les tests et une simulation de 100 parties
@@ -62,8 +67,11 @@ src/
   ai/        IA adverse (joue via la même API que le joueur)
   ui/        Scènes et scripts d'affichage, qui lisent l'état du moteur
 data/        Cartes (CSV), scénarios
+  fonts/     Polices pixel et leurs licences (CREDITS.md)
+  images/    Images du jeu, retrouvées par leur nom (docs/ART.md, sections 2 et 7)
 tests/       Tests GUT, un fichier par module du moteur
-docs/        GDD.md, TICKETS.md
+tools/       Outils de développement (captures de l'écran)
+docs/        GDD.md, TICKETS.md, ART.md
 ```
 
 Règles d'architecture, non négociables :
@@ -93,6 +101,25 @@ droite). Les zones affichent ce que l'écran leur donne et lui remontent les cli
 l'écran garde le match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran
 écoute passe par `MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche
 la file d'animations.
+
+L'écran est en pixel art (T14) : 640×360 pixels natifs, agrandis d'un facteur entier par Godot
+(`project.godot` : stretch `viewport`, `integer`, filtre `Nearest`). Ses autres zones :
+`resolution_zone.gd` (zone de résolution), `match_header.gd` (en-tête et bouton Menu),
+`text_box.gd` (boîte de texte qui défile par lignes entières), les fenêtres `modal_panel.gd`,
+`discard_panel.gd`, `deck_order_panel.gd`. Les cartes : `card_view.gd` (mini-carte 40×56 dans son
+emplacement 44×60), `big_card_view.gd` (carte zoomée 120×168), `card_face.gd` (ce qu'une carte montre :
+cadre, coût, stats et leur couleur, icônes de statut) et `card_text.gd` (son texte complet, pour le
+panneau de droite).
+
+- **Les positions** viennent du gabarit (`data/images/gabarits/make_gabarits.py`) et vivent dans un
+  seul fichier, `screen_layout.gd` (`ScreenLayout`) : aucune zone ne code un rectangle en dur.
+- **Les images sont des données** : `image_library.gd` (`ImageLibrary`) les retrouve par leur nom dans
+  `data/images/` (cadres, dos, icônes, compteurs, décor, `cartes/<id>.png`, `portraits/<id>.png`…).
+  Une image qui manque est remplacée par une image provisoire de la bonne taille, dessinée par
+  `placeholder_art.gd` ; un PNG déposé et pas encore importé se lit quand même.
+- **Les polices** (`pixel_theme.gd`, `PixelTheme`, qui construit aussi le thème des contrôles) : m5x7
+  pour le texte, monogram extended en secours, Jacquard 12 pour les grands titres, toujours à leur
+  taille native (16 px, 21 px). Une ligne de texte fait 11 px.
 
 ## Conventions
 

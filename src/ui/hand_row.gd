@@ -1,49 +1,68 @@
 class_name HandRow
-extends ScrollContainer
-## La main d'un joueur, en une rangée centrée : ses cartes face visible si c'est le joueur affiché,
-## leur dos sinon. Une main trop longue défile de côté.
+extends Control
+## La main d'un joueur, en mini-cartes de gauche à droite (gabarit) : en bas de l'écran, face visible,
+## celle du joueur affiché ; en haut, dont seul le bas dépasse, le dos des cartes de l'autre. Huit cartes
+## tiennent côte à côte ; au-delà (avant la défausse de fin de tour), elles se chevauchent.
 ##
-## Un clic sur une carte visible remonte à l'écran (card_clicked), qui décide quoi en faire.
+## Un clic ou un survol d'une carte visible remonte à l'écran, qui décide quoi en faire.
 
 ## Une carte visible de cette main est cliquée.
 signal card_clicked(view: CardView)
+## Une carte de cette main est survolée.
+signal card_hovered(view: CardView)
 
 var _glossary: CardGlossary
-var _row: HBoxContainer
-## Les cartes affichées, dans l'ordre de la main.
+## Les cartes affichées, dans l'ordre de la main. Les vues servent d'une fois sur l'autre : la carte
+## survolée le reste quand la main change.
 var _views: Array[CardView] = []
 ## La main est affichée face visible : chaque carte a sa clé.
 var _face_up: bool = false
 
 
-## `glossary` donne le texte des infobulles des cartes.
+## `glossary` donne le texte des races et des traits des cartes.
 func _init(glossary: CardGlossary) -> void:
 	_glossary = glossary
-	custom_minimum_size = Vector2(0, CardView.CARD_SIZE.y + 4)
-	vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_row = HBoxContainer.new()
-	_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(_row)
+	size = Vector2(ScreenLayout.SCREEN_SIZE)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## La main de ce joueur : face visible (`face_up`), chaque carte a sa clé et se clique ; sinon, on ne
-## voit que leur dos.
+## La main de ce joueur : face visible (`face_up`), en bas de l'écran, chaque carte a sa clé et se
+## clique ; sinon, en haut, on ne voit que le bas de leur dos.
 func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 	_face_up = face_up
-	_views.clear()
-	for child: Node in _row.get_children():
-		child.queue_free()
-	for card: CardInstance in player.hand:
+	var count: int = player.hand.size()
+	while _views.size() > count:
+		var extra: CardView = _views.pop_back()
+		remove_child(extra)
+		extra.queue_free()
+	while _views.size() < count:
 		var view := CardView.new(_glossary)
-		if face_up:
-			view.show_card(game, card, player.index, false)
-			view.key = ActionKeys.card(card)
-			view.clicked.connect(card_clicked.emit)
-		else:
-			view.show_back()
-		_row.add_child(view)
+		view.show_slot = false
+		view.clicked.connect(_on_view_clicked)
+		view.hovered.connect(card_hovered.emit)
+		add_child(view)
 		_views.append(view)
+	var origin: Vector2i = ScreenLayout.HAND_BOTTOM_ORIGIN if face_up else ScreenLayout.HAND_TOP_ORIGIN
+	var step: int = card_step(count)
+	for index: int in count:
+		var view: CardView = _views[index]
+		if face_up:
+			view.show_card(game, player.hand[index], player.index, false)
+			view.key = ActionKeys.card(player.hand[index])
+		else:
+			view.show_back(player.index)
+			view.key = ""
+			view.set_highlight(CardView.Highlight.NONE)
+			view.set_dimmed(false)
+		view.position = Vector2(ScreenLayout.slot_for_card(origin + Vector2i(index * step, 0)))
+
+
+## L'écart entre deux cartes d'une main de `count` cartes : celui du gabarit, ou moins pour qu'elles
+## tiennent dans sa largeur.
+static func card_step(count: int) -> int:
+	if count <= 1:
+		return ScreenLayout.HAND_STEP
+	return mini(ScreenLayout.HAND_STEP, (ScreenLayout.HAND_WIDTH - ScreenLayout.CARD_SIZE.x) / (count - 1))
 
 
 ## Les cartes affichées : la main face visible, ou leur dos.
@@ -57,3 +76,8 @@ func keyed_views() -> Array[CardView]:
 	if _face_up:
 		return _views.duplicate()
 	return []
+
+
+func _on_view_clicked(view: CardView) -> void:
+	if _face_up:
+		card_clicked.emit(view)

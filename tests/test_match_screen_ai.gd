@@ -289,6 +289,9 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 		screen.perform(actions[rng.randi_range(0, actions.size() - 1)])
 	assert_true(screen.game.state.is_over(), "la partie se termine")
 	assert_true(screen.is_end_panel_open())
+	# Le grand titre de la fin, vu par le joueur : sa victoire, ou sa défaite face à l'IA.
+	var lost: bool = screen.game.state.winner_index == screen.ai_player_index
+	assert_eq(screen.end_title_text(), MatchScreen.DEFEAT_TITLE if lost else MatchScreen.VICTORY_TITLE)
 	for result: ActionResult in results:
 		assert_true(result.ok, result.reason)
 

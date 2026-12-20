@@ -1,123 +1,215 @@
 class_name PhaseBar
-extends VBoxContainer
-## Le bandeau de phase, entre les deux moitiés du plateau : le tour, le joueur actif et la phase, les
-## boutons (annuler, échanger les commandants, passer, terminer la phase), puis la consigne (ce que le
-## moteur attend) et le message d'un clic qui ne mène à rien.
+extends Control
+## Le déroulement du tour, en trois places de l'écran :
+## - le bandeau de phase, entre les deux moitiés du plateau (gabarit) : le tour, le joueur actif et la
+##   phase ; deux flèches dorées pointent vers la moitié du joueur actif ;
+## - la consigne, dans la boîte à droite du plateau, sous la zone de résolution : ce que le moteur
+##   attend, l'aide (que cliquer) et le message d'un clic qui ne mène à rien ;
+## - le bouton du bas à gauche (gabarit, « Fin de phase ») : il annule les éléments choisis s'il y en a,
+##   sinon il termine la phase, ou passe (refuse le Têtard, renonce à l'attaque) quand c'est ce que le
+##   moteur propose.
 ##
-## Il affiche ce que lui donne l'écran. Ses boutons remontent à l'écran : « Annuler » annule les
-## éléments choisis (cancel_clicked), les autres se cliquent par leur clé (key_clicked, ActionKeys).
+## Il affiche ce que lui donne l'écran. Son bouton remonte à l'écran : « Annuler » annule les éléments
+## choisis (cancel_clicked), les autres se cliquent par leur clé (key_clicked, ActionKeys).
 
 ## Un bouton qui joue une action est cliqué : sa clé (ActionKeys).
 signal key_clicked(key: String)
 ## « Annuler » est cliqué.
 signal cancel_clicked
 
-const NOTICE_COLOR: Color = Color(1.0, 0.5, 0.45)
 const PHASE_NAMES: Dictionary[MatchState.Phase, String] = {
 	MatchState.Phase.NOT_STARTED: "Avant le match",
 	MatchState.Phase.DRAW: "Pioche",
-	MatchState.Phase.MAIN: "Phase principale",
-	MatchState.Phase.COMBAT: "Phase de combat",
+	MatchState.Phase.MAIN: "Principale",
+	MatchState.Phase.COMBAT: "Combat",
 	MatchState.Phase.END: "Fin de tour",
 }
+## Le nom d'un peuple dans le bandeau, sans « Peuple du » : « Grand-Étang », « Prédateurs Aériens ».
+const PEOPLE_PREFIXES: Array[String] = ["Peuple des ", "Peuple du ", "Peuple de la ", "Peuple de l'", "Peuple "]
+const SEPARATOR: String = " · "
+const END_PHASE_TEXT: String = "Fin de phase"
+const CANCEL_TEXT: String = "Annuler"
+## Le bouton passe : ses mots courts, selon ce que le moteur attend ; le texte entier de l'action est
+## dans son infobulle.
+const PASS_TEXTS: Dictionary[MatchState.Decision, String] = {
+	MatchState.Decision.TERRAIN_TOKEN: "Refuser",
+	MatchState.Decision.NEW_ATTACK_TARGET: "Renoncer",
+}
+const PASS_TEXT: String = "Passer"
+## Les flèches du bandeau : un triangle de 7 px de large, à 4 px des bords.
+const ARROW_HALF_WIDTH: int = 3
+const ARROW_HEIGHT: int = 4
+const ARROW_INSET: int = 6
 
-var _phase_label: Label
-var _instruction_label: Label
-var _notice_label: Label
-var _end_phase_button: Button
-var _swap_button: Button
-var _pass_button: Button
-var _cancel_button: Button
+## Le joueur dont la moitié est en haut de l'écran.
+var top_player_index: int = 1
+var _band_text: String = ""
+var _active_player: int = -1
+var _instruction: String = ""
+var _hint: String = ""
+var _notice: String = ""
+var _instruction_box: TextBox
+var _button: Button
+## Ce que fait le bouton : annuler, ou cliquer cette clé.
+var _button_key: String = ""
+var _button_cancels: bool = false
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 2)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	add_child(top)
-	_phase_label = Label.new()
-	_phase_label.add_theme_font_size_override("font_size", MatchScreen.TITLE_FONT_SIZE)
-	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_phase_label)
-	_cancel_button = _bar_button(top, "Annuler", cancel_clicked.emit)
-	_swap_button = _bar_button(top, "Échanger les commandants", key_clicked.emit.bind(ActionKeys.SWAP_BUTTON))
-	_pass_button = _bar_button(top, "Passer", key_clicked.emit.bind(ActionKeys.PASS_BUTTON))
-	_end_phase_button = _bar_button(top, "Terminer la phase", key_clicked.emit.bind(ActionKeys.END_PHASE_BUTTON))
-	var bottom := HBoxContainer.new()
-	add_child(bottom)
-	_instruction_label = Label.new()
-	_instruction_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_instruction_label.clip_text = true
-	bottom.add_child(_instruction_label)
-	_notice_label = Label.new()
-	_notice_label.add_theme_color_override("font_color", NOTICE_COLOR)
-	bottom.add_child(_notice_label)
+	# Le thème d'abord : la taille d'un bouton se borne à celle de son texte, dans sa police.
+	theme = PixelTheme.theme()
+	size = Vector2(ScreenLayout.SCREEN_SIZE)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_instruction_box = TextBox.new()
+	_instruction_box.position = Vector2(ScreenLayout.INSTRUCTION_BOX.position)
+	_instruction_box.size = Vector2(ScreenLayout.INSTRUCTION_BOX.size)
+	add_child(_instruction_box)
+	_button = Button.new()
+	_button.text = END_PHASE_TEXT
+	_button.disabled = true
+	_button.focus_mode = Control.FOCUS_NONE
+	_button.pressed.connect(_on_button_pressed)
+	add_child(_button)
+	PixelTheme.place(_button, ScreenLayout.END_PHASE_BUTTON)
 
 
-## Le tour, le joueur actif et la phase ; `decider`, s'il n'est pas vide, est le joueur qui doit
-## décider alors que ce n'est pas son tour. Le bouton de fin de phase nomme la phase qu'il termine.
-func show_phase(state: MatchState, names: Array[String], decider: String) -> void:
-	var text: String = "Tour %d    ·    %s    ·    %s" % [
-		state.turn_number, names[state.active_player_index], PHASE_NAMES[state.phase]
+## Le tour, le joueur actif et la phase. `decider`, s'il n'est pas vide, est le joueur qui doit décider
+## alors que ce n'est pas son tour : la consigne le nomme déjà, le bandeau garde le joueur actif.
+func show_phase(state: MatchState, names: Array[String], _decider: String = "") -> void:
+	_active_player = state.active_player_index
+	_band_text = "Tour %d%s%s%s%s" % [
+		state.turn_number, SEPARATOR, short_people_name(names[state.active_player_index]), SEPARATOR,
+		PHASE_NAMES[state.phase],
 	]
-	if decider != "":
-		text += "    ·    à %s de décider" % decider
-	_phase_label.text = text
-	_end_phase_button.text = (
-		"Terminer la phase de combat" if state.phase == MatchState.Phase.COMBAT
-		else "Terminer la phase principale"
-	)
+	queue_redraw()
 
 
 ## Ce que le moteur attend, en une phrase.
 func show_instruction(text: String) -> void:
-	_instruction_label.text = text
+	_instruction = text
+	_update_box()
+
+
+## Que cliquer, en plus discret sous la consigne.
+func show_hint(text: String) -> void:
+	_hint = text
+	_update_box()
 
 
 ## Le message d'un clic qui ne mène à rien, ou d'une action refusée ; vide, aucun.
 func show_notice(text: String) -> void:
-	_notice_label.text = text
+	_notice = text
+	_update_box()
 
 
-## Chaque bouton s'active si le sélecteur attend son clic ; « Annuler », s'il y a des éléments choisis.
+## Le bouton : « Annuler » s'il y a des éléments choisis ; sinon terminer la phase, ou passer, si le
+## sélecteur attend ce clic ; sinon grisé.
 func show_buttons(picker: ActionPicker, game: Match) -> void:
 	var clickable: Dictionary[String, bool] = picker.clickable_keys()
-	_end_phase_button.disabled = not clickable.has(ActionKeys.END_PHASE_BUTTON)
-	_swap_button.disabled = not clickable.has(ActionKeys.SWAP_BUTTON)
-	_pass_button.disabled = not clickable.has(ActionKeys.PASS_BUTTON)
-	_pass_button.text = _pass_button_text(picker, game)
-	_cancel_button.disabled = picker.selected.is_empty()
+	_button_cancels = not picker.selected.is_empty()
+	_button_key = ""
+	_button.tooltip_text = ""
+	if _button_cancels:
+		_button.text = CANCEL_TEXT
+	elif clickable.has(ActionKeys.END_PHASE_BUTTON):
+		_button.text = END_PHASE_TEXT
+		_button_key = ActionKeys.END_PHASE_BUTTON
+		_button.tooltip_text = _action_text(picker, game, MatchAction.Kind.END_PHASE)
+	elif clickable.has(ActionKeys.PASS_BUTTON):
+		_button.text = PASS_TEXTS.get(game.awaited_decision(), PASS_TEXT)
+		_button_key = ActionKeys.PASS_BUTTON
+		_button.tooltip_text = _action_text(picker, game, MatchAction.Kind.PASS)
+	else:
+		_button.text = END_PHASE_TEXT
+	_button.disabled = not _button_cancels and _button_key == ""
 
 
 ## Plus aucun bouton ne répond.
 func disable_buttons() -> void:
-	for button: Button in [_end_phase_button, _swap_button, _pass_button, _cancel_button]:
-		button.disabled = true
+	_button_cancels = false
+	_button_key = ""
+	_button.disabled = true
 
 
 func phase_text() -> String:
-	return _phase_label.text
+	return _band_text
 
 
 func instruction_text() -> String:
-	return _instruction_label.text
+	return _instruction
+
+
+func hint_text() -> String:
+	return _hint
 
 
 func notice_text() -> String:
-	return _notice_label.text
+	return _notice
 
 
-## Le texte du bouton : celui de l'action qu'il joue (refuser le Têtard, renoncer à l'attaque…).
-static func _pass_button_text(picker: ActionPicker, game: Match) -> String:
+func button() -> Button:
+	return _button
+
+
+func instruction_box() -> TextBox:
+	return _instruction_box
+
+
+## Le nom d'un peuple sans « Peuple du » : « Peuple du Grand-Étang » donne « Grand-Étang ».
+static func short_people_name(people: String) -> String:
+	for prefix: String in PEOPLE_PREFIXES:
+		if people.begins_with(prefix):
+			return people.trim_prefix(prefix)
+	return people
+
+
+func _draw() -> void:
+	var band := Rect2(ScreenLayout.PHASE_BAND)
+	draw_rect(band, PixelTheme.PANEL)
+	draw_rect(band, PixelTheme.PANEL_BORDER, false, 1.0)
+	PixelTheme.draw_centered_text(self, band, _band_text, PixelTheme.TEXT)
+	if _active_player < 0:
+		return
+	var up: bool = _active_player == top_player_index
+	for x: float in [band.position.x + ARROW_INSET, band.end.x - ARROW_INSET - 2 * ARROW_HALF_WIDTH - 1]:
+		_draw_arrow(Vector2(x, band.position.y + floorf((band.size.y - ARROW_HEIGHT) / 2.0)), up)
+
+
+## Un triangle plein, pixel par pixel : pointe en haut (`up`) ou en bas.
+func _draw_arrow(top_left: Vector2, up: bool) -> void:
+	for row: int in ARROW_HEIGHT:
+		var half: int = row if up else ARROW_HEIGHT - 1 - row
+		var rect := Rect2(top_left + Vector2(ARROW_HALF_WIDTH - half, row), Vector2(2 * half + 1, 1))
+		draw_rect(rect, PixelTheme.GOLD)
+
+
+func _update_box() -> void:
+	var lines: Array[String] = [_escaped(_instruction)]
+	if _hint != "":
+		lines.append(_colored(_hint, PixelTheme.TEXT_MUTED))
+	if _notice != "":
+		lines.append(_colored(_notice, PixelTheme.NOTICE))
+	_instruction_box.set_text("\n".join(lines))
+
+
+func _on_button_pressed() -> void:
+	if _button_cancels:
+		cancel_clicked.emit()
+	elif _button_key != "":
+		key_clicked.emit(_button_key)
+
+
+## Le texte entier de l'action de ce type que propose le sélecteur (« Refuser le Têtard du terrain »).
+static func _action_text(picker: ActionPicker, game: Match, kind: MatchAction.Kind) -> String:
 	for action: MatchAction in picker.actions:
-		if action.kind == MatchAction.Kind.PASS:
+		if action.kind == kind:
 			return ActionLabels.of(action, game)
-	return "Passer"
+	return ""
 
 
-func _bar_button(parent: Control, text: String, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.pressed.connect(on_pressed)
-	parent.add_child(button)
-	return button
+static func _colored(text: String, color: Color) -> String:
+	return "[color=#%s]%s[/color]" % [color.to_html(false), _escaped(text)]
+
+
+static func _escaped(text: String) -> String:
+	return text.replace("[", "[lb]")

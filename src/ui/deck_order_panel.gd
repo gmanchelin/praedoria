@@ -1,38 +1,39 @@
 class_name DeckOrderPanel
 extends ModalPanel
 ## La fenêtre où le joueur remet sur son deck, dans l'ordre de son choix, les cartes qu'il regarde
-## (Bubos, Grand-Duc Stratège). Il clique les cartes dans l'ordre : chacune prend son numéro, 1 sur le dessus
-## du deck, la prochaine piochée. Recliquer une carte la retire, et les suivantes remontent d'un numéro.
-## « Confirmer » s'active quand toutes sont numérotées.
+## (Bubos, Grand-Duc Stratège). Il clique les cartes dans l'ordre : chacune prend son numéro, 1 sur le
+## dessus du deck, la prochaine piochée. Recliquer une carte la retire, et les suivantes remontent d'un
+## numéro. « Confirmer » s'active quand toutes sont numérotées.
 ##
-## La fenêtre ne connaît aucune règle : elle émet l'ordre choisi, et l'écran joue l'action du moteur
+## La fenêtre suit le gabarit (fenetre_grand_duc) : les cartes en grand format, côte à côte, sous le
+## titre. Elle ne connaît aucune règle : elle émet l'ordre choisi, et l'écran joue l'action du moteur
 ## qui remet les cartes dans cet ordre.
 
 signal confirmed(order: Array[CardInstance])
+## Une carte de la fenêtre est survolée : le panneau de droite donne son texte.
+signal card_hovered(view: BigCardView)
 
-const TITLE: String = "Remettre sur le deck"
-const QUESTION: String = (
-	"Cliquez les cartes dans l'ordre où vous les piocherez : la 1 va sur le dessus du deck."
-	+ " Recliquez une carte pour la retirer."
-)
+const TITLE: String = "Cliquez les cartes dans l'ordre de pioche : la 1 va sur le dessus."
 const CONFIRM_TEXT: String = "Confirmer"
 
 var _glossary: CardGlossary
 var _cards: Array[CardInstance] = []
 ## Les cartes numérotées, dans l'ordre : la première a le numéro 1.
 var _selected: Array[CardInstance] = []
-var _views: Array[CardView] = []
-var _row: HBoxContainer
+var _views: Array[BigCardView] = []
+var _row: Control
 var _confirm_button: Button
 
 
 func _init(glossary: CardGlossary) -> void:
 	super(TITLE)
 	_glossary = glossary
-	add_text(QUESTION)
-	_row = HBoxContainer.new()
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.add_theme_constant_override("separation", 12)
+	place_at(ScreenLayout.DECK_ORDER_WINDOW)
+	_row = Control.new()
+	var title_bottom: int = ScreenLayout.DECK_ORDER_TITLE.end.y + SEPARATION
+	_row.custom_minimum_size = Vector2(
+		ScreenLayout.DECK_ORDER_TITLE.size.x, ScreenLayout.DECK_ORDER_BUTTON.position.y - title_bottom - SEPARATION
+	)
 	content.add_child(_row)
 	_confirm_button = add_buttons([CONFIRM_TEXT])[0]
 	_confirm_button.pressed.connect(confirm)
@@ -42,13 +43,18 @@ func _init(glossary: CardGlossary) -> void:
 func show_cards(game: Match, cards: Array[CardInstance], owner_index: int) -> void:
 	_cards = cards.duplicate()
 	_selected.clear()
-	for view: CardView in _views:
+	for view: BigCardView in _views:
 		view.queue_free()
 	_views.clear()
-	for card: CardInstance in _cards:
-		var view := CardView.new(_glossary)
-		view.show_card(game, card, owner_index, false)
+	# Moins de trois cartes (un deck presque vide) : elles restent centrées.
+	var width: int = _cards.size() * ScreenLayout.DECK_ORDER_STEP - (ScreenLayout.DECK_ORDER_STEP - ScreenLayout.BIG_CARD_SIZE.x)
+	var left: int = (ScreenLayout.DECK_ORDER_TITLE.size.x - width) / 2
+	for index: int in _cards.size():
+		var view := BigCardView.new(_glossary)
+		view.show_card(game, _cards[index], owner_index, false)
+		view.position = Vector2(left + index * ScreenLayout.DECK_ORDER_STEP, 0)
 		view.clicked.connect(_on_card_clicked)
+		view.hovered.connect(card_hovered.emit)
 		_row.add_child(view)
 		_views.append(view)
 	_update()
@@ -83,7 +89,7 @@ func is_confirm_enabled() -> bool:
 
 
 ## Les cartes affichées, dans l'ordre où le moteur les a montrées.
-func card_views() -> Array[CardView]:
+func card_views() -> Array[BigCardView]:
 	return _views.duplicate()
 
 
@@ -93,12 +99,12 @@ func confirm() -> void:
 		confirmed.emit(order())
 
 
-func _on_card_clicked(view: CardView) -> void:
+func _on_card_clicked(view: BigCardView) -> void:
 	toggle(view.card)
 
 
 func _update() -> void:
-	for view: CardView in _views:
+	for view: BigCardView in _views:
 		var number: int = number_of(view.card)
 		view.set_badge(str(number) if number > 0 else "")
 		view.set_highlight(CardView.Highlight.SELECTED if number > 0 else CardView.Highlight.CLICKABLE)

@@ -1,0 +1,25 @@
+class_name WindowMode
+extends RefCounted
+## Le jeu se lance en plein écran (project.godot) ; F11 passe en fenêtre de 1280×720 (l'écran de
+## 640×360 agrandi ×2), et revient au plein écran. L'image s'agrandit toujours d'un facteur entier, avec
+## des bandes noires autour si l'écran n'est pas un multiple de 640×360.
+
+const WINDOWED_SIZE: Vector2i = Vector2i(1280, 720)
+
+
+static func is_fullscreen() -> bool:
+	var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	return mode in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+## Plein écran ou fenêtre, l'un après l'autre. Sans affichage (les tests, la simulation), rien ne change.
+static func toggle() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if is_fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(WINDOWED_SIZE)
+		var screen: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+		DisplayServer.window_set_position(screen.position + (screen.size - WINDOWED_SIZE) / 2)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)

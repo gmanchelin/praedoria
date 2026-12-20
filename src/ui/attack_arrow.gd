@@ -7,15 +7,16 @@ extends Control
 ## Elle relie deux vues de l'écran, pas deux cartes : l'écran lui dit lesquelles, et les change quand
 ## l'attaquant ou la cible changent de place (follow).
 
-const COLOR: Color = Color(1.0, 0.36, 0.22)
+## En pixel art (écran de 640×360) : un trait de 2 px cerné d'un pixel sombre, sans anticrénelage.
+const COLOR: Color = PixelTheme.RED
 ## Un liseré sombre détache la flèche des cartes qu'elle survole.
-const OUTLINE_COLOR: Color = Color(0.08, 0.02, 0.01, 0.85)
-const WIDTH: float = 6.0
-const OUTLINE_WIDTH: float = 3.0
-const HEAD_LENGTH: float = 24.0
-const HEAD_HALF_WIDTH: float = 15.0
+const OUTLINE_COLOR: Color = PixelTheme.OUTLINE
+const WIDTH: float = 2.0
+const OUTLINE_WIDTH: float = 1.0
+const HEAD_LENGTH: float = 8.0
+const HEAD_HALF_WIDTH: float = 5.0
 ## La pointe entre un peu dans la carte visée, pour qu'on voie laquelle elle désigne.
-const HEAD_INSET: float = 14.0
+const HEAD_INSET: float = 5.0
 const GROW_SECONDS: float = 0.3
 ## Une fois l'attaque finie, la flèche reste encore ce temps, puis s'efface.
 const LINGER_SECONDS: float = 0.8
@@ -137,13 +138,21 @@ func _draw() -> void:
 	var head_base: Vector2 = tip - direction * head_length
 	var normal: Vector2 = direction.orthogonal() * HEAD_HALF_WIDTH * head_length / HEAD_LENGTH
 	var head := PackedVector2Array([tip, head_base + normal, head_base - normal])
-	var head_outline: PackedVector2Array = head.duplicate()
-	head_outline.append(tip)
-	draw_line(start, head_base, OUTLINE_COLOR, WIDTH + 2.0 * OUTLINE_WIDTH, true)
-	draw_polyline(head_outline, OUTLINE_COLOR, 2.0 * OUTLINE_WIDTH, true)
+	draw_line(start, head_base, OUTLINE_COLOR, WIDTH + 2.0 * OUTLINE_WIDTH)
+	draw_colored_polygon(_grown(head, OUTLINE_WIDTH), OUTLINE_COLOR)
 	# Le trait entre un peu sous la pointe : pas de jour entre les deux.
-	draw_line(start, head_base + direction, COLOR, WIDTH, true)
+	draw_line(start, head_base + direction, COLOR, WIDTH)
 	draw_colored_polygon(head, COLOR)
+
+
+## Ce triangle, agrandi de `amount` pixels autour de son centre : le liseré de la pointe.
+static func _grown(triangle: PackedVector2Array, amount: float) -> PackedVector2Array:
+	var center: Vector2 = (triangle[0] + triangle[1] + triangle[2]) / 3.0
+	var grown := PackedVector2Array()
+	for point: Vector2 in triangle:
+		var away: Vector2 = point - center
+		grown.append(point + away.normalized() * amount * 2.0)
+	return grown
 
 
 func _local_rect(view: Control) -> Rect2:

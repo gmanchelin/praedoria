@@ -1,0 +1,409 @@
+extends SceneTree
+## Captures de l'écran du match (T14), pour juger le rendu sans jouer. À lancer en fenêtre (pas en
+## headless, qui ne dessine rien), depuis la racine du projet :
+##   godot --path . -s res://tools/capture_ecran.gd -- --dossier=C:/chemin/des/captures
+## Option : --etats=debut,milieu pour ne capturer que ces états (voir STATES).
+##
+## L'outil monte l'écran du match avec une graine fixe, l'amène dans chaque état de STATES, puis
+## enregistre l'image du viewport (640×360 natifs) dans `<état>.png`, et la même agrandie ×3 sans
+## lissage dans `<état>_x3.png` (ce que voit le joueur en 1080p). Il est déterministe : la graine,
+## les choix des deux camps (l'IA du jeu joue aussi le joueur) et les cartes posées pour l'occasion
+## sont fixes. Il n'écrit aucun journal de partie et coupe le son.
+##
+## Ajouter un état : une entrée dans STATES (son nom de fichier et la méthode qui le prépare), et
+## cette méthode, qui reçoit un écran neuf, son match lancé ou non selon l'état.
+
+const FOLDER_ARGUMENT: String = "--dossier="
+const STATES_ARGUMENT: String = "--etats="
+const MAIN_SCENE: String = "res://src/ui/main.tscn"
+const SEED: int = 3
+const BATRACHIANS: int = 0
+const BIRDS: int = 1
+## Les images à laisser passer avant une capture : les conteneurs se placent, les fenêtres s'ouvrent.
+const SETTLE_FRAMES: int = 6
+## Le temps de laisser finir les animations courtes (flèche d'une attaque, survol).
+const ANIMATION_SECONDS: float = 0.5
+## L'agrandissement de la seconde image : ×3, un pixel du jeu en 1080p.
+const UPSCALE: int = 3
+## La fenêtre de l'outil : assez petite pour ne pas couvrir l'écran ; la capture n'en dépend pas.
+const WINDOW_SIZE: Vector2i = Vector2i(1280, 720)
+## Garde-fou des boucles qui font avancer le match.
+const MAX_STEPS: int = 3000
+## Le tour où l'état « milieu » s'arrête, au début de la phase principale du joueur.
+const MIDDLE_TURN: int = 8
+
+## Chaque état : son nom de fichier, puis la méthode qui le prépare. L'ordre est celui des captures.
+const STATES: Array[Array] = [
+	["avant_combat", "_prepare_pre_combat"],
+	["debut", "_prepare_start"],
+	["milieu", "_prepare_middle"],
+	["survol", "_prepare_hover"],
+	["texte_long", "_prepare_long_text"],
+	["statuts", "_prepare_statuses"],
+	["attaque", "_prepare_attack"],
+	["reponse", "_prepare_response"],
+	["choix", "_prepare_choice"],
+	["defausse", "_prepare_discard"],
+	["grand_duc", "_prepare_deck_order"],
+	["fin", "_prepare_end"],
+]
+
+var _folder: String = ""
+var _wanted: Array[String] = []
+var _screen: MatchScreen = null
+var _cards: Dictionary[String, CardData] = {}
+
+
+func _initialize() -> void:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with(FOLDER_ARGUMENT):
+			_folder = argument.trim_prefix(FOLDER_ARGUMENT)
+		elif argument.begins_with(STATES_ARGUMENT):
+			_wanted.assign(argument.trim_prefix(STATES_ARGUMENT).split(",", false))
+	if _folder == "":
+		printerr("Indiquez le dossier des captures : -- --dossier=C:/chemin/des/captures")
+		quit(1)
+		return
+	DirAccess.make_dir_recursive_absolute(_folder)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), true)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(WINDOW_SIZE)
+	for path: String in ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]:
+		for card: CardData in CardLoader.new().load_file(path):
+			_cards[card.id] = card
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var saved: int = 0
+	for state: Array in STATES:
+		var file_name: String = state[0]
+		if not _wanted.is_empty() and not _wanted.has(file_name):
+			continue
+		await _new_screen()
+		await call(state[1])
+		await _settle()
+		_save(file_name)
+		saved += 1
+	print("Captures : %d image(s) dans %s" % [saved, _folder])
+	quit(0)
+
+
+# --- États ---------------------------------------------------------------------------------------
+
+
+## L'écran d'avant-combat : l'Oracle, les objectifs et les commandants.
+func _prepare_pre_combat() -> void:
+	_screen.start_new_match(SEED)
+
+
+## Le début du match : l'IA a joué son premier tour, le joueur a la main.
+func _prepare_start() -> void:
+	_launch()
+	_let_ai_play()
+
+
+## Le milieu du match : les deux camps jouent (l'IA du jeu joue aussi le joueur) jusqu'au tour
+## MIDDLE_TURN, au début de la phase principale du joueur.
+func _prepare_middle() -> void:
+	_launch()
+	_play_until(func(game: Match) -> bool:
+		return (
+			game.state.turn_number >= MIDDLE_TURN and game.state.phase == MatchState.Phase.MAIN
+			and game.state.active_player_index == BATRACHIANS and _awaits_human(MatchState.Decision.PLAY)
+		)
+	)
+
+
+## Le milieu du match, la souris sur une créature du joueur : sa carte zoomée et son texte complet.
+func _prepare_hover() -> void:
+	_prepare_middle()
+	var target: CardView = _first_occupied_slot(BATRACHIANS)
+	if target == null:
+		target = _screen.hand_views(BATRACHIANS)[0]
+	await _hover(target)
+
+
+## La souris sur la carte au texte le plus long : effet, traits et glossaire dans la boîte de texte.
+func _prepare_long_text() -> void:
+	_launch()
+	_let_ai_play()
+	_click(ActionKeys.PASS_BUTTON)
+	var batrachians: PlayerState = _screen.game.state.players[BATRACHIANS]
+	batrachians.hand.append(CardInstance.new(_cards["axolotl_regenerant"]))
+	batrachians.hand.append(CardInstance.new(_cards["dendrobate"]))
+	_refresh()
+	var hand: Array[CardView] = _screen.hand_views(BATRACHIANS)
+	await _hover(hand[hand.size() - 2])
+
+
+## Des créatures blessées, renforcées, affaiblies, empoisonnées, en hémorragie et engagées, des deux
+## côtés, et des artéfacts : tout ce que montre une mini-carte.
+func _prepare_statuses() -> void:
+	_launch()
+	_let_ai_play()
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var birds: PlayerState = game.state.players[BIRDS]
+	_clear_board(batrachians)
+	_clear_board(birds)
+	var toad: CardInstance = _put(batrachians, "crapaud_a_peau_toxique", Board.Line.FRONT, 0)
+	toad.damage = 2
+	var guard: CardInstance = _put(batrachians, "salamandre_gardienne", Board.Line.FRONT, 1)
+	guard.poisoned = true
+	guard.tapped = true
+	var buffalo: CardInstance = _put(batrachians, "crapaud_buffle", Board.Line.FRONT, 2)
+	buffalo.hemorrhaging = true
+	buffalo.damage = 1
+	_put(batrachians, "palissade_de_roseaux", Board.Line.BACK, 0)
+	_put(batrachians, "grande_salamandre_ancestrale", Board.Line.BACK, 2)
+	var kite: CardInstance = _put(birds, "milan_depeceur", Board.Line.FRONT, 0)
+	kite.poisoned = true
+	kite.hemorrhaging = true
+	kite.tapped = true
+	_put(birds, "balbuzard_pecheur", Board.Line.FRONT, 1)
+	var eagle: CardInstance = _put(birds, "aigle_royal", Board.Line.FRONT, 2)
+	eagle.damage = 5
+	_put(birds, "nid_de_guet", Board.Line.BACK, 1)
+	_put(birds, "hibou_grand_duc", Board.Line.BACK, 2)
+	_refresh()
+	await _hover(_screen.slot_view(BIRDS, Board.Line.FRONT, 0))
+
+
+## Une attaque de l'IA, sa flèche tracée, que le joueur ne peut pas contrer.
+func _prepare_attack() -> void:
+	_prepare_middle()
+	var game: Match = _screen.game
+	var frog: CardInstance = _ensure_creature(game.state.players[BATRACHIANS], "grenouille_sentinelle")
+	var bird: CardInstance = _ensure_creature(game.state.players[BIRDS], "buse_chasseresse")
+	game.state.players[BIRDS].hand.clear()
+	_refresh()
+	_click(ActionKeys.END_PHASE_BUTTON)
+	for action: MatchAction in _screen.picker.actions:
+		if action.kind == MatchAction.Kind.ATTACK and action.card == frog and action.target == bird:
+			_screen.perform(action)
+			break
+	_let_ai_play()
+	await create_timer(ANIMATION_SECONDS).timeout
+
+
+## La question de la réponse : l'IA attaque, le joueur a un sort rapide en main.
+func _prepare_response() -> void:
+	_prepare_middle()
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	_ensure_creature(batrachians, "grenouille_sentinelle")
+	_ensure_creature(game.state.players[BIRDS], "buse_chasseresse")
+	batrachians.hand.append(CardInstance.new(_cards["repli_dans_le_grand_etang"]))
+	_refresh()
+	# Le joueur finit son tour sans rien jouer, et passe chaque fenêtre jusqu'à une attaque adverse.
+	for _step: int in MAX_STEPS:
+		if game.state.is_over() or (_awaits_human(MatchState.Decision.RESPOND) and game.pending_attacker() != null):
+			break
+		if _awaits_human(MatchState.Decision.PLAY):
+			batrachians.resources = maxi(batrachians.resources, 1)
+			_click(ActionKeys.END_PHASE_BUTTON)
+		elif _screen.is_ai_thinking():
+			_screen.finish_ai_thinking()
+		else:
+			_click(ActionKeys.PASS_BUTTON)
+	await create_timer(ANIMATION_SECONDS).timeout
+
+
+## La question « Que voulez-vous faire ? » : le Troubadour, en ligne arrière, peut attaquer la Buse ou
+## la viser de sa capacité (comme dans test_match_screen).
+func _prepare_choice() -> void:
+	_prepare_middle()
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var birds: PlayerState = game.state.players[BIRDS]
+	_clear_board(batrachians)
+	_put(batrachians, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var troubadour: CardInstance = _put(batrachians, "troubadour_batracien", Board.Line.BACK, 1)
+	var target: CardInstance = _put(birds, "buse_chasseresse", Board.Line.FRONT, 1)
+	_refresh()
+	_click(ActionKeys.END_PHASE_BUTTON)
+	var ability := MatchAction.new(MatchAction.Kind.ACTIVATE, BATRACHIANS)
+	ability.card = troubadour
+	ability.targets = EffectTargets.on(target)
+	var actions: Array[MatchAction] = _screen.picker.actions.duplicate()
+	actions.append(ability)
+	_screen.picker = ActionPicker.new(actions, game)
+	_screen.click_key(ActionKeys.card(troubadour))
+	_screen.click_key(ActionKeys.card(target))
+
+
+## La défausse du joueur, ouverte en grand : vingt cartes, plus que les trois rangées de la fenêtre.
+func _prepare_discard() -> void:
+	_launch()
+	_let_ai_play()
+	_click(ActionKeys.PASS_BUTTON)
+	var batrachians: PlayerState = _screen.game.state.players[BATRACHIANS]
+	var ids: Array[String] = _cards.keys()
+	for index: int in 20:
+		batrachians.discard.append(CardInstance.new(_cards[ids[index % ids.size()]]))
+	_refresh()
+	_open_discard(BATRACHIANS)
+
+
+## La fenêtre où le joueur remet les cartes regardées sur son deck : il en a numéroté une.
+func _prepare_deck_order() -> void:
+	_launch()
+	_let_ai_play()
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	for id: String in ["eclosion", "crapaud_buffle", "grande_salamandre_ancestrale"]:
+		batrachians.deck.append(CardInstance.new(_cards[id]))
+	_click(ActionKeys.PASS_BUTTON)
+	_look_at_deck(game)
+	_let_ai_play()
+	var views: Array[BigCardView] = _screen.deck_order_panel().card_views()
+	if not views.is_empty():
+		views[1].clicked.emit(views[1])
+
+
+## La fin du match : les deux camps jouent jusqu'à la victoire de l'un d'eux.
+func _prepare_end() -> void:
+	_launch()
+	_play_until(func(game: Match) -> bool: return game.state.is_over())
+
+
+# --- Outils --------------------------------------------------------------------------------------
+
+
+func _new_screen() -> void:
+	if _screen != null:
+		_screen.queue_free()
+		await process_frame
+	_screen = (load(MAIN_SCENE) as PackedScene).instantiate() as MatchScreen
+	_screen.log_directory = ""
+	root.add_child(_screen)
+	await process_frame
+
+
+func _launch() -> void:
+	_screen.start_new_match(SEED)
+	_screen.launch_combat()
+
+
+## Le joueur clique l'élément de cette clé ; puis l'IA joue jusqu'à ce qu'il ait de nouveau la main.
+func _click(key: String) -> void:
+	_screen.click_key(key)
+	_let_ai_play()
+
+
+## Le moteur attend du joueur cette décision.
+func _awaits_human(decision: MatchState.Decision) -> bool:
+	var game: Match = _screen.game
+	return (
+		not _screen.is_ai_thinking() and game.awaited_player() == BATRACHIANS and game.awaited_decision() == decision
+	)
+
+
+## L'IA joue jusqu'à ce que le joueur ait la main.
+func _let_ai_play() -> void:
+	for _step: int in MAX_STEPS:
+		if not _screen.is_ai_thinking():
+			return
+		_screen.finish_ai_thinking()
+
+
+## Les deux camps jouent jusqu'à ce que `done` soit vrai : l'IA du jeu choisit aussi pour le joueur,
+## en jouant par l'écran, comme à la souris.
+func _play_until(done: Callable) -> void:
+	var human := AiPlayer.new(BATRACHIANS)
+	for _step: int in MAX_STEPS:
+		var game: Match = _screen.game
+		if game.state.is_over() or done.call(game):
+			return
+		if _screen.is_ai_thinking():
+			_screen.finish_ai_thinking()
+			continue
+		if _screen.is_response_question_open():
+			_screen.answer_response()
+		var action: MatchAction = human.choose_action(game)
+		if action == null:
+			return
+		_screen.perform(action)
+	printerr("L'état attendu n'est pas venu en %d actions." % MAX_STEPS)
+
+
+## L'écran relit le moteur après une modification faite par l'outil.
+func _refresh() -> void:
+	_screen.call("_refresh")
+
+
+func _open_discard(player_index: int) -> void:
+	_screen.open_discard(player_index)
+
+
+## Le joueur active, comme le Bubos, l'effet qui fait regarder les 3 cartes du dessus de son deck.
+func _look_at_deck(game: Match) -> void:
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var commanders := CommanderLoader.new().load_file("res://data/commanders.csv")
+	var looking: CommanderData = CommanderLoader.find(commanders, "grand_duc_stratege")
+	batrachians.front_commander = Commander.new(looking)
+	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER and action.commander_line == Board.Line.FRONT:
+			_screen.perform(action)
+			return
+
+
+## La souris se pose au centre de cette vue, comme un vrai survol.
+func _hover(view: Control) -> void:
+	await _settle()
+	var motion := InputEventMouseMotion.new()
+	motion.position = view.get_global_rect().get_center()
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	await create_timer(ANIMATION_SECONDS + 0.4).timeout
+
+
+func _first_occupied_slot(player_index: int) -> CardView:
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var view: CardView = _screen.slot_view(player_index, line, slot)
+			if view.card != null:
+				return view
+	return null
+
+
+func _clear_board(player: PlayerState) -> void:
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var entity: CardInstance = player.board.entity_at(line, slot)
+			if entity != null:
+				player.board.remove(entity)
+
+
+func _put(player: PlayerState, id: String, line: Board.Line, slot: int) -> CardInstance:
+	var existing: CardInstance = player.board.entity_at(line, slot)
+	if existing != null:
+		player.board.remove(existing)
+	var card := CardInstance.new(_cards[id])
+	player.board.place(card, line, slot)
+	return card
+
+
+## Une créature de ce joueur en ligne de front, posée au besoin.
+func _ensure_creature(player: PlayerState, id: String) -> CardInstance:
+	for slot: int in RulesConfig.SLOTS_PER_LINE:
+		var entity: CardInstance = player.board.entity_at(Board.Line.FRONT, slot)
+		if entity != null and entity.data.is_creature():
+			return entity
+	return _put(player, id, Board.Line.FRONT, 0)
+
+
+func _settle() -> void:
+	for _frame: int in SETTLE_FRAMES:
+		await process_frame
+
+
+func _save(file_name: String) -> void:
+	var image: Image = root.get_texture().get_image()
+	var path: String = _folder.path_join(file_name + ".png")
+	image.save_png(path)
+	var large: Image = image.duplicate() as Image
+	large.resize(image.get_width() * UPSCALE, image.get_height() * UPSCALE, Image.INTERPOLATE_NEAREST)
+	large.save_png(_folder.path_join(file_name + "_x%d.png" % UPSCALE))
+	print("  %s (%d×%d)" % [path, image.get_width(), image.get_height()])

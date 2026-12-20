@@ -58,6 +58,26 @@ func allegiance_tooltip(allegiance_name: String) -> String:
 	return _entry(allegiance_name, [lore])
 
 
+## L'effet d'un trait ou d'un statut, d'un seul tenant (la boîte de texte le coupe à sa largeur).
+func trait_effect(trait_name: String) -> String:
+	return _trait_effect(trait_name)
+
+
+## Les traits qu'ont toutes les créatures de cette race.
+func race_traits(race_name: String) -> Array[String]:
+	if not _races.has(race_name):
+		return []
+	return _races[race_name].traits.duplicate()
+
+
+func has_race(race_name: String) -> bool:
+	return _races.has(race_name)
+
+
+func allegiance_lore(allegiance_name: String) -> String:
+	return _lores.get(allegiance_name, MISSING_TEXT)
+
+
 ## Coupe un texte en lignes d'au plus LINE_LENGTH caractères, entre deux mots : un mot plus long reste
 ## entier. Les retours à la ligne du texte sont gardés.
 static func wrap_text(text: String) -> String:
