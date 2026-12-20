@@ -45,6 +45,9 @@ const MOVE_SECONDS: float = 0.25
 
 ## La flèche de l'attaque s'allonge (AttackArrow) avant le bond.
 const ARROW_SECONDS: float = 0.2
+## Dès que l'attaquant bondit (ou que l'attaque finit sans bond), la flèche s'efface en ce temps : elle
+## ne traîne pas sur les animations qui suivent.
+const ARROW_FADE_SECONDS: float = 0.1
 ## L'attaquant bondit vers sa cible, puis revient à sa place.
 const LUNGE_OUT_SECONDS: float = 0.15
 const LUNGE_BACK_SECONDS: float = 0.2

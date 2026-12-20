@@ -211,6 +211,73 @@ func test_the_objective_counter_rises_on_screen_when_it_pulses() -> void:
 	assert_eq(screen.counters(BIRDS).counter, before + 1)
 
 
+## La créature tuée ne rejoint la défausse, à l'écran, qu'à la fin de son fondu.
+func test_the_dead_creature_reaches_the_discard_after_its_fade() -> void:
+	var fighters: Array[CardInstance] = await _birds_in_combat_against_a_wounded_frog()
+	var frog: CardInstance = fighters[1]
+	var pile: CardView = screen.board_half(BATRACHIANS).discard_view()
+	var in_pile_during_fade: Array[bool] = []
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.name == AnimationMoment.DEATH_START:
+				in_pile_during_fade.append(pile.pile_cards.has(frog))
+	)
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
+	await _until_idle()
+	assert_eq_deep(in_pile_during_fade, [false] as Array[bool])
+	assert_true(pile.pile_cards.has(frog), "son fondu fini, elle est dans la défausse")
+
+
+## Pendant les animations, le survol montre ce que montre l'écran, pas l'état du moteur : la grenouille
+## a encore ses PV d'avant le coup, la Conquête sa valeur d'avant la mort.
+func test_hovering_during_the_animations_shows_the_displayed_state() -> void:
+	var fighters: Array[CardInstance] = await _birds_in_combat_against_a_wounded_frog()
+	var frog: CardInstance = fighters[1]
+	var hp_before: int = screen.game.remaining_hp_of(frog)
+	var max_hp: int = screen.game.max_hp_of(frog)
+	var objective: Objective = screen.game.objective_of(BIRDS)
+	var counter_before: String = "%s : %d / " % [objective.counter_name(), objective.counter]
+	var counter_during_death: Array[String] = []
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.name == AnimationMoment.DEATH_START:
+				screen.hover(screen.counters(BIRDS))
+				counter_during_death.append(screen.side_panel().details_text())
+	)
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
+	screen.hover(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0))
+	assert_string_contains(screen.side_panel().details_text(), "PV %d / %d" % [hp_before, max_hp])
+	assert_eq(screen.side_panel().zoom().face().values[CardFace.Stat.HP], hp_before, "la carte en grand aussi")
+	await _until_idle()
+	assert_eq(counter_during_death.size(), 1)
+	if counter_during_death.size() == 1:
+		assert_string_contains(counter_during_death[0], counter_before)
+
+
+## La flèche de l'attaque s'efface dès que l'attaquant bondit, et ne s'attarde pas sur la suite.
+func test_the_attack_arrow_vanishes_when_the_attacker_lunges() -> void:
+	var fighters: Array[CardInstance] = await _birds_in_combat_against_a_wounded_frog()
+	var arrow: AttackArrow = screen.attack_arrow()
+	var pointing_at_lunge: Array[bool] = []
+	var pointing_before: Array[bool] = []
+	screen.animation_queue().step_finished.connect(
+		func(step: AnimationStep) -> void:
+			if step.event == &"attack_declared":
+				pointing_before.append(arrow.is_pointing())
+	)
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.name == AnimationMoment.ATTACK_LUNGE:
+				pointing_at_lunge.append(arrow.is_pointing())
+	)
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	await _until_idle()
+	assert_eq_deep(pointing_before, [true] as Array[bool])
+	assert_false(pointing_at_lunge.is_empty(), "l'attaquant a bondi")
+	assert_false(pointing_at_lunge.has(true), "au bond, la flèche s'efface")
+	assert_false(arrow.visible, "l'attaque jouée, la flèche ne s'attarde pas")
+
+
 ## Pendant le vol d'une carte invoquée, la carte a quitté la main et n'est pas encore sur son
 ## emplacement : sa copie vole au-dessus du plateau.
 func test_a_summoned_card_flies_from_the_hand_to_its_slot() -> void:

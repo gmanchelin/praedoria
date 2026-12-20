@@ -496,7 +496,8 @@ func _animate_attack_end(step: AnimationStep) -> void:
 # --- Mort, soins, statuts --------------------------------------------------------------------------------
 
 
-## La créature tuée disparaît en fondu, et l'écran tremble légèrement.
+## La créature tuée disparaît en fondu, et l'écran tremble légèrement. Sa carte ne rejoint la
+## défausse, à l'écran, qu'à la fin du fondu.
 func _animate_death(step: AnimationStep) -> void:
 	var player_index: int = step.args[0]
 	var entity: CardInstance = step.args[1]
@@ -505,7 +506,7 @@ func _animate_death(step: AnimationStep) -> void:
 		_show(step)
 		return
 	var sprite: CardView = _copy_of(view)
-	_show(step)
+	_screen.display_frame(step.frame.before_discarding(entity))
 	var duration: float = _queue.seconds(AnimationSettings.DEATH_SECONDS)
 	_announce(AnimationMoment.DEATH_START, _card_rect(sprite.position), entity, player_index, step)
 	sprite.create_tween().tween_property(sprite, "modulate:a", 0.0, duration)
@@ -513,6 +514,7 @@ func _animate_death(step: AnimationStep) -> void:
 	if not await _wait(duration):
 		return
 	sprite.queue_free()
+	_show(step)
 
 
 func _animate_heal(step: AnimationStep) -> void:

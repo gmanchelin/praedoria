@@ -812,8 +812,22 @@ func _play_step(step: AnimationStep) -> void:
 			_aim_arrow(step.args[1], step.args[2], step.frame)
 		&"attack_ended":
 			if not _queue.is_instant():
-				_end_arrow()
+				_vanish_arrow()
 	await _animator.animate(step)
+
+
+## L'attaquant bondit, ou l'attaque est ratée : la flèche a fini de servir, elle s'efface vite (elle ne
+## traverse pas les animations qui suivent ni le texte du bandeau).
+func _on_animation_moment(moment: AnimationMoment) -> void:
+	if moment.name in [AnimationMoment.ATTACK_LUNGE, AnimationMoment.ATTACK_MISSED]:
+		_vanish_arrow()
+
+
+## La flèche de l'attaque s'efface vite : l'attaque se joue, ou elle est finie.
+func _vanish_arrow() -> void:
+	_arrow_attacker = null
+	_arrow_target = null
+	_attack_arrow.vanish(_queue.seconds(AnimationSettings.ARROW_FADE_SECONDS))
 
 
 ## La file s'est arrêtée. Vide, l'écran rattrape le moteur ; et si l'IA attendait la fin des animations,
@@ -897,20 +911,6 @@ func _aim_arrow(attacker: CardInstance, target: CardInstance, frame: DisplayFram
 	_arrow_shown_attacker = attacker
 	_arrow_shown_target = target
 	_attack_arrow.point(_frame_view_of(frame, attacker), _frame_view_of(frame, target))
-
-
-## L'attaque est finie, à l'écran : la flèche s'attarde sur une place vide, ou s'efface aussitôt si une
-## autre carte y est.
-func _end_arrow() -> void:
-	if _arrow_attacker == null:
-		return
-	var misleading: bool = (
-		_shows_another_card(_attack_arrow.from_view, _arrow_attacker)
-		or _shows_another_card(_attack_arrow.to_view, _arrow_target)
-	)
-	_attack_arrow.release(not misleading)
-	_arrow_attacker = null
-	_arrow_target = null
 
 
 ## Pendant les animations, la flèche qui s'efface disparaît dès qu'une autre carte prend la place qu'elle
@@ -1191,7 +1191,12 @@ func _show_hovered() -> void:
 func _show_card_view(view: CardView) -> void:
 	match view.mode:
 		CardView.Mode.CARD:
-			_side_panel.show_card(game, view.card, view.owner_index, view.in_play, view.details_text())
+			# La face de la vue, et pendant les animations le texte de l'image affichée : jamais l'état
+			# du moteur avant son heure (les PV d'après le coup, la réponse cachée de l'IA).
+			var text: String = view.details_text()
+			if _shown_frame != null and view.in_play and _shown_frame.texts.has(view.card):
+				text = _shown_frame.texts[view.card]
+			_side_panel.show_card(game, view.card, view.owner_index, view.in_play, text, view.face())
 		CardView.Mode.COMMANDER:
 			_side_panel.show_commander(view.commander, view.commander_line, view.owner_index, view.details_text())
 		CardView.Mode.PILE:
@@ -1281,6 +1286,7 @@ func _build_layout() -> void:
 	_queue.time_scale = animation_time_scale
 	_queue.player = _play_step
 	_queue.idle.connect(_on_queue_idle)
+	_queue.moment_reached.connect(_on_animation_moment)
 	add_child(_queue)
 	_animator = MatchAnimator.new(self, _queue, _glossary)
 	add_child(_animator)

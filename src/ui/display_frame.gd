@@ -16,6 +16,8 @@ extends RefCounted
 var state: MatchState = null
 ## La face de chaque entité en jeu, à cet instant.
 var faces: Dictionary[CardInstance, CardFace] = {}
+## Le texte complet de chaque entité en jeu, à cet instant (PV, statuts) : ce que montre son survol.
+var texts: Dictionary[CardInstance, String] = {}
 ## Le compteur d'objectif de chaque joueur, dans l'ordre des joueurs.
 var objective_counters: Array[int] = []
 
@@ -24,20 +26,35 @@ var objective_counters: Array[int] = []
 static func capture(game: Match, glossary: CardGlossary) -> DisplayFrame:
 	var frame := DisplayFrame.new()
 	var live: MatchState = game.state
-	var copy := MatchState.new()
-	copy.active_player_index = live.active_player_index
-	copy.turn_number = live.turn_number
-	copy.phase = live.phase
-	copy.outcome = live.outcome
-	copy.winner_index = live.winner_index
+	var copy: MatchState = _copy_header(live)
 	copy.resolution_zone = live.resolution_zone.duplicate()
 	for player: PlayerState in live.players:
 		copy.players.append(_copy_player(player))
 		for entity: CardInstance in player.board.entities():
 			frame.faces[entity] = CardFace.of(game, entity, player.index, true, glossary)
+			frame.texts[entity] = CardText.of_card(game, entity, glossary, true)
 		var objective: Objective = game.objective_of(player.index)
 		frame.objective_counters.append(objective.counter if objective != null else 0)
 	frame.state = copy
+	return frame
+
+
+## Cette image, sauf que cette carte n'est pas encore dans sa défausse : une créature qui meurt à
+## l'écran ne la rejoint qu'à la fin de son fondu.
+func before_discarding(card: CardInstance) -> DisplayFrame:
+	var frame := DisplayFrame.new()
+	frame.faces = faces
+	frame.texts = texts
+	frame.objective_counters = objective_counters
+	frame.state = _copy_header(state)
+	frame.state.resolution_zone = state.resolution_zone
+	for player: PlayerState in state.players:
+		if player.discard.has(card):
+			var copy: PlayerState = _copy_player(player)
+			copy.discard.erase(card)
+			frame.state.players.append(copy)
+		else:
+			frame.state.players.append(player)
 	return frame
 
 
@@ -55,6 +72,17 @@ func owner_of(entity: CardInstance) -> int:
 		if player.board.contains(entity):
 			return player.index
 	return -1
+
+
+## Le tour, la phase, le joueur actif et l'issue de cet état, sans joueurs ni zone de résolution.
+static func _copy_header(from: MatchState) -> MatchState:
+	var copy := MatchState.new()
+	copy.active_player_index = from.active_player_index
+	copy.turn_number = from.turn_number
+	copy.phase = from.phase
+	copy.outcome = from.outcome
+	copy.winner_index = from.winner_index
+	return copy
 
 
 static func _copy_player(player: PlayerState) -> PlayerState:

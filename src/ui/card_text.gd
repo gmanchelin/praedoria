@@ -75,15 +75,20 @@ static func of_pile(title: String, cards: Array[CardInstance], top_visible: bool
 
 
 ## Les ressources, le compteur d'objectif et les cartes d'un joueur.
-static func of_player(game: Match, player: PlayerState, player_name: String, objective_text: String) -> String:
+## `shown_counter`, s'il est positif ou nul, remplace le compteur d'objectif du moteur (celui que montre
+## l'écran pendant les animations).
+static func of_player(
+	game: Match, player: PlayerState, player_name: String, objective_text: String, shown_counter: int = -1
+) -> String:
 	var lines: Array[String] = [
 		_colored(player_name, TITLE_COLOR),
 		"Ressources : %d / %d" % [player.resources, player.max_resources],
 	]
 	var objective: Objective = game.objective_of(player.index)
 	if objective != null:
+		var counter: int = shown_counter if shown_counter >= 0 else objective.counter
 		lines.append("%s : %d / %d%s%s" % [
-			objective.counter_name(), mini(objective.counter, objective.threshold), objective.threshold,
+			objective.counter_name(), mini(counter, objective.threshold), objective.threshold,
 			SEPARATOR, objective.display_name(),
 		])
 		if objective_text != "":

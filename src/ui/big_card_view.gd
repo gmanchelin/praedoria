@@ -41,11 +41,13 @@ func _init(glossary: CardGlossary) -> void:
 	mouse_entered.connect(func() -> void: hovered.emit(self))
 
 
-func show_card(game: Match, shown: CardInstance, owner_index: int, in_play: bool) -> void:
+## `shown_face`, s'il est donné, remplace la face lue dans le moteur : celle que montre l'écran pendant
+## les animations (DisplayFrame, T15).
+func show_card(game: Match, shown: CardInstance, owner_index: int, in_play: bool, shown_face: CardFace = null) -> void:
 	mode = Mode.CARD
 	card = shown
 	commander = null
-	_face = CardFace.of(game, shown, owner_index, in_play, _glossary)
+	_face = shown_face if shown_face != null else CardFace.of(game, shown, owner_index, in_play, _glossary)
 	_people = _face.people
 	_name_line.show_text(shown.data.display_name, PixelTheme.NAME_TEXT)
 	_type_line.show_text(CardText.type_band(shown), PixelTheme.TYPE_TEXT)

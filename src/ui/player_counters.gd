@@ -51,7 +51,7 @@ func show_player(
 	threshold = mini(objective.threshold, ScreenLayout.MAX_OBJECTIVE_ICONS) if objective != null else 0
 	var objective_counter: int = shown_counter if shown_counter >= 0 else (objective.counter if objective != null else 0)
 	counter = mini(objective_counter, threshold)
-	_details = CardText.of_player(game, player, player_name, objective_text)
+	_details = CardText.of_player(game, player, player_name, objective_text, shown_counter)
 	queue_redraw()
 
 

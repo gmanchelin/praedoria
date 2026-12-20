@@ -120,6 +120,7 @@ func test_the_match_screen_uses_no_placeholder_for_the_interface() -> void:
 	var screen: MatchScreen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.ai_player_index = MatchScreen.NO_AI
 	screen.log_directory = ""
+	screen.animation_time_scale = 0.0
 	add_child_autofree(screen)
 	screen.start_new_match(7)
 	await get_tree().process_frame

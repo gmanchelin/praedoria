@@ -81,6 +81,21 @@ func release(linger: bool = true) -> void:
 	_tween.tween_callback(hide)
 
 
+## L'attaque se joue à l'écran (l'attaquant bondit) : la flèche s'efface en `duration` secondes, sans
+## s'attarder (T15). Une durée nulle : tout de suite.
+func vanish(duration: float) -> void:
+	if not visible:
+		return
+	_released = true
+	_stop_tween()
+	if duration <= 0.0:
+		hide()
+		return
+	_tween = create_tween()
+	_tween.tween_property(self, "modulate:a", 0.0, duration)
+	_tween.tween_callback(hide)
+
+
 ## Plus de flèche, tout de suite (une nouvelle partie).
 func clear() -> void:
 	_stop_tween()
