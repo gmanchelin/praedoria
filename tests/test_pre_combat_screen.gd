@@ -70,6 +70,14 @@ func test_the_player_sees_the_opponent_commanders_and_their_effects() -> void:
 	assert_string_starts_with(texts[1], "Ligne arrière\nBubos, Grand-Duc Stratège\nEngager : une créature adverse a −1")
 
 
+## Les commandants des deux camps commencent à la même hauteur, quelle que soit la longueur de la
+## prédiction ou de l'objectif au-dessus.
+func test_both_columns_of_commanders_start_at_the_same_height() -> void:
+	await wait_process_frames(2)
+	var tops: Array[float] = pre_combat.commander_tops()
+	assert_eq(tops[0], tops[1])
+
+
 func test_the_player_swaps_his_commanders_before_the_combat() -> void:
 	pre_combat.swap_commanders()
 	assert_eq(setup.front_commanders[BATRACHIANS].id, "pretresse_du_grand_etang")

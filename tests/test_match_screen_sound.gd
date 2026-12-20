@@ -196,7 +196,15 @@ func test_the_menu_steppers_change_the_volumes_at_once() -> void:
 	assert_true(sound.played.has(SoundTable.Sound.BUTTON), "les crans font le son du bouton")
 
 
-## Jusqu'à zéro, le bus est coupé et le bouton « − » grisé.
+## Les deux boutons d'un volume s'écrivent dans la même police, m5x7 : aucun signe pris au secours.
+func test_the_volume_buttons_are_written_in_the_body_font() -> void:
+	var body: FontFile = load(PixelTheme.BODY_FONT_PATH) as FontFile
+	for text: String in [VolumeControls.DOWN_TEXT, VolumeControls.UP_TEXT]:
+		for index: int in text.length():
+			assert_true(body.has_char(text.unicode_at(index)), "« %s » est dans m5x7" % text)
+
+
+## Jusqu'à zéro, le bus est coupé et le bouton « - » grisé.
 func test_the_music_can_be_muted_from_the_menu() -> void:
 	screen.open_menu()
 	var controls: VolumeControls = screen.volume_controls()

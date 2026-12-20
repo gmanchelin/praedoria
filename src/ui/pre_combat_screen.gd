@@ -142,6 +142,11 @@ func opponent_commander_texts() -> Array[String]:
 	return _commander_texts(_opponent_commanders)
 
 
+## Le haut des commandants du joueur, puis de ceux de l'adversaire, dans l'écran.
+func commander_tops() -> Array[float]:
+	return [_own_commanders.global_position.y, _opponent_commanders.global_position.y]
+
+
 # --- Contenu --------------------------------------------------------------------------------------
 
 
@@ -331,10 +336,12 @@ func _build_oracle_box() -> PanelContainer:
 	return box
 
 
-## Votre condition de victoire, et qui joue en premier.
+## Votre condition de victoire, et qui joue en premier. L'encadré a au moins la hauteur de celui de
+## l'Oracle (son portrait dans son cadre) : en dessous, les deux colonnes restent alignées.
 func _build_objective_box() -> PanelContainer:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", PixelTheme.text_panel_box(BOX_MARGIN))
+	box.custom_minimum_size = Vector2(0, ScreenLayout.PORTRAIT_SIZE.y + 2 * ScreenLayout.WINDOW_FRAME_CORNER)
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 2)
 	box.add_child(lines)
