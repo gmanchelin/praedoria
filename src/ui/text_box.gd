@@ -4,6 +4,8 @@ extends PanelContainer
 ## haut que la boîte défile à la molette ; un ascenseur à droite et une flèche en bas le signalent tant
 ## qu'il reste du texte à lire : rien n'est jamais coupé en silence. La boîte montre des lignes
 ## entières (ScreenLayout : une ligne fait PixelTheme.LINE_HEIGHT px), et défile d'une ligne entière.
+## Les liens du texte (`[url=...]`) sont soulignés d'un pixel et disent quand la souris les survole
+## (links(), TextLinks) ; pour Godot, ce ne sont pas des liens : rien à cliquer, pas de main au pointeur.
 
 ## La molette fait défiler le texte de tant de lignes.
 const SCROLL_LINES: int = 2
@@ -13,6 +15,7 @@ const MORE_ARROW: PackedVector2Array = [Vector2(-9, -5), Vector2(-4, -5), Vector
 var label: RichTextLabel
 ## Le journal suit sa dernière ligne ; une autre boîte revient en haut à chaque nouveau texte.
 var follow_end: bool = false
+var _links: TextLinks
 
 
 func _init(margin: int = 3) -> void:
@@ -31,16 +34,19 @@ func _init(margin: int = 3) -> void:
 	label.resized.connect(queue_redraw)
 	label.finished.connect(queue_redraw)
 	label.gui_input.connect(scroll_on_wheel.bind(label))
+	_links = TextLinks.new(label)
+	label.add_child(_links)
 	sort_children.connect(_show_whole_lines)
 
 
 ## Remplace le texte (BBCode). Le même texte ne bouge pas : le joueur garde sa lecture.
 func set_text(bbcode: String) -> void:
-	if bbcode == label.text:
+	if bbcode == _links.source():
 		return
-	label.text = bbcode
+	_links.set_source(bbcode)
 	if not follow_end:
 		label.scroll_to_line(0)
+	_links.refresh()
 	queue_redraw()
 
 
@@ -54,13 +60,24 @@ func add_line(bbcode: String) -> void:
 
 func clear() -> void:
 	label.clear()
-	label.text = ""
+	_links.set_source("")
+	_links.refresh()
 	queue_redraw()
+
+
+## Les liens du texte : leurs morceaux, celui que survole la souris.
+func links() -> TextLinks:
+	return _links
 
 
 ## Le texte tel que le lit le joueur.
 func plain_text() -> String:
 	return label.get_parsed_text()
+
+
+## Le texte affiché (BBCode), tel que donné à set_text.
+func bbcode() -> String:
+	return _links.source()
 
 
 ## La hauteur que prendrait la boîte pour montrer tout son texte, à la largeur `width` : le texte et
@@ -76,6 +93,30 @@ func needed_height(width: float) -> int:
 ## Fait défiler le texte de `count` lignes (positif : vers le bas).
 func scroll_lines(count: int) -> void:
 	scroll_label(label, count)
+
+
+## Fait défiler le texte de lignes entières, le moins possible, pour que ce passage (tel que le lit le
+## joueur) se voie en entier ; plus haut que la boîte, il commence en haut. Le défilement attend la fin de
+## l'image, que la boîte et son texte aient pris leur taille : le RichTextLabel remet ses lignes en page
+## quand sa taille change, et perdrait un défilement donné avant.
+func scroll_into_view(passage: String) -> void:
+	_scroll_passage_into_view.call_deferred(passage)
+
+
+func _scroll_passage_into_view(passage: String) -> void:
+	var start: int = label.get_parsed_text().find(passage)
+	if passage == "" or start < 0:
+		return
+	var first: int = label.get_character_line(start)
+	var last: int = label.get_character_line(start + passage.length() - 1)
+	var top: int = clampi(last - shown_lines() + 1, 0, first)
+	label.get_v_scroll_bar().value = top * PixelTheme.LINE_HEIGHT
+
+
+## Le nombre de lignes entières que la boîte montre, à sa taille (sans attendre que son texte s'y place).
+func shown_lines() -> int:
+	var inner_height: float = size.y - get_theme_stylebox("panel").get_minimum_size().y
+	return maxi(1, floori(inner_height / PixelTheme.LINE_HEIGHT))
 
 
 ## Fait défiler un texte de `count` lignes entières (positif : vers le bas).

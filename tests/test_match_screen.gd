@@ -146,8 +146,8 @@ func test_the_question_takes_the_keyboard_focus() -> void:
 		assert_eq(focused.text, ActionLabels.of(screen.choice_actions()[0], screen.game))
 
 
-## T08b, T14 : survolée, une carte de l'écran se montre en grand dans le panneau de droite, avec le texte
-## de data/ : sa race et les traits de sa race (ici le Vol des Oiseaux).
+## T08b, T14, T22 : survolée, une carte de l'écran se montre en grand dans le panneau de droite, avec le
+## texte de data/ : sa race, et au survol de sa race les traits de sa race (ici le Vol des Oiseaux).
 func test_the_cards_of_the_screen_explain_their_race() -> void:
 	var birds: PlayerState = screen.game.state.players[BIRDS]
 	birds.hand.append(CardInstance.new(_card("res://data/deck_birds.csv", "faucon_pelerin")))
@@ -157,8 +157,18 @@ func test_the_cards_of_the_screen_explain_their_race() -> void:
 	assert_same(screen.side_panel().zoom().card, falcon.card, "la carte survolée, en grand")
 	var text: String = screen.details_text()
 	assert_string_contains(text, "Faucon Pèlerin")
-	assert_string_contains(text, "Oiseau : %s, " % CardIds.FLYING_TRAIT)
+	assert_string_contains(text, "Créature · Oiseau – Armée des prédateurs")
 	assert_false(text.contains(CardGlossary.MISSING_TEXT))
+	# T22 : la race est un lien de la ligne du type ; ses traits (le Vol) s'affichent à son survol.
+	await wait_process_frames(2)
+	var box: TextBox = screen.side_panel().text_box()
+	for piece: TextLinks.Piece in box.links().pieces():
+		if piece.link == CardText.RACE_LINK:
+			var motion := InputEventMouseMotion.new()
+			motion.position = Vector2(box.links().shown_rect(piece).get_center())
+			box.label.gui_input.emit(motion)
+	assert_true(screen.side_panel().glossary_popup().visible, "la race survolée")
+	assert_string_contains(screen.side_panel().glossary_popup().text(), "%s : " % CardIds.FLYING_TRAIT)
 
 
 ## Le texte de la carte survolée suit l'état du match : la créature blessée dit ses PV du moment.

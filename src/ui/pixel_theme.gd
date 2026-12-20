@@ -62,6 +62,13 @@ const CLICKABLE: Color = GOLD
 const SELECTED: Color = WATER
 ## Le message d'un clic qui ne mène à rien.
 const NOTICE: Color = RED
+## Un nom à survoler dans un texte (la race, l'allégeance : T22) : bleu, la seule couleur que les textes
+## n'emploient pas encore (le blanc, le gris, l'or des titres, le rouge des statuts), souligné d'un pixel
+## plus sombre ; plus clairs, le nom et son trait, quand la souris est dessus. Eau 4, Eau 3, Eau 5.
+const LINK: Color = WATER
+const LINK_UNDERLINE: Color = Color8(66, 126, 196)
+const LINK_HOVER: Color = Color8(226, 250, 255)
+const LINK_UNDERLINE_HOVER: Color = WATER
 ## Le voile des fenêtres.
 const DIM: Color = Color(0.03, 0.03, 0.06, 0.72)
 

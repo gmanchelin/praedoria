@@ -4,8 +4,10 @@ extends RefCounted
 ## une carte, un commandant, une pile, les ressources et le compteur d'un joueur.
 ##
 ## Pour une carte : son nom, son type, son état en jeu (PV, stats modifiées, statuts), son effet, puis le
-## glossaire (T08b) : l'effet de chacun de ses traits, les traits de sa race, l'effet de ses statuts et
-## le lore de son allégeance. Il ne connaît aucune règle : il lit la carte et les textes de data/.
+## glossaire (T08b) : l'effet de chacun de ses traits et de ses statuts. Les traits de sa race et le lore
+## de son allégeance n'y sont plus (T22) : dans la ligne du type, la race et l'allégeance sont des liens
+## (`[url=race]`, `[url=allegiance]`, TextLinks) qui les montrent au survol (GlossaryPopup, of_link).
+## Il ne connaît aucune règle : il lit la carte et les textes de data/.
 
 const TITLE_COLOR: Color = PixelTheme.GOLD
 const MUTED_COLOR: Color = PixelTheme.TEXT_MUTED
@@ -16,10 +18,19 @@ const HEMORRHAGE_WORD: String = "Hémorragie"
 const TAPPED_WORD: String = "Engagée"
 const STAYS_TAPPED_WORD: String = "ne se dégage pas"
 const TAPPED_COMMANDER_WORD: String = "Engagé"
-const RACE_WITHOUT_TRAIT: String = "aucun trait de race."
+const COMMANDER_KIND: String = "Commandant"
 const LINE_NAMES: Dictionary[Board.Line, String] = {
 	Board.Line.FRONT: "Ligne de front", Board.Line.BACK: "Ligne arrière",
 }
+## Les effets d'un commandant, toujours dans cet ordre (T22) : la ligne de front, puis la ligne arrière.
+const COMMANDER_LINES: Array[Board.Line] = [Board.Line.FRONT, Board.Line.BACK]
+## L'effet de la ligne où se tient le commandant est blanc, celui de l'autre ligne gris.
+const ACTIVE_LINE_COLOR: Color = PixelTheme.TEXT
+const INACTIVE_LINE_COLOR: Color = PixelTheme.TEXT_MUTED
+## Les liens de la ligne du type (`[url=...]`) : ce qu'ils montrent au survol.
+const RACE_LINK: String = "race"
+const ALLEGIANCE_LINK: String = "allegiance"
+const LINK_COLOR: Color = PixelTheme.LINK
 
 static var _tags: RegEx = null
 
@@ -27,7 +38,7 @@ static var _tags: RegEx = null
 ## Une carte, face visible. En jeu (`in_play`), son état du moment ; ailleurs, la carte telle qu'imprimée.
 static func of_card(game: Match, card: CardInstance, glossary: CardGlossary, in_play: bool) -> String:
 	var data: CardData = card.data
-	var lines: Array[String] = [_colored(data.display_name, TITLE_COLOR), _colored(kind_line(card), MUTED_COLOR)]
+	var lines: Array[String] = [_colored(data.display_name, TITLE_COLOR), kind_line(card, glossary)]
 	if in_play and not data.is_spell():
 		lines.append(_state_line(game, card))
 	var statuses: Array[String] = status_words(card, in_play)
@@ -37,30 +48,52 @@ static func of_card(game: Match, card: CardInstance, glossary: CardGlossary, in_
 		lines.append(_escaped(data.effect_text))
 	for trait_name: String in data.traits:
 		lines.append(_entry(trait_name, glossary.trait_effect(trait_name)))
-	if data.race != "" and glossary.has_race(data.race):
-		lines.append(_race_entry(data.race, glossary))
 	if in_play and card.poisoned:
 		lines.append(_entry(POISONED_WORD, glossary.trait_effect(CardIds.POISONED_STATUS), STATUS_COLOR))
 	if in_play and card.hemorrhaging:
 		lines.append(_entry(HEMORRHAGE_WORD, glossary.trait_effect(CardIds.HEMORRHAGE_STATUS), STATUS_COLOR))
-	if data.allegiance != "":
-		lines.append(_colored("%s : %s" % [data.allegiance, glossary.allegiance_lore(data.allegiance)], MUTED_COLOR))
 	return "\n".join(lines)
 
 
-## Un commandant : son nom, sa ligne, s'il est engagé, l'effet de sa ligne, puis plus discret celui de
-## l'autre ligne (on peut les échanger).
+## Un commandant : son nom, son type, s'il est engagé, puis ses deux effets, toujours la ligne de front
+## avant la ligne arrière, chacun après le nom de sa ligne (on peut les échanger) : celui de la ligne où
+## il se tient en blanc, l'autre en gris (T22). La ligne blanche dit où il se tient : le type ne le
+## répète plus.
 static func of_commander(commander: Commander, line: Board.Line) -> String:
 	var data: CommanderData = commander.data
-	var lines: Array[String] = [
-		_colored(data.display_name, TITLE_COLOR),
-		_colored("Commandant%s%s" % [SEPARATOR, LINE_NAMES[line].to_lower()], MUTED_COLOR),
-	]
+	var lines: Array[String] = [_colored(data.display_name, TITLE_COLOR), _colored(COMMANDER_KIND, MUTED_COLOR)]
 	if commander.tapped:
 		lines.append(_colored(TAPPED_COMMANDER_WORD, STATUS_COLOR))
-	lines.append(_escaped(commander_effect(data, line)))
-	var other: Board.Line = Board.other_line(line)
-	lines.append(_colored("%s : %s" % [LINE_NAMES[other], commander_effect(data, other)], MUTED_COLOR))
+	for effect_line: Board.Line in COMMANDER_LINES:
+		lines.append(_colored(commander_line_text(data, effect_line), commander_line_color(effect_line, line)))
+	return "\n".join(lines)
+
+
+## L'effet d'une ligne d'un commandant, après le nom de sa ligne : « Ligne de front : Engager : … ».
+static func commander_line_text(data: CommanderData, effect_line: Board.Line) -> String:
+	return "%s : %s" % [LINE_NAMES[effect_line], commander_effect(data, effect_line)]
+
+
+## Blanc pour l'effet de la ligne où se tient le commandant (`standing_line`), gris pour l'autre.
+static func commander_line_color(effect_line: Board.Line, standing_line: Board.Line) -> Color:
+	return ACTIVE_LINE_COLOR if effect_line == standing_line else INACTIVE_LINE_COLOR
+
+
+## Ce que montre un lien de la ligne du type, au survol (BBCode) : pour la race, les traits qu'ont toutes
+## ses créatures ; pour l'allégeance, son lore. `link` : RACE_LINK ou ALLEGIANCE_LINK ; `shown_name` :
+## le nom survolé.
+static func of_link(link: String, shown_name: String, glossary: CardGlossary) -> String:
+	var lines: Array[String] = [_colored(shown_name, TITLE_COLOR)]
+	if link == RACE_LINK:
+		var traits: Array[String] = glossary.race_traits(shown_name)
+		if traits.is_empty():
+			lines.append(_colored(CardGlossary.NO_RACE_TRAIT_TEXT, MUTED_COLOR))
+		else:
+			lines.append(_colored(CardGlossary.RACE_TRAITS_TEXT, MUTED_COLOR))
+			for trait_name: String in traits:
+				lines.append(_entry(trait_name, glossary.trait_effect(trait_name)))
+	elif link == ALLEGIANCE_LINK:
+		lines.append(_escaped(glossary.allegiance_lore(shown_name)))
 	return "\n".join(lines)
 
 
@@ -99,19 +132,27 @@ static func of_player(
 	return "\n".join(lines)
 
 
-## Le type d'une carte en entier : « Créature · Batracien – Pacifistes », « Sort rapide · Oiseau »,
-## « Artéfact technologique », « Jeton · Bébé Batracien ».
-static func kind_line(card: CardInstance) -> String:
+## Le type d'une carte en entier, pour la ligne du type du texte complet (BBCode, en gris) :
+## « Créature · Batracien – Pacifistes », « Sort rapide · Oiseau », « Artéfact technologique »,
+## « Jeton · Bébé Batracien ». La race et l'allégeance que le glossaire décrit sont des liens à survoler
+## (T22) ; les autres restent en gris, comme le reste de la ligne.
+static func kind_line(card: CardInstance, glossary: CardGlossary) -> String:
 	var data: CardData = card.data
-	var parts: Array[String] = [kind_name(card)]
 	var origin: Array[String] = []
 	if data.race != "":
-		origin.append(data.race)
+		origin.append(_link(RACE_LINK, data.race) if glossary.has_race(data.race) else _escaped(data.race))
 	if data.allegiance != "":
-		origin.append(data.allegiance)
+		var known: bool = glossary.has_allegiance(data.allegiance)
+		origin.append(_link(ALLEGIANCE_LINK, data.allegiance) if known else _escaped(data.allegiance))
+	var line: String = _escaped(kind_name(card))
 	if not origin.is_empty():
-		parts.append(" – ".join(origin))
-	return SEPARATOR.join(parts)
+		line += SEPARATOR + " – ".join(origin)
+	return "[color=#%s]%s[/color]" % [MUTED_COLOR.to_html(false), line]
+
+
+## Un nom à survoler : un lien (`[url=link]`) dans la couleur des liens. TextLinks le souligne.
+static func _link(link: String, shown_name: String) -> String:
+	return "[url=%s]%s[/url]" % [link, _colored(shown_name, LINK_COLOR)]
 
 
 ## Le type seul : Créature, Jeton, Sort rapide, Sort normal, Artéfact technologique…
@@ -191,7 +232,8 @@ static func plain(bbcode: String) -> String:
 	if _tags == null:
 		_tags = RegEx.new()
 		_tags.compile("\\[/?[a-z]+(=[^\\]]*)?\\]")
-	return _tags.sub(bbcode, "", true).replace("[lb]", "[")
+	# « [lb] » est un crochet écrit, pas une balise : il ne doit pas partir avec elles.
+	return _tags.sub(bbcode.replace("[lb]", "\u0001"), "", true).replace("\u0001", "[")
 
 
 ## Les PV restants sur les PV max, et chaque stat qui n'est plus celle de la carte.
@@ -215,16 +257,6 @@ static func _changed(stat_name: String, value: int, base: int) -> Array[String]:
 	return ["%s %d (%+d)" % [stat_name, value, value - base]]
 
 
-static func _race_entry(race_name: String, glossary: CardGlossary) -> String:
-	var traits: Array[String] = glossary.race_traits(race_name)
-	if traits.is_empty():
-		return "%s : %s" % [_colored(race_name, TITLE_COLOR), RACE_WITHOUT_TRAIT]
-	var entries: Array[String] = []
-	for trait_name: String in traits:
-		entries.append("%s, %s" % [trait_name, _escaped(_lowercase_first(glossary.trait_effect(trait_name)))])
-	return "%s : %s" % [_colored(race_name, TITLE_COLOR), "; ".join(entries)]
-
-
 static func _entry(title: String, text: String, color: Color = TITLE_COLOR) -> String:
 	return "%s : %s" % [_colored(title, color), _escaped(text)]
 
@@ -235,9 +267,3 @@ static func _colored(text: String, color: Color) -> String:
 
 static func _escaped(text: String) -> String:
 	return text.replace("[", "[lb]")
-
-
-static func _lowercase_first(text: String) -> String:
-	if text == "":
-		return text
-	return text[0].to_lower() + text.substr(1)

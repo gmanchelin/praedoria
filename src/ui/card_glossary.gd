@@ -74,6 +74,10 @@ func has_race(race_name: String) -> bool:
 	return _races.has(race_name)
 
 
+func has_allegiance(allegiance_name: String) -> bool:
+	return _lores.has(allegiance_name)
+
+
 func allegiance_lore(allegiance_name: String) -> String:
 	return _lores.get(allegiance_name, MISSING_TEXT)
 

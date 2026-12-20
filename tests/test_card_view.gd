@@ -1,6 +1,6 @@
 extends GutTest
 ## CardView : une mini-carte à l'écran (T08b, T14). Son texte complet, que le panneau de droite affiche
-## au survol, explique chacun de ses traits, sa race et son allégeance ; une créature empoisonnée ou qui
+## au survol, explique chacun de ses traits et nomme sa race et son allégeance ; une créature empoisonnée ou qui
 ## subit Hémorragie porte son icône, et son texte dit ce que fait le statut. La face suit le contrat des
 ## cartes : un sort n'a pas de stats, un artéfact n'a que sa Défense et ses PV, un jeton a le cadre neutre.
 
@@ -21,7 +21,9 @@ func before_each() -> void:
 	fixture = MatchFixture.new()
 
 
-func test_the_text_of_every_card_explains_its_traits_race_and_allegiance() -> void:
+## Le texte complet explique les traits de la carte ; sa race et son allégeance sont dans la ligne du type,
+## leurs textes au survol (T22, test_card_text_links).
+func test_the_text_of_every_card_explains_its_traits_and_names_its_race_and_allegiance() -> void:
 	for data: CardData in _cards_and_tokens():
 		var view := _view()
 		view.show_card(fixture.game, CardInstance.new(data), 0, false)
@@ -30,11 +32,12 @@ func test_the_text_of_every_card_explains_its_traits_race_and_allegiance() -> vo
 		for trait_name: String in data.traits:
 			assert_string_contains(text, "%s : %s" % [trait_name, glossary.trait_effect(trait_name)], data.id)
 		if data.race != "":
-			assert_string_contains(text, "%s : " % data.race, data.id)
+			assert_string_contains(text, data.race, data.id)
 			for trait_name: String in glossary.race_traits(data.race):
-				assert_string_contains(text, "%s, " % trait_name, "%s : le trait de sa race" % data.id)
+				assert_false(text.contains(glossary.trait_effect(trait_name)), "%s : le trait de sa race, au survol" % data.id)
 		if data.allegiance != "":
-			assert_string_contains(text, "%s : %s" % [data.allegiance, glossary.allegiance_lore(data.allegiance)], data.id)
+			assert_string_contains(text, data.allegiance, data.id)
+			assert_false(text.contains(glossary.allegiance_lore(data.allegiance)), "%s : le lore, au survol" % data.id)
 		assert_false(text.contains(CardGlossary.MISSING_TEXT), "%s : %s" % [data.id, text])
 
 
