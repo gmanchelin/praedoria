@@ -8,7 +8,8 @@ extends SceneTree
 ## enregistre l'image du viewport (640×360 natifs) dans `<état>.png`, et la même agrandie ×3 sans
 ## lissage dans `<état>_x3.png` (ce que voit le joueur en 1080p). Il est déterministe : la graine,
 ## les choix des deux camps (l'IA du jeu joue aussi le joueur) et les cartes posées pour l'occasion
-## sont fixes. Il n'écrit aucun journal de partie et coupe le son.
+## sont fixes. Il n'écrit aucun journal de partie, ne lit ni n'écrit les réglages du joueur, et
+## coupe le son.
 ##
 ## Ajouter un état : une entrée dans STATES (son nom de fichier et la méthode qui le prépare), et
 ## cette méthode, qui reçoit un écran neuf, son match lancé ou non selon l'état.
@@ -46,6 +47,7 @@ const STATES: Array[Array] = [
 	["defausse", "_prepare_discard"],
 	["grand_duc", "_prepare_deck_order"],
 	["fin", "_prepare_end"],
+	["menu", "_prepare_menu"],
 ]
 
 var _folder: String = ""
@@ -268,6 +270,13 @@ func _prepare_end() -> void:
 	_play_until(func(game: Match) -> bool: return game.state.is_over())
 
 
+## Le menu (Échap) au début du match, avec les volumes de la musique et des effets (T16).
+func _prepare_menu() -> void:
+	_launch()
+	_let_ai_play()
+	_screen.open_menu()
+
+
 # --- Outils --------------------------------------------------------------------------------------
 
 
@@ -278,6 +287,7 @@ func _new_screen() -> void:
 	_screen = (load(MAIN_SCENE) as PackedScene).instantiate() as MatchScreen
 	_screen.log_directory = ""
 	_screen.animation_time_scale = 0.0
+	_screen.settings_path = ""
 	root.add_child(_screen)
 	await process_frame
 

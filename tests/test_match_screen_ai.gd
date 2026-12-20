@@ -22,6 +22,7 @@ func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.log_directory = ""
 	screen.animation_time_scale = 0.0
+	screen.settings_path = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	screen.launch_combat()
@@ -48,19 +49,24 @@ func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
 	assert_true(screen.is_ai_thinking(), "les Prédateurs Aériens commencent")
 
 
-## La musique de combat part au lancement du combat ; l'écran d'avant-combat est silencieux.
-func test_the_battle_music_plays_during_the_combat_only() -> void:
+## La musique d'avant-combat accompagne l'écran d'avant-combat ; la musique de combat part au lancement
+## du combat (T16).
+func test_each_screen_has_its_music() -> void:
+	var sound: SoundPlayer = screen.sound_player()
 	assert_true(screen.is_music_playing(), "le combat est lancé")
+	assert_eq(sound.current_music(), SoundMoments.Moment.BATTLE_MUSIC)
 	screen.start_new_match(SEED)
-	assert_false(screen.is_music_playing(), "l'écran d'avant-combat")
+	assert_true(screen.is_music_playing(), "l'écran d'avant-combat")
+	assert_eq(sound.current_music(), SoundMoments.Moment.PRE_COMBAT_MUSIC)
 	screen.pre_combat_screen().launch()
 	assert_true(screen.is_music_playing())
+	assert_eq(sound.current_music(), SoundMoments.Moment.BATTLE_MUSIC)
 
 
 ## La musique boucle après son intro : son import fixe le point de reprise, qu'une réimportation
 ## pourrait effacer.
 func test_the_battle_music_loops_after_its_intro() -> void:
-	var music: AudioStreamOggVorbis = load(MatchScreen.BATTLE_MUSIC_PATH) as AudioStreamOggVorbis
+	var music: AudioStreamOggVorbis = load(SoundLibrary.new().path_of(SoundMoments.Moment.BATTLE_MUSIC)) as AudioStreamOggVorbis
 	assert_not_null(music)
 	assert_true(music.loop)
 	assert_gt(music.loop_offset, 0.0, "l'intro ne se rejoue pas")
@@ -317,6 +323,9 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 	# Le grand titre de la fin, vu par le joueur : sa victoire, ou sa défaite face à l'IA.
 	var lost: bool = screen.game.state.winner_index == screen.ai_player_index
 	assert_eq(screen.end_title_text(), MatchScreen.DEFEAT_TITLE if lost else MatchScreen.VICTORY_TITLE)
+	# La musique de combat laisse la place au jingle de la fin (T16).
+	var jingle: SoundMoments.Moment = SoundMoments.Moment.DEFEAT if lost else SoundMoments.Moment.VICTORY
+	assert_eq(screen.sound_player().current_music(), jingle)
 	for result: ActionResult in results:
 		assert_true(result.ok, result.reason)
 

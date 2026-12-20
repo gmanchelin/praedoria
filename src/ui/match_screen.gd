@@ -40,9 +40,13 @@ extends Control
 ## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
 ## pointe la nouvelle cible d'un replay, et s'efface dès que l'attaque se joue à l'écran (le bond).
 ##
-## La musique de combat part de son début au lancement du combat ; l'écran d'avant-combat est
-## silencieux. Le fichier boucle de lui-même : après l'intro, il reprend au point fixé dans son import
-## (loop_offset).
+## Les sons (T16) passent par un SoundPlayer, qui les retrouve par moment (SoundMoments) : la musique
+## d'avant-combat sur l'écran d'avant-combat, la musique de combat de son début au lancement du combat
+## (elle boucle d'elle-même : après l'intro, elle reprend au point fixé dans son import, loop_offset),
+## puis, à la fin du match, le jingle de la victoire ou de la défaite. Les boutons, le survol d'une carte
+## et le changement du bandeau de phase ont leur son ; les moments du combat sont à déclencher au bon
+## instant des animations (sound_player().play). Les volumes de la musique et des effets se règlent dans
+## le menu, et sont gardés dans settings_path.
 ##
 ## Chaque partie écrit son journal dans un fichier (MatchLogFile), dans log_directory : on peut la
 ## relire après coup pour retrouver une situation de jeu non voulue.
@@ -106,7 +110,6 @@ const RESPONSE_POINT_EVENTS: Array[StringName] = [&"spell_cast", &"attack_declar
 ## Garde-fou : l'IA ne joue jamais autant d'actions d'affilée sans délai.
 const MAX_AI_ACTIONS_AT_ONCE: int = 100
 const MAX_RANDOM_SEED: int = 1000000
-const BATTLE_MUSIC_PATH: String = "res://data/audio/battle_music.ogg"
 ## Le dossier des journaux de partie. Sous Windows : %APPDATA%\Godot\app_userdata\Praedoria\journaux.
 const LOG_DIRECTORY: String = "user://journaux"
 ## Les décisions où la liste des choix montre d'emblée toutes les actions possibles.
@@ -132,6 +135,9 @@ var log_file: MatchLogFile = null
 ## L'échelle de temps des animations (AnimationSettings) : 0, tout est instantané (les tests). À choisir
 ## avant que l'écran n'entre dans l'arbre ; ensuite, par animation_queue().time_scale.
 var animation_time_scale: float = AnimationSettings.TIME_SCALE
+## Le fichier des réglages (volumes) ; vide, aucun n'est lu ni écrit (les tests). À choisir avant que
+## l'écran n'entre dans l'arbre.
+var settings_path: String = AudioSettings.DEFAULT_PATH
 
 var _factory: MatchFactory = MatchFactory.new()
 ## Les textes des races, des traits et des allégeances, rechargés à chaque match avec data/.
@@ -188,8 +194,9 @@ var _setup: MatchSetup = null
 var _end_panel: ModalPanel
 var _end_title: Label
 var _end_label: Label
-## Le menu (Échap) : reprendre, nouvelle partie, plein écran, quitter.
+## Le menu (Échap) : reprendre, nouvelle partie, plein écran, les volumes, quitter.
 var _menu_panel: ModalPanel
+var _volume_controls: VolumeControls
 ## La question « Que voulez-vous faire ? », quand les éléments cliqués désignent plusieurs actions.
 var _choice_panel: ModalPanel
 var _choice_scroll: ScrollContainer
@@ -208,7 +215,7 @@ var _arrow_target: CardInstance = null
 ## L'attaque que montre encore la flèche qui s'efface : elle disparaît si une autre carte prend sa place.
 var _arrow_shown_attacker: CardInstance = null
 var _arrow_shown_target: CardInstance = null
-var _music: AudioStreamPlayer
+var _sound: SoundPlayer
 
 
 func _ready() -> void:
@@ -231,7 +238,6 @@ func start_new_match(new_seed: int) -> void:
 	_end_shown = false
 	_notice = ""
 	_ai_timer.stop()
-	_music.stop()
 	_ai_thinking = false
 	_ai_waiting_for_queue = false
 	_queue.clear()
@@ -259,11 +265,13 @@ func start_new_match(new_seed: int) -> void:
 	_pre_combat.visible = false
 	_setup = _factory.create_poc_setup(new_seed)
 	if _setup == null:
+		_sound.stop_music()
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
 	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
 	if ai != null:
 		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
+		_sound.play_music(SoundMoments.Moment.PRE_COMBAT_MUSIC)
 	else:
 		launch_combat()
 
@@ -285,7 +293,7 @@ func launch_combat() -> void:
 		title += " — " + _factory.terrain.display_name
 	_header.show_lines(_header_lines())
 	_open_log_file(title)
-	_music.play()
+	_sound.play_music(SoundMoments.Moment.BATTLE_MUSIC)
 	game.start()
 	if ai != null:
 		_play_ai(false)
@@ -392,7 +400,12 @@ func pre_combat_screen() -> PreCombatScreen:
 
 
 func is_music_playing() -> bool:
-	return _music.playing
+	return _sound.is_music_playing()
+
+
+## Les sons du jeu : la file d'animations y déclenche les moments du combat (play).
+func sound_player() -> SoundPlayer:
+	return _sound
 
 
 ## Les actions que propose la question « Que voulez-vous faire ? », vide si elle est fermée.
@@ -521,11 +534,17 @@ func open_discard(player_index: int) -> void:
 
 
 func open_menu() -> void:
+	_volume_controls.refresh()
 	_menu_panel.open()
 
 
 func is_menu_open() -> bool:
 	return _menu_panel.visible
+
+
+## Les volumes de la musique et des effets, dans le menu.
+func volume_controls() -> VolumeControls:
+	return _volume_controls
 
 
 func _input(event: InputEvent) -> void:
@@ -1106,6 +1125,7 @@ func _update_panels() -> void:
 		if not _end_shown:
 			_end_shown = true
 			_end_panel.open()
+			_play_end_jingle(state)
 		return
 	var decision: MatchState.Decision = game.awaited_decision()
 	var asked: bool = not _ai_thinking and game.awaited_player() == viewer_index and not _response_answered
@@ -1115,6 +1135,15 @@ func _update_panels() -> void:
 	else:
 		_response_panel.close()
 	_update_deck_order_panel(decision)
+
+
+## La musique de combat s'arrête ; le jingle dit la victoire ou la défaite (SoundMoments.end_jingle).
+func _play_end_jingle(state: MatchState) -> void:
+	var jingle: int = SoundMoments.end_jingle(state.outcome, state.winner_index, ai_player_index if ai != null else NO_AI)
+	if jingle == SoundMoments.NO_MOMENT:
+		_sound.stop_music()
+	else:
+		_sound.play_music(jingle as SoundMoments.Moment)
 
 
 ## La question posée au joueur qui peut répondre : à une attaque, elle dit qui attaque qui.
@@ -1172,7 +1201,19 @@ func _on_discard_card_clicked(view: CardView) -> void:
 
 
 func _on_view_hovered(view: Control) -> void:
+	if _shows_something(view):
+		_sound.play(SoundMoments.Moment.HOVER)
 	hover(view)
+
+
+## Survoler une carte ou un commandant fait un petit son ; un emplacement vide, un dos de carte, une
+## pile ou des compteurs, non.
+static func _shows_something(view: Control) -> bool:
+	var card_view: CardView = view as CardView
+	if card_view != null:
+		return card_view.mode in [CardView.Mode.CARD, CardView.Mode.COMMANDER]
+	var big: BigCardView = view as BigCardView
+	return big != null and big.card != null
 
 
 ## Le panneau de droite montre l'élément survolé, dans l'état du moment : une carte ou un commandant en
@@ -1309,14 +1350,14 @@ func _build_layout() -> void:
 	_pre_combat = PreCombatScreen.new()
 	_pre_combat.launch_requested.connect(launch_combat)
 	add_child(_pre_combat)
+	_sound = SoundPlayer.new(settings_path)
+	add_child(_sound)
 	_build_menu()
 	_ai_timer = Timer.new()
 	_ai_timer.one_shot = true
 	_ai_timer.timeout.connect(_on_ai_timer_timeout)
 	add_child(_ai_timer)
-	_music = AudioStreamPlayer.new()
-	_music.stream = load(BATTLE_MUSIC_PATH) as AudioStream
-	add_child(_music)
+	_sound.watch_buttons(self)
 
 
 func _add_hand_row(player_index: int) -> void:
@@ -1391,7 +1432,8 @@ func _build_panels() -> void:
 	add_child(_deck_order_panel)
 
 
-## Le menu, au-dessus de tout (l'écran d'avant-combat compris) : une colonne de boutons.
+## Le menu, au-dessus de tout (l'écran d'avant-combat compris) : une colonne de boutons, et les
+## volumes de la musique et des effets avant « Quitter le jeu ».
 func _build_menu() -> void:
 	_menu_panel = ModalPanel.new(MENU_TITLE, Rect2i(Vector2i.ZERO, ScreenLayout.SCREEN_SIZE))
 	var column := VBoxContainer.new()
@@ -1404,6 +1446,9 @@ func _build_menu() -> void:
 		button.custom_minimum_size = Vector2(MENU_BUTTON_SIZE)
 		button.pressed.connect(actions[index])
 		column.add_child(button)
+	_volume_controls = VolumeControls.new(_sound)
+	column.add_child(_volume_controls)
+	column.move_child(_volume_controls, column.get_child_count() - 2)
 	add_child(_menu_panel)
 
 
