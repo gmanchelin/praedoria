@@ -67,6 +67,9 @@ option par défaut, et attendre la validation avant de coder la règle.
   `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image).
   T20 : `couchee` (une attaque entre cartes engagées : le bond, le coup et la mort d'une carte couchée).
   T21 : `statuts_animes` (la carte zoomée d'une créature empoisonnée et en hémorragie, image par image).
+  T23, le pivot d'une carte qui s'engage ou se dégage, filmé image par image : `pivot_attaque` (et
+  `pivot_attaque_fenetre`, la fenêtre de l'OS en plein pivot), `pivot_debout` (début du tour),
+  `pivot_ia`, `pivot_mort` (le Troubadour), `pivot_ligne` (changement de ligne), `pivot_commandant`.
 - Trace des sons (T16), pour vérifier sans écouter qu'un son part au bon instant : ajouter
   `--trace-sons` aux arguments du jeu ou d'un outil (`godot --path . -- --trace-sons`, ou après
   `--etats=partie`). Chaque moment d'animation et chaque son lancé s'écrivent dans la console, préfixés
@@ -144,7 +147,9 @@ d'elles (on survole encore les cartes), mais tant qu'elles attendent, seuls leur
 plateau, les mains, la liste des actions à droite et le bouton du bas ne jouent rien ; le journal, le
 menu et la défausse à regarder restent libres). Une carte engagée est couchée, tournée d'un quart de
 tour dans le sens horaire (`CardView.is_lying`, `ScreenLayout.lying_transform`) : animations,
-flèche d'attaque et particules suivent son rectangle couché (`CardView.card_rect`).
+flèche d'attaque et particules suivent son rectangle couché (`CardView.card_rect`). Depuis T23, elle se
+couche et se redresse en pivotant, par la file d'animations (`CardView.pivot`, 3 angles en 0,15 s :
+`AnimationSettings.PIVOT_SECONDS`, `PIVOT_STEPS`) ; son rectangle est déjà le rectangle final.
 
 L'écran est en pixel art (T14) : 640×360 pixels natifs, agrandis d'un facteur entier par Godot
 (`project.godot` : stretch `viewport`, `integer`, filtre `Nearest`). Le jeu s'ouvre dans une fenêtre de
@@ -197,7 +202,7 @@ Les animations (T15). Le moteur résout tout d'un coup ; l'écran rejoue ses év
 - **Les moments**, pour les sons et les particules : `screen.animation_queue().moment_reached` émet un
   `AnimationMoment` (`animation_moment.gd`) au moment voulu de chaque animation : son nom (`impact`,
   `card_landed`, `death_start`, `counter_pulse`, `phase_slide`, `poison_tick`, `card_drawn`,
-  `spell_cast`, `heal`, `match_ended`… : la liste est en tête du fichier), son rectangle à l'écran
+  `spell_cast`, `heal`, `card_tapped`, `card_untapped`, `match_ended`… : la liste est en tête du fichier), son rectangle à l'écran
   (pixels natifs), la carte (null si elle est cachée), le joueur, le montant et le type de dégâts. Les
   mêmes moments, dans le même ordre, à toute échelle de temps, 0 comprise.
 

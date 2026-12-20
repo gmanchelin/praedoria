@@ -81,7 +81,8 @@ const MOMENT_SOUNDS: Dictionary[StringName, Sound] = {
 ## Les moments muets, choisis : le bond de l'attaquant (le coup sonne à l'impact), la carte qui se pose
 ## (son invocation ou son sort sonnent déjà), le sort qui part en défausse, l'attaque ratée, la
 ## secousse de l'écran (la mort sonne déjà), le statut qui arrive (le poison sonne quand il frappe), la
-## carte défaussée de la main.
+## carte défaussée de la main ; la carte qui pivote en s'engageant ou en se dégageant (T23 : pas encore de
+## son, l'attaque ou le début du tour sonnent déjà).
 const SILENT_MOMENTS: Array[StringName] = [
 	AnimationMoment.ATTACK_LUNGE,
 	AnimationMoment.CARD_LANDED,
@@ -90,6 +91,8 @@ const SILENT_MOMENTS: Array[StringName] = [
 	AnimationMoment.SCREEN_SHAKE,
 	AnimationMoment.STATUS_APPLIED,
 	AnimationMoment.CARD_DISCARDED,
+	AnimationMoment.CARD_TAPPED,
+	AnimationMoment.CARD_UNTAPPED,
 ]
 
 ## Le fichier de chaque son, sans son extension.

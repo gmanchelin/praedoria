@@ -19,6 +19,11 @@ extends Control
 ## de chaque côté de l'emplacement : son survol et son clic la suivent (_has_point). Elle garde son
 ## illustration assombrie ; l'icône « engagée » ne se pose plus sur la mini-carte, qui le dit en se
 ## couchant (la carte zoomée, debout, la garde).
+##
+## T23 : quand elle s'engage ou se dégage, la file d'animations la fait pivoter (pivot) : son dessin tourne
+## d'un quart de tour, image par image, jusqu'à l'orientation de son état. Le pivot continue quand l'écran
+## lui redonne la même carte (une autre image du match) ; une autre carte, ou une place vide, l'arrête.
+## Pendant le pivot, son rectangle (survol, clic, flèche, particules) est déjà celui de son état.
 
 signal clicked(view: CardView)
 signal hovered(view: CardView)
@@ -86,6 +91,10 @@ var lift_queue: AnimationQueue = null
 ## De combien de pixels la carte est soulevée en ce moment.
 var _lift: int = 0
 var _lift_tween: Tween = null
+## L'angle du dessin pendant un pivot (T23), en degrés dans le sens horaire ; hors pivot, turn_degrees()
+## suit l'état de la carte.
+var _turn_degrees: float = 0.0
+var _pivot_tween: Tween = null
 
 
 ## `glossary` donne le texte des races et des traits (l'icône de Vol, le texte complet).
@@ -105,7 +114,7 @@ func _init(glossary: CardGlossary) -> void:
 func show_card(
 	game: Match, shown: CardInstance, shown_owner: int, shown_in_play: bool, shown_face: CardFace = null
 ) -> void:
-	_reset(Mode.CARD)
+	_reset(Mode.CARD, mode == Mode.CARD and card == shown)
 	_game = game
 	card = shown
 	owner_index = shown_owner
@@ -130,8 +139,10 @@ func show_empty(shown_place_name: String) -> void:
 	queue_redraw()
 
 
+## Le même commandant d'une image à l'autre (chaque image du match a sa copie) : même fiche, même joueur.
 func show_commander(shown: Commander, line: Board.Line, shown_owner: int) -> void:
-	_reset(Mode.COMMANDER)
+	var same: bool = mode == Mode.COMMANDER and commander != null and shown != null and commander.data == shown.data
+	_reset(Mode.COMMANDER, same and owner_index == shown_owner)
 	commander = shown
 	commander_line = line
 	owner_index = shown_owner
@@ -206,6 +217,61 @@ func is_lying() -> bool:
 	return false
 
 
+## L'angle de son dessin, en degrés dans le sens horaire : 0 debout, ScreenLayout.LYING_DEGREES couchée ;
+## entre les deux pendant un pivot.
+func turn_degrees() -> float:
+	if is_pivoting():
+		return _turn_degrees
+	return ScreenLayout.LYING_DEGREES if is_lying() else 0.0
+
+
+## T23 : elle vient de s'engager (ou de se dégager) : son dessin pivote d'un quart de tour, de l'autre
+## orientation jusqu'à celle de son état, en `duration` secondes. Durée nulle : elle y est aussitôt.
+func pivot(duration: float) -> void:
+	_stop_pivot()
+	var to: float = turn_degrees()
+	var from: float = ScreenLayout.LYING_DEGREES - to
+	if duration > 0.0 and is_inside_tree():
+		_turn_degrees = from
+		_pivot_tween = create_tween()
+		_pivot_tween.tween_method(_turn_at.bind(from, to), 0.0, 1.0, duration)
+		_pivot_tween.tween_callback(_end_pivot)
+	queue_redraw()
+
+
+func is_pivoting() -> bool:
+	return _pivot_tween != null and _pivot_tween.is_valid()
+
+
+## L'angle d'un pivot à cette part de sa durée : il passe par AnimationSettings.PIVOT_STEPS images
+## intermédiaires, à angles égaux, tenues chacune autant ; à la fin, l'angle d'arrivée.
+static func pivot_angle(progress: float, from: float, to: float) -> float:
+	var steps: int = AnimationSettings.PIVOT_STEPS
+	if progress >= 1.0 or steps <= 0:
+		return to
+	var image: int = mini(floori(progress * steps) + 1, steps)
+	return from + (to - from) * image / (steps + 1)
+
+
+func _turn_at(progress: float, from: float, to: float) -> void:
+	var degrees: float = pivot_angle(progress, from, to)
+	if degrees != _turn_degrees:
+		_turn_degrees = degrees
+		queue_redraw()
+
+
+func _end_pivot() -> void:
+	_pivot_tween = null
+	queue_redraw()
+
+
+func _stop_pivot() -> void:
+	if _pivot_tween != null:
+		_pivot_tween.kill()
+		_pivot_tween = null
+		queue_redraw()
+
+
 ## Le rectangle de la carte dessinée, dans le repère de la vue (son emplacement 44×60) : debout (40×56),
 ## ou couchée (56×40).
 func card_rect() -> Rect2i:
@@ -251,7 +317,11 @@ func full_text() -> String:
 	return CardText.plain(details_text())
 
 
-func _reset(new_mode: Mode) -> void:
+## Vide la vue avant de lui donner ce qu'elle montre. Un pivot en cours continue si elle montre encore la
+## même carte (`keep_pivot`).
+func _reset(new_mode: Mode, keep_pivot: bool = false) -> void:
+	if not keep_pivot:
+		_stop_pivot()
 	mode = new_mode
 	card = null
 	commander = null
@@ -270,10 +340,11 @@ func _draw() -> void:
 	if show_slot:
 		draw_texture(ImageLibrary.slot(), Vector2.ZERO)
 	var lift := Vector2(0, -_lift)
-	if is_lying():
-		var lying: Transform2D = ScreenLayout.lying_transform()
-		lying.origin += lift
-		draw_set_transform_matrix(lying)
+	var degrees: float = turn_degrees()
+	if degrees != 0.0:
+		var turn: Transform2D = ScreenLayout.turn_transform(degrees)
+		turn.origin += lift
+		draw_set_transform_matrix(turn)
 	elif _lift != 0:
 		draw_set_transform(lift)
 	var origin := Vector2(ScreenLayout.CARD_IN_SLOT)

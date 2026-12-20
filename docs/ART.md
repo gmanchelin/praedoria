@@ -281,7 +281,8 @@ les deux cartes.
 - Une carte engagée a son illustration assombrie. Sur le plateau, la mini-carte engagée (et le
   commandant engagé) est couchée, tournée de 90° dans le sens horaire autour du centre de son
   emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa voisine (T20) ; ses cases et
-  ses chiffres tournent avec elle, et elle n'a plus l'icône engagée : la carte couchée la dit.
+  ses chiffres tournent avec elle, et elle n'a plus l'icône engagée : la carte couchée la dit. Elle se
+  couche et se redresse en pivotant (section 8, T23).
 - Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, le fond de portrait du
   peuple (112×96, rogné comme une illustration) et le portrait 64×64 centré, posé sur le bas de la
   fenêtre ; leur nom dans le bandeau du nom, leur titre dans celui du type.
@@ -339,6 +340,23 @@ les deux cartes.
   - les icônes de statut, si besoin : 2 à 4 images ;
   - les particules (T19) : 3 à 6 images.
 - **Tout bouge par pixels entiers** : aucune position à mi-pixel, sinon l'image tremble ou se déforme.
+- **Une seule rotation : la carte qui se couche et se redresse** (T23). Rien d'autre ne tourne à l'écran :
+  ni carte en vol, ni icône, ni particule. Une carte (ou un commandant) qui s'engage pivote de 90° dans
+  le sens horaire jusqu'à être couchée ; qui se dégage, dans le sens inverse jusqu'à être debout. Elle
+  tourne autour du centre de son emplacement, par 3 images intermédiaires (22,5°, 45°, 67,5°), chacune
+  tenue 0,05 s, puis se pose à l'angle droit : 0,15 s en tout (`AnimationSettings.PIVOT_SECONDS` et
+  `PIVOT_STEPS`). Les images tournées sont dessinées dans la grille 640×360, au plus proche, sans
+  lissage : leurs bords en escalier sont voulus. Une rotation continue fait scintiller ces bords ; trois
+  angles se lisent comme un geste.
+  - L'attaquant se couche pendant que la flèche de son attaque s'allonge, puis bondit couché :
+    l'attaque ne dure pas plus longtemps.
+  - Au début du tour, toutes les cartes engagées du joueur se redressent ensemble, en un seul pivot.
+  - Une créature qui change de ligne se couche à sa place, puis glisse couchée jusqu'à la nouvelle.
+  - Un commandant qui active son pouvoir se couche, puis clignote.
+  - Pendant le pivot, le survol, le clic, la flèche et les particules visent déjà la carte dans sa
+    position finale.
+  - À 45°, la carte déborde un instant sur ses voisines et sur le bandeau : c'est accepté, le temps
+    d'une image.
 
 ---
 

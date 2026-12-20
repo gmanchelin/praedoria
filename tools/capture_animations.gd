@@ -14,6 +14,12 @@ extends SceneTree
 ## « poison_bulles » est engagé, ses bulles montent de sa carte couchée.
 ## T21 : la scène « statuts_animes » filme la carte zoomée d'une créature empoisonnée et en hémorragie
 ## (`statuts_animes_00`…) : les bulles violettes du crâne et le sang qui goutte, image par image.
+## T23 : le pivot des cartes qui s'engagent et se dégagent, filmé image par image dès qu'il commence :
+## « pivot_attaque » (l'attaquant se couche pendant la flèche, puis bondit), « pivot_debout » (au début du
+## tour, des créatures et un commandant se redressent ensemble), « pivot_ia » (une attaque de l'IA),
+## « pivot_mort » (le Troubadour s'engage, paie son PV et en meurt, puis couche une créature adverse),
+## « pivot_ligne » (une créature se couche, puis glisse vers l'autre ligne), « pivot_commandant » (un
+## commandant activé se couche, puis clignote).
 ##
 ## Chaque scène monte un écran neuf (graine fixe), prépare le plateau, puis joue une action à la vitesse
 ## du jeu. Chaque prise attend un moment des animations (AnimationMoment), puis une part de la durée de
@@ -67,8 +73,16 @@ const SCENES: Array[Array] = [
 	["plumes", "_scene_feathers"],
 	["ambiance", "_scene_ambience"],
 	["transitions", "_scene_transitions"],
+	["pivot_attaque", "_scene_pivot_attack"],
+	["pivot_debout", "_scene_pivot_untap"],
+	["pivot_ia", "_scene_pivot_ai"],
+	["pivot_mort", "_scene_pivot_death"],
+	["pivot_ligne", "_scene_pivot_line"],
+	["pivot_commandant", "_scene_pivot_commander"],
 	["partie", "_scene_full_match"],
 ]
+## Les films du pivot (T23) : ce temps après son premier moment, une image par image affichée.
+const PIVOT_FILM_SECONDS: float = 0.5
 
 var _folder: String = ""
 var _wanted: Array[String] = []
@@ -85,6 +99,9 @@ var _film_prefix: String = ""
 ## La partie entière : les écarts entre l'écran et le moteur trouvés quand la file s'est vidée.
 var _mismatches: Array[String] = []
 var _idle_checks: int = 0
+## Les films qu'un moment déclenche (T23) : [moment, joueur (-1 : n'importe lequel), préfixe, secondes,
+## condition sur le moment (vide : aucune)].
+var _moment_films: Array[Array] = []
 
 
 func _initialize() -> void:
@@ -440,7 +457,182 @@ func _scene_transitions() -> void:
 	_note("transition vers une nouvelle partie", began)
 
 
+## T23 : à deux, une Buse Chasseresse attaque une Grenouille Sentinelle blessée : elle se couche pendant
+## que la flèche s'allonge, puis bondit couchée. Note aussi la taille de l'image du jeu (où se dessine le
+## pivot) et celle de la fenêtre qui l'agrandit.
+func _scene_pivot_attack() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var bird := CardInstance.new(_cards["buse_chasseresse"])
+	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 1)
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+	batrachians.board.place(frog, Board.Line.FRONT, 1)
+	frog.damage = game.max_hp_of(frog) - 1
+	batrachians.hand.clear()
+	await _act(ActionKeys.PASS_BUTTON)
+	await _act(ActionKeys.END_PHASE_BUTTON)
+	print("Image du jeu : %s ; fenêtre : %s ; étirement : %s" % [
+		root.get_texture().get_size(), root.size, ProjectSettings.get_setting("display/window/stretch/mode"),
+	])
+	_film_at(AnimationMoment.CARD_TAPPED, BIRDS, "pivot_attaque", PIVOT_FILM_SECONDS)
+	var began: int = Time.get_ticks_msec()
+	for action: MatchAction in _screen.picker.actions:
+		if action.kind == MatchAction.Kind.ATTACK and action.card == bird and action.target == frog:
+			_screen.perform(action)
+			break
+	# À mi-pivot, la fenêtre elle-même, telle que l'écran de l'ordinateur la montre (1280×720) : ses pixels
+	# vont par carrés de 2×2, carte tournée comprise.
+	await create_timer(_screen.animation_queue().seconds(AnimationSettings.PIVOT_SECONDS) / 2.0).timeout
+	await RenderingServer.frame_post_draw
+	var screen: int = DisplayServer.window_get_current_screen()
+	var desktop: Image = DisplayServer.screen_get_image(screen)
+	if desktop != null and not desktop.is_empty():
+		var corner: Vector2i = DisplayServer.window_get_position() - DisplayServer.screen_get_position(screen)
+		_kept.append(["pivot_attaque_fenetre", desktop.get_region(Rect2i(corner, root.size))])
+	await _until(func() -> bool: return not _screen.is_animating())
+	_note("attaque et pivot", began)
+
+
+## T23 : à deux, deux Grenouilles Sentinelles, un Crapaud-Buffle et le commandant de front des Batraciens
+## sont engagés ; les oiseaux finissent leur tour : au début de celui des Batraciens, tous se redressent
+## ensemble.
+func _scene_pivot_untap() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	for column: int in [0, 2]:
+		var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+		batrachians.board.place(frog, Board.Line.FRONT, column)
+		frog.tapped = true
+	var toad := CardInstance.new(_cards["crapaud_buffle"])
+	batrachians.board.place(toad, Board.Line.BACK, 1)
+	toad.tapped = true
+	batrachians.front_commander.tapped = true
+	for player: PlayerState in game.state.players:
+		player.hand.clear()
+	_screen.call("_refresh")
+	_film_at(AnimationMoment.CARD_UNTAPPED, BATRACHIANS, "pivot_debout", PIVOT_FILM_SECONDS)
+	var began: int = Time.get_ticks_msec()
+	await _advance_to(BATRACHIANS, MatchState.Phase.MAIN)
+	_note("fin du tour des oiseaux, dégagement et pioche des Batraciens", began)
+
+
+## T23 : contre l'IA, une Buse Chasseresse face à une Grenouille Sentinelle blessée ; le joueur passe tant
+## que l'IA n'a engagé aucune créature : sa première créature qui s'engage (pour attaquer), filmée.
+func _scene_pivot_ai() -> void:
+	await _new_screen(BIRDS)
+	_screen.start_new_match(SEED)
+	_screen.launch_combat()
+	# Le match commence : les cartes se posent pendant la distribution, avant la première action de l'IA.
+	var game: Match = _screen.game
+	var bird := CardInstance.new(_cards["buse_chasseresse"])
+	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 1)
+	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 1)
+	frog.damage = game.max_hp_of(frog) - 1
+	game.state.players[BATRACHIANS].hand.clear()
+	var attacked: Array[bool] = [false]
+	_film_at(AnimationMoment.CARD_TAPPED, BIRDS, "pivot_ia", PIVOT_FILM_SECONDS, func(moment: AnimationMoment) -> bool:
+		attacked[0] = moment.card != null
+		return attacked[0])
+	var began: int = Time.get_ticks_msec()
+	while not attacked[0] and game.state.turn_number < 6 and Time.get_ticks_msec() - began < MAX_SCENE_SECONDS * 1000.0:
+		if not _screen.is_animating() and not _screen.is_ai_thinking() and game.awaited_player() == BATRACHIANS:
+			var clickable: Dictionary[String, bool] = _screen.picker.clickable_keys()
+			_screen.click_key(ActionKeys.END_PHASE_BUTTON if clickable.has(ActionKeys.END_PHASE_BUTTON) else ActionKeys.PASS_BUTTON)
+		await process_frame
+	began = Time.get_ticks_msec()
+	await _until(func() -> bool: return not _screen.is_animating() and not _screen.is_ai_thinking())
+	_note("attaque de l'IA (tour %d), depuis sa déclaration" % game.state.turn_number, began)
+
+## T23 : à deux, au tour des Batraciens, un Troubadour Batracien à qui il ne reste qu'un PV s'engage
+## (« Engager et perdre 1 PV ») : il se couche, paie son PV et meurt couché ; puis une Buse Chasseresse
+## adverse s'engage à son tour.
+func _scene_pivot_death() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	await _advance_to(BATRACHIANS, MatchState.Phase.MAIN)
+	var game: Match = _screen.game
+	var troubadour := CardInstance.new(_cards["troubadour_batracien"])
+	game.state.players[BATRACHIANS].board.place(troubadour, Board.Line.FRONT, 1)
+	troubadour.damage = game.max_hp_of(troubadour) - 1
+	var bird := CardInstance.new(_cards["buse_chasseresse"])
+	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 1)
+	_screen.call("_refresh")
+	_film_at(AnimationMoment.CARD_TAPPED, BATRACHIANS, "pivot_mort", 1.6)
+	var began: int = Time.get_ticks_msec()
+	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.ACTIVATE and action.card == troubadour:
+			_screen.perform(action)
+			break
+	await _until(func() -> bool: return not _screen.is_animating())
+	_note("Troubadour : engagé, mort, une Buse engagée", began)
+
+
+## T23 : à deux, en phase de combat des Batraciens, une Grenouille Sentinelle de front passe en ligne
+## arrière : elle se couche à sa place, puis glisse couchée jusqu'à la nouvelle.
+func _scene_pivot_line() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var mover := CardInstance.new(_cards["grenouille_sentinelle"])
+	batrachians.board.place(mover, Board.Line.FRONT, 1)
+	batrachians.board.place(CardInstance.new(_cards["salamandre_gardienne"]), Board.Line.FRONT, 2)
+	for player: PlayerState in game.state.players:
+		player.hand.clear()
+	await _advance_to(BATRACHIANS, MatchState.Phase.COMBAT)
+	_film_at(AnimationMoment.CARD_TAPPED, BATRACHIANS, "pivot_ligne", 0.8)
+	var began: int = Time.get_ticks_msec()
+	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.CHANGE_LINE and action.card == mover:
+			_screen.perform(action)
+			break
+	await _until(func() -> bool: return not _screen.is_animating())
+	_note("changement de ligne", began)
+
+
+## T23 : à deux, au tour des Batraciens, leur commandant de ligne arrière s'active : il se couche, puis
+## clignote.
+func _scene_pivot_commander() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	batrachians.board.place(CardInstance.new(_cards["grenouille_sentinelle"]), Board.Line.FRONT, 1)
+	await _advance_to(BATRACHIANS, MatchState.Phase.MAIN)
+	_film_at(AnimationMoment.CARD_TAPPED, BATRACHIANS, "pivot_commandant", 0.6)
+	var began: int = Time.get_ticks_msec()
+	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER:
+			_screen.perform(action)
+			break
+	await _until(func() -> bool: return not _screen.is_animating())
+	_note("commandant activé", began)
+
+
 # --- Outils ----------------------------------------------------------------------------------------
+
+
+## À deux : la fin de phase (ou le passe) jusqu'à cette phase du tour de ce joueur, libre de jouer.
+func _advance_to(player_index: int, phase: MatchState.Phase) -> void:
+	for _step: int in MAX_STEPS:
+		var state: MatchState = _screen.game.state
+		var free: bool = _screen.game.awaited_decision() == MatchState.Decision.PLAY
+		if state.active_player_index == player_index and state.phase == phase and free:
+			return
+		var clickable: Dictionary[String, bool] = _screen.picker.clickable_keys()
+		await _act(ActionKeys.END_PHASE_BUTTON if clickable.has(ActionKeys.END_PHASE_BUTTON) else ActionKeys.PASS_BUTTON)
+
+
+## Au moment `moment` de ce joueur (-1 : n'importe lequel), si la condition (func(moment) -> bool) est vraie, filme l'écran ce temps, une image par image
+## affichée : `<préfixe>_00`, `<préfixe>_01`…
+func _film_at(moment: StringName, player_index: int, prefix: String, seconds: float, condition: Callable = Callable()) -> void:
+	_moment_films.append([moment, player_index, prefix, seconds, condition])
+
+
+func _film_from_moment(prefix: String, seconds: float) -> void:
+	_shooting += 1
+	await _film_frames(prefix, seconds, 1)
+	_shooting -= 1
 
 
 ## Plusieurs prises au moment `moment` de ce joueur : une à chacun de ces instants (secondes), nommées
@@ -493,8 +685,13 @@ func _check_screen_matches_engine() -> void:
 					var hp: int = CardFace.of(game, entity, player.index, true, null).values.get(CardFace.Stat.HP, -1)
 					if view.face().values.get(CardFace.Stat.HP, -1) != hp:
 						_mismatches.append("%s : PV de %s" % [turn, entity.data.id])
+				if entity != null and not _turned_as(view, entity.tapped):
+					_mismatches.append("%s : %s mal tournée" % [turn, entity.data.id])
 				if view.modulate.a < 1.0:
 					_mismatches.append("%s : emplacement %d/%d/%d transparent" % [turn, player.index, line, slot])
+			var commander: Commander = player.commander_on(line) if player.has_commanders() else null
+			if commander != null and not _turned_as(_screen.board_half(player.index).commander_view(line), commander.tapped):
+				_mismatches.append("%s : commandant %s mal tourné" % [turn, commander.data.id])
 		if _screen.hand_views(player.index).size() != player.hand.size():
 			_mismatches.append("%s : main du joueur %d" % [turn, player.index])
 		var objective: Objective = game.objective_of(player.index)
@@ -510,12 +707,17 @@ func _check_screen_matches_engine() -> void:
 			_mismatches.append("%s : %s hors de la grille" % [turn, node.name])
 
 
+## La file vide, une carte a fini de pivoter : couchée si elle est engagée, debout sinon (T23).
+func _turned_as(view: CardView, tapped: bool) -> bool:
+	return not view.is_pivoting() and view.turn_degrees() == (ScreenLayout.LYING_DEGREES if tapped else 0.0)
+
 
 func _new_screen(ai_index: int) -> void:
 	if _screen != null:
 		_screen.queue_free()
 		await process_frame
 	_shots.clear()
+	_moment_films.clear()
 	_screen = (load(MAIN_SCENE) as PackedScene).instantiate() as MatchScreen
 	_screen.log_directory = ""
 	_screen.settings_path = ""
@@ -536,6 +738,13 @@ func _shoot(moment: StringName, player_index: int, part: float, base_seconds: fl
 
 
 func _on_moment(moment: AnimationMoment) -> void:
+	for film: Array in _moment_films.duplicate():
+		var film_player: int = film[1]
+		var condition: Callable = film[4]
+		var wanted: bool = film_player < 0 or film_player == moment.player_index
+		if film[0] == moment.name and wanted and (not condition.is_valid() or condition.call(moment)):
+			_moment_films.erase(film)
+			_film_from_moment(film[2], film[3])
 	for shot: Array in _shots.duplicate():
 		var wanted_player: int = shot[1]
 		if shot[0] == moment.name and (wanted_player < 0 or wanted_player == moment.player_index):
