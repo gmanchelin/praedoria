@@ -216,6 +216,11 @@ var _arrow_target: CardInstance = null
 var _arrow_shown_attacker: CardInstance = null
 var _arrow_shown_target: CardInstance = null
 var _sound: SoundPlayer
+## Les effets de T19 : l'ambiance du terrain (sous les zones), les particules du combat (sous les
+## animations), la transition entre les écrans (au-dessus de tout).
+var _ambience: TerrainAmbience
+var _particles: ParticleLayer
+var _transition: ScreenTransition
 
 
 func _ready() -> void:
@@ -270,6 +275,8 @@ func start_new_match(new_seed: int) -> void:
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
 	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
+	_ambience.show_terrain(_terrain_id())
+	_particles.clear()
 	if ai != null:
 		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
 		_sound.play_music(SoundTable.Sound.PRE_COMBAT_MUSIC)
@@ -914,7 +921,7 @@ func shown_frame() -> DisplayFrame:
 ## Ce que secoue la secousse de l'écran (une mort) : le décor, le plateau, les mains, les compteurs, le
 ## bandeau, la zone de résolution, les animations et la flèche.
 func shaken_nodes() -> Array[Control]:
-	var nodes: Array[Control] = [_backdrop, _phase_bar, _resolution_zone, _animator, _attack_arrow]
+	var nodes: Array[Control] = [_backdrop, _ambience, _phase_bar, _resolution_zone, _particles, _animator, _attack_arrow]
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		nodes.append_array([_board_halves[player_index], _hand_rows[player_index], _counters[player_index]])
 	return nodes
@@ -1125,6 +1132,7 @@ func _update_panels() -> void:
 			_end_label.text = "Match nul : c'est un bug à étudier (graine %d)." % seed_value
 		if not _end_shown:
 			_end_shown = true
+			_transition.dissolve(_queue.seconds(ParticleSettings.END_TRANSITION_SECONDS))
 			_end_panel.open()
 		return
 	var decision: MatchState.Decision = game.awaited_decision()
@@ -1289,6 +1297,8 @@ func _build_layout() -> void:
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.texture = ImageLibrary.backdrop(CardIds.SWAMP_TERRAIN)
 	add_child(_backdrop)
+	_ambience = TerrainAmbience.new(self)
+	add_child(_ambience)
 	_hand_rows.resize(RulesConfig.PLAYER_COUNT)
 	_counters.resize(RulesConfig.PLAYER_COUNT)
 	_board_halves.resize(RulesConfig.PLAYER_COUNT)
@@ -1309,12 +1319,16 @@ func _build_layout() -> void:
 	_header = MatchHeader.new()
 	_header.menu_requested.connect(open_menu)
 	add_child(_header)
+	# Les particules passent au-dessus du plateau et des mains, sous les cartes qui volent et les chiffres.
+	_particles = ParticleLayer.new(self)
+	add_child(_particles)
 	# Les cartes qui volent passent au-dessus du plateau et des mains, sous les fenêtres.
 	_queue = AnimationQueue.new()
 	_queue.time_scale = animation_time_scale
 	_queue.player = _play_step
 	_queue.idle.connect(_on_queue_idle)
 	_queue.moment_reached.connect(_on_animation_moment)
+	_queue.moment_reached.connect(_particles.on_moment)
 	add_child(_queue)
 	_animator = MatchAnimator.new(self, _queue, _glossary)
 	add_child(_animator)
@@ -1328,12 +1342,14 @@ func _build_layout() -> void:
 	add_child(_attack_arrow)
 	move_child(_attack_arrow, _response_panel.get_index() + 1)
 	_pre_combat = PreCombatScreen.new()
-	_pre_combat.launch_requested.connect(launch_combat)
+	_pre_combat.launch_requested.connect(_launch_with_transition)
 	add_child(_pre_combat)
 	_sound = SoundPlayer.new(settings_path)
 	add_child(_sound)
 	_queue.moment_reached.connect(_sound.play_moment)
 	_build_menu()
+	_transition = ScreenTransition.new()
+	add_child(_transition)
 	_ai_timer = Timer.new()
 	_ai_timer.one_shot = true
 	_ai_timer.timeout.connect(_on_ai_timer_timeout)
@@ -1476,4 +1492,25 @@ func _open_choice(actions: Array[MatchAction]) -> void:
 
 
 func _on_new_match_pressed() -> void:
+	_transition.dissolve(_queue.seconds(ParticleSettings.NEW_MATCH_TRANSITION_SECONDS))
 	start_new_match(randi() % MAX_RANDOM_SEED)
+
+
+## « Lancer le combat » : l'écran d'avant-combat se défait sur le plateau (T19), le match se lance.
+func _launch_with_transition() -> void:
+	_transition.dissolve(_queue.seconds(ParticleSettings.LAUNCH_TRANSITION_SECONDS))
+	launch_combat()
+
+
+## La transition entre les écrans (T19).
+func screen_transition() -> ScreenTransition:
+	return _transition
+
+
+## Les particules du combat et l'ambiance du terrain (T19).
+func particle_layer() -> ParticleLayer:
+	return _particles
+
+
+func terrain_ambience() -> TerrainAmbience:
+	return _ambience

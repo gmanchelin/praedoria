@@ -232,3 +232,14 @@ par `ramp("Acier")` ou `ramp("Sauge", 1, 2, 3)`. Les rampes communes sont prête
 `BELLY`, `GREY_SKIN`, `IRON`, `STEEL`, `RUSSET`, `GOLD`, `CLOTH`, `WOOD`, `WATER`, `MUD`, `REED`. Pour une
 couleur vraiment nouvelle : l'ajouter à la fin du `.gpl` dans un groupe nommé, puis relancer
 `python docs/art/make_palette.py` pour redessiner la planche.
+
+## Les particules (T19)
+
+`python tools/art/particules.py [--apercu DOSSIER]` dessine les trois planches de
+`data/images/particules/` : `plumes.png` (une plume penchée à gauche, à plat, penchée à droite ; une
+rangée rousse, une rangée acier), `bulles.png` (petite, grosse, qui éclate ; le vert et le contour de
+l'icône du poison) et `luciole.png` (faible, moyenne, forte). Les tailles des images viennent de
+`src/ui/particles/particle_settings.gd` (`*_FRAME_SIZE`) : changer l'une, c'est changer l'autre. Godot
+les pose pixel par pixel à des positions entières, sans rotation : une plume qui se balance change
+d'image. Il utilise les outils de `tools/art/interface/pixel.py` (`save_strict` refuse toute image hors
+règles).

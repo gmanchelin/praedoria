@@ -10,6 +10,15 @@
 - Pour les refaire : `python tools/art/interface/generer.py`, puis vérifier avec
   `python tools/art/interface/verifier.py`.
 
+## Particules (T19)
+
+- Fichiers : `particules/plumes.png`, `particules/bulles.png`, `particules/luciole.png`.
+- Auteur : générées par Claude (IA, Anthropic) avec `tools/art/particules.py`, pour Praedoria.
+- Licence : celle du projet Praedoria.
+- Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.
+- Pour les refaire : `python tools/art/particules.py` (avec `--apercu DOSSIER` pour des aperçus ×8,
+  hors du dépôt).
+
 ## Cartes, commandants et originaux de Gabriel (T18b)
 
 | Image | Auteur | Source | Licence |

@@ -55,7 +55,10 @@ option par défaut, et attendre la validation avant de coder la règle.
   l'écran en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison),
   filme le premier tour de l'IA (`ia_film`) et affiche la durée de chaque scène. `--etats=partie`
   (seulement sur demande, 2 à 3 minutes) joue une partie entière contre l'IA à la vitesse du jeu et
-  vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur.
+  vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur. Les effets de T19 :
+  `poison_bulles` (le poison frappe, des bulles montent), `plumes` (`plumes_coup` : un Oiseau blessé,
+  `plumes_mort` : un Oiseau tué), `ambiance` (lucioles et brume, une image toutes les 0,5 s) et
+  `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image).
 - Trace des sons (T16), pour vérifier sans écouter qu'un son part au bon instant : ajouter
   `--trace-sons` aux arguments du jeu ou d'un outil (`godot --path . -- --trace-sons`, ou après
   `--etats=partie`). Chaque moment d'animation et chaque son lancé s'écrivent dans la console, préfixés
@@ -181,6 +184,32 @@ Le son (T16). Le moteur n'en sait rien : tout est dans `src/ui/`.
   lancer l'import, le créditer dans `data/audio/CREDITS.md` (source, auteur, licence), l'ajouter à
   `SoundTable.Sound` et `FILE_NAMES`, puis le relier à son moment dans `MOMENT_SOUNDS`. Une musique de
   fond boucle par son import (`loop=true`) ; un jingle ou un effet, non.
+
+Les particules et les transitions (T19), dans `src/ui/particles/` et `src/ui/screen_transition.gd` ;
+tous leurs nombres, durées, couleurs et zones dans un seul fichier, `particle_settings.gd`
+(`ParticleSettings`) :
+
+- **Les particules du combat** (`particle_layer.gd`, `ParticleLayer`) : des plumes quand un Oiseau est
+  blessé ou tué, des bulles vertes quand le poison frappe ou prend (et de loin en loin au repos). Elles
+  naissent des moments de la file (`moment_reached`), jamais des événements du moteur. Une particule
+  (`particle.gd`) est une image d'une planche de `data/images/particules/` (`particle_sprites.gd`,
+  dessinées par `tools/art/particules.py`), posée à un pixel entier et dessinée pixel par pixel : ni
+  rotation, ni agrandissement. Le calque est au-dessus du plateau et des mains, sous les animations,
+  le panneau de droite et les fenêtres.
+- **Les zones protégées** (`protected_area.gd`, `ProtectedArea`) : les cases des cartes (coût, portée,
+  statuts, stats), la main, les compteurs, les boutons, les textes, la zone de résolution, le panneau
+  de droite. Aucune particule, aucune luciole, aucune brume n'y dessine un pixel.
+- **L'ambiance du terrain** (`terrain_ambience.gd`, `TerrainAmbience`) : sur le Marécage, des lucioles
+  et des nappes de brume (une trame fixe à l'écran qui éclaircit l'eau du décor d'un ton), juste
+  au-dessus du décor et sous toutes les zones, hors de la dalle du plateau et de la pierre de
+  résolution.
+- **Les transitions** (`screen_transition.gd`, `ScreenTransition`) : avant-combat → match, match →
+  fenêtre de fin (une fois la file vide), nouvelle partie. L'écran change aussitôt, de façon synchrone ;
+  une capture de l'écran d'avant, posée par-dessus tout, se défait par blocs de 8 pixels alignés sur la
+  grille et arrête les entrées pendant ce temps.
+- À l'échelle de temps 0 (les tests de l'écran), rien de tout cela ne naît ni ne se dessine ; en
+  headless, l'écran ne se capture pas : pas de transition (les tests donnent eux-mêmes la capture,
+  `snapshot_source`).
 
 ## Conventions
 
