@@ -17,12 +17,15 @@
 
 **Un monde médiéval-fantastique** (décidé par Gabriel) : les deux peuples vivent dans le même monde.
 
-- **Les Batraciens** (Peuple du Grand-Étang) : un royaume des marais. Fer terne et cuir, mailles,
-  tabards, capes à capuche, boucliers ronds en bois, arcs, bâtons, roseau et bois, bannières, magie de
-  l'étang (lueur bleue, nénuphars). L'or seulement en petites touches.
-- **Les Oiseaux** (Peuple des Prédateurs Aériens) **(proposition)** : un ordre de chevaliers
-  conquérants. Acier poli, casques pointus, héraldique et plumets roux, becs et serres or et ocre,
-  lances, flammes, aires perchées.
+- **Les Batraciens** (Peuple du Grand-Étang, décidé par Gabriel) : un royaume des marais, très
+  médiéval-fantastique. Les soldats et les guerriers portent des armures et des armes exagérées ; les
+  magiciens, les prêtres et les archers, des tenues de tissu et de cuir, avec leurs bâtons magiques et
+  leurs arcs. Des peaux colorées et variées, selon l'espèce de batracien. Magie de l'étang (lueur bleue,
+  nénuphars) ; l'or seulement en petites touches.
+- **Les Oiseaux** (Peuple des Prédateurs Aériens, décidé par Gabriel) : un style divin et majestueux.
+  Des armures très fines, ciselées, de métal gris clair ; un plumage noir et blanc ; des tissus rouges
+  qui drapent finement leurs armures et leurs serres. Ils tiennent leurs armes dans leurs serres. La
+  plupart ont le visage en partie caché par un casque ou un tissu.
 
 **Les deux portraits de Gabriel** (`data/images/praedoria-art/`) restent la référence de technique :
 contour, lumière, rampes, texture de la peau, construction des yeux, densité de détail.
@@ -125,14 +128,17 @@ redessine avec `python docs/art/make_palette.py` après chaque modification.
 | Étoffes des Batraciens | Tissus bleu-gris-vert ternes : capes, gambisons, boucliers peints |
 | Bois et cuir usés | Hampes, boucliers, ceintures, brigandines, rouille |
 
-Deux paires sont presque identiques : `#cc922c` et `#cc9630`, `#dee0e6` et `#e0e2e6`. On peut les fusionner
-(en retouchant les portraits) ou les garder. C'est à Gabriel de décider.
+Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
+bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
+utilisent la seconde couleur de chaque paire) ou les garder. C'est à Gabriel de décider.
 
 **Les couleurs par peuple** :
 
-- **Batraciens** : la peau sauge ; l'eau ; des couleurs verdatres, bleutées, grises, plutôt ternes.
-- **Oiseaux (proposition)** : un plumage roux et ardoise, l'acier poli des armures ; le roux pour
-  l'héraldique et les plumets ; l'or et l'ocre pour les becs et les serres.
+- **Batraciens** (décidé par Gabriel) : des peaux colorées et variées selon l'espèce de batracien ;
+  des fonds verdâtres, bleutés, gris, plutôt ternes, qui rappellent le marécage.
+- **Oiseaux** (décidé par Gabriel) : un plumage noir et blanc ; le métal gris clair des armures ; l'or et
+  l'ocre pour les becs et les serres ; des tissus rouges qui drapent finement les armures, les serres et
+  les armes qu'elles tiennent.
 - **Marécage (proposition)** : l'eau et la vase, les roseaux et la mousse, la brume.
 - Sur le plateau, le vert sauge d'un côté, le roux et l'acier de l'autre : on distingue les deux camps
   d'un coup d'œil.
@@ -145,7 +151,7 @@ Deux paires sont presque identiques : `#cc922c` et `#cc9630`, `#dee0e6` et `#e0e
 | Défense | Bleu | Bleu marine |
 | PV | Vert | Interface : PV (proposition) |
 | Portée | Cyan | Interface : portée (proposition) |
-| Ressource | Orange | Or et ocre |
+| Ressource et coût des cartes | Le même orange clair pour les deux (décidé par Gabriel) | Or et ocre |
 | Paix et Conquête | Orange allumé, brun éteint | Roux (proposition) |
 
 ---
@@ -160,7 +166,8 @@ Deux paires sont presque identiques : `#cc922c` et `#cc9630`, `#dee0e6` et `#e0e
 - **Le contraste** : la créature se détache toujours de son fond, en valeur (clair sur sombre ou
   l'inverse), pas seulement en teinte.
 - **Le point focal** : les yeux. C'est la petite zone la plus claire et la plus saturée de l'image ; un
-  casque ou une armure reste plus sombre que le visage.
+  casque ou une armure reste plus sombre que le visage. Quand un casque ou un tissu cache le visage d'un
+  Oiseau, c'est l'éclat de son regard dans l'ombre du casque (proposition).
 
 ---
 
@@ -181,35 +188,45 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 - **Lignes propres** : pas de pixels isolés, pas de marches irrégulières dans les courbes. Les bords
   droits suivent des pentes nettes (1:1, 2:1, 1:2).
 - **Les métaux** : le fer des Batraciens est terne (ombrage doux, quelques éclats, bosses et rayures) ;
-  l'acier des Oiseaux est poli (reflet du ciel en haut, du sol en bas, ligne d'horizon nette, éclat).
+  l'acier des Oiseaux est gris clair, finement ciselé et poli (reflet du ciel en haut, du sol en bas,
+  ligne d'horizon nette, éclat).
 
 ---
 
 ## 6. Cartes et interface
 
-**Anatomie d'une carte** (planche des éléments) :
+**Anatomie d'une carte** (décidé par Gabriel le 20 décembre ; les cadres de T14 et T18a suivent encore
+l'ancienne anatomie, T21 les refait) :
 
-- **Mini-carte** : coût en haut à gauche, portée en haut à droite, vignette au centre, bandeau Att, Déf,
-  PV en bas.
-- **Carte zoomée** : coût et nom en haut, grande illustration, type et race, bandeau Att, Déf, PV et
-  Portée.
+- **Mini-carte** : coût en haut à gauche, PV en haut à droite, vignette au centre, bandeau Attaque,
+  Défense, Portée en bas. La carte est debout quand elle est dégagée, couchée (tournée de 90° dans le
+  sens horaire) quand elle est engagée (T20).
+- **Carte zoomée** : coût en haut à gauche, PV en haut à droite, le nom en haut entre les deux ; la
+  grande illustration ; le type et la race, sur deux lignes s'il le faut, quitte à rogner un peu
+  l'illustration et le bandeau du bas ; l'Attaque et la Défense regroupées dans un petit cartouche en
+  bas à gauche, la Portée en bas à droite.
 - **Sort** : pas de bandeau de stats ; l'illustration peut descendre jusqu'en bas.
 
-**Propositions** :
+**Le reste de l'interface** :
 
-- **Un cadre de carte par peuple** : bois et ocre avec un liseré sauge pour les Batraciens, acier avec un
-  liseré roux pour les Oiseaux. Le dos de carte suit la même logique, ce qui distingue aussi la main de
-  l'IA.
-- **Les icônes 8×8** : une épée (attaque), un bouclier (défense), un cœur (PV), un arc (portée). La
-  ressource reste à définir. Statuts déjà prévus (T08b) : un crâne pour le poison, une goutte de sang
-  pour l'hémorragie. Il en faut aussi pour Vol et pour « engagé ».
-- **Les compteurs 12×12** : un symbole par objectif, par exemple un nénuphar pour la Paix et une serre
-  pour la Conquête.
-- **Les fenêtres et les boutons** : des cadres découpés en 9 morceaux (coins fixes, bords et centre
-  étirés), dans les couleurs du peuple du joueur.
+- **Un cadre de carte par peuple** (proposition) : bois et ocre avec un liseré sauge pour les
+  Batraciens, acier avec un liseré roux pour les Oiseaux.
+- **Un seul dos de carte**, le même pour toutes les cartes des deux peuples (décidé par Gabriel).
+- **Les icônes 8×8** (décidé par Gabriel) : une épée (attaque), un bouclier (défense), un cœur (PV), un
+  œil (portée). La ressource est un rond orange clair, de la même couleur et de la même forme que la
+  case du coût des cartes. Il faut aussi une icône pour Vol.
+- **Les statuts** (décidé par Gabriel) : un crâne pour le poison, dans un cercle vert ; une goutte de
+  sang pour l'hémorragie, dans un cercle noir. Ils doivent ressortir sur la carte zoomée, quitte à les
+  animer légèrement : le sang qui goutte ; des bulles de poison violettes qui remontent, passent dans
+  le crâne et ressortent par ses yeux.
+- **Les compteurs 12×12** : un nénuphar pour la Paix ; pour la Conquête, une serre à trois griffes (deux
+  côte à côte, une en dessous) ou une double griffure. La première serre de T18a ressemblait à un ver
+  de terre (Gabriel).
+- **Les fenêtres et les boutons** (proposition) : des cadres découpés en 9 morceaux (coins fixes, bords
+  et centre étirés), dans les couleurs du peuple du joueur.
 
-**Ce que Godot pose sur les cadres (T14)**, dans cet ordre : le cadre, l'illustration dans sa fenêtre,
-les icônes, puis les chiffres et les textes.
+**Ce que Godot pose sur les cadres (T14, à revoir en T21)**, dans cet ordre : le cadre, l'illustration
+dans sa fenêtre, les icônes, puis les chiffres et les textes.
 
 - Sur la mini-carte, les cases du coût et de la portée chevauchent la fenêtre de la vignette : Godot
   pose par-dessus la vignette les cases de `interface/cellules/` (`mini_cout_<peuple>.png`,
@@ -236,11 +253,15 @@ les icônes, puis les chiffres et les textes.
 - **Deux images par carte** : la grande illustration (≈ 112×96) et la vignette (≈ 36×36).
 - **La vignette est redessinée**, jamais réduite automatiquement : réduire du pixel art le détruit. Elle
   se cadre serré sur la tête ou le buste.
-- **Le fond** : une scène simple aux couleurs du terrain ou du peuple, peu contrastée, pour que la
-  créature ressorte au premier plan. Batraciens : le marais dans la brume. Oiseaux : le ciel, une aire,
-  ou le marais vu de haut quand ils fondent dessus.
-- **L'orientation** : les Batraciens regardent vers la droite, les Oiseaux vers la gauche. D'une carte à
-  l'autre, les deux camps se font face.
+- **Le fond** : une scène simple, aux couleurs du terrain ou du peuple, sur laquelle la créature
+  ressort au premier plan. Batraciens (décidé par Gabriel) : un fond marécageux, avec des roches
+  blanches qui ressortent et de la mousse *(phrase à compléter par Gabriel)*. Oiseaux (décidé par
+  Gabriel) : des reliefs escarpés et montagneux, dans un clair-obscur marqué.
+- **L'orientation est libre** : les deux camps n'ont pas à se faire face d'une carte à l'autre
+  (décidé par Gabriel).
+- **Les huit illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
+  direction (Oiseaux roux et ardoise) et sont en dessous de la qualité voulue : elles seront refaites,
+  avec une méthode de création que Gabriel cherche (génération par IA, puis reprise à la main).
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et de la portée dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
 - **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants. Sur la
@@ -309,7 +330,9 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
   crédits (T16). Les polices le sont déjà, dans `data/fonts/CREDITS.md`.
 - **Images** : `data/images/CREDITS.md` dit qui a fait quoi. Les illustrations générées par Claude (IA)
   avec les scripts de `tools/art/` y sont déclarées comme telles.
-- **Références visuelles** : *à compléter par Gabriel* (jeux, artistes, planches qui donnent le ton).
+- **Le ton** : décrit par Gabriel dans les sections 1 et 7 (peuples, tenues, fonds).
+- **Références visuelles** : des œuvres existantes (jeux, illustrateurs, planches) à regarder pour le
+  ton. *À choisir par Gabriel.*
 
 ---
 
@@ -327,12 +350,12 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 
 ## Questions ouvertes
 
-- ~~Les Oiseaux : quel style de tenue ?~~ **Proposition à valider** : un ordre de chevaliers
-  conquérants (acier poli, casques pointus, héraldique rousse), dans le même monde médiéval-fantastique
-  que le royaume des marais (section 1).
-- Quelle icône pour la ressource ?
-- Fusionner ou garder les deux paires de couleurs presque identiques ?
-- ~~Faut-il que les deux camps se fassent face dans les illustrations ?~~ Appliqué cette nuit
-  (proposition à valider) : Batraciens vers la droite, Oiseaux vers la gauche.
+- ~~Les Oiseaux : quel style de tenue ?~~ Répondu par Gabriel (section 1).
+- ~~Quelle icône pour la ressource ?~~ Un rond orange clair, comme la case du coût (section 6).
+- Fusionner ou garder les deux paires de couleurs presque identiques (section 3) ?
+- ~~Faut-il que les deux camps se fassent face dans les illustrations ?~~ Non (Gabriel).
 - Les deux groupes de couleurs ajoutés (Étoffes, Bois) : à garder, ajuster ou remplacer ?
-- Quelles références visuelles donnent le ton ?
+- Les fonds des Batraciens : la phrase s'arrête après « de la mousse » (section 7).
+- La palette vient des deux portraits de Gabriel, faits pour le plaisir : faut-il en changer pour la
+  nouvelle direction (Oiseaux noir, blanc et rouge, peaux variées des Batraciens) ?
+- Quelles œuvres servent de références visuelles ?

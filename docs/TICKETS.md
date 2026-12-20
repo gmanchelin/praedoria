@@ -376,7 +376,8 @@ le son. Les règles d'architecture du CLAUDE.md restent valables : l'UI lit l'é
 ses événements, sans contenir de règle.
 
 Ordre de réalisation : T12 → T19. T17 (bible artistique) n'attend pas : c'est surtout le travail de
-Gabriel, à mener en parallèle des tickets T12 à T16.
+Gabriel, à mener en parallèle des tickets T12 à T16. T20 et T21 viennent des retours de Gabriel sur le
+premier rendu (20 décembre) : ils suivent T19.
 
 Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 en 1080p. Gabarits dans
 `data/images/gabarits/`, premiers portraits dans `data/images/praedoria-art/`.
@@ -497,7 +498,8 @@ Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 
   tuée, poison, compteur d'objectif qui monte, bouton, victoire, défaite.
 - Les sons sont des données, dans `data/audio/`. Ils partent depuis la file d'animations de T15,
   au bon moment de l'animation.
-- Musiques : combat (déjà là), avant-combat, victoire, défaite. Gabriel fournit les fichiers.
+- Musiques : combat, avant-combat, victoire, défaite. La musique de combat d'avant T16 était provisoire
+  (un fichier personnel de Gabriel) : elle est remplacée par une musique libre de droits.
 - Volumes de la musique et des effets réglables séparément.
 - Chaque son a sa source, son auteur et sa licence notés dans un fichier de crédits dans
   `data/audio/`.
@@ -577,6 +579,77 @@ son par son : CC-BY oblige à citer l'auteur).
 **Critères d'acceptation**
 - [ ] Les particules restent sur la grille des pixels : ni flou, ni rotation hors grille.
 - [ ] Les particules ne cachent jamais une information (stats, PV, marqueurs).
+
+---
+
+## T20 — Réagencement de l'écran de match
+
+**Objectif** : l'écran suit la maquette de Gabriel (`docs/maquettes/ecran_combat_2026-12-20.png`) :
+le plateau au centre, les décisions dans des fenêtres par-dessus.
+
+**Périmètre**
+- Le plateau se recentre. La zone de résolution passe à sa gauche, à mi-hauteur entre les deux camps.
+  Chaque joueur garde ses ressources et son compteur d'objectif à gauche, du côté de son camp ; le
+  bouton principal reste en bas à gauche. La main de l'IA et l'en-tête du match (scénario, terrain)
+  restent en haut, la main du joueur en bas, le panneau de droite (carte zoomée, texte, actions) à
+  droite.
+- Les noms des lignes (« Ligne de front », « Ligne arrière ») disparaissent.
+- Le bouton « Échanger » n'apparaît que pendant la phase de combat, entre les deux commandants du
+  joueur.
+- Une carte engagée se couche : tournée de 90° dans le sens horaire (bible, section 6). Les
+  emplacements sont assez espacés pour qu'une carte couchée ne chevauche jamais sa voisine.
+- Les fenêtres qui demandent une décision s'ouvrent au milieu du plateau, par-dessus :
+  - répondre ou passer ;
+  - l'invocation du Têtard par le Marécage, qui devient une fenêtre « Accepter » / « Refuser ». Après
+    « Accepter », le joueur choisit l'emplacement du Têtard, comme aujourd'hui.
+- Le bouton « Menu » devient un bouton carré à icône (une roue dentée, proposition) ; il ouvre le même
+  menu qu'Échap. À côté, un bouton carré à icône de feuille écrite ouvre le journal complet du combat,
+  comme avant T14. Le même bouton ou Échap le referme.
+- Le décor du Marécage suit le nouveau plateau : la dalle, la pierre de résolution, les marges.
+
+**Critères d'acceptation**
+- [ ] Aucun texte « Ligne de front » ni « Ligne arrière » à l'écran.
+- [ ] Le bouton « Échanger » n'est visible que pendant la phase de combat du joueur, quand l'échange
+      est permis.
+- [ ] Une carte engagée est couchée ; deux cartes couchées voisines ne se chevauchent pas.
+- [ ] La fenêtre de réponse et celle du Têtard s'ouvrent au centre du plateau.
+- [ ] Le bouton du journal montre tout le journal du match, depuis le premier tour.
+- [ ] La disposition suit la maquette (contrôle par Gabriel).
+
+**Hors périmètre** : le dessin des cartes (T21).
+
+---
+
+## T21 — Cartes refaites selon la bible
+
+**Objectif** : les cartes, leurs icônes et leurs statuts suivent l'anatomie fixée par Gabriel le
+20 décembre (`docs/ART.md`, section 6).
+
+**Périmètre**
+- Mini-carte : coût en haut à gauche, PV en haut à droite, vignette au centre, bandeau Attaque,
+  Défense, Portée en bas.
+- Carte zoomée : coût en haut à gauche, PV en haut à droite, nom entre les deux ; la grande
+  illustration ; le type et la race, sur deux lignes s'il le faut (la fenêtre de l'illustration et le
+  bandeau du bas rétrécissent de quelques pixels : l'illustration est rognée, jamais réduite) ;
+  l'Attaque et la Défense dans un petit cartouche en bas à gauche, la Portée en bas à droite.
+- Un seul dos de carte pour les deux peuples.
+- Icônes : un œil pour la portée ; la ressource devient un rond orange clair, du même orange et de la
+  même forme que la case du coût.
+- Statuts : le crâne du poison dans un cercle vert, la goutte de l'hémorragie dans un cercle noir. Ils
+  ressortent sur la carte zoomée et s'animent légèrement : le sang goutte ; des bulles de poison
+  violettes remontent, traversent le crâne et ressortent par ses yeux.
+- Les scripts de `tools/art/interface/`, le test des images et la section 6 de la bible suivent.
+
+**Critères d'acceptation**
+- [ ] La mini-carte et la carte zoomée suivent l'anatomie de la bible pour les créatures, les
+      artéfacts, les sorts, les jetons et les commandants.
+- [ ] Un type ou une race trop longs passent sur deux lignes sans rien chevaucher.
+- [ ] Les deux peuples ont le même dos de carte.
+- [ ] Les animations des statuts restent sur la grille des pixels.
+- [ ] Un statut se voit d'un coup d'œil sur la carte zoomée (contrôle par Gabriel).
+
+**Hors périmètre** : les illustrations des personnages, en attente d'une meilleure méthode de création
+(Gabriel).
 
 ---
 
