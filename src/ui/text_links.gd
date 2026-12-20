@@ -1,11 +1,12 @@
 class_name TextLinks
 extends Control
-## Les liens d'un texte (T22) : les noms qu'un RichTextLabel écrit entre `[url=lien]` et `[/url]` (la
-## race et l'allégeance de la ligne du type d'une carte, CardText.kind_line).
+## Les liens d'un texte (T22) : les noms que son BBCode écrit entre `[url=lien]` et `[/url]` (la race et
+## l'allégeance de la ligne du type d'une carte, CardText.kind_line).
 ##
-## Godot souligne un lien d'un trait à demi transparent, 3 px sous la ligne de base, et ne redit pas quel
-## lien est survolé quand le texte défile sous une souris immobile. Ce calque, posé sur le texte (un
-## enfant du RichTextLabel, de sa taille), fait le reste lui-même :
+## Le RichTextLabel reçoit le texte sans ces balises (set_source) : pour Godot, un lien se clique (la main
+## du pointeur au survol, pour un clic qui ne mène à rien), se souligne d'un trait à demi transparent,
+## 3 px sous la ligne de base, et ne redit pas quel lien est survolé quand le texte défile sous une souris
+## immobile. Ce calque, posé sur le texte (un enfant du RichTextLabel, de sa taille), fait tout lui-même :
 ## - il retrouve chaque lien dans le texte mis en page, ligne par ligne (un nom coupé en fin de ligne a
 ##   un morceau sur chaque ligne) ;
 ## - il le souligne d'un pixel net, sur la grille : la dernière rangée de sa ligne de 11 px, un pixel
@@ -15,8 +16,10 @@ extends Control
 ## Un lien caché par le défilement n'est ni souligné ni survolable. Le calque ne prend ni les clics, ni la
 ## molette : la souris va au texte, qui la lui passe.
 
-## La souris passe sur un lien : `link` (la valeur de `[url=...]`), le nom survolé, le morceau survolé
-## (`anchor`) et la souris, dans le repère de l'écran.
+## La souris passe sur un lien : `link` (la valeur de `[url=...]`), le nom survolé, `anchor` et la souris,
+## dans le repère de l'écran. `anchor` : le morceau survolé, haut de toute sa ligne du type au-dessus de
+## lui (de la première ligne de son paragraphe qui se voit jusqu'à la sienne), qu'une fenêtre posée
+## au-dessus ne cache pas.
 signal hovered(link: String, shown_name: String, anchor: Rect2, mouse: Vector2)
 ## La souris a quitté le lien survolé.
 signal left
@@ -32,7 +35,8 @@ const NO_MOUSE: Vector2 = Vector2(-1.0e9, -1.0e9)
 
 
 ## Un morceau de lien : la partie d'un nom sur une ligne du texte. `rect` est dans le repère du contenu
-## du texte (sans le défilement) : la largeur des lettres, la hauteur de la ligne.
+## du texte (sans le défilement) : la largeur des lettres, la hauteur de la ligne. `paragraph_top` : le
+## haut de son paragraphe (la ligne du type, coupée ou non), dans le même repère.
 class Piece:
 	extends RefCounted
 	## Le rang du lien dans le texte : les morceaux d'un même nom ont le même.
@@ -41,18 +45,25 @@ class Piece:
 	var shown_name: String
 	var text: String
 	var rect: Rect2i
+	var paragraph_top: int
 
-	func _init(link_index: int, link_value: String, link_name: String, piece_text: String, piece_rect: Rect2i) -> void:
+	func _init(
+		link_index: int, link_value: String, link_name: String, piece_text: String, piece_rect: Rect2i, top: int
+	) -> void:
 		index = link_index
 		link = link_value
 		shown_name = link_name
 		text = piece_text
 		rect = piece_rect
+		paragraph_top = top
 
 
 static var _pattern: RegEx = null
+static var _tags: RegEx = null
 
 var _text: RichTextLabel
+## Le texte avec ses liens (BBCode) ; le RichTextLabel en a la version sans balises de lien.
+var _source: String = ""
 var _pieces: Array[Piece] = []
 var _hovered_index: int = -1
 var _hovered_piece: Piece = null
@@ -61,7 +72,6 @@ var _mouse: Vector2 = NO_MOUSE
 
 func _init(text: RichTextLabel) -> void:
 	_text = text
-	_text.meta_underlined = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_text.gui_input.connect(_on_text_input)
@@ -69,6 +79,26 @@ func _init(text: RichTextLabel) -> void:
 	_text.visibility_changed.connect(forget_mouse)
 	_text.resized.connect(refresh)
 	_text.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _update_hover())
+
+
+## Le texte à montrer (BBCode), avec ses liens : le RichTextLabel le reçoit sans leurs balises. Les liens
+## se retrouvent au prochain refresh, une fois le texte placé (le défilement remis en haut).
+func set_source(bbcode: String) -> void:
+	_source = bbcode
+	_text.text = without_links(bbcode)
+
+
+## Le texte montré, avec ses liens (BBCode).
+func source() -> String:
+	return _source
+
+
+## Ce texte (BBCode) sans ses balises de lien, les noms restant dans leurs couleurs.
+static func without_links(bbcode: String) -> String:
+	if _tags == null:
+		_tags = RegEx.new()
+		_tags.compile("\\[url=[^\\]]*\\]|\\[/url\\]")
+	return _tags.sub(bbcode, "", true)
 
 
 ## Le texte a changé (ou sa largeur) : les liens se retrouvent, et celui sous la souris aussi.
@@ -134,10 +164,11 @@ func _draw() -> void:
 	for piece: Piece in _pieces:
 		if not is_shown(piece):
 			continue
-		draw_rect(Rect2(underline_rect(piece)), underline_color(piece))
+		# Le nom d'abord, le trait ensuite : sur le trait, la queue du « p » reste couverte, comme au repos.
 		if piece.index == _hovered_index:
 			var baseline := Vector2(shown_rect(piece).position) + Vector2(0, ascent)
 			draw_string(font, baseline, piece.text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelTheme.BODY_FONT_SIZE, text_color(piece))
+		draw_rect(Rect2(underline_rect(piece)), underline_color(piece))
 
 
 func _on_text_input(event: InputEvent) -> void:
@@ -165,7 +196,9 @@ func _update_hover() -> void:
 	if before != null and before.index == found.index and before.rect == found.rect and before.text == found.text:
 		return
 	var origin: Vector2 = _text.get_global_rect().position
-	var anchor := Rect2(origin + Vector2(shown_rect(found).position), Vector2(found.rect.size))
+	var line: Rect2i = shown_rect(found)
+	var top: int = clampi(found.paragraph_top - _scroll(), 0, line.position.y)
+	var anchor := Rect2(origin + Vector2(line.position.x, top), Vector2(line.size.x, line.end.y - top))
 	hovered.emit(found.link, found.shown_name, anchor, origin + _mouse)
 
 
@@ -173,7 +206,7 @@ func _update_hover() -> void:
 ## en page (TextServer, la police du texte : ses largeurs sont des pixels entiers).
 func _find_pieces() -> Array[Piece]:
 	var found: Array[Piece] = []
-	var bbcode: String = _text.text
+	var bbcode: String = _source
 	if not bbcode.contains("[url="):
 		return found
 	var parsed: String = _text.get_parsed_text()
@@ -210,7 +243,9 @@ func _piece(index: int, link: String, shown_name: String, parsed: String, from: 
 	var x: int = roundi(PixelTheme.text_width(left_text)) if left_text != "" else 0
 	var top: int = roundi(_text.get_line_offset(line))
 	var width: int = roundi(PixelTheme.text_width(piece_text))
-	return Piece.new(index, link, shown_name, piece_text, Rect2i(x, top, width, PixelTheme.LINE_HEIGHT))
+	var paragraph_top: int = roundi(_text.get_paragraph_offset(_text.get_character_paragraph(from)))
+	var rect := Rect2i(x, top, width, PixelTheme.LINE_HEIGHT)
+	return Piece.new(index, link, shown_name, piece_text, rect, paragraph_top)
 
 
 func _scroll() -> int:

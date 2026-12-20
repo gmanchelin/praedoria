@@ -6,14 +6,15 @@ extends PanelContainer
 ## fenêtre courte est étroite.
 ##
 ## Elle se pose près de la souris, au pixel entier, sans jamais sortir de l'écran ni passer sous le
-## pointeur (placed_rect), par-dessus tout l'écran (top_level). Elle ne prend aucun clic, ni la molette.
+## pointeur (placed_rect). Dernier enfant du panneau de droite, elle se dessine par-dessus lui, mais sous
+## ce que l'écran pose ensuite par-dessus tout (le menu, l'écran d'avant-combat, la transition) : jamais
+## au-dessus d'eux, même si la souris reste sur le nom. Elle ne prend aucun clic, ni la molette.
 
 var _label: RichTextLabel
 
 
 func _init() -> void:
 	theme = PixelTheme.theme()
-	top_level = true
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", PixelTheme.text_panel_box(_margin()))
@@ -27,8 +28,8 @@ func _init() -> void:
 	add_child(_label)
 
 
-## S'ouvre avec ce texte (BBCode), près de ce nom survolé (`anchor`, sa ligne) et de la souris, dans le
-## repère de l'écran.
+## S'ouvre avec ce texte (BBCode), près de ce nom survolé (`anchor` : le nom, haut de sa ligne du type
+## au-dessus de lui, TextLinks.hovered) et de la souris, dans le repère de l'écran.
 func open(bbcode: String, anchor: Rect2, mouse: Vector2) -> void:
 	_label.text = bbcode
 	var text_width: int = mini(ScreenLayout.GLOSSARY_POPUP_TEXT_WIDTH, _widest_paragraph(bbcode))
@@ -56,10 +57,11 @@ func screen_rect() -> Rect2i:
 	return Rect2i(Rect2(global_position, size))
 
 
-## Où se pose une fenêtre de cette taille pour ce nom survolé (`anchor`, sa ligne entière) et cette
-## souris : juste au-dessus de la ligne, son texte aligné sur le nom ; sans place au-dessus, dessous, sous
-## le pointeur ; toujours dans l'écran, à ScreenLayout.GLOSSARY_POPUP_SCREEN_MARGIN de ses bords, et
-## jamais sous la souris (en dernier recours, à côté d'elle).
+## Où se pose une fenêtre de cette taille pour ce nom survolé (`anchor` : le nom, haut de sa ligne du type
+## au-dessus de lui) et cette souris : juste au-dessus, son texte aligné sur le nom, sans cacher la ligne
+## du type ; sans place au-dessus, dessous, sous le pointeur ; toujours dans l'écran, à
+## ScreenLayout.GLOSSARY_POPUP_SCREEN_MARGIN de ses bords, et jamais sous la souris (en dernier recours,
+## à côté d'elle).
 static func placed_rect(box_size: Vector2i, anchor: Rect2i, mouse: Vector2i) -> Rect2i:
 	var screen := Rect2i(Vector2i.ZERO, ScreenLayout.SCREEN_SIZE).grow(-ScreenLayout.GLOSSARY_POPUP_SCREEN_MARGIN)
 	var left: int = clampi(anchor.position.x - _margin(), screen.position.x, screen.end.x - box_size.x)

@@ -219,10 +219,10 @@ const BOXES_COLUMN: Rect2i = Rect2i(488, 184, 144, 168)
 const BOXES_GAP: int = 6
 const ACTIONS_BOX_MIN_HEIGHT: int = 48
 ## La petite fenêtre d'un nom survolé dans le texte (la race, l'allégeance : GlossaryPopup, T22) : son
-## texte fait au plus cette largeur ; elle se pose juste au-dessus de la ligne survolée (à cet écart : 0,
-## elle cache toute la ligne d'au-dessus, rien n'en dépasse), son texte aligné sur le nom, sans jamais
-## sortir de l'écran ni passer à moins de cette marge de ses bords. Sans place au-dessus, elle passe
-## dessous, assez bas pour que le pointeur de la souris ne la cache pas.
+## texte fait au plus cette largeur ; elle se pose juste au-dessus de la ligne du type survolée (à cet
+## écart : 0, elle cache toute la ligne d'au-dessus, rien n'en dépasse), son texte aligné sur le nom,
+## sans jamais sortir de l'écran ni passer à moins de cette marge de ses bords. Sans place au-dessus,
+## elle passe dessous, assez bas pour que le pointeur de la souris ne la cache pas.
 const GLOSSARY_POPUP_TEXT_WIDTH: int = 150
 const GLOSSARY_POPUP_GAP: int = 0
 const GLOSSARY_POPUP_SCREEN_MARGIN: int = 2

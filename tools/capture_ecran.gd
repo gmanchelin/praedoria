@@ -521,8 +521,8 @@ func _prepare_allegiance_popup() -> void:
 	await _hover_link(CardText.ALLEGIANCE_LINK, 0)
 
 
-## T22 : une créature des Oiseaux, dont l'allégeance (« Armée des prédateurs ») est coupée en fin de
-## ligne : la souris sur son dernier morceau, contre le bord droit de l'écran.
+## T22 : une créature des Oiseaux, dont l'allégeance (« Armée des prédateurs ») passe à la ligne suivante
+## de la ligne du type : la souris sur son dernier morceau ; la fenêtre ne cache pas la race.
 func _prepare_bird_allegiance_popup() -> void:
 	_prepare_middle()
 	await _hover(_first_occupied_slot(BIRDS))

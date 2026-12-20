@@ -115,9 +115,15 @@ func show_card(
 	show_details(details)
 
 
+## Un commandant en grand, et son texte. Ses deux effets viennent toujours dans le même ordre (T22) :
+## quand celui de la ligne où il se tient, en blanc, vient en second et que la boîte ne montre pas tout,
+## le texte s'ouvre défilé juste assez pour le montrer en entier.
 func show_commander(commander: Commander, line: Board.Line, owner_index: int, details: String) -> void:
 	_zoom.show_commander(commander, line, owner_index)
+	var changed: bool = details != _text_box.bbcode()
 	show_details(details)
+	if changed:
+		_text_box.scroll_into_view(CardText.commander_line_text(commander.data, line))
 
 
 ## Un texte sans carte à montrer en grand (une pile, les compteurs d'un joueur) : la place de la carte

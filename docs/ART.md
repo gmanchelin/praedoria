@@ -226,9 +226,9 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
   et centre étirés), dans les couleurs du peuple du joueur.
 - **La fenêtre d'un nom survolé** (T22) : la race ou l'allégeance survolée dans le texte d'une carte
   s'explique dans une petite fenêtre, le panneau des boîtes de texte (9 morceaux), le nom en or puis le
-  texte, coupé à 150 px au plus. Elle se pose au pixel entier juste au-dessus de la ligne survolée, son
-  texte aligné sur le nom, toujours dans l'écran et jamais sous la souris ; elle se ferme quand la souris
-  quitte le nom.
+  texte, coupé à 150 px au plus. Elle se pose au pixel entier juste au-dessus de la ligne du type, qu'elle
+  ne cache jamais (même coupée en deux lignes), son texte aligné sur le nom, toujours dans l'écran et
+  jamais sous la souris ; elle se ferme quand la souris quitte le nom.
 - **Les boutons carrés de l'en-tête** (T20) : 16×16, le bouton 9 morceaux avec une icône 8×8 au centre,
   sans texte : le journal du combat (une feuille de parchemin écrite, `icones/journal.png`) et le menu
   (un rouage d'acier, `icones/reglages.png`).

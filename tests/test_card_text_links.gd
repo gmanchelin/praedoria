@@ -4,7 +4,8 @@ extends GutTest
 ##   après le nom de sa ligne : celui de la ligne où il se tient en blanc, l'autre en gris.
 ## - Le texte complet d'une carte ne contient plus les traits de sa race ni le lore de son allégeance :
 ##   dans la ligne du type, la race et l'allégeance sont des liens (bleus, soulignés d'un pixel, plus clairs
-##   au survol) ; les survoler ouvre une petite fenêtre, dans l'écran, jamais sous la souris.
+##   au survol) ; les survoler ouvre une petite fenêtre, dans l'écran, jamais sous la souris, ni sur la
+##   ligne du type, ni par-dessus le menu. Pour Godot, ce ne sont pas des liens : pas de main au pointeur.
 
 const SEED: int = 7
 const BATRACHIANS: int = 0
@@ -54,6 +55,58 @@ func test_the_effect_of_the_commander_line_is_white_and_the_other_grey() -> void
 			var label: String = "%s en %s" % [data.id, CardText.LINE_NAMES[line]]
 			assert_eq(front, PixelTheme.TEXT if line == Board.Line.FRONT else PixelTheme.TEXT_MUTED, label)
 			assert_eq(back, PixelTheme.TEXT if line == Board.Line.BACK else PixelTheme.TEXT_MUTED, label)
+
+
+## Dans le panneau de droite, l'effet blanc se voit en entier sans défiler, même en second (le commandant
+## arrière) : la boîte s'ouvre défilée juste assez, pour chaque commandant, sur l'une ou l'autre ligne,
+## engagé ou non. Avant chacun, un texte court : la boîte grandit en le montrant. Le panneau écrit en
+## blanc l'effet de la ligne de son emplacement, en gris l'autre.
+func test_the_white_effect_of_every_commander_is_shown_whole_in_the_right_panel() -> void:
+	_start_screen()
+	await wait_process_frames(2)
+	var box: TextBox = screen.side_panel().text_box()
+	var birds: PlayerState = screen.game.state.players[BIRDS]
+	for data: CommanderData in _commanders():
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			for tapped: bool in [false, true]:
+				var commander := Commander.new(data)
+				commander.tapped = tapped
+				if line == Board.Line.FRONT:
+					birds.front_commander = commander
+				else:
+					birds.back_commander = commander
+				screen.cancel_selection()
+				screen.side_panel().show_text_only("Un texte court.")
+				await wait_process_frames(2)
+				var view: CardView = screen.board_half(BIRDS).commander_view(line)
+				view.hovered.emit(view)
+				await wait_process_frames(2)
+				var label: String = "%s en %s%s" % [data.id, CardText.LINE_NAMES[line], ", engagé" if tapped else ""]
+				var lines: Vector2i = _lines_of(box, CardText.commander_line_text(data, line))
+				var top: int = roundi(box.label.get_v_scroll_bar().value) / PixelTheme.LINE_HEIGHT
+				assert_gte(lines.x, top, "%s : son début se voit" % label)
+				assert_lt(lines.y, top + box.shown_lines(), "%s : sa fin se voit" % label)
+				assert_eq(box.shown_lines(), floori(box.label.size.y / PixelTheme.LINE_HEIGHT), label)
+				for effect_line: Board.Line in CardText.COMMANDER_LINES:
+					var color: Color = _color_of(box.bbcode(), CardText.commander_line_text(data, effect_line))
+					var expected: Color = PixelTheme.TEXT if effect_line == line else PixelTheme.TEXT_MUTED
+					assert_eq(color, expected, "%s : la couleur de sa %s dans le panneau" % [label, CardText.LINE_NAMES[effect_line]])
+
+
+## Le joueur qui fait défiler le texte d'un commandant garde sa lecture tant que le texte ne change pas.
+func test_the_player_keeps_reading_the_commander_text_where_he_scrolled() -> void:
+	_start_screen()
+	await wait_process_frames(2)
+	var box: TextBox = screen.side_panel().text_box()
+	var view: CardView = screen.board_half(BIRDS).commander_view(Board.Line.BACK)
+	view.hovered.emit(view)
+	await wait_process_frames(2)
+	assert_gt(box.label.get_v_scroll_bar().value, 0.0, "le commandant arrière : le texte s'ouvre défilé")
+	box.scroll_lines(-TextBox.SCROLL_LINES)
+	var reading: float = box.label.get_v_scroll_bar().value
+	screen.cancel_selection()
+	await wait_process_frames(2)
+	assert_eq(box.label.get_v_scroll_bar().value, reading)
 
 
 ## Un commandant engagé le dit toujours, avant ses effets.
@@ -199,6 +252,51 @@ func test_the_window_stays_open_while_the_same_text_is_shown_again() -> void:
 	assert_true(screen.side_panel().glossary_popup().visible)
 
 
+## Pour Godot, les noms ne sont pas des liens : le pointeur reste la flèche, rien ne promet un clic.
+func test_the_pointer_stays_an_arrow_over_the_names() -> void:
+	var box: TextBox = await _box_with_card("grenouille_sentinelle")
+	assert_false(box.label.text.contains("[url"), "le texte n'a plus de balise de lien")
+	assert_eq(box.links().pieces().size(), 2, "les deux noms restent soulignés et survolables")
+	for piece: TextLinks.Piece in box.links().pieces():
+		var center := Vector2(box.links().shown_rect(piece).get_center())
+		assert_eq(box.label.get_cursor_shape(center), Control.CURSOR_ARROW, piece.text)
+
+
+## Une allégeance coupée sur la ligne suivante (« Créature · Oiseau – » / « Armée des prédateurs ») : la
+## fenêtre se pose au-dessus de toute la ligne du type, sans cacher la race.
+func test_the_window_never_covers_the_kind_line() -> void:
+	_start_screen()
+	_hovered_slot("faucon_pelerin")
+	await wait_process_frames(2)
+	var box: TextBox = screen.side_panel().text_box()
+	var links: TextLinks = box.links()
+	var race: TextLinks.Piece = _piece(links, CardText.RACE_LINK)
+	var allegiance: TextLinks.Piece = _piece(links, CardText.ALLEGIANCE_LINK)
+	assert_gt(allegiance.rect.position.y, race.rect.position.y, "l'allégeance commence la ligne suivante")
+	var origin := Vector2i(box.label.get_global_rect().position)
+	var kind_top: int = origin.y + links.shown_rect(race).position.y
+	for piece: TextLinks.Piece in [race, allegiance]:
+		_move_mouse(box, piece)
+		var rect: Rect2i = screen.side_panel().glossary_popup().screen_rect()
+		assert_eq(rect.end.y, kind_top, "%s : la fenêtre finit au-dessus de la ligne du type" % piece.text)
+		for other: TextLinks.Piece in [race, allegiance]:
+			assert_false(rect.intersects(Rect2i(origin + links.shown_rect(other).position, other.rect.size)), other.text)
+
+
+## La fenêtre se dessine dans le panneau de droite : sous le menu, l'écran d'avant-combat et la transition,
+## que l'écran pose après lui ; Échap sous une souris restée sur le nom ne la laisse pas par-dessus le menu.
+func test_the_window_is_drawn_below_what_covers_the_whole_screen() -> void:
+	_start_screen()
+	var panel: SidePanel = screen.side_panel()
+	var popup: GlossaryPopup = panel.glossary_popup()
+	assert_false(popup.top_level, "pas par-dessus tout l'écran")
+	assert_same(panel.get_child(panel.get_child_count() - 1), popup, "par-dessus le reste du panneau")
+	var menu: Control = screen.get("_menu_panel")
+	for cover: Control in [menu, screen.pre_combat_screen(), screen.screen_transition()]:
+		assert_gt(cover.get_index(), panel.get_index(), "%s se dessine par-dessus" % cover.get_class())
+		assert_same(cover.get_parent(), panel.get_parent())
+
+
 ## Une ligne cachée par le défilement n'a ni lien souligné ni fenêtre ; le texte qui défile sous la
 ## souris ferme la fenêtre de son nom.
 func test_a_link_scrolled_out_of_view_opens_nothing() -> void:
@@ -249,7 +347,6 @@ func test_the_window_opens_above_the_hovered_line_and_lets_the_mouse_through() -
 	assert_eq(popup.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	for child: Node in popup.get_children():
 		assert_eq((child as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s laisse passer la souris" % child.name)
-	assert_true(popup.top_level, "par-dessus tout l'écran")
 
 
 # --- Outils ------------------------------------------------------------------------------------------------
@@ -313,6 +410,12 @@ func _piece(links: TextLinks, link: String) -> TextLinks.Piece:
 			return piece
 	fail_test("aucun lien « %s »" % link)
 	return null
+
+
+## Les lignes (première, dernière) d'un passage du texte de la boîte, tel que le lit le joueur.
+static func _lines_of(box: TextBox, passage: String) -> Vector2i:
+	var start: int = box.plain_text().find(passage)
+	return Vector2i(box.label.get_character_line(start), box.label.get_character_line(start + passage.length() - 1))
 
 
 ## La couleur du texte BBCode entre [color] et [/color] qui contient `text`.
