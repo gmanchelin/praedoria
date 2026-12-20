@@ -12,6 +12,9 @@
 /build/
 /export/
 
+# Python : cache des scripts de tools/art/
+__pycache__/
+
 # Système
 .DS_Store
 Thumbs.db

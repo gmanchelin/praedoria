@@ -62,10 +62,11 @@ dessine à sa place une image provisoire de la bonne taille.
 
 | Dossier | Fichiers |
 |---|---|
-| `data/images/interface/` | `carte_mini_<peuple>.png` 40×56, `carte_zoom_<peuple>.png` 120×168, leurs variantes de sort `carte_mini_<peuple>_sort.png` et `carte_zoom_<peuple>_sort.png`, `carte_dos_<peuple>.png` 40×56, `emplacement.png` 44×60, `fenetre_cadre.png` 24×24, `bouton_normal.png`, `bouton_survol.png`, `bouton_appuye.png`, `bouton_desactive.png` 16×16, `fond_portrait_<peuple>.png` 112×96 |
+| `data/images/interface/` | `carte_mini_<peuple>.png` 40×56, `carte_zoom_<peuple>.png` 120×168, leurs variantes de sort `carte_mini_<peuple>_sort.png` et `carte_zoom_<peuple>_sort.png`, `carte_dos_<peuple>.png` 40×56, `emplacement.png` 44×60, `fenetre_cadre.png` 24×24, `bouton_normal.png`, `bouton_survol.png`, `bouton_appuye.png`, `bouton_desactive.png` 16×16, `fond_portrait_<peuple>.png` 112×96 ; ajoutés en T18a : `emplacement_surbrillance.png` 44×60 (claire, teintée par le code), `panneau_texte.png` 12×12 (boîtes de texte, coins 4×4), `bandeau_phase.png` 32×12 (bouts de 8 px, bords de 3 px), `embleme_<peuple>.png` 16×16 (pas encore affiché) |
+| `data/images/interface/cellules/` | `mini_cout_<peuple>.png`, `mini_portee_<peuple>.png` 10×10 (posées par-dessus la vignette, qui chevauche ces cases), `mini_vide_<peuple>.png` 10×10 et `zoom_vide_<peuple>.png` 16×16 (une stat que la carte n'a pas, l'Attaque et la Portée d'un artéfact) |
 | `data/images/interface/icones/` | 8×8 : `attaque`, `defense`, `pv`, `portee`, `ressource`, `ressource_vide`, `vol`, `poison`, `hemorragie`, `engage` (`.png`) |
 | `data/images/interface/compteurs/` | 12×12 : `paix_eteint`, `paix_allume`, `conquete_eteint`, `conquete_allume` (`.png`) |
-| `data/images/decors/` | `<terrain>.png` 640×400 (`marecage.png`) |
+| `data/images/decors/` | `<terrain>.png` 640×400 (`marecage.png`), posé en haut à gauche : l'écran en montre les 360 premières lignes |
 | `data/images/cartes/` | `<id>.png` 112×96 et `<id>_vignette.png` 36×36 (section 7) |
 | `data/images/portraits/` | `<id du commandant>.png` 64×64 et `<id>_vignette.png` 36×36 (section 7) |
 
@@ -187,13 +188,18 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 les icônes, puis les chiffres et les textes.
 
 - Sur la mini-carte, les cases du coût et de la portée chevauchent la fenêtre de la vignette : Godot
-  redessine ces deux cases du cadre par-dessus la vignette, puis leur chiffre.
+  pose par-dessus la vignette les cases de `interface/cellules/` (`mini_cout_<peuple>.png`,
+  `mini_portee_<peuple>.png`, T18a), puis leur chiffre.
+- Sur la carte zoomée (T18a), le chiffre de chaque stat s'écrit dans sa pastille et son icône au-dessus,
+  dans la bande unie du haut du bandeau (y 132 à 139). Le nom s'écrit en sombre dans la partie unie de
+  son bandeau, de x 24 à 111 (`ScreenLayout.BIG_NAME_TEXT`) : le cadre n'y met ni lien, ni rivet, ni
+  coin, et un nom plus long y défile (`tests/test_images.gd` le vérifie sur chaque cadre zoomé).
 - Les icônes de statut (poison, hémorragie, engagée, vol) s'alignent en bas à gauche de
   l'illustration : à partir de (2, 29) tous les 9 px sur la mini-carte, de (6, 106) tous les 10 px
   sur la carte zoomée. Une carte engagée a aussi son illustration assombrie.
-- Un artéfact n'a que Défense et PV : Godot couvre les cases d'Attaque et de Portée du fond sombre du
-  bandeau (20, 20, 26). Un sort n'a pas de bandeau ; les cadres de sort servent aussi aux
-  commandants, qui n'ont pas de stats.
+- Un artéfact n'a que Défense et PV : Godot couvre ses cases d'Attaque et de Portée d'une case vide,
+  creusée (`interface/cellules/mini_vide_<peuple>.png`, `zoom_vide_<peuple>.png`, T18a). Un sort n'a
+  pas de bandeau ; les cadres de sort servent aussi aux commandants, qui n'ont pas de stats.
 - Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, le fond de portrait du
   peuple (112×96) et le portrait 64×64 centré, posé sur le bas de la fenêtre.
 - Les chiffres sont blancs à la valeur de la carte, dorés au-dessus (un bonus), orangés en dessous (un

@@ -50,6 +50,10 @@ const PANEL_LIGHT: Color = Color8(48, 50, 66)
 ## Un chiffre de stat : blanc à la valeur de la carte, doré au-dessus, rouge en dessous (une créature
 ## blessée, ou affaiblie).
 const STAT_NORMAL: Color = Color8(250, 250, 244)
+## Le nom d'une carte, sombre sur le bandeau clair du nom ; son type, clair sur le bandeau sombre du
+## type (T18a).
+const NAME_TEXT: Color = OUTLINE
+const TYPE_TEXT: Color = Color8(198, 212, 200)
 const STAT_RAISED: Color = GOLD_LIGHT
 const STAT_LOWERED: Color = Color8(232, 168, 90)
 const STAT_DAMAGED: Color = RED
@@ -177,6 +181,19 @@ static func window_box(margin: int = ScreenLayout.WINDOW_FRAME_CORNER) -> StyleB
 	return _nine_slice(ImageLibrary.window_frame(), ScreenLayout.WINDOW_FRAME_CORNER, margin)
 
 
+## Le panneau extensible des boîtes de texte (source 12×12, coins 4×4), avec cette marge intérieure.
+static func text_panel_box(margin: int = 3) -> StyleBoxTexture:
+	return _nine_slice(ImageLibrary.text_panel(), ScreenLayout.TEXT_PANEL_CORNER, margin)
+
+
+## Le bandeau de phase extensible (source 32×12) : ses bouts à queue d'aronde ne s'étirent pas.
+static func phase_band_box() -> StyleBoxTexture:
+	var style: StyleBoxTexture = _nine_slice(ImageLibrary.phase_band(), ScreenLayout.PHASE_BAND_FRAME_EDGE, 0)
+	style.texture_margin_left = ScreenLayout.PHASE_BAND_FRAME_END
+	style.texture_margin_right = ScreenLayout.PHASE_BAND_FRAME_END
+	return style
+
+
 ## Le cadre extensible d'un bouton (source 16×16, coins 4×4) dans cet état : normal, survol, appuye,
 ## desactive.
 static func button_box(state: String) -> StyleBoxTexture:
@@ -219,7 +236,7 @@ static func _build_theme() -> Theme:
 	built.set_constant("line_separation", "RichTextLabel", 0)
 	built.set_stylebox("normal", "RichTextLabel", StyleBoxEmpty.new())
 	built.set_stylebox("focus", "RichTextLabel", StyleBoxEmpty.new())
-	built.set_stylebox("panel", "PanelContainer", flat_box())
+	built.set_stylebox("panel", "PanelContainer", text_panel_box())
 	_add_scrollbar(built)
 	built.set_stylebox("panel", "TooltipPanel", flat_box(PANEL, GOLD_DARK, 3))
 	built.set_color("font_color", "TooltipLabel", TEXT)

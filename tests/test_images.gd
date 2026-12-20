@@ -1,0 +1,280 @@
+extends GutTest
+## Les images du jeu (T18a, T18b ; docs/ART.md) : chaque image d'interface que demande le code existe, à
+## sa taille ; chaque image déposée dans data/images/ a la taille de son genre, deux alphas seulement
+## (0 et 255) et les seules couleurs de la palette (docs/art/praedoria.gpl). Les illustrations des
+## personnages qui manquent encore sont listées en avertissement.
+
+const IMAGES_ROOT: String = "res://data/images/"
+const PALETTE_PATH: String = "res://docs/art/praedoria.gpl"
+## Les dossiers d'images vérifiés pixel par pixel.
+const CHECKED_FOLDERS: Array[String] = ["interface", "decors", "cartes", "portraits"]
+const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
+const TOKENS_PATH: String = "res://data/tokens.csv"
+const COMMANDERS_PATH: String = "res://data/commanders.csv"
+## Les emblèmes des peuples (16×16) : livrés avec l'interface, pas encore affichés.
+const EMBLEM_SIZE: Vector2i = Vector2i(16, 16)
+## La taille de chaque genre d'image, par motif de chemin (le premier motif qui correspond l'emporte).
+const SIZE_RULES: Array[Array] = [
+	["interface/icones/*.png", ScreenLayout.ICON_SIZE],
+	["interface/compteurs/*.png", ScreenLayout.COUNTER_SIZE],
+	["interface/cellules/mini_*.png", ScreenLayout.MINI_COST.size],
+	["interface/cellules/zoom_*.png", ScreenLayout.BIG_BADGE_SIZE],
+	["interface/carte_zoom_*.png", ScreenLayout.BIG_CARD_SIZE],
+	["interface/carte_mini_*.png", ScreenLayout.CARD_SIZE],
+	["interface/carte_dos_*.png", ScreenLayout.CARD_SIZE],
+	["interface/emplacement*.png", ScreenLayout.SLOT_SIZE],
+	["interface/fenetre_cadre.png", Vector2i(ScreenLayout.WINDOW_FRAME_SIZE, ScreenLayout.WINDOW_FRAME_SIZE)],
+	["interface/bouton_*.png", Vector2i(ScreenLayout.BUTTON_FRAME_SIZE, ScreenLayout.BUTTON_FRAME_SIZE)],
+	["interface/panneau_texte.png", Vector2i(ScreenLayout.TEXT_PANEL_SIZE, ScreenLayout.TEXT_PANEL_SIZE)],
+	["interface/bandeau_phase.png", ScreenLayout.PHASE_BAND_FRAME_SIZE],
+	["interface/fond_portrait_*.png", ScreenLayout.ART_SIZE],
+	["interface/embleme_*.png", EMBLEM_SIZE],
+	["decors/*.png", ScreenLayout.BACKDROP_SIZE],
+	["cartes/*_vignette.png", ScreenLayout.THUMBNAIL_SIZE],
+	["cartes/*.png", ScreenLayout.ART_SIZE],
+	["portraits/*_vignette.png", ScreenLayout.THUMBNAIL_SIZE],
+	["portraits/*.png", ScreenLayout.PORTRAIT_SIZE],
+]
+## Une illustration de personnage qui manque n'est qu'un avertissement tant que tous les personnages ne
+## sont pas dessinés (T18b). Passer à true pour qu'elle fasse échouer la suite : rien d'autre à changer.
+const MISSING_CHARACTER_ART_FAILS: bool = false
+const ICON_NAMES: Array[String] = [
+	"attaque", "defense", "pv", "portee", "ressource", "ressource_vide", "vol", "poison", "hemorragie", "engage",
+]
+const COUNTER_NAMES: Array[String] = ["paix", "conquete"]
+const BUTTON_STATES: Array[String] = ["normal", "survol", "appuye", "desactive"]
+const MINI_CELLS: Array[String] = ["cout", "portee", "vide"]
+
+
+func before_each() -> void:
+	ImageLibrary.root = ImageLibrary.DEFAULT_ROOT
+	ImageLibrary.clear_cache()
+
+
+func after_each() -> void:
+	ImageLibrary.clear_cache()
+
+
+## Chaque image d'interface que le code demande (cadres, dos, emplacement, fenêtre, boutons, icônes,
+## compteurs, cases, décor) est un vrai fichier, pas une image provisoire, à la taille attendue.
+func test_every_interface_image_exists_at_its_size() -> void:
+	for expected: Array in _interface_conventions():
+		var relative_path: String = expected[0]
+		var texture: Texture2D = (expected[1] as Callable).call()
+		assert_false(ImageLibrary.is_placeholder(texture), "%s manque" % relative_path)
+		var image: Image = _load_png(relative_path)
+		if image == null:
+			fail_test("%s : fichier illisible" % relative_path)
+			continue
+		assert_eq(image.get_size(), expected[2] as Vector2i, "%s : taille" % relative_path)
+
+
+## Toute image de data/images/{interface,decors,cartes,portraits} a la taille de son genre, des pixels
+## opaques ou transparents (jamais à demi) et les seules couleurs de la palette.
+func test_every_image_has_its_size_two_alphas_and_only_palette_colors() -> void:
+	var palette: Dictionary[int, bool] = _palette()
+	assert_gt(palette.size(), 0, "palette lue : %s" % PALETTE_PATH)
+	var checked: int = 0
+	for folder: String in CHECKED_FOLDERS:
+		for relative_path: String in _png_files(folder):
+			assert_eq(_problems(relative_path, palette), [] as Array[String], relative_path)
+			checked += 1
+	assert_gt(checked, 0, "des images vérifiées")
+
+
+## Dans chaque cadre zoomé, la zone du texte du nom (ScreenLayout.BIG_NAME_TEXT) est unie, ligne par
+## ligne, des capitales au bas du bandeau : le nom qui défile ne passe jamais sur un lien, un rivet ou le
+## coin de métal. Seuls les accents des capitales montent au-dessus.
+func test_the_name_text_area_is_plain_in_every_zoomed_frame() -> void:
+	var area: Rect2i = ScreenLayout.BIG_NAME_TEXT
+	var frames: Array[String] = []
+	for relative_path: String in _png_files("interface"):
+		if relative_path.get_file().begins_with("carte_zoom_"):
+			frames.append(relative_path)
+	assert_gt(frames.size(), 0, "des cadres zoomés")
+	for relative_path: String in frames:
+		var image: Image = _load_png(relative_path)
+		for y: int in range(area.position.y + PixelTheme.CAPITAL_TOP, area.end.y):
+			var row: Color = image.get_pixel(area.position.x, y)
+			for x: int in range(area.position.x, area.end.x):
+				if image.get_pixel(x, y) != row:
+					fail_test("%s : le nom passerait sur un détail du cadre en (%d, %d)" % [relative_path, x, y])
+					break
+
+
+## Les illustrations (grande et vignette) de chaque carte des deux decks et du jeton, les portraits
+## (et vignettes) des quatre commandants : celles qui manquent sont listées, sans faire échouer la suite
+## (voir MISSING_CHARACTER_ART_FAILS).
+func test_missing_character_art_is_listed() -> void:
+	var expected: Array[String] = _character_art_paths()
+	assert_gt(expected.size(), 0, "des personnages à dessiner")
+	var missing: Array[String] = []
+	for relative_path: String in expected:
+		if not FileAccess.file_exists(IMAGES_ROOT + relative_path):
+			missing.append(relative_path)
+	_report_missing_character_art(missing)
+
+
+## L'écran du match, une fois dessiné, ne demande aucune image d'interface ni de décor provisoire.
+func test_the_match_screen_uses_no_placeholder_for_the_interface() -> void:
+	var screen: MatchScreen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
+	screen.ai_player_index = MatchScreen.NO_AI
+	screen.log_directory = ""
+	add_child_autofree(screen)
+	screen.start_new_match(7)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var requested: Array[String] = ImageLibrary.requested_in("interface")
+	assert_has(requested, IMAGES_ROOT + "interface/emplacement.png", "l'écran s'est dessiné")
+	assert_has(requested, IMAGES_ROOT + "interface/carte_dos_oiseaux.png", "les cartes se sont dessinées")
+	assert_eq(ImageLibrary.missing_in("interface"), [] as Array[String], "aucune image d'interface provisoire")
+	assert_eq(ImageLibrary.missing_in("decors"), [] as Array[String], "aucun décor provisoire")
+
+
+# --- Outils -------------------------------------------------------------------------------------------
+
+
+## Les illustrations de personnages manquantes : un avertissement listé dans la sortie des tests, ou un
+## échec si MISSING_CHARACTER_ART_FAILS.
+func _report_missing_character_art(missing: Array[String]) -> void:
+	if missing.is_empty():
+		return
+	var message: String = "%d illustration(s) de personnage manquante(s), remplacée(s) par des images provisoires :\n    %s" % [
+		missing.size(), "\n    ".join(missing),
+	]
+	if MISSING_CHARACTER_ART_FAILS:
+		fail_test(message)
+	else:
+		gut.get_logger().warn(message)
+
+
+## Chaque image d'interface que demande le code : son chemin sous data/images/, l'appel qui la demande,
+## sa taille.
+func _interface_conventions() -> Array[Array]:
+	var conventions: Array[Array] = []
+	var peoples: Array[String] = [ImageLibrary.BATRACHIANS, ImageLibrary.BIRDS]
+	for people: String in peoples + [ImageLibrary.NEUTRAL]:
+		conventions.append(["interface/carte_mini_%s.png" % people, ImageLibrary.card_frame.bind(people, false, false), ScreenLayout.CARD_SIZE])
+		conventions.append(["interface/carte_zoom_%s.png" % people, ImageLibrary.card_frame.bind(people, false, true), ScreenLayout.BIG_CARD_SIZE])
+		for cell: String in MINI_CELLS:
+			conventions.append(["interface/cellules/mini_%s_%s.png" % [cell, people], ImageLibrary.mini_cell.bind(cell, people), ScreenLayout.MINI_COST.size])
+		conventions.append(["interface/cellules/zoom_vide_%s.png" % people, ImageLibrary.empty_badge.bind(people), ScreenLayout.BIG_BADGE_SIZE])
+	for people: String in peoples:
+		conventions.append(["interface/carte_mini_%s_sort.png" % people, ImageLibrary.card_frame.bind(people, true, false), ScreenLayout.CARD_SIZE])
+		conventions.append(["interface/carte_zoom_%s_sort.png" % people, ImageLibrary.card_frame.bind(people, true, true), ScreenLayout.BIG_CARD_SIZE])
+		conventions.append(["interface/carte_dos_%s.png" % people, ImageLibrary.card_back.bind(people), ScreenLayout.CARD_SIZE])
+		conventions.append(["interface/fond_portrait_%s.png" % people, ImageLibrary.portrait_backdrop.bind(people), ScreenLayout.ART_SIZE])
+	conventions.append(["interface/emplacement.png", ImageLibrary.slot, ScreenLayout.SLOT_SIZE])
+	conventions.append(["interface/emplacement_surbrillance.png", ImageLibrary.slot_highlight, ScreenLayout.SLOT_SIZE])
+	var window := Vector2i(ScreenLayout.WINDOW_FRAME_SIZE, ScreenLayout.WINDOW_FRAME_SIZE)
+	conventions.append(["interface/fenetre_cadre.png", ImageLibrary.window_frame, window])
+	var button := Vector2i(ScreenLayout.BUTTON_FRAME_SIZE, ScreenLayout.BUTTON_FRAME_SIZE)
+	for state: String in BUTTON_STATES:
+		conventions.append(["interface/bouton_%s.png" % state, ImageLibrary.button.bind(state), button])
+	var panel := Vector2i(ScreenLayout.TEXT_PANEL_SIZE, ScreenLayout.TEXT_PANEL_SIZE)
+	conventions.append(["interface/panneau_texte.png", ImageLibrary.text_panel, panel])
+	conventions.append(["interface/bandeau_phase.png", ImageLibrary.phase_band, ScreenLayout.PHASE_BAND_FRAME_SIZE])
+	for icon_name: String in ICON_NAMES:
+		conventions.append(["interface/icones/%s.png" % icon_name, ImageLibrary.icon.bind(icon_name), ScreenLayout.ICON_SIZE])
+	for counter_name: String in COUNTER_NAMES:
+		for lit: bool in [false, true]:
+			var path: String = "interface/compteurs/%s_%s.png" % [counter_name, "allume" if lit else "eteint"]
+			conventions.append([path, ImageLibrary.counter.bind(counter_name, lit), ScreenLayout.COUNTER_SIZE])
+	conventions.append(["decors/%s.png" % CardIds.SWAMP_TERRAIN, ImageLibrary.backdrop.bind(CardIds.SWAMP_TERRAIN), ScreenLayout.BACKDROP_SIZE])
+	return conventions
+
+
+## Les illustrations attendues des personnages : cartes/<id>.png et cartes/<id>_vignette.png pour chaque
+## carte et le jeton, portraits/<id>.png et portraits/<id>_vignette.png pour chaque commandant.
+func _character_art_paths() -> Array[String]:
+	var cards: Array[CardData] = []
+	for path: String in DECK_PATHS:
+		cards.append_array(CardLoader.new().load_file(path))
+	cards.append_array(TokenLoader.new().load_file(TOKENS_PATH))
+	var paths: Array[String] = []
+	for card: CardData in cards:
+		paths.append("cartes/%s.png" % card.id)
+		paths.append("cartes/%s_vignette.png" % card.id)
+	for commander: CommanderData in CommanderLoader.new().load_file(COMMANDERS_PATH):
+		paths.append("portraits/%s.png" % commander.id)
+		paths.append("portraits/%s_vignette.png" % commander.id)
+	return paths
+
+
+## Ce qui ne va pas dans cette image : sa taille, ses pixels à demi transparents, ses couleurs hors de la
+## palette ; vide si tout va bien.
+func _problems(relative_path: String, palette: Dictionary[int, bool]) -> Array[String]:
+	var problems: Array[String] = []
+	var expected: Vector2i = _expected_size(relative_path)
+	var image: Image = _load_png(relative_path)
+	if image == null:
+		return ["fichier illisible"]
+	if expected == Vector2i.ZERO:
+		problems.append("genre d'image inconnu (aucune taille prévue pour ce chemin)")
+	elif image.get_size() != expected:
+		problems.append("taille %s au lieu de %s" % [image.get_size(), expected])
+	image.convert(Image.FORMAT_RGBA8)
+	var data: PackedByteArray = image.get_data()
+	var partial: int = 0
+	var off_palette: Dictionary[int, bool] = {}
+	for index: int in range(0, data.size(), 4):
+		var alpha: int = data[index + 3]
+		if alpha == 0:
+			continue
+		if alpha != 255:
+			partial += 1
+			continue
+		var key: int = (data[index] << 16) | (data[index + 1] << 8) | data[index + 2]
+		if not palette.has(key):
+			off_palette[key] = true
+	if partial > 0:
+		problems.append("%d pixel(s) à demi transparent(s)" % partial)
+	if not off_palette.is_empty():
+		var samples: Array[String] = []
+		for key: int in off_palette.keys().slice(0, 4):
+			samples.append("#%06x" % key)
+		problems.append("%d couleur(s) hors palette, dont %s" % [off_palette.size(), ", ".join(samples)])
+	return problems
+
+
+## La taille du genre de cette image (SIZE_RULES), ou (0, 0) pour un chemin inconnu.
+static func _expected_size(relative_path: String) -> Vector2i:
+	for rule: Array in SIZE_RULES:
+		if relative_path.match(rule[0]):
+			return rule[1]
+	return Vector2i.ZERO
+
+
+## Les couleurs de la palette GIMP (une couleur par ligne : « R G B<tab>nom »), en entiers 0xRRGGBB. Le
+## fichier est lu à chaque fois : des groupes de couleurs peuvent s'ajouter à sa fin.
+static func _palette() -> Dictionary[int, bool]:
+	var colors: Dictionary[int, bool] = {}
+	for line: String in FileAccess.get_file_as_string(PALETTE_PATH).split("\n"):
+		var fields: PackedStringArray = line.replace("\t", " ").strip_edges().split(" ", false)
+		if fields.size() < 3 or not (fields[0].is_valid_int() and fields[1].is_valid_int() and fields[2].is_valid_int()):
+			continue
+		colors[(fields[0].to_int() << 16) | (fields[1].to_int() << 8) | fields[2].to_int()] = true
+	return colors
+
+
+## Les PNG d'un dossier de data/images/ et de ses sous-dossiers, en chemins relatifs à data/images/.
+static func _png_files(folder: String) -> Array[String]:
+	var found: Array[String] = []
+	var directory: String = IMAGES_ROOT + folder
+	if not DirAccess.dir_exists_absolute(directory):
+		return found
+	for file_name: String in DirAccess.get_files_at(directory):
+		if file_name.ends_with(".png"):
+			found.append(folder.path_join(file_name))
+	for subfolder: String in DirAccess.get_directories_at(directory):
+		found.append_array(_png_files(folder.path_join(subfolder)))
+	return found
+
+
+## Le PNG lui-même (pas sa version importée par Godot), ou null.
+static func _load_png(relative_path: String) -> Image:
+	var path: String = ProjectSettings.globalize_path(IMAGES_ROOT + relative_path)
+	if not FileAccess.file_exists(IMAGES_ROOT + relative_path):
+		return null
+	var image := Image.load_from_file(path)
+	return null if image == null or image.is_empty() else image

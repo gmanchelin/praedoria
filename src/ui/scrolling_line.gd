@@ -13,6 +13,8 @@ const MARGIN: int = 1
 
 var text: String = ""
 var color: Color = PixelTheme.TEXT
+## Cerné d'un contour sombre (un texte clair) ; sans contour, un texte sombre sur un bandeau clair.
+var outlined: bool = true
 var _offset: int = 0
 var _direction: int = 1
 var _wait: float = 0.0
@@ -70,4 +72,5 @@ func _draw() -> void:
 	if overflow() == 0:
 		left = floorf((size.x - width) / 2.0)
 	var top: float = floorf((size.y - PixelTheme.CAPITAL_HEIGHT) / 2.0) - PixelTheme.CAPITAL_TOP
-	PixelTheme.draw_outlined_text(self, Vector2(left, top), text, color)
+	var outline: Color = PixelTheme.OUTLINE if outlined else Color.TRANSPARENT
+	PixelTheme.draw_outlined_text(self, Vector2(left, top), text, color, outline)
