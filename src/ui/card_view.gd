@@ -64,6 +64,9 @@ var _count_box: StyleBoxTexture = PixelTheme.text_panel_box(0)
 ## Au survol, la carte se soulève (une carte de la main, T15) : son dessin seul monte, sa zone de clic
 ## ne bouge pas (sinon la souris en sortirait par le bas).
 var lift_on_hover: bool = false
+## La file d'animations de l'écran : le soulèvement suit son échelle de temps (instantané à l'échelle 0).
+## Sans file, l'échelle par défaut.
+var lift_queue: AnimationQueue = null
 ## De combien de pixels la carte est soulevée en ce moment.
 var _lift: int = 0
 var _lift_tween: Tween = null
@@ -350,6 +353,8 @@ func _lift_to(pixels: int) -> void:
 		_lift_tween.kill()
 		_lift_tween = null
 	var duration: float = AnimationSettings.HOVER_LIFT_SECONDS * AnimationSettings.TIME_SCALE
+	if lift_queue != null:
+		duration = lift_queue.seconds(AnimationSettings.HOVER_LIFT_SECONDS)
 	if duration <= 0.0 or not is_inside_tree():
 		_set_lift(pixels)
 		return

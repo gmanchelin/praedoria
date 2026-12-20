@@ -98,6 +98,19 @@ func test_a_tapped_commander_says_so_on_its_card_and_in_its_text() -> void:
 	assert_eq(view.status_icons(), [CardFace.TAPPED_ICON] as Array[String])
 
 
+## Zoomé, un commandant engagé a toute sa fenêtre d'illustration assombrie : le fond du portrait comme
+## le portrait, comme sa vignette sur la mini-carte.
+func test_a_tapped_commander_darkens_its_whole_zoomed_illustration() -> void:
+	var with_commanders := MatchFixture.new("", [], true)
+	var commander: Commander = with_commanders.first.commander_on(Board.Line.FRONT)
+	var big := BigCardView.new(glossary)
+	add_child_autofree(big)
+	big.show_commander(commander, Board.Line.FRONT, MatchFixture.FIRST_PLAYER)
+	assert_eq(big.illustration_tint(), Color.WHITE, "dégagé : rien d'assombri")
+	commander.tapped = true
+	assert_eq(big.illustration_tint(), CardView.TAPPED_ART, "engagé : toute la fenêtre s'assombrit")
+
+
 ## Le Vol se voit sur la carte : une icône, que le trait soit celui de la carte ou de sa race.
 func test_a_flying_creature_bears_the_flying_icon() -> void:
 	var falcon := fixture.put_card(fixture.first, "faucon_pelerin", Board.Line.FRONT, 0)

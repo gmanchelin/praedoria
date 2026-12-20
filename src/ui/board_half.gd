@@ -95,9 +95,15 @@ func show_player(
 		else:
 			commander_slot.show_empty("Pas de commandant")
 			commander_slot.key = ""
-	_deck_view.show_pile("Deck", player.deck, player.index, false, game)
+	show_deck(game, player)
 	_discard_view.show_pile("Défausse", player.discard, player.index, true, game)
 	_swap_button.visible = is_viewer and player.has_commanders()
+
+
+## Le deck de ce joueur, de dos, et le nombre de ses cartes. La file d'animations le recompte dès
+## qu'une carte piochée le quitte, sans attendre qu'elle arrive dans la main.
+func show_deck(game: Match, player: PlayerState) -> void:
+	_deck_view.show_pile("Deck", player.deck, player.index, false, game)
 
 
 ## Le bouton d'échange se clique si le moteur propose l'échange.

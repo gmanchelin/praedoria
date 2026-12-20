@@ -145,6 +145,26 @@ func test_an_ai_action_animates_only_after_the_previous_animation() -> void:
 	assert_eq(overlaps[0], 0, "deux étapes ne s'animent jamais en même temps")
 
 
+## Après sa dernière action, l'IA ne réfléchit plus : pendant les animations qui suivent, la consigne
+## dit qu'elle a joué, sans dire encore ce que le moteur attend ; la file vide, le joueur a sa consigne.
+func test_the_instruction_stops_saying_the_ai_thinks_once_it_has_played() -> void:
+	screen = _new_screen(BIRDS)
+	screen.start_new_match(SEED)
+	screen.launch_combat()
+	var after_its_play: Array[String] = []
+	var frames: int = 0
+	while (screen.is_ai_thinking() or screen.is_animating()) and frames < _max_steps():
+		frames += 1
+		if not screen.is_ai_thinking() and screen.is_animating():
+			after_its_play.append(screen.instruction_text())
+		await wait_seconds(WAIT_STEP_SECONDS)
+	assert_false(after_its_play.is_empty(), "ses dernières animations se sont jouées après son délai")
+	for instruction: String in after_its_play:
+		assert_eq(instruction, "Peuple des Prédateurs Aériens a joué.")
+	assert_eq(screen.game.awaited_player(), BATRACHIANS)
+	assert_string_contains(screen.instruction_text(), "Peuple du Grand-Étang :", "puis la consigne du joueur")
+
+
 ## Critère T09 : le délai de l'IA reste le même, qu'elle ait un sort rapide jouable ou non ; les
 ## animations ne trahissent pas sa main. Le joueur lance Éclosion : l'écran anime le sort qui vole
 ## jusqu'à la zone de résolution, puis attend, dans les deux cas.
@@ -320,16 +340,28 @@ func test_a_summoned_card_flies_from_the_hand_to_its_slot() -> void:
 ## pas.
 func test_a_hovered_hand_card_lifts() -> void:
 	var hand_card: CardView = screen.hand_row(BIRDS).views()[0]
+	var lift_seconds: float = screen.animation_queue().seconds(AnimationSettings.HOVER_LIFT_SECONDS) + 0.1
 	hand_card.mouse_entered.emit()
-	await wait_seconds(AnimationSettings.HOVER_LIFT_SECONDS * AnimationSettings.TIME_SCALE + 0.1)
+	await wait_seconds(lift_seconds)
 	assert_eq(hand_card.lift(), AnimationSettings.HOVER_LIFT_PIXELS, "elle se soulève")
 	hand_card.mouse_exited.emit()
-	await wait_seconds(AnimationSettings.HOVER_LIFT_SECONDS * AnimationSettings.TIME_SCALE + 0.1)
+	await wait_seconds(lift_seconds)
 	assert_eq(hand_card.lift(), 0, "puis redescend")
 	var commander: CardView = screen.board_half(BIRDS).slot_view(Board.Line.FRONT, 0)
 	commander.mouse_entered.emit()
-	await wait_seconds(AnimationSettings.HOVER_LIFT_SECONDS * AnimationSettings.TIME_SCALE + 0.1)
+	await wait_seconds(lift_seconds)
 	assert_eq(commander.lift(), 0, "une carte du plateau ne se soulève pas")
+
+
+## Le soulèvement suit l'échelle de temps de l'écran, comme les autres animations : à l'échelle 0, la
+## carte est soulevée dès le survol.
+func test_the_hover_lift_follows_the_time_scale_of_the_screen() -> void:
+	screen.animation_queue().time_scale = 0.0
+	var hand_card: CardView = screen.hand_row(BIRDS).views()[0]
+	hand_card.mouse_entered.emit()
+	assert_eq(hand_card.lift(), AnimationSettings.HOVER_LIFT_PIXELS, "soulevée aussitôt")
+	hand_card.mouse_exited.emit()
+	assert_eq(hand_card.lift(), 0, "redescendue aussitôt")
 
 
 # --- Moments, pour les sons (T16) et les particules (T19) ------------------------------------------------
@@ -415,6 +447,30 @@ func test_a_hidden_draw_does_not_give_its_card() -> void:
 	for moment: AnimationMoment in draws:
 		assert_eq(moment.player_index, BATRACHIANS)
 		assert_null(moment.card, "la carte piochée reste cachée")
+
+
+## Une carte piochée quitte le deck dès qu'elle s'envole : pendant son vol, le deck affiché compte déjà
+## une carte de moins, et il ne change plus quand elle arrive dans la main.
+func test_the_deck_loses_the_drawn_card_as_it_takes_off() -> void:
+	var seen: Array[Array] = []
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.player_index == BATRACHIANS and moment.name in [AnimationMoment.CARD_DRAWN, AnimationMoment.CARD_LANDED]:
+				seen.append([moment.name, screen.board_half(BATRACHIANS).deck_view().pile_cards.size()])
+	)
+	var deck_before: int = screen.game.state.players[BATRACHIANS].deck.size()
+	# Les oiseaux finissent leur tour : les Batraciens piochent.
+	for _step: int in MAX_ACTIONS:
+		if screen.game.state.active_player_index == BATRACHIANS:
+			break
+		var key: String = ActionKeys.END_PHASE_BUTTON if screen.picker.clickable_keys().has(ActionKeys.END_PHASE_BUTTON) else ActionKeys.PASS_BUTTON
+		await _act(key)
+	assert_gt(seen.size(), 1, "les Batraciens ont pioché")
+	if seen.size() > 1:
+		assert_eq(seen[0][0], AnimationMoment.CARD_DRAWN)
+		assert_eq(seen[0][1], deck_before - 1, "au départ, le deck a déjà une carte de moins")
+		assert_eq(seen[1][0], AnimationMoment.CARD_LANDED)
+		assert_eq(seen[1][1], seen[0][1], "à l'arrivée, il ne change plus")
 
 
 ## Une nouvelle partie arrête les animations en cours : plus rien ne vole, la file est vide.

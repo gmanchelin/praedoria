@@ -104,6 +104,13 @@ func face() -> CardFace:
 	return _face
 
 
+## La teinte de toute la fenêtre de l'illustration : assombrie quand la carte ou le commandant est
+## engagé (pour un commandant, le fond du portrait comme le portrait).
+func illustration_tint() -> Color:
+	var tapped: bool = (_face != null and _face.tapped) or (commander != null and commander.tapped)
+	return CardView.TAPPED_ART if tapped else Color.WHITE
+
+
 ## Une ligne qui défile dans ce rectangle. Le nom s'écrit en sombre sur un bandeau clair, sans contour ;
 ## le type en clair, cerné de sombre (`outlined`).
 func _band(rect: Rect2i, outlined: bool) -> ScrollingLine:
@@ -136,7 +143,7 @@ func _draw() -> void:
 func _draw_card() -> void:
 	draw_texture(ImageLibrary.card_frame(_face.people, _face.is_spell, true), Vector2.ZERO)
 	var art: Texture2D = ImageLibrary.card_art(card.data.id, _face.people, card.data.card_type)
-	draw_texture_rect(art, _rect(ScreenLayout.BIG_ART), false, CardView.TAPPED_ART if _face.tapped else Color.WHITE)
+	draw_texture_rect(art, _rect(ScreenLayout.BIG_ART), false, illustration_tint())
 	if _face.cost_text != "":
 		PixelTheme.draw_centered_text(self, _rect(ScreenLayout.BIG_COST), _face.cost_text, PixelTheme.STAT_NORMAL)
 	var order: Array[CardFace.Stat] = [CardFace.Stat.ATTACK, CardFace.Stat.DEFENSE, CardFace.Stat.HP, CardFace.Stat.RANGE]
@@ -163,13 +170,13 @@ func _draw_badge(badge_rect: Rect2i, stat: CardFace.Stat) -> void:
 func _draw_commander() -> void:
 	draw_texture(ImageLibrary.card_frame(_people, true, true), Vector2.ZERO)
 	var art_rect: Rect2 = _rect(ScreenLayout.BIG_ART)
-	draw_texture_rect(ImageLibrary.portrait_backdrop(_people), art_rect, false)
+	var tint: Color = illustration_tint()
+	draw_texture_rect(ImageLibrary.portrait_backdrop(_people), art_rect, false, tint)
 	var portrait: Texture2D = ImageLibrary.portrait(commander.data.id, _people)
 	var portrait_size := Vector2(ScreenLayout.PORTRAIT_SIZE)
 	var portrait_position := Vector2(
 		art_rect.position.x + floorf((art_rect.size.x - portrait_size.x) / 2.0), art_rect.end.y - portrait_size.y
 	)
-	var tint: Color = CardView.TAPPED_ART if commander.tapped else Color.WHITE
 	draw_texture_rect(portrait, Rect2(portrait_position, portrait_size), false, tint)
 	if commander.tapped:
 		draw_texture(ImageLibrary.icon(CardFace.TAPPED_ICON), Vector2(ScreenLayout.BIG_STATUS_ORIGIN))
