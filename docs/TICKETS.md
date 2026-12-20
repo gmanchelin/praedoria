@@ -377,7 +377,7 @@ ses événements, sans contenir de règle.
 
 Ordre de réalisation : T12 → T19. T17 (bible artistique) n'attend pas : c'est surtout le travail de
 Gabriel, à mener en parallèle des tickets T12 à T16. T20 et T21 viennent des retours de Gabriel sur le
-premier rendu (20 décembre) : ils suivent T19.
+premier rendu (20 décembre) : ils suivent T19, comme T22, qui vient de ses retours sur les textes.
 
 Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 en 1080p. Gabarits dans
 `data/images/gabarits/`, premiers portraits dans `data/images/praedoria-art/`.
@@ -608,7 +608,7 @@ le plateau au centre, les décisions dans des fenêtres par-dessus.
 - Le décor du Marécage suit le nouveau plateau : la dalle, la pierre de résolution, les marges.
 
 **Critères d'acceptation**
-- [ ] Aucun texte « Ligne de front » ni « Ligne arrière » à l'écran.
+- [ ] Plus aucun nom de ligne à côté du plateau (les textes des commandants les gardent, T22).
 - [ ] Le bouton « Échanger » n'est visible que pendant la phase de combat du joueur, quand l'échange
       est permis.
 - [ ] Une carte engagée est couchée ; deux cartes couchées voisines ne se chevauchent pas.
@@ -650,6 +650,30 @@ le plateau au centre, les décisions dans des fenêtres par-dessus.
 
 **Hors périmètre** : les illustrations des personnages, en attente d'une meilleure méthode de création
 (Gabriel).
+
+---
+
+## T22 — Textes des commandants et glossaire au survol
+
+**Objectif** : le texte complet d'une carte va à l'essentiel (demande de Gabriel, 20 décembre).
+
+**Périmètre**
+- Commandants : leurs deux effets s'affichent toujours dans le même ordre, la ligne de front puis la
+  ligne arrière, chacun précédé du nom de sa ligne. L'effet de la ligne où se tient le commandant est
+  en blanc, l'autre en gris. Partout où l'écran montre ces effets : le panneau de droite et l'écran
+  d'avant-combat.
+- Le texte complet d'une carte ne montre plus les traits de sa race ni le lore de son allégeance. Ils
+  s'affichent au survol de leur nom, dans la ligne du type (« Créature · Batracien – Pacifistes »), dans
+  une petite fenêtre en pixel art près de la souris.
+- Les traits de la carte elle-même (Vol, Poison…) et l'effet de ses statuts restent dans le texte.
+
+**Critères d'acceptation**
+- [ ] Pour chaque commandant, sur l'une ou l'autre ligne, l'effet de la ligne de front s'écrit avant
+      celui de la ligne arrière.
+- [ ] L'effet de la ligne où se tient le commandant est en blanc, l'autre en gris.
+- [ ] Le texte complet d'une carte ne contient ni les traits de sa race ni le lore de son allégeance.
+- [ ] Survoler la race montre ses traits, survoler l'allégeance montre son lore ; la fenêtre se ferme
+      quand la souris s'en va.
 
 ---
 
