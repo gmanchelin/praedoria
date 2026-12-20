@@ -66,6 +66,10 @@ const MINI_STATUS_STEP: int = 9
 
 const BIG_COST: Rect2i = Rect2i(4, 4, 14, 14)
 const BIG_NAME: Rect2i = Rect2i(20, 4, 96, 14)
+## Le texte du nom, dans son bandeau (hors gabarit) : la partie unie du bandeau des cadres de T18a, à
+## l'écart des liens de roseau (Batraciens), des rivets (Oiseaux) et du coin de métal. Un nom plus long
+## y défile.
+const BIG_NAME_TEXT: Rect2i = Rect2i(24, 4, 88, 14)
 const BIG_ART: Rect2i = Rect2i(4, 20, 112, 96)
 const BIG_TYPE: Rect2i = Rect2i(4, 118, 112, 12)
 const BIG_STATS_BAND: Rect2i = Rect2i(4, 132, 112, 32)

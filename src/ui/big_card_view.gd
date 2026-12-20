@@ -35,8 +35,8 @@ func _init(glossary: CardGlossary) -> void:
 	custom_minimum_size = ScreenLayout.BIG_CARD_SIZE
 	size = ScreenLayout.BIG_CARD_SIZE
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	_name_line = _band(ScreenLayout.BIG_NAME)
-	_type_line = _band(ScreenLayout.BIG_TYPE)
+	_name_line = _band(ScreenLayout.BIG_NAME_TEXT, false)
+	_type_line = _band(ScreenLayout.BIG_TYPE.grow_individual(-1, 0, -1, 0), true)
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(func() -> void: hovered.emit(self))
 
@@ -102,12 +102,13 @@ func face() -> CardFace:
 	return _face
 
 
-## Le nom s'écrit en sombre sur un bandeau clair, sans contour ; le type en clair, cerné de sombre.
-func _band(rect: Rect2i) -> ScrollingLine:
+## Une ligne qui défile dans ce rectangle. Le nom s'écrit en sombre sur un bandeau clair, sans contour ;
+## le type en clair, cerné de sombre (`outlined`).
+func _band(rect: Rect2i, outlined: bool) -> ScrollingLine:
 	var line := ScrollingLine.new()
-	line.outlined = rect != ScreenLayout.BIG_NAME
-	line.position = Vector2(rect.position) + Vector2(1, 0)
-	line.size = Vector2(rect.size) - Vector2(2, 0)
+	line.outlined = outlined
+	line.position = Vector2(rect.position)
+	line.size = Vector2(rect.size)
 	add_child(line)
 	return line
 

@@ -182,6 +182,38 @@ func test_the_right_panel_follows_the_template() -> void:
 	assert_eq(_rect(panel.text_box()), ScreenLayout.CARD_TEXT_BOX, "sans carte survolée : la boîte du gabarit")
 
 
+## Le nom de la carte zoomée s'écrit dans la partie unie de son bandeau (T18a) : il ne passe ni sur les
+## liens, ni sur les rivets, ni sur le coin de métal des cadres.
+func test_the_zoomed_card_writes_its_name_inside_its_band() -> void:
+	assert_true(ScreenLayout.BIG_NAME.encloses(ScreenLayout.BIG_NAME_TEXT), "le texte du nom reste dans son bandeau")
+	var line: ScrollingLine = screen.side_panel().zoom()._name_line
+	assert_eq(Rect2i(Vector2i(line.position), Vector2i(line.size)), ScreenLayout.BIG_NAME_TEXT)
+
+
+## Les flèches du bandeau de phase restent après ses bouts à queue d'aronde, et ne mordent jamais sur
+## son texte : elles tiennent à côté, même au tour 99, pour les deux peuples, en pioche, en phase
+## principale et au combat ; un texte trop long garde toutes ses lettres, sans flèches.
+func test_the_phase_band_arrows_leave_its_ends_and_its_text_clear() -> void:
+	var band := Rect2(ScreenLayout.PHASE_BAND)
+	var lefts: Array[float] = PhaseBar.arrow_lefts(band)
+	assert_gte(lefts[0], band.position.x + ScreenLayout.PHASE_BAND_FRAME_END, "la flèche de gauche après le bout")
+	assert_lte(lefts[1] + PhaseBar.ARROW_WIDTH, band.end.x - ScreenLayout.PHASE_BAND_FRAME_END, "la flèche de droite avant le bout")
+	var state := MatchState.new()
+	state.turn_number = 99
+	for phase: MatchState.Phase in [MatchState.Phase.DRAW, MatchState.Phase.MAIN, MatchState.Phase.COMBAT]:
+		for player: int in screen._names.size():
+			state.phase = phase
+			state.active_player_index = player
+			screen.phase_bar().show_phase(state, screen._names)
+			var text: String = screen.phase_bar().phase_text()
+			assert_true(PhaseBar.arrows_fit(band, text), "%s : les flèches tiennent à côté du texte" % text)
+			var width: float = PixelTheme.text_width(text)
+			var left: float = band.position.x + floorf((band.size.x - width) / 2.0)
+			assert_gte(left, lefts[0] + PhaseBar.ARROW_WIDTH, "%s : après la flèche de gauche" % text)
+			assert_lte(left + width, lefts[1], "%s : avant la flèche de droite" % text)
+	assert_false(PhaseBar.arrows_fit(band, "M".repeat(60)), "un texte plus large que le bandeau : pas de flèches")
+
+
 func test_the_windows_open_where_the_template_puts_them() -> void:
 	screen.open_discard(MatchScreen.BOTTOM_PLAYER)
 	await wait_process_frames(2)

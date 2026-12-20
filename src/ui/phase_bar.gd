@@ -2,7 +2,8 @@ class_name PhaseBar
 extends Control
 ## Le déroulement du tour, en trois places de l'écran :
 ## - le bandeau de phase, entre les deux moitiés du plateau (gabarit) : le tour, le joueur actif et la
-##   phase ; deux flèches dorées pointent vers la moitié du joueur actif ;
+##   phase ; deux flèches dorées pointent vers la moitié du joueur actif, si elles tiennent à côté du
+##   texte ;
 ## - la consigne, dans la boîte à droite du plateau, sous la zone de résolution : ce que le moteur
 ##   attend, l'aide (que cliquer) et le message d'un clic qui ne mène à rien ;
 ## - le bouton du bas à gauche (gabarit, « Fin de phase ») : il annule les éléments choisis s'il y en a,
@@ -37,10 +38,12 @@ const PASS_TEXTS: Dictionary[MatchState.Decision, String] = {
 }
 const PASS_TEXT: String = "Passer"
 ## Les flèches du bandeau : un triangle de 7 px de large, juste après les bouts à queue d'aronde du
-## bandeau (8 px) et leurs clous dorés.
+## bandeau (8 px, leur clou doré compris) ; plus loin, elles mordraient sur « Tour 12 · Prédateurs
+## Aériens · Principale ».
 const ARROW_HALF_WIDTH: int = 3
+const ARROW_WIDTH: int = 2 * ARROW_HALF_WIDTH + 1
 const ARROW_HEIGHT: int = 4
-const ARROW_INSET: int = 11
+const ARROW_INSET: int = ScreenLayout.PHASE_BAND_FRAME_END
 
 ## Le joueur dont la moitié est en haut de l'écran.
 var top_player_index: int = 1
@@ -169,11 +172,26 @@ func _draw() -> void:
 	var band := Rect2(ScreenLayout.PHASE_BAND)
 	_band_box.draw(get_canvas_item(), band)
 	PixelTheme.draw_centered_text(self, band, _band_text, PixelTheme.TEXT)
-	if _active_player < 0:
+	if _active_player < 0 or not arrows_fit(band, _band_text):
 		return
 	var up: bool = _active_player == top_player_index
-	for x: float in [band.position.x + ARROW_INSET, band.end.x - ARROW_INSET - 2 * ARROW_HALF_WIDTH - 1]:
+	for x: float in arrow_lefts(band):
 		_draw_arrow(Vector2(x, band.position.y + floorf((band.size.y - ARROW_HEIGHT) / 2.0)), up)
+
+
+## Le bord gauche des deux flèches de ce bandeau, juste après ses bouts.
+static func arrow_lefts(band: Rect2) -> Array[float]:
+	return [band.position.x + ARROW_INSET, band.end.x - ARROW_INSET - ARROW_WIDTH]
+
+
+## Les flèches tiennent entre les bouts du bandeau et son texte centré. Sinon (la fin de tour des
+## Prédateurs Aériens), elles ne se dessinent pas plutôt que de cacher des lettres : le texte nomme déjà
+## le joueur actif.
+static func arrows_fit(band: Rect2, text: String) -> bool:
+	var width: float = PixelTheme.text_width(text)
+	var left: float = band.position.x + floorf((band.size.x - width) / 2.0)
+	var lefts: Array[float] = arrow_lefts(band)
+	return left >= lefts[0] + ARROW_WIDTH and left + width <= lefts[1]
 
 
 ## Un triangle plein, pixel par pixel : pointe en haut (`up`) ou en bas.

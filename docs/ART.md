@@ -188,13 +188,18 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 les icônes, puis les chiffres et les textes.
 
 - Sur la mini-carte, les cases du coût et de la portée chevauchent la fenêtre de la vignette : Godot
-  redessine ces deux cases du cadre par-dessus la vignette, puis leur chiffre.
+  pose par-dessus la vignette les cases de `interface/cellules/` (`mini_cout_<peuple>.png`,
+  `mini_portee_<peuple>.png`, T18a), puis leur chiffre.
+- Sur la carte zoomée (T18a), le chiffre de chaque stat s'écrit dans sa pastille et son icône au-dessus,
+  dans la bande unie du haut du bandeau (y 132 à 139). Le nom s'écrit en sombre dans la partie unie de
+  son bandeau, de x 24 à 111 (`ScreenLayout.BIG_NAME_TEXT`) : le cadre n'y met ni lien, ni rivet, ni
+  coin, et un nom plus long y défile (`tests/test_images.gd` le vérifie sur chaque cadre zoomé).
 - Les icônes de statut (poison, hémorragie, engagée, vol) s'alignent en bas à gauche de
   l'illustration : à partir de (2, 29) tous les 9 px sur la mini-carte, de (6, 106) tous les 10 px
   sur la carte zoomée. Une carte engagée a aussi son illustration assombrie.
-- Un artéfact n'a que Défense et PV : Godot couvre les cases d'Attaque et de Portée du fond sombre du
-  bandeau (20, 20, 26). Un sort n'a pas de bandeau ; les cadres de sort servent aussi aux
-  commandants, qui n'ont pas de stats.
+- Un artéfact n'a que Défense et PV : Godot couvre ses cases d'Attaque et de Portée d'une case vide,
+  creusée (`interface/cellules/mini_vide_<peuple>.png`, `zoom_vide_<peuple>.png`, T18a). Un sort n'a
+  pas de bandeau ; les cadres de sort servent aussi aux commandants, qui n'ont pas de stats.
 - Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, le fond de portrait du
   peuple (112×96) et le portrait 64×64 centré, posé sur le bas de la fenêtre.
 - Les chiffres sont blancs à la valeur de la carte, dorés au-dessus (un bonus), orangés en dessous (un

@@ -17,7 +17,7 @@ const EMBLEM_SIZE: Vector2i = Vector2i(16, 16)
 const SIZE_RULES: Array[Array] = [
 	["interface/icones/*.png", ScreenLayout.ICON_SIZE],
 	["interface/compteurs/*.png", ScreenLayout.COUNTER_SIZE],
-	["interface/cellules/mini_*.png", Vector2i(10, 10)],
+	["interface/cellules/mini_*.png", ScreenLayout.MINI_COST.size],
 	["interface/cellules/zoom_*.png", ScreenLayout.BIG_BADGE_SIZE],
 	["interface/carte_zoom_*.png", ScreenLayout.BIG_CARD_SIZE],
 	["interface/carte_mini_*.png", ScreenLayout.CARD_SIZE],
@@ -82,6 +82,26 @@ func test_every_image_has_its_size_two_alphas_and_only_palette_colors() -> void:
 	assert_gt(checked, 0, "des images vérifiées")
 
 
+## Dans chaque cadre zoomé, la zone du texte du nom (ScreenLayout.BIG_NAME_TEXT) est unie, ligne par
+## ligne, des capitales au bas du bandeau : le nom qui défile ne passe jamais sur un lien, un rivet ou le
+## coin de métal. Seuls les accents des capitales montent au-dessus.
+func test_the_name_text_area_is_plain_in_every_zoomed_frame() -> void:
+	var area: Rect2i = ScreenLayout.BIG_NAME_TEXT
+	var frames: Array[String] = []
+	for relative_path: String in _png_files("interface"):
+		if relative_path.get_file().begins_with("carte_zoom_"):
+			frames.append(relative_path)
+	assert_gt(frames.size(), 0, "des cadres zoomés")
+	for relative_path: String in frames:
+		var image: Image = _load_png(relative_path)
+		for y: int in range(area.position.y + PixelTheme.CAPITAL_TOP, area.end.y):
+			var row: Color = image.get_pixel(area.position.x, y)
+			for x: int in range(area.position.x, area.end.x):
+				if image.get_pixel(x, y) != row:
+					fail_test("%s : le nom passerait sur un détail du cadre en (%d, %d)" % [relative_path, x, y])
+					break
+
+
 ## Les illustrations (grande et vignette) de chaque carte des deux decks et du jeton, les portraits
 ## (et vignettes) des quatre commandants : celles qui manquent sont listées, sans faire échouer la suite
 ## (voir MISSING_CHARACTER_ART_FAILS).
@@ -137,7 +157,7 @@ func _interface_conventions() -> Array[Array]:
 		conventions.append(["interface/carte_mini_%s.png" % people, ImageLibrary.card_frame.bind(people, false, false), ScreenLayout.CARD_SIZE])
 		conventions.append(["interface/carte_zoom_%s.png" % people, ImageLibrary.card_frame.bind(people, false, true), ScreenLayout.BIG_CARD_SIZE])
 		for cell: String in MINI_CELLS:
-			conventions.append(["interface/cellules/mini_%s_%s.png" % [cell, people], ImageLibrary.mini_cell.bind(cell, people), Vector2i(10, 10)])
+			conventions.append(["interface/cellules/mini_%s_%s.png" % [cell, people], ImageLibrary.mini_cell.bind(cell, people), ScreenLayout.MINI_COST.size])
 		conventions.append(["interface/cellules/zoom_vide_%s.png" % people, ImageLibrary.empty_badge.bind(people), ScreenLayout.BIG_BADGE_SIZE])
 	for people: String in peoples:
 		conventions.append(["interface/carte_mini_%s_sort.png" % people, ImageLibrary.card_frame.bind(people, true, false), ScreenLayout.CARD_SIZE])
