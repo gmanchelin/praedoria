@@ -1,5 +1,5 @@
 extends GutTest
-## Les images du jeu (T18a, T18b ; docs/ART.md) : chaque image d'interface que demande le code existe, à
+## Les images du jeu (T18a, T18b, T19 ; docs/ART.md) : chaque image d'interface que demande le code existe, à
 ## sa taille ; chaque image déposée dans data/images/ a la taille de son genre, deux alphas seulement
 ## (0 et 255) et les seules couleurs de la palette (docs/art/praedoria.gpl). Les illustrations des
 ## personnages qui manquent encore sont listées en avertissement.
@@ -7,7 +7,7 @@ extends GutTest
 const IMAGES_ROOT: String = "res://data/images/"
 const PALETTE_PATH: String = "res://docs/art/praedoria.gpl"
 ## Les dossiers d'images vérifiés pixel par pixel.
-const CHECKED_FOLDERS: Array[String] = ["interface", "decors", "cartes", "portraits"]
+const CHECKED_FOLDERS: Array[String] = ["interface", "decors", "cartes", "portraits", "particules"]
 const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
@@ -34,6 +34,9 @@ const SIZE_RULES: Array[Array] = [
 	["cartes/*.png", ScreenLayout.ART_SIZE],
 	["portraits/*_vignette.png", ScreenLayout.THUMBNAIL_SIZE],
 	["portraits/*.png", ScreenLayout.PORTRAIT_SIZE],
+	["particules/" + ParticleSettings.FEATHER_SHEET, ParticleSettings.FEATHER_FRAME_SIZE * Vector2i(ParticleSettings.FEATHER_FRAMES, ParticleSettings.FEATHER_PLUMAGES)],
+	["particules/" + ParticleSettings.BUBBLE_SHEET, ParticleSettings.BUBBLE_FRAME_SIZE * Vector2i(ParticleSettings.BUBBLE_FRAMES, 1)],
+	["particules/" + ParticleSettings.FIREFLY_SHEET, ParticleSettings.FIREFLY_FRAME_SIZE * Vector2i(ParticleSettings.FIREFLY_FRAMES, 1)],
 ]
 ## Une illustration de personnage qui manque n'est qu'un avertissement tant que tous les personnages ne
 ## sont pas dessinés (T18b). Passer à true pour qu'elle fasse échouer la suite : rien d'autre à changer.
@@ -69,7 +72,7 @@ func test_every_interface_image_exists_at_its_size() -> void:
 		assert_eq(image.get_size(), expected[2] as Vector2i, "%s : taille" % relative_path)
 
 
-## Toute image de data/images/{interface,decors,cartes,portraits} a la taille de son genre, des pixels
+## Toute image de data/images/{interface,decors,cartes,portraits,particules} a la taille de son genre, des pixels
 ## opaques ou transparents (jamais à demi) et les seules couleurs de la palette.
 func test_every_image_has_its_size_two_alphas_and_only_palette_colors() -> void:
 	var palette: Dictionary[int, bool] = _palette()
@@ -113,6 +116,25 @@ func test_missing_character_art_is_listed() -> void:
 		if not FileAccess.file_exists(IMAGES_ROOT + relative_path):
 			missing.append(relative_path)
 	_report_missing_character_art(missing)
+
+
+## Les planches des particules (T19) existent, et chacune de leurs images a au moins un pixel opaque : une
+## particule n'est jamais invisible.
+func test_every_particle_sheet_exists_and_no_frame_is_empty() -> void:
+	ParticleSprites.clear_cache()
+	var sheets: Array[Array] = [
+		[ParticleSettings.FEATHER_SHEET, ParticleSettings.FEATHER_FRAME_SIZE, ParticleSettings.FEATHER_FRAMES, ParticleSettings.FEATHER_PLUMAGES],
+		[ParticleSettings.BUBBLE_SHEET, ParticleSettings.BUBBLE_FRAME_SIZE, ParticleSettings.BUBBLE_FRAMES, 1],
+		[ParticleSettings.FIREFLY_SHEET, ParticleSettings.FIREFLY_FRAME_SIZE, ParticleSettings.FIREFLY_FRAMES, 1],
+	]
+	for sheet: Array in sheets:
+		var relative_path: String = ParticleSettings.SHEETS_FOLDER + sheet[0]
+		assert_true(FileAccess.file_exists(IMAGES_ROOT + relative_path), "%s existe" % relative_path)
+		for row: int in sheet[3]:
+			for index: int in sheet[2]:
+				var frame: ParticleSprites.Frame = ParticleSprites.frame(sheet[0], sheet[1], index, row)
+				assert_gt(frame.offsets.size(), 0, "%s : image %d de la rangée %d" % [relative_path, index, row])
+	ParticleSprites.clear_cache()
 
 
 ## L'écran du match, une fois dessiné, ne demande aucune image d'interface ni de décor provisoire.

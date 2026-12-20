@@ -6,6 +6,9 @@ extends SceneTree
 ##   godot --path . -s res://tools/capture_animations.gd -- --dossier=C:/chemin/des/captures
 ## Option : --etats=attaque,sort pour ne jouer que ces scènes (voir SCENES). La scène « partie » (une
 ## partie entière contre l'IA, à la vitesse du jeu, plusieurs minutes) ne se joue que si on la demande.
+## Les scènes de T19 prennent des séries d'images : les bulles du poison (`poison_bulles_00`…), les plumes
+## d'un Oiseau touché puis tué (`plumes_…`), l'ambiance du Marécage sur quelques secondes (`ambiance_…`) et
+## chaque transition entre les écrans (`transition_combat_…`, `transition_fin_…`, `transition_nouvelle_…`).
 ##
 ## Chaque scène monte un écran neuf (graine fixe), prépare le plateau, puis joue une action à la vitesse
 ## du jeu. Chaque prise attend un moment des animations (AnimationMoment), puis une part de la durée de
@@ -27,6 +30,14 @@ const BURST_FRAMES: int = 8
 const MAX_SCENE_SECONDS: float = 30.0
 ## Le film d'un tour de l'IA : une image tous les tant de secondes.
 const FILM_EVERY_SECONDS: float = 0.1
+## Les séries de T19 : les instants des prises après le moment (secondes), l'ambiance (une image tous les
+## tant de secondes, tant d'images), les transitions (une image toutes les tant d'images, ce temps).
+const POISON_SERIES: Array[float] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.05, 1.2, 1.4]
+const FEATHER_SERIES: Array[float] = [0.0, 0.05, 0.12, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0, 1.25, 1.5]
+const AMBIENCE_EVERY_SECONDS: float = 0.5
+const AMBIENCE_SHOTS: int = 16
+const TRANSITION_EVERY_FRAMES: int = 2
+const TRANSITION_FILM_SECONDS: float = 0.6
 ## La partie entière : une image tous les tant de secondes, et jamais plus longue que MAX_MATCH_SECONDS.
 const MATCH_SHOT_EVERY_SECONDS: float = 30.0
 const MAX_MATCH_SECONDS: float = 1800.0
@@ -41,6 +52,10 @@ const SCENES: Array[Array] = [
 	["sort", "_scene_spell"],
 	["attaque", "_scene_attack"],
 	["ia_film", "_scene_ai_film"],
+	["poison_bulles", "_scene_poison_bubbles"],
+	["plumes", "_scene_feathers"],
+	["ambiance", "_scene_ambience"],
+	["transitions", "_scene_transitions"],
 	["partie", "_scene_full_match"],
 ]
 
@@ -238,6 +253,8 @@ func _scene_full_match() -> void:
 			_screen.perform(player.choose_action(game))
 			actions += 1
 		await process_frame
+	# La fenêtre de fin s'ouvre sous la transition (T19) : l'image d'avant la recouvre d'abord.
+	await _until(func() -> bool: return not _screen.screen_transition().is_active())
 	await RenderingServer.frame_post_draw
 	_keep("partie_fin")
 	var state: MatchState = _screen.game.state
@@ -249,7 +266,136 @@ func _scene_full_match() -> void:
 		printerr("  écart : " + mismatch)
 
 
+## T19 : à deux, une Chevalier Faucon Pèlerin et une Grenouille Sentinelle empoisonnées ; la fin du tour
+## des oiseaux : le poison frappe le Faucon, des bulles montent de sa carte.
+func _scene_poison_bubbles() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var falcon := CardInstance.new(_cards["faucon_pelerin"])
+	game.state.players[BIRDS].board.place(falcon, Board.Line.FRONT, 1)
+	falcon.poisoned = true
+	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 1)
+	frog.poisoned = true
+	await _act(ActionKeys.PASS_BUTTON)
+	await _act(ActionKeys.END_PHASE_BUTTON)
+	_series(AnimationMoment.POISON_TICK, BIRDS, POISON_SERIES, "poison_bulles")
+	var began: int = Time.get_ticks_msec()
+	await _act(ActionKeys.END_PHASE_BUTTON)
+	await create_timer(POISON_SERIES[-1]).timeout
+	_note("poison et ses bulles", began)
+
+
+## T19 : à deux, une Buse Chasseresse attaque une Salamandre Gardien, qui arrête le coup et riposte :
+## la Buse blessée perd des plumes ; puis une Crécerelle Éclaireuse attaque une autre Salamandre, dont
+## la riposte la tue (plus de plumes).
+func _scene_feathers() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var buzzard := CardInstance.new(_cards["buse_chasseresse"])
+	var kestrel := CardInstance.new(_cards["crecerelle_eclaireuse"])
+	game.state.players[BIRDS].board.place(buzzard, Board.Line.FRONT, 0)
+	game.state.players[BIRDS].board.place(kestrel, Board.Line.FRONT, 2)
+	var guards: Array[CardInstance] = []
+	for column: int in [0, 2]:
+		var guard := CardInstance.new(_cards["salamandre_gardienne"])
+		game.state.players[BATRACHIANS].board.place(guard, Board.Line.FRONT, column)
+		guards.append(guard)
+	game.state.players[BATRACHIANS].hand.clear()
+	await _act(ActionKeys.PASS_BUTTON)
+	await _act(ActionKeys.END_PHASE_BUTTON)
+	for fight: Array in [[buzzard, guards[0], "plumes_coup"], [kestrel, guards[1], "plumes_mort"]]:
+		_series(AnimationMoment.IMPACT, BIRDS, FEATHER_SERIES, fight[2])
+		var began: int = Time.get_ticks_msec()
+		for action: MatchAction in _screen.picker.actions:
+			if action.kind == MatchAction.Kind.ATTACK and action.card == fight[0] and action.target == fight[1]:
+				_screen.perform(action)
+				break
+		await _until(func() -> bool: return not _screen.is_animating())
+		await create_timer(FEATHER_SERIES[-1]).timeout
+		_note("plumes (%s)" % fight[2], began)
+
+
+## T19 : à deux, le plateau au repos, une créature empoisonnée de chaque côté : les lucioles, la brume et
+## les bulles au repos, une image toutes les AMBIENCE_EVERY_SECONDS.
+func _scene_ambience() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var falcon := CardInstance.new(_cards["faucon_pelerin"])
+	game.state.players[BIRDS].board.place(falcon, Board.Line.FRONT, 1)
+	falcon.poisoned = true
+	var toad := CardInstance.new(_cards["crapaud_buffle"])
+	game.state.players[BATRACHIANS].board.place(toad, Board.Line.BACK, 0)
+	toad.poisoned = true
+	await _act(ActionKeys.PASS_BUTTON)
+	var began: int = Time.get_ticks_msec()
+	for index: int in AMBIENCE_SHOTS:
+		await create_timer(AMBIENCE_EVERY_SECONDS).timeout
+		await RenderingServer.frame_post_draw
+		_keep("ambiance_%02d" % index)
+	_note("ambiance", began)
+
+
+## T19 : les trois transitions. Contre l'IA, « Lancer le combat ». À deux, la fin du match (la Conquête
+## des oiseaux à un point de son seuil, une attaque mortelle). Puis « Nouvelle partie », contre l'IA :
+## l'écran d'avant-combat revient.
+func _scene_transitions() -> void:
+	await _new_screen(BIRDS)
+	_screen.start_new_match(SEED)
+	for _frame: int in 3:
+		await process_frame
+	var began: int = Time.get_ticks_msec()
+	_screen.pre_combat_screen().launch()
+	await _film_frames("transition_combat", TRANSITION_FILM_SECONDS, TRANSITION_EVERY_FRAMES)
+	_note("transition vers le match", began)
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var bird := CardInstance.new(_cards["buse_chasseresse"])
+	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 0)
+	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 0)
+	frog.damage = game.max_hp_of(frog) - 1
+	var objective: Objective = game.objective_of(BIRDS)
+	objective.counter = objective.threshold - 1
+	await _act(ActionKeys.PASS_BUTTON)
+	await _act(ActionKeys.END_PHASE_BUTTON)
+	began = Time.get_ticks_msec()
+	for action: MatchAction in _screen.picker.actions:
+		if action.kind == MatchAction.Kind.ATTACK and action.card == bird and action.target == frog:
+			_screen.perform(action)
+			break
+	await _until(func() -> bool: return _screen.is_end_panel_open())
+	await _film_frames("transition_fin", TRANSITION_FILM_SECONDS, TRANSITION_EVERY_FRAMES)
+	_note("transition vers la fin", began)
+	_screen.ai_player_index = BIRDS
+	began = Time.get_ticks_msec()
+	_screen.call("_on_new_match_pressed")
+	await _film_frames("transition_nouvelle", TRANSITION_FILM_SECONDS, TRANSITION_EVERY_FRAMES)
+	_note("transition vers une nouvelle partie", began)
+
+
 # --- Outils ----------------------------------------------------------------------------------------
+
+
+## Plusieurs prises au moment `moment` de ce joueur : une à chacun de ces instants (secondes), nommées
+## `<préfixe>_00`, `<préfixe>_01`…
+func _series(moment: StringName, player_index: int, times: Array[float], prefix: String) -> void:
+	for index: int in times.size():
+		_shoot(moment, player_index, times[index], 1.0 / maxf(AnimationSettings.TIME_SCALE, 0.001), "%s_%02d" % [prefix, index])
+
+
+## Filme l'écran ce temps, une image toutes les `every` images : `<préfixe>_00`, `<préfixe>_01`…
+func _film_frames(prefix: String, seconds: float, every: int) -> void:
+	var began: int = Time.get_ticks_msec()
+	var frame: int = 0
+	var index: int = 0
+	while (Time.get_ticks_msec() - began) / 1000.0 < seconds:
+		await RenderingServer.frame_post_draw
+		if frame % every == 0:
+			_keep("%s_%02d" % [prefix, index])
+			index += 1
+		frame += 1
+
 
 
 ## Filme l'écran, une image tous les FILM_EVERY_SECONDS, jusqu'à ce que _film_prefix soit vidé.
