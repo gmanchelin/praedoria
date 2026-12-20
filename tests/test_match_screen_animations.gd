@@ -394,6 +394,39 @@ func test_an_attack_announces_its_moments_in_order() -> void:
 	assert_true(names.has(AnimationMoment.COUNTER_PULSE), "la Conquête monte")
 
 
+## T20 : une carte engagée reste couchée pendant les animations. L'attaquant s'engage avant de bondir :
+## son bond part de la carte couchée ; la cible déjà engagée est touchée couchée (le coup, ses particules
+## et ses sons visent le rectangle de la carte couchée, pas celui de la carte debout).
+func test_a_tapped_card_stays_lying_through_the_attack() -> void:
+	var fighters: Array[CardInstance] = await _birds_in_combat_against_a_wounded_frog()
+	fighters[1].tapped = true
+	screen.redisplay()
+	var lunges: Array[Rect2i] = []
+	var hits: Array[Rect2i] = []
+	var lying_while_lunging: Array[bool] = []
+	var bird_view: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 0)
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.name == AnimationMoment.ATTACK_LUNGE:
+				lunges.append(moment.rect)
+			elif moment.name == AnimationMoment.IMPACT:
+				hits.append(moment.rect)
+	)
+	screen.animation_queue().step_started.connect(
+		func(step: AnimationStep) -> void:
+			if step.event == &"attack_declared":
+				lying_while_lunging.append(bird_view.is_lying())
+	)
+	var bird_slot := Vector2i(bird_view.get_global_rect().position)
+	var frog_slot := Vector2i(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0).get_global_rect().position)
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	await _until_idle()
+	assert_eq(lying_while_lunging, [true], "l'attaquant est couché quand l'attaque part")
+	var lying := Rect2i(ScreenLayout.LYING_CARD_IN_SLOT, ScreenLayout.LYING_CARD_SIZE)
+	assert_eq(lunges, [Rect2i(bird_slot + lying.position, lying.size)] as Array[Rect2i], "le bond de la carte couchée")
+	assert_eq(hits, [Rect2i(frog_slot + lying.position, lying.size)] as Array[Rect2i], "le coup sur la cible couchée")
+
+
 ## Pour les tests des sons (T16) : à durées nulles, les animations annoncent les mêmes moments, dans le
 ## même ordre, avec les mêmes cartes, joueurs, montants et rectangles ; tous pendant l'action même.
 func test_the_moments_are_the_same_with_zero_durations() -> void:

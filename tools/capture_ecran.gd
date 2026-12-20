@@ -48,6 +48,10 @@ const STATES: Array[Array] = [
 	["grand_duc", "_prepare_deck_order"],
 	["fin", "_prepare_end"],
 	["menu", "_prepare_menu"],
+	["tetard", "_prepare_token"],
+	["echange", "_prepare_swap"],
+	["couchees", "_prepare_lying"],
+	["journal", "_prepare_log"],
 ]
 
 var _folder: String = ""
@@ -144,6 +148,7 @@ func _prepare_long_text() -> void:
 func _prepare_statuses() -> void:
 	_launch()
 	_let_ai_play()
+	_click(ActionKeys.PASS_BUTTON) # refuse le Têtard : sa fenêtre cacherait les lignes de front (T20)
 	var game: Match = _screen.game
 	var batrachians: PlayerState = game.state.players[BATRACHIANS]
 	var birds: PlayerState = game.state.players[BIRDS]
@@ -275,6 +280,50 @@ func _prepare_menu() -> void:
 	_launch()
 	_let_ai_play()
 	_screen.open_menu()
+
+
+## T20 : le Marécage propose un Têtard au joueur, dans la fenêtre au milieu du plateau.
+func _prepare_token() -> void:
+	_launch()
+	_play_until(func(game: Match) -> bool: return _awaits_human(MatchState.Decision.TERRAIN_TOKEN))
+
+
+## T20 : la phase de combat du joueur, le bouton Échanger entre ses commandants.
+func _prepare_swap() -> void:
+	_prepare_middle()
+	_click(ActionKeys.END_PHASE_BUTTON)
+
+
+## T20 : des cartes couchées (engagées) côte à côte sur les deux camps, un commandant engagé, pendant la
+## phase de combat du joueur (le bouton Échanger entre ses commandants) ; la souris sur une carte couchée.
+func _prepare_lying() -> void:
+	_prepare_middle()
+	var game: Match = _screen.game
+	var batrachians: PlayerState = game.state.players[BATRACHIANS]
+	var birds: PlayerState = game.state.players[BIRDS]
+	_clear_board(batrachians)
+	_clear_board(birds)
+	for slot: int in RulesConfig.SLOTS_PER_LINE:
+		_put(batrachians, ["grenouille_sentinelle", "crapaud_buffle", "salamandre_gardienne"][slot], Board.Line.FRONT, slot).tapped = true
+	_put(batrachians, "crapaud_a_peau_toxique", Board.Line.BACK, 1).poisoned = true
+	_put(birds, "buse_chasseresse", Board.Line.FRONT, 0)
+	var kite: CardInstance = _put(birds, "milan_depeceur", Board.Line.FRONT, 1)
+	kite.tapped = true
+	kite.poisoned = true
+	_put(birds, "aigle_royal", Board.Line.FRONT, 2).tapped = true
+	_put(birds, "hibou_grand_duc", Board.Line.BACK, 0).tapped = true
+	_put(birds, "balbuzard_pecheur", Board.Line.BACK, 1).tapped = true
+	batrachians.back_commander.tapped = true
+	birds.front_commander.tapped = true
+	_refresh()
+	_click(ActionKeys.END_PHASE_BUTTON)
+	await _hover(_screen.slot_view(BATRACHIANS, Board.Line.FRONT, 1))
+
+
+## T20 : le journal du combat ouvert, au milieu du match.
+func _prepare_log() -> void:
+	_prepare_middle()
+	_screen.toggle_log()
 
 
 # --- Outils --------------------------------------------------------------------------------------

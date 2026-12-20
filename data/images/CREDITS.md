@@ -9,6 +9,9 @@
 - Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.
 - Pour les refaire : `python tools/art/interface/generer.py`, puis vérifier avec
   `python tools/art/interface/verifier.py`.
+- Ajouts de T20 (mêmes auteur, licence et palette) : `interface/icones/journal.png` et
+  `interface/icones/reglages.png` (les boutons du journal et du menu) ; `decors/marecage.png` suit le
+  plateau recentré (dalle et pierre déplacées, mêmes éléments de décor).
 
 ## Particules (T19)
 

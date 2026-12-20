@@ -1,12 +1,16 @@
 extends GutTest
 ## L'écran du match suit le gabarit au pixel près (T14) : data/images/gabarits/make_gabarits.py, dans
-## l'écran de 640×360. Les nombres de ces tests sont recopiés du gabarit : un écart est une erreur de
-## l'écran, ou un changement du gabarit à reporter dans ScreenLayout.
+## l'écran de 640×360, pour la taille des cartes, des emplacements, des fenêtres et du panneau de droite.
+## La disposition du reste suit la maquette de Gabriel (T20, docs/maquettes/ecran_combat_2026-12-20.png) :
+## le plateau recentré, la zone de résolution à sa gauche, les compteurs à gauche, l'en-tête en haut à
+## droite. Les nombres de ces tests sont recopiés de ScreenLayout : un écart est une erreur de l'écran, ou
+## un changement de disposition à reporter ici.
 
 const SEED: int = 7
-## Le gabarit, ligne par ligne (make_gabarits.py : ROWS, X_CMD, X_SLOTS, X_PILE).
+## Les rangées du gabarit ; les colonnes du plateau recentré (T20), tous les 60 px pour qu'une carte
+## couchée ne touche jamais sa voisine.
 const ROW_TOPS: Array[int] = [30, 92, 168, 230]
-const COLUMN_XS: Array[int] = [60, 112, 160, 208, 260]
+const COLUMN_XS: Array[int] = [126, 186, 246, 306, 366]
 const SLOT: Vector2i = Vector2i(44, 60)
 const CARD: Vector2i = Vector2i(40, 56)
 
@@ -57,8 +61,8 @@ func test_the_cards_have_the_zones_of_the_template() -> void:
 
 
 func test_the_screen_zones_are_those_of_the_template() -> void:
-	assert_eq(ScreenLayout.PHASE_BAND, Rect2i(60, 154, 244, 12))
-	assert_eq(ScreenLayout.RESOLUTION_SLOT, Rect2i(336, 130, 44, 60))
+	assert_eq(ScreenLayout.PHASE_BAND, Rect2i(126, 154, 284, 12), "sur toute la largeur du plateau")
+	assert_eq(ScreenLayout.RESOLUTION_SLOT, Rect2i(36, 130, 44, 60))
 	assert_eq(ScreenLayout.END_PHASE_BUTTON, Rect2i(8, 332, 100, 22))
 	assert_eq(ScreenLayout.RIGHT_PANEL, Rect2i(480, 0, 160, 360))
 	assert_eq(ScreenLayout.ZOOM_CARD, Rect2i(500, 8, 120, 168))
@@ -80,24 +84,154 @@ func test_the_windows_are_those_of_the_template() -> void:
 	assert_eq(ScreenLayout.DISCARD_BUTTON, Rect2i(190, 273, 100, 20))
 
 
-## Les places hors gabarit ne chevauchent rien du gabarit : ni le plateau, ni la zone de résolution,
-## ni la main du joueur, ni le panneau de droite.
-func test_the_zones_outside_the_template_overlap_nothing() -> void:
-	var template: Array[Rect2i] = [
-		ScreenLayout.RESOLUTION_SLOT, ScreenLayout.RIGHT_PANEL, ScreenLayout.PHASE_BAND,
-		Rect2i(ScreenLayout.HAND_BOTTOM_ORIGIN, Vector2i(ScreenLayout.HAND_WIDTH, CARD.y)),
+## Les zones de texte et les boutons ne chevauchent rien du jeu : ni le plateau (cartes couchées
+## comprises, avec leur surbrillance), ni la zone de résolution et son titre, ni la main du joueur, ni le
+## bandeau de phase, ni le panneau de droite. Les fenêtres de décision, elles, s'ouvrent par-dessus le
+## plateau (test_the_decision_windows_open_in_the_middle_of_the_board).
+func test_the_zones_outside_the_board_overlap_nothing() -> void:
+	var played: Array[Rect2i] = [
+		ScreenLayout.RIGHT_PANEL, ScreenLayout.PHASE_BAND, _resolution_title(),
+		Rect2i(ScreenLayout.RESOLUTION_SLOT.position, ScreenLayout.RESOLUTION_SLOT.size + Vector2i(2 * ResolutionZone.STACK_STEP, 0)),
+		Rect2i(ScreenLayout.HAND_BOTTOM_ORIGIN, Vector2i(ScreenLayout.HAND_BOTTOM_WIDTH, CARD.y)),
 	]
 	for row: int in ROW_TOPS.size():
 		for column: int in COLUMN_XS.size():
-			template.append(ScreenLayout.board_slot(row, column))
+			played.append(ScreenLayout.board_slot(row, column))
+			played.append(_lying_card(row, column).grow(ScreenLayout.CARD_IN_SLOT.x))
 	var outside: Dictionary[String, Rect2i] = {
-		"en-tête": ScreenLayout.HEADER, "menu": ScreenLayout.MENU_BUTTON, "consigne": ScreenLayout.INSTRUCTION_BOX,
-		"réponse": ScreenLayout.RESPONSE_WINDOW,
+		"en-tête": ScreenLayout.HEADER, "journal": ScreenLayout.LOG_BUTTON, "menu": ScreenLayout.MENU_BUTTON,
+		"consigne": ScreenLayout.INSTRUCTION_BOX, "aide": ScreenLayout.HELP_BOX,
+		"ressources du haut": Rect2i(ScreenLayout.RESOURCES_TOP_ORIGIN, ScreenLayout.COUNTERS_SIZE),
+		"ressources du bas": Rect2i(ScreenLayout.RESOURCES_BOTTOM_ORIGIN, ScreenLayout.COUNTERS_SIZE),
+		"bouton principal": ScreenLayout.END_PHASE_BUTTON,
 	}
 	for zone_name: String in outside:
-		for rect: Rect2i in template:
+		for rect: Rect2i in played:
 			assert_false(outside[zone_name].intersects(rect), "%s chevauche %s" % [zone_name, rect])
 		assert_true(Rect2i(Vector2i.ZERO, ScreenLayout.SCREEN_SIZE).encloses(outside[zone_name]), "%s dans l'écran" % zone_name)
+	var names: Array[String] = outside.keys()
+	for first: int in names.size():
+		for second: int in range(first + 1, names.size()):
+			var both: bool = outside[names[first]].intersects(outside[names[second]])
+			var buttons_in_header: bool = names[first] == "en-tête" and names[second] in ["journal", "menu"]
+			assert_true(both == buttons_in_header, "%s et %s" % [names[first], names[second]])
+
+
+## T20 (maquette) : le plateau recentré dans la partie gauche de l'écran ; la zone de résolution à sa
+## gauche, à mi-hauteur entre les deux camps (le bandeau de phase) ; la consigne au-dessus d'elle, l'aide
+## au-dessous.
+func test_the_board_is_centred_with_the_resolution_on_its_left() -> void:
+	var board: Rect2i = ScreenLayout.BOARD
+	assert_eq(board, Rect2i(COLUMN_XS[0], ROW_TOPS[0], COLUMN_XS[-1] + SLOT.x - COLUMN_XS[0], ROW_TOPS[-1] + SLOT.y - ROW_TOPS[0]))
+	var left_part: Rect2i = ScreenLayout.BOARD_AREA
+	assert_gt(board.position.x, 100, "le plateau a quitté le bord gauche")
+	assert_gt(left_part.end.x - board.end.x, 60, "il a quitté le bord du panneau de droite")
+	var resolution: Rect2i = ScreenLayout.RESOLUTION_SLOT
+	assert_lt(resolution.end.x, board.position.x, "la résolution à gauche du plateau")
+	assert_eq(resolution.get_center().y, ScreenLayout.PHASE_BAND.get_center().y, "à mi-hauteur entre les camps")
+	assert_lte(ScreenLayout.INSTRUCTION_BOX.end.y, _resolution_title().position.y, "la consigne au-dessus")
+	assert_gte(ScreenLayout.HELP_BOX.position.y, resolution.end.y, "l'aide au-dessous")
+	for box: Rect2i in [ScreenLayout.INSTRUCTION_BOX, ScreenLayout.HELP_BOX]:
+		assert_lt(box.end.x, board.position.x, "%s à gauche du plateau" % box)
+
+
+## T20 : chaque joueur a ses ressources et son compteur d'objectif à gauche, de son côté ; le bouton
+## principal en bas à gauche ; la main de l'IA et l'en-tête du match en haut ; la main du joueur en bas.
+func test_each_zone_is_on_the_side_of_its_player() -> void:
+	var board: Rect2i = ScreenLayout.BOARD
+	var top_counters := Rect2i(ScreenLayout.RESOURCES_TOP_ORIGIN, ScreenLayout.COUNTERS_SIZE)
+	var bottom_counters := Rect2i(ScreenLayout.RESOURCES_BOTTOM_ORIGIN, ScreenLayout.COUNTERS_SIZE)
+	assert_lte(top_counters.end.y, board.position.y, "les compteurs de l'IA au-dessus du plateau")
+	assert_gte(bottom_counters.position.y, board.end.y, "ceux du joueur au-dessous")
+	for counters: Rect2i in [top_counters, bottom_counters]:
+		assert_lt(counters.position.x, board.position.x, "à gauche")
+	assert_lt(ScreenLayout.END_PHASE_BUTTON.end.x, board.position.x, "le bouton principal à gauche")
+	assert_eq(ScreenLayout.END_PHASE_BUTTON.end.y, 354, "en bas")
+	var top_hand := Rect2i(ScreenLayout.HAND_TOP_ORIGIN, Vector2i(ScreenLayout.HAND_TOP_WIDTH, CARD.y))
+	assert_lte(top_hand.end.y, ScreenLayout.TOP_STRIP_HEIGHT, "la main de l'IA dans la bande du haut")
+	assert_lte(top_hand.end.x, ScreenLayout.HEADER.position.x, "avant l'en-tête")
+	assert_lte(ScreenLayout.HEADER.end.y, ScreenLayout.TOP_STRIP_HEIGHT, "l'en-tête dans la bande du haut")
+	assert_eq(ScreenLayout.HEADER.end.x, ScreenLayout.BOARD_AREA.end.x - 2, "à droite")
+	assert_gte(ScreenLayout.HAND_BOTTOM_ORIGIN.y, board.end.y, "la main du joueur en bas")
+
+
+## T20, bible section 6 : une carte engagée se couche (56×40, un quart de tour horaire). Deux voisines
+## couchées ne se touchent jamais (4 px entre elles), leurs surbrillances (2 px autour) non plus ne se
+## chevauchent, et une carte couchée reste dans sa rangée : elle ne couvre rien de la rangée du dessus ni
+## de celle du dessous. Pour chaque paire d'emplacements voisins du plateau.
+func test_two_lying_neighbours_never_touch() -> void:
+	var margin: int = ScreenLayout.CARD_IN_SLOT.x
+	for row: int in ROW_TOPS.size():
+		for column: int in range(COLUMN_XS.size() - 1):
+			var left: Rect2i = _lying_card(row, column)
+			var right: Rect2i = _lying_card(row, column + 1)
+			assert_false(left.grow(1).intersects(right), "rangée %d, colonnes %d et %d : un pixel au moins entre elles" % [row, column, column + 1])
+			assert_false(left.grow(margin).intersects(right.grow(margin)), "rangée %d, colonnes %d et %d : leurs surbrillances" % [row, column, column + 1])
+			assert_false(left.intersects(ScreenLayout.board_slot(row, column + 1)), "la carte couchée ne mord pas sur l'emplacement voisin")
+		for column: int in COLUMN_XS.size():
+			var lying: Rect2i = _lying_card(row, column).grow(margin)
+			var slot: Rect2i = ScreenLayout.board_slot(row, column)
+			assert_gte(lying.position.y, slot.position.y, "rangée %d, colonne %d : pas plus haut que son emplacement" % [row, column])
+			assert_lte(lying.end.y, slot.end.y, "rangée %d, colonne %d : pas plus bas" % [row, column])
+			for other_row: int in ROW_TOPS.size():
+				if other_row != row:
+					assert_false(lying.intersects(_lying_card(other_row, column).grow(margin)), "rangées %d et %d" % [row, other_row])
+					assert_false(lying.intersects(ScreenLayout.board_slot(other_row, column)), "rangées %d et %d" % [row, other_row])
+	assert_eq(ScreenLayout.LYING_CARD_SIZE, Vector2i(CARD.y, CARD.x), "couchée, la carte échange largeur et hauteur")
+	assert_eq(_lying_card(0, 0).get_center(), ScreenLayout.board_slot(0, 0).get_center(), "autour du centre de l'emplacement")
+
+
+## Le bouton Échanger, entre les deux commandants du joueur (T20) : centré sur leur colonne, à
+## mi-hauteur entre ses deux rangées. Il ne couvre que le bord des cartes debout, rien d'une carte
+## couchée ni de la colonne voisine.
+func test_the_swap_button_sits_between_the_two_commanders() -> void:
+	var button: Rect2i = ScreenLayout.swap_button(2)
+	var upper: Rect2i = ScreenLayout.board_slot(2, 0)
+	var lower: Rect2i = ScreenLayout.board_slot(3, 0)
+	assert_eq(button.get_center().x, upper.get_center().x, "centré sur la colonne des commandants")
+	assert_eq(button.get_center().y, (upper.end.y + lower.position.y) / 2, "entre les deux rangées")
+	for row: int in [2, 3]:
+		assert_false(button.intersects(_lying_card(row, 0)), "rien d'un commandant couché")
+		assert_false(button.intersects(_lying_card(row, 1).grow(ScreenLayout.CARD_IN_SLOT.x)), "rien de la colonne voisine")
+		var card := Rect2i(ScreenLayout.board_slot(row, 0).position + ScreenLayout.CARD_IN_SLOT, CARD)
+		assert_lte(button.intersection(card).size.y, 4, "le bord d'un commandant debout seulement")
+	assert_false(ScreenLayout.swap_button(0).intersects(ScreenLayout.PHASE_BAND))
+	assert_false(button.intersects(ScreenLayout.PHASE_BAND))
+
+
+## T20 : les fenêtres de décision (la question de la réponse, le Têtard du terrain) s'ouvrent au milieu
+## du plateau ; le journal du combat sous la bande du haut, dont les boutons restent libres.
+func test_the_decision_windows_open_in_the_middle_of_the_board() -> void:
+	for window: Rect2i in [ScreenLayout.RESPONSE_WINDOW, ScreenLayout.TOKEN_WINDOW]:
+		assert_eq(window.get_center(), ScreenLayout.BOARD.get_center(), "%s au milieu du plateau" % window)
+		assert_true(ScreenLayout.BOARD.encloses(window), "%s sur le plateau" % window)
+	assert_true(ScreenLayout.UNDER_TOP_STRIP.encloses(ScreenLayout.LOG_WINDOW))
+	assert_false(ScreenLayout.UNDER_TOP_STRIP.intersects(ScreenLayout.LOG_BUTTON), "le bouton du journal reste libre")
+	assert_false(ScreenLayout.UNDER_TOP_STRIP.intersects(ScreenLayout.MENU_BUTTON))
+
+
+## T20 : les noms des lignes (« Ligne de front », « Ligne arrière ») ont quitté l'écran du match. Aucun
+## texte de l'écran ne les porte, et aucun script de l'écran ne les écrit, ni en entier, ni coupés sur
+## deux lignes comme avant (« Ligne » / « de front »). Seuls les gardent l'écran d'avant-combat, qui
+## présente les commandants sur leurs lignes, et le texte d'un commandant survolé, qui dit son effet sur
+## chaque ligne (CardText).
+func test_the_match_screen_no_longer_names_the_rows() -> void:
+	var names: Array[String] = ["Ligne de front", "Ligne arrière"]
+	for text: String in _texts_of(screen):
+		for word: String in names:
+			assert_false(text.contains(word), "« %s » à l'écran" % text)
+	var split_names: Array[String] = ["\"de front\"", "\"Ligne\""]
+	var folder: String = "res://src/ui/"
+	for file_name: String in DirAccess.get_files_at(folder):
+		if not file_name.ends_with(".gd"):
+			continue
+		var source: String = FileAccess.get_file_as_string(folder + file_name)
+		for word: String in split_names:
+			assert_false(source.contains(word), "%s écrit %s" % [file_name, word])
+		if file_name in ["pre_combat_screen.gd", "card_text.gd"]:
+			continue
+		for word: String in names:
+			assert_false(source.contains(word), "%s écrit %s" % [file_name, word])
 
 
 # --- L'écran -------------------------------------------------------------------------------------------
@@ -128,8 +262,8 @@ func test_the_board_is_drawn_on_the_slots_of_the_template() -> void:
 		assert_eq(_rect(half.discard_view()), ScreenLayout.board_slot(first_row + (1 if first_row == 0 else 0), 4), "la défausse, côté front")
 
 
-## Les mains : 40×56 tous les 44 px, celle du joueur en bas de l'écran, les dos de l'autre en haut
-## (seul leur bas dépasse).
+## Les mains : 40×56 tous les 44 px, celle du joueur en bas de l'écran, les dos de l'autre en haut, au
+## bord gauche du plateau (seul leur bas dépasse), resserrés avant l'en-tête.
 func test_the_hands_are_drawn_where_the_template_puts_them() -> void:
 	var viewer: int = screen.viewer_index
 	var shown: Array[CardView] = screen.hand_views(viewer)
@@ -138,16 +272,22 @@ func test_the_hands_are_drawn_where_the_template_puts_them() -> void:
 	for index: int in shown.size():
 		var card_rect: Rect2i = _card_rect(shown[index])
 		assert_eq(card_rect, Rect2i(120 + index * 44, 300, CARD.x, CARD.y), "carte %d de la main" % index)
+	var step: int = HandRow.card_step(hidden.size(), false)
 	for index: int in hidden.size():
-		assert_eq(_card_rect(hidden[index]), Rect2i(120 + index * 44, -30, CARD.x, CARD.y), "dos %d" % index)
+		assert_eq(_card_rect(hidden[index]), Rect2i(126 + index * step, -30, CARD.x, CARD.y), "dos %d" % index)
+		assert_lte(_card_rect(hidden[index]).end.x, ScreenLayout.HEADER.position.x, "avant l'en-tête")
 
 
-## Une main de plus de 8 cartes se resserre pour rester dans sa bande de 348 px.
+## Une main de plus de 8 cartes (en bas) ou de 4 (en haut) se resserre pour rester dans sa bande.
 func test_a_long_hand_stays_in_its_band() -> void:
 	assert_eq(HandRow.card_step(8), 44)
+	assert_eq(HandRow.card_step(4, false), 44)
 	for count: int in [9, 10, 12]:
 		var step: int = HandRow.card_step(count)
-		assert_lte((count - 1) * step + CARD.x, ScreenLayout.HAND_WIDTH, "%d cartes" % count)
+		assert_lte((count - 1) * step + CARD.x, ScreenLayout.HAND_BOTTOM_WIDTH, "%d cartes" % count)
+	for count: int in [5, 8, 10, 12]:
+		var step: int = HandRow.card_step(count, false)
+		assert_lte((count - 1) * step + CARD.x, ScreenLayout.HAND_TOP_WIDTH, "%d dos" % count)
 
 
 func test_the_resolution_zone_and_the_counters_are_on_the_template() -> void:
@@ -172,8 +312,11 @@ func test_the_buttons_keep_the_size_of_the_template() -> void:
 	await wait_process_frames(2)
 	assert_eq(_rect(screen.phase_bar().button()), ScreenLayout.END_PHASE_BUTTON)
 	assert_eq(_rect(screen.header().menu_button()), ScreenLayout.MENU_BUTTON)
-	var swap: Button = screen.board_half(MatchScreen.BOTTOM_PLAYER).swap_button()
-	assert_eq(Vector2i(swap.size), ScreenLayout.SWAP_BUTTON_SIZE)
+	assert_eq(_rect(screen.header().log_button()), ScreenLayout.LOG_BUTTON)
+	for player_index: int in [MatchScreen.TOP_PLAYER, MatchScreen.BOTTOM_PLAYER]:
+		var swap: Button = screen.board_half(player_index).swap_button()
+		var first_row: int = 0 if player_index == MatchScreen.TOP_PLAYER else 2
+		assert_eq(_rect(swap), ScreenLayout.swap_button(first_row))
 
 
 func test_the_right_panel_follows_the_template() -> void:
@@ -229,6 +372,62 @@ func test_the_windows_open_where_the_template_puts_them() -> void:
 	for index: int in views.size():
 		var expected := Vector2i(ScreenLayout.DECK_ORDER_FIRST_CARD.x + index * ScreenLayout.DECK_ORDER_STEP, ScreenLayout.DECK_ORDER_FIRST_CARD.y)
 		assert_eq(Vector2i(views[index].get_global_rect().position), expected, "carte %d" % (index + 1))
+	panel.close()
+	screen.toggle_log()
+	await wait_process_frames(2)
+	assert_eq(Rect2i(screen.log_panel().box_rect()), ScreenLayout.LOG_WINDOW)
+
+
+## T20 : à l'écran, les fenêtres de décision se posent au milieu du plateau, à leur rectangle : le
+## Têtard du Marécage (au premier tour, seed 7), puis la question de la réponse.
+func test_the_decision_windows_are_centred_on_the_board_on_screen() -> void:
+	assert_true(screen.is_token_question_open(), "le Marécage propose un Têtard")
+	await wait_process_frames(2)
+	var board_center: Vector2 = Vector2(ScreenLayout.BOARD.get_center())
+	assert_eq(Rect2i(screen.token_panel().box_rect()), ScreenLayout.TOKEN_WINDOW)
+	assert_eq(screen.token_panel().box_rect().get_center(), board_center)
+	screen.response_panel().open()
+	await wait_process_frames(2)
+	assert_eq(Rect2i(screen.response_panel().box_rect()), ScreenLayout.RESPONSE_WINDOW)
+	assert_eq(screen.response_panel().box_rect().get_center(), board_center)
+
+
+## La place d'une carte couchée (56×40) dans l'emplacement de cette rangée et de cette colonne.
+func _lying_card(row: int, column: int) -> Rect2i:
+	return Rect2i(ScreenLayout.board_slot(row, column).position + ScreenLayout.LYING_CARD_IN_SLOT, ScreenLayout.LYING_CARD_SIZE)
+
+
+## Le titre de la zone de résolution, centré au-dessus d'elle.
+func _resolution_title() -> Rect2i:
+	var slot: Rect2i = ScreenLayout.RESOLUTION_SLOT
+	var width: int = ceili(PixelTheme.text_width(ResolutionZone.TITLE))
+	return Rect2i(slot.position.x + (slot.size.x - width) / 2, slot.position.y - PixelTheme.LINE_HEIGHT, width, PixelTheme.LINE_HEIGHT)
+
+
+## Tous les textes de l'écran du match, hors écran d'avant-combat : étiquettes, boutons, textes riches,
+## infobulles, et l'en-tête.
+func _texts_of(node: Node) -> Array[String]:
+	var found: Array[String] = []
+	if node == screen.pre_combat_screen():
+		return found
+	var label: Label = node as Label
+	if label != null:
+		found.append(label.text)
+	var button: Button = node as Button
+	if button != null:
+		found.append(button.text)
+	var rich: RichTextLabel = node as RichTextLabel
+	if rich != null:
+		found.append(rich.get_parsed_text())
+	var control: Control = node as Control
+	if control != null:
+		found.append(control.tooltip_text)
+	var header: MatchHeader = node as MatchHeader
+	if header != null:
+		found.append(header.text())
+	for child: Node in node.get_children():
+		found.append_array(_texts_of(child))
+	return found
 
 
 func _rect(control: Control) -> Rect2i:

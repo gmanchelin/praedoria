@@ -16,19 +16,30 @@ extends Control
 ## moteur énumère (ActionCatalog). Les clics les trient (ActionPicker) ; l'action choisie passe par
 ## l'API du match. Une carte qu'on ne peut pas jouer est grisée.
 ##
-## L'écran est en pixel art, de 640×360 (T14, docs/ART.md) : chaque zone est à sa place du gabarit
-## (ScreenLayout), sur le décor du terrain. Il est découpé en zones, une par script : les deux moitiés
-## du plateau (BoardHalf), les deux mains (HandRow), les ressources et le compteur d'objectif de chaque
-## joueur (PlayerCounters), le bandeau de phase, la consigne et le bouton de fin de phase (PhaseBar),
-## la zone de résolution (ResolutionZone), l'en-tête du match (MatchHeader) et le panneau de droite
-## (SidePanel), qui montre en grand la carte survolée et son texte complet. Chaque zone affiche ce que
-## l'écran lui donne et lui remonte ses clics et ses survols par des signaux. L'écran les coordonne : il
-## tient le match, les éléments choisis, les fenêtres (question de la réponse, défausse, fin du match,
-## menu…) et le tour de l'IA.
+## L'écran est en pixel art, de 640×360 (T14, docs/ART.md) : chaque zone est à sa place (ScreenLayout,
+## disposée en T20 d'après la maquette de Gabriel), sur le décor du terrain. Il est découpé en zones, une
+## par script : les deux moitiés du plateau (BoardHalf), les deux mains (HandRow), les ressources et le
+## compteur d'objectif de chaque joueur (PlayerCounters), le bandeau de phase, la consigne, l'aide et le
+## bouton de fin de phase (PhaseBar), la zone de résolution (ResolutionZone), l'en-tête du match et ses
+## boutons du journal et du menu (MatchHeader) et le panneau de droite (SidePanel), qui montre en grand
+## la carte survolée et son texte complet. Chaque zone affiche ce que l'écran lui donne et lui remonte
+## ses clics et ses survols par des signaux. L'écran les coordonne : il tient le match, les éléments
+## choisis, les fenêtres (question de la réponse, Têtard du terrain, journal du combat, défausse, fin du
+## match, menu…) et le tour de l'IA.
 ##
-## Le clavier : Échap annule les éléments choisis ou ferme la fenêtre ouverte, sinon ouvre le menu ; F11
-## passe du plein écran à la fenêtre (WindowMode). Le clic droit annule aussi. La molette au-dessus du
-## plateau fait défiler le texte de la carte survolée.
+## Les fenêtres de décision (la question de la réponse, le Têtard que propose le terrain) s'ouvrent au
+## milieu du plateau, après les animations : la souris passe autour d'elles (on survole encore les
+## cartes pour les lire), mais tant qu'elles attendent, seuls leurs boutons répondent à la décision :
+## les clics sur le plateau, les mains et la défausse ouverte ne jouent rien, la liste des actions à
+## droite est vide et le bouton du bas est grisé. Restent libres ce qui ne joue rien : le survol, ouvrir
+## une défausse pour la regarder, le journal, le menu (Échap). « Répondre » ferme la question : le joueur
+## choisit son sort rapide comme avant (surbrillance, liste à droite, « Passer » en bas). Le Têtard se
+## propose par « Accepter » (le joueur choisit ensuite son emplacement, comme avant, ou le refuse par le
+## bouton du bas) ou « Refuser » (le même passe que le bouton du bas).
+##
+## Le clavier : Échap annule les éléments choisis ou ferme la fenêtre ouverte (le journal d'abord), sinon
+## ouvre le menu ; F11 passe du plein écran à la fenêtre (WindowMode). Le clic droit annule aussi. La
+## molette au-dessus du plateau fait défiler le texte de la carte survolée.
 ##
 ## Les événements que l'écran écoute (le journal du match et ceux du moteur) passent tous par un point
 ## d'entrée unique, _receive_event, qui les met dans la file d'animations (AnimationQueue, T15) avec
@@ -64,10 +75,44 @@ const RESPONSE_QUESTION: String = (
 )
 ## La même question, quand l'action est une attaque : elle dit qui attaque qui.
 const ATTACK_RESPONSE_QUESTION: String = "%s. Vous avez une réponse en main : voulez-vous répondre ?"
-## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots.
-const PHASE_WINDOW_QUESTION: String = "Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
-## Les boutons de la question de la réponse, dans sa fenêtre étroite.
+## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots. Elle
+## commence par le texte du bandeau de phase (« Tour 8 · Grand-Étang · Pioche »), que la fenêtre cache
+## au milieu du plateau (T20).
+const PHASE_WINDOW_QUESTION: String = (
+	"%s : vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
+)
+## Les boutons des fenêtres de décision (la question de la réponse, le Têtard), dans leur fenêtre
+## compacte.
 const RESPONSE_BUTTON_SIZE: Vector2i = Vector2i(72, 20)
+## Le Têtard que propose le terrain (GDD, Terrain : Marécage) : la question, avec le nom du terrain.
+const TOKEN_QUESTION: String = "Le %s vous propose un Têtard. Acceptez-le pour choisir son emplacement, ou refusez-le."
+const TOKEN_BUTTONS: Array[String] = ["Accepter", "Refuser"]
+## L'aide, tant qu'une fenêtre de décision attend sa réponse.
+const DECISION_WINDOW_HINT: String = "Répondez à la question au milieu du plateau."
+## La consigne (ce que le moteur attend), avec le nom du peuple qui décide. Le joueur la lit pour agir :
+## contre l'IA, chacune tient dans sa boîte étroite, à gauche du plateau, sans défiler (T20, vérifié par
+## test_match_screen_windows avec les noms les plus longs). La réponse n'y redit pas l'attaque : la
+## question du milieu du plateau la dit avec les places, puis la flèche la montre et le journal la nomme.
+const INSTRUCTION_COMBAT: String = "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase."
+const INSTRUCTION_MAIN: String = (
+	"%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase."
+)
+const INSTRUCTION_RESPOND: String = "%s peut répondre avec un sort rapide, ou passer."
+const INSTRUCTION_PHASE_WINDOW: String = "%s peut jouer un sort rapide, ou passer."
+## Le Têtard du terrain : proposé dans sa fenêtre (le peuple, puis le terrain), puis accepté.
+const INSTRUCTION_TOKEN_OFFERED: String = "%s : acceptez ou refusez le Têtard du %s."
+const INSTRUCTION_TOKEN_PLACE: String = "%s : choisissez l'emplacement du Têtard, ou refusez-le."
+## L'attaquant (son nom et sa place), puis le peuple qui choisit.
+const INSTRUCTION_NEW_TARGET: String = "L'attaque de %s est rejouée : %s choisit sa cible, ou y renonce."
+const INSTRUCTION_HAND_DISCARD: String = "%s défausse jusqu'à %d cartes en main : encore %d."
+const INSTRUCTION_EFFECT_DISCARD: String = "%s choisit la carte à défausser."
+const INSTRUCTION_DECK_ORDER: String = (
+	"%s remet les cartes regardées sur son deck : choisissez leur ordre dans la fenêtre."
+)
+## Contre l'IA, pendant son délai, puis le temps de ses animations.
+const INSTRUCTION_AI_THINKING: String = "%s réfléchit…"
+const INSTRUCTION_AI_PLAYED: String = "%s a joué."
+const INSTRUCTION_OVER: String = "Le match est terminé."
 ## Le titre de la fenêtre de fin de match, en grand (Jacquard 12).
 const VICTORY_TITLE: String = "Victoire"
 const DEFEAT_TITLE: String = "Défaite"
@@ -146,6 +191,9 @@ var _names: Array[String] = []
 ## Le joueur a vu la question de la réponse et choisi de répondre : elle ne revient qu'après la
 ## prochaine action.
 var _response_answered: bool = false
+## Le joueur a accepté le Têtard du terrain : il choisit son emplacement, la question ne revient qu'après
+## la prochaine action.
+var _token_accepted: bool = false
 ## Le dernier message d'erreur, effacé au prochain clic utile.
 var _notice: String = ""
 ## La fenêtre de fin de match s'est ouverte : fermée, elle laisse voir le plateau final.
@@ -186,6 +234,10 @@ var _resolution_zone: ResolutionZone
 var _backdrop: TextureRect
 var _response_panel: ModalPanel
 var _response_label: Label
+var _token_panel: ModalPanel
+var _token_label: Label
+## Le journal du combat en entier (le bouton du journal de l'en-tête).
+var _log_panel: LogPanel
 var _discard_panel: DiscardPanel
 var _deck_order_panel: DeckOrderPanel
 ## L'écran d'avant-combat, et la configuration du match qu'il présente avant de le lancer.
@@ -240,6 +292,7 @@ func _exit_tree() -> void:
 func start_new_match(new_seed: int) -> void:
 	seed_value = new_seed
 	_response_answered = false
+	_token_accepted = false
 	_end_shown = false
 	_notice = ""
 	_ai_timer.stop()
@@ -264,7 +317,12 @@ func start_new_match(new_seed: int) -> void:
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
 	_sound.ai_player_index = ai_player_index
 	_side_panel.reset()
-	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel, _menu_panel]:
+	_log_panel.clear()
+	var panels: Array[ModalPanel] = [
+		_response_panel, _token_panel, _log_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel,
+		_menu_panel,
+	]
+	for panel: ModalPanel in panels:
 		panel.close()
 	# La consigne du match passé ne reste pas affichée pendant la donne du nouveau.
 	_phase_bar.show_instruction("")
@@ -338,6 +396,7 @@ func perform(action: MatchAction) -> void:
 	var result: ActionResult = action.perform(game)
 	_notice = "" if result.ok else result.reason
 	_response_answered = false
+	_token_accepted = false
 	_flush_deferred_steps()
 	if result.ok and ai != null and not game.state.is_over():
 		_queue.hold_from(_steps_shown_during_ai_delay(action, first_step))
@@ -388,10 +447,58 @@ func cancel_selection() -> void:
 func answer_response() -> void:
 	_response_answered = true
 	_response_panel.close()
+	if game != null:
+		_update_view()
 
 
 func is_response_question_open() -> bool:
 	return _response_panel.visible
+
+
+## Le joueur accepte le Têtard du terrain : la question se ferme, il choisit son emplacement (les
+## emplacements en surbrillance, ou la liste à droite).
+func accept_token() -> void:
+	_token_accepted = true
+	_token_panel.close()
+	if game != null:
+		_update_view()
+
+
+## Le joueur refuse le Têtard du terrain : le même passe que le bouton du bas.
+func refuse_token() -> void:
+	_token_panel.close()
+	click_key(ActionKeys.PASS_BUTTON)
+
+
+func is_token_question_open() -> bool:
+	return _token_panel.visible
+
+
+## La fenêtre du Têtard que propose le terrain.
+func token_panel() -> ModalPanel:
+	return _token_panel
+
+
+func token_question_text() -> String:
+	return _token_label.text
+
+
+## Une fenêtre de décision est ouverte au milieu du plateau : la question de la réponse ou le Têtard.
+func is_decision_window_open() -> bool:
+	return _response_panel.visible or _token_panel.visible
+
+
+## Ouvre le journal du combat, ou le referme (le bouton du journal de l'en-tête).
+func toggle_log() -> void:
+	_log_panel.toggle()
+
+
+func is_log_open() -> bool:
+	return _log_panel.visible
+
+
+func log_panel() -> LogPanel:
+	return _log_panel
 
 
 func is_end_panel_open() -> bool:
@@ -568,6 +675,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if _menu_panel.visible:
 		_menu_panel.close()
+	elif _log_panel.visible:
+		_log_panel.close()
 	elif _choice_panel.visible:
 		cancel_selection()
 	elif _discard_panel.visible:
@@ -621,6 +730,7 @@ func _hold_view_for_ai() -> void:
 	_start_ai_delay()
 	_choice_panel.close()
 	_response_panel.close()
+	_token_panel.close()
 	picker = ActionPicker.new()
 	_update_highlights()
 	_update_bar()
@@ -675,7 +785,7 @@ func _play_ai(delay_spent: bool) -> void:
 	if played > 0 and not _ai_thinking:
 		# Elle ne réfléchit plus : le temps de ses animations, la consigne le dit, sans dire encore ce que
 		# le moteur attend ensuite.
-		_phase_bar.show_instruction("%s a joué." % _names[ai_player_index])
+		_phase_bar.show_instruction(INSTRUCTION_AI_PLAYED % _names[ai_player_index])
 	_play_queue()
 
 
@@ -844,6 +954,7 @@ func _play_step(step: AnimationStep) -> void:
 	match step.event:
 		&"line_added":
 			_side_panel.add_log_line(step.args[0])
+			_log_panel.add_line(step.args[0])
 			return
 		&"spell_cast":
 			_casters[step.args[1]] = step.args[0]
@@ -903,7 +1014,7 @@ func display_frame(frame: DisplayFrame) -> void:
 			game, player, _names[player_index], objective_text, frame.objective_counters[player_index]
 		)
 		_hand_rows[player_index].show_hand(game, player, player_index == viewer_index)
-		_board_halves[player_index].show_player(game, player, player_index == viewer_index, frame.faces)
+		_board_halves[player_index].show_player(game, player, frame.faces)
 	_resolution_zone.show_cards(game, frame.state.resolution_zone, _casters)
 	_phase_bar.show_phase(frame.state, _names)
 	_clear_misleading_arrow()
@@ -939,7 +1050,7 @@ func _update_player(player_index: int) -> void:
 	var objective_text: String = _factory.scenario.sides[player_index].objective_description()
 	_counters[player_index].show_player(game, player, _names[player_index], objective_text)
 	_hand_rows[player_index].show_hand(game, player, player_index == viewer_index)
-	_board_halves[player_index].show_player(game, player, player_index == viewer_index)
+	_board_halves[player_index].show_player(game, player)
 
 
 ## Une attaque est déclarée, ou rejouée sur une nouvelle cible : la flèche part de l'attaquant vers elle,
@@ -1010,8 +1121,13 @@ func _update_highlights() -> void:
 	var keyed_views: Array[CardView] = viewer_hand.duplicate()
 	for half: BoardHalf in _board_halves:
 		keyed_views.append_array(half.keyed_views())
+	# Une fenêtre de décision attend sa réponse : les clics sur le plateau et la main ne jouent rien, rien
+	# n'y est donc en surbrillance (la main reste éclaircie là où une carte peut servir).
+	var framed: Dictionary[String, bool] = clickable
+	if _is_decision_asked():
+		framed = {}
 	for view: CardView in keyed_views:
-		view.set_highlight(_highlight_of(view.key, clickable))
+		view.set_highlight(_highlight_of(view.key, framed))
 	for view: CardView in viewer_hand:
 		var usable: bool = picker.is_source(view.key) or clickable.has(view.key) or picker.is_selected(view.key)
 		view.set_dimmed(not usable)
@@ -1021,7 +1137,25 @@ func _update_highlights() -> void:
 			any_clickable = any_clickable or clickable.has(ActionKeys.card(card))
 		var highlight: CardView.Highlight = CardView.Highlight.CLICKABLE if any_clickable else CardView.Highlight.NONE
 		_board_halves[player_index].discard_view().set_highlight(highlight)
-		_board_halves[player_index].set_swap_enabled(clickable.has(ActionKeys.SWAP_BUTTON))
+	_update_swap_buttons(clickable)
+
+
+## Le bouton d'échange des commandants n'apparaît qu'au joueur affiché, quand le moteur lui propose
+## l'échange : pendant sa phase de combat, une fois par tour (T20). Le temps des animations et du délai de
+## l'IA, qui retirent ses actions au joueur, il reste montré (mais ne se clique pas) tant que l'écran
+## montre encore sa phase de combat : il ne clignote pas à chaque attaque.
+func _update_swap_buttons(clickable: Dictionary[String, bool]) -> void:
+	var offered: bool = clickable.has(ActionKeys.SWAP_BUTTON)
+	var shown_state: MatchState = _shown_frame.state if _shown_frame != null else game.state
+	var waiting: bool = (
+		(is_animating() or _ai_thinking)
+		and shown_state.phase == MatchState.Phase.COMBAT
+		and shown_state.active_player_index == viewer_index
+	)
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		var half: BoardHalf = _board_halves[player_index]
+		var is_viewer: bool = player_index == viewer_index
+		half.show_swap(is_viewer and (offered or (waiting and half.is_swap_shown())), is_viewer and offered)
 
 
 func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView.Highlight:
@@ -1052,6 +1186,9 @@ func _update_bar() -> void:
 		_phase_bar.show_instruction(_instruction())
 	_phase_bar.show_notice(_notice)
 	_phase_bar.show_buttons(picker, game)
+	# Une fenêtre de décision attend sa réponse : ses boutons seuls y répondent.
+	if _is_decision_asked():
+		_phase_bar.disable_buttons()
 
 
 ## Ce que le moteur attend, en une phrase. Pendant le délai de l'IA, rien ne dit si le moteur
@@ -1059,40 +1196,33 @@ func _update_bar() -> void:
 func _instruction() -> String:
 	if ai != null and not game.state.is_over():
 		if _ai_thinking:
-			return "%s réfléchit…" % _names[ai_player_index]
+			return INSTRUCTION_AI_THINKING % _names[ai_player_index]
 		if game.awaited_player() == ai_player_index:
 			return _ai_failure
 	var who: String = _names[viewer_index]
 	match game.awaited_decision():
 		MatchState.Decision.PLAY:
 			if game.state.phase == MatchState.Phase.COMBAT:
-				return "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase." % who
-			return "%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase." % who
+				return INSTRUCTION_COMBAT % who
+			return INSTRUCTION_MAIN % who
 		MatchState.Decision.RESPOND:
-			var attack: String = _pending_attack_text()
-			if attack != "":
-				return "%s : %s peut répondre avec un sort rapide, ou passer." % [attack, who]
-			return "%s peut répondre avec un sort rapide, ou passer." % who
+			return INSTRUCTION_RESPOND % who
 		MatchState.Decision.PHASE_WINDOW:
-			return "%s peut jouer un sort rapide, ou passer." % who
+			return INSTRUCTION_PHASE_WINDOW % who
 		MatchState.Decision.TERRAIN_TOKEN:
 			# Seul un terrain propose un jeton : il y en a donc un.
-			return "Le %s propose un Têtard à %s : choisissez son emplacement, ou refusez-le." % [
-				_factory.terrain.display_name, who
-			]
+			if _is_token_asked():
+				return INSTRUCTION_TOKEN_OFFERED % [who, _factory.terrain.display_name]
+			return INSTRUCTION_TOKEN_PLACE % who
 		MatchState.Decision.NEW_ATTACK_TARGET:
-			return "L'attaque de %s est rejouée : %s choisit sa nouvelle cible, ou y renonce." % [
-				ActionLabels.entity_name(game, game.pending_attacker(), viewer_index), who
-			]
+			return INSTRUCTION_NEW_TARGET % [ActionLabels.entity_name(game, game.pending_attacker(), viewer_index), who]
 		MatchState.Decision.HAND_DISCARD:
-			return "%s défausse jusqu'à %d cartes en main : encore %d." % [
-				who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()
-			]
+			return INSTRUCTION_HAND_DISCARD % [who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()]
 		MatchState.Decision.EFFECT_DISCARD:
-			return "%s choisit la carte à défausser." % who
+			return INSTRUCTION_EFFECT_DISCARD % who
 		MatchState.Decision.DECK_ORDER:
-			return "%s remet les cartes regardées sur son deck : choisissez leur ordre dans la fenêtre." % who
-	return "Le match est terminé."
+			return INSTRUCTION_DECK_ORDER % who
+	return INSTRUCTION_OVER
 
 
 ## Que cliquer, sous la consigne, et les actions à choisir, dans le panneau de droite.
@@ -1109,6 +1239,9 @@ func _update_choices() -> void:
 		listed = picker.candidates()
 		# Court : la consigne est au-dessus, dans la même boîte, et « Annuler » est sur le bouton.
 		hint = "Cliquez une cible en surbrillance, ou recliquez l'élément choisi pour valider."
+	elif _is_decision_asked():
+		# Avant « Répondre » ou « Accepter », rien d'autre ne décide : ni la liste, ni le plateau.
+		hint = DECISION_WINDOW_HINT
 	elif LISTED_DECISIONS.has(game.awaited_decision()):
 		listed = picker.actions
 		hint = "Cliquez un élément en surbrillance, ou choisissez à droite."
@@ -1125,6 +1258,7 @@ func _update_panels() -> void:
 	var state: MatchState = game.state
 	if state.is_over():
 		_response_panel.close()
+		_token_panel.close()
 		_deck_order_panel.close()
 		if state.outcome == MatchState.Outcome.VICTORY:
 			var side: ScenarioSide = _factory.scenario.sides[state.winner_index]
@@ -1136,23 +1270,72 @@ func _update_panels() -> void:
 			_end_label.text = "Match nul : c'est un bug à étudier (graine %d)." % seed_value
 		if not _end_shown:
 			_end_shown = true
+			# Le journal, au-dessus des autres fenêtres, cacherait la fin : il se rouvre ensuite (« Voir le
+			# plateau »).
+			_log_panel.close()
 			_transition.dissolve(_queue.seconds(ParticleSettings.END_TRANSITION_SECONDS))
 			_end_panel.open()
 		return
 	var decision: MatchState.Decision = game.awaited_decision()
-	var asked: bool = not _ai_thinking and game.awaited_player() == viewer_index and not _response_answered
-	if decision in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW] and asked:
-		_response_label.text = _response_question(decision)
-		_response_panel.open()
+	if _is_response_asked():
+		_open_decision(_response_panel, _response_label, _response_question(decision), ScreenLayout.RESPONSE_WINDOW)
 	else:
 		_response_panel.close()
+	_update_token_panel()
 	_update_deck_order_panel(decision)
+
+
+## Le joueur affiché peut répondre (à une action, ou dans une fenêtre de phase) et n'a pas encore choisi
+## « Répondre » : la question est posée au milieu du plateau.
+func _is_response_asked() -> bool:
+	return (
+		game.awaited_decision() in [MatchState.Decision.RESPOND, MatchState.Decision.PHASE_WINDOW]
+		and not _ai_thinking and game.awaited_player() == viewer_index and not _response_answered
+	)
+
+
+## Le terrain propose son Têtard au joueur affiché, qui ne l'a pas encore accepté.
+func _is_token_asked() -> bool:
+	return (
+		game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN and not _ai_thinking
+		and game.awaited_player() == viewer_index and not _token_accepted
+	)
+
+
+## Une fenêtre de décision attend la réponse du joueur affiché (elle s'ouvre dès que la file
+## d'animations est vide) : la question de la réponse ou le Têtard du terrain.
+func _is_decision_asked() -> bool:
+	return _is_response_asked() or _is_token_asked()
+
+
+## Le terrain propose son Têtard au joueur affiché : la question s'ouvre au milieu du plateau, jusqu'à ce
+## qu'il l'accepte (il choisit alors l'emplacement) ou la refuse.
+func _update_token_panel() -> void:
+	if _is_token_asked():
+		var terrain: String = _factory.terrain.display_name if _factory.terrain != null else "terrain"
+		_open_decision(_token_panel, _token_label, TOKEN_QUESTION % terrain, ScreenLayout.TOKEN_WINDOW)
+	else:
+		_token_panel.close()
+
+
+## Ouvre une fenêtre de décision avec cette question : à son rectangle (`base`), ou plus haute si la
+## question ne tient pas dans ses lignes, toujours centrée sur le plateau.
+func _open_decision(panel: ModalPanel, label: Label, question: String, base: Rect2i) -> void:
+	label.text = question
+	var text_width: int = base.size.x - 2 * ScreenLayout.WINDOW_FRAME_CORNER
+	var needed: int = (
+		2 * ScreenLayout.WINDOW_FRAME_CORNER + PixelTheme.wrapped_height(question, text_width)
+		+ 2 * ModalPanel.SEPARATION + RESPONSE_BUTTON_SIZE.y
+	)
+	needed += needed % 2
+	panel.move_box(ScreenLayout.decision_window(Vector2i(base.size.x, maxi(base.size.y, needed))))
+	panel.open()
 
 
 ## La question posée au joueur qui peut répondre : à une attaque, elle dit qui attaque qui.
 func _response_question(decision: MatchState.Decision) -> String:
 	if decision == MatchState.Decision.PHASE_WINDOW:
-		return PHASE_WINDOW_QUESTION
+		return PHASE_WINDOW_QUESTION % _phase_bar.phase_text()
 	var attack: String = _pending_attack_text()
 	if attack == "":
 		return RESPONSE_QUESTION
@@ -1193,13 +1376,18 @@ func _on_view_clicked(view: CardView) -> void:
 		if view == _board_halves[player_index].discard_view():
 			open_discard(player_index)
 			return
-	if view.key == "":
+	# Une fenêtre de décision attend sa réponse : la souris passe autour d'elle pour lire les cartes, ses
+	# clics ne jouent rien.
+	if view.key == "" or is_decision_window_open():
 		return
 	click_key(view.key)
 
 
 func _on_discard_card_clicked(view: CardView) -> void:
 	_discard_panel.close()
+	# Ouverte sous une fenêtre de décision, la défausse se regarde seulement.
+	if is_decision_window_open():
+		return
 	click_key(view.key)
 
 
@@ -1260,13 +1448,10 @@ func _on_pass_response() -> void:
 	click_key(ActionKeys.PASS_BUTTON)
 
 
-## L'en-tête du match : le scénario, le terrain et la graine, l'adversaire.
+## L'en-tête du match : le scénario, puis le terrain et la graine.
 func _header_lines() -> Array[String]:
 	var place: String = _factory.terrain.display_name + " · " if _factory.terrain != null else ""
-	var opponent: String = "Deux joueurs, même écran"
-	if ai != null:
-		opponent = "IA : " + PhaseBar.short_people_name(_names[ai_player_index])
-	return [_factory.scenario.display_name, "%sgraine %d" % [place, seed_value], opponent]
+	return [_factory.scenario.display_name, "%sgraine %d" % [place, seed_value]]
 
 
 ## Le terrain du match, pour son décor ; vide sans terrain.
@@ -1322,6 +1507,7 @@ func _build_layout() -> void:
 	add_child(_phase_bar)
 	_header = MatchHeader.new()
 	_header.menu_requested.connect(open_menu)
+	_header.log_requested.connect(toggle_log)
 	add_child(_header)
 	# Les particules passent au-dessus du plateau et des mains, sous les cartes qui volent et les chiffres.
 	_particles = ParticleLayer.new(self)
@@ -1342,11 +1528,11 @@ func _build_layout() -> void:
 	_side_panel.action_chosen.connect(perform)
 	add_child(_side_panel)
 	_build_panels()
-	# Au-dessus du voile de la question de la réponse, qui porte souvent sur cette attaque ; sous les
-	# autres fenêtres.
+	# Sous les fenêtres, même la question de la réponse qui porte souvent sur cette attaque : au milieu du
+	# plateau, son texte reste lisible, et la flèche se voit autour d'elle.
 	_attack_arrow = AttackArrow.new()
 	add_child(_attack_arrow)
-	move_child(_attack_arrow, _response_panel.get_index() + 1)
+	move_child(_attack_arrow, _response_panel.get_index())
 	_pre_combat = PreCombatScreen.new()
 	_pre_combat.launch_requested.connect(_launch_with_transition)
 	add_child(_pre_combat)
@@ -1390,19 +1576,16 @@ func _add_board_half(player_index: int, lines: Array[Board.Line], first_row: int
 
 
 func _build_panels() -> void:
-	# À droite du plateau, sous la zone de résolution, à la place de la consigne : le plateau, la carte
-	# en résolution et la flèche de l'attaque restent visibles.
-	_response_panel = ModalPanel.new()
-	_response_panel.place_at(ScreenLayout.RESPONSE_WINDOW, ScreenLayout.WINDOW_FRAME_CORNER)
-	# Pas de voile : la question porte sur ce qui se passe sur le plateau, qui reste lisible.
-	_response_panel.set_dimmed(false)
-	var text_width: int = ScreenLayout.RESPONSE_WINDOW.size.x - 2 * ScreenLayout.WINDOW_FRAME_CORNER
-	_response_label = _response_panel.add_text("", text_width)
-	_response_panel.add_spacer()
+	_response_panel = _decision_panel(ScreenLayout.RESPONSE_WINDOW)
+	_response_label = _decision_text(_response_panel, ScreenLayout.RESPONSE_WINDOW)
 	var response_buttons: Array[Button] = _response_panel.add_buttons(["Répondre", "Passer"], RESPONSE_BUTTON_SIZE)
 	response_buttons[0].pressed.connect(answer_response)
 	response_buttons[1].pressed.connect(_on_pass_response)
-	add_child(_response_panel)
+	_token_panel = _decision_panel(ScreenLayout.TOKEN_WINDOW)
+	_token_label = _decision_text(_token_panel, ScreenLayout.TOKEN_WINDOW)
+	var token_buttons: Array[Button] = _token_panel.add_buttons(TOKEN_BUTTONS, RESPONSE_BUTTON_SIZE)
+	token_buttons[0].pressed.connect(accept_token)
+	token_buttons[1].pressed.connect(refuse_token)
 	_discard_panel = DiscardPanel.new(_glossary)
 	_discard_panel.card_clicked.connect(_on_discard_card_clicked)
 	_discard_panel.card_hovered.connect(_on_view_hovered)
@@ -1433,6 +1616,27 @@ func _build_panels() -> void:
 	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
 	_deck_order_panel.card_hovered.connect(_on_view_hovered)
 	add_child(_deck_order_panel)
+	_log_panel = LogPanel.new()
+	add_child(_log_panel)
+
+
+## Une fenêtre de décision, compacte, posée au milieu du plateau à ce rectangle : sans voile (la question
+## porte sur le plateau, qui reste lisible autour d'elle), elle laisse passer la souris autour de sa
+## boîte.
+func _decision_panel(rect: Rect2i) -> ModalPanel:
+	var panel := ModalPanel.new()
+	panel.place_at(rect, ScreenLayout.WINDOW_FRAME_CORNER)
+	panel.set_dimmed(false)
+	panel.let_mouse_through()
+	add_child(panel)
+	return panel
+
+
+## Le texte de la question d'une fenêtre de décision ; ses boutons viendront en bas.
+static func _decision_text(panel: ModalPanel, rect: Rect2i) -> Label:
+	var label: Label = panel.add_text("", rect.size.x - 2 * ScreenLayout.WINDOW_FRAME_CORNER)
+	panel.add_spacer()
+	return label
 
 
 ## Le menu, au-dessus de tout (l'écran d'avant-combat compris) : une colonne de boutons, et les

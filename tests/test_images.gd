@@ -43,6 +43,7 @@ const SIZE_RULES: Array[Array] = [
 const MISSING_CHARACTER_ART_FAILS: bool = false
 const ICON_NAMES: Array[String] = [
 	"attaque", "defense", "pv", "portee", "ressource", "ressource_vide", "vol", "poison", "hemorragie", "engage",
+	"journal", "reglages",
 ]
 const COUNTER_NAMES: Array[String] = ["paix", "conquete"]
 const BUTTON_STATES: Array[String] = ["normal", "survol", "appuye", "desactive"]

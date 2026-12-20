@@ -2,8 +2,8 @@ class_name BoardHalf
 extends Control
 ## Une moitié du plateau (GDD, Plateau), celle d'un joueur : sur chaque ligne, le commandant à gauche,
 ## les trois emplacements, puis le deck (ligne arrière) ou la défausse (ligne de front) à droite, aux
-## places du gabarit (ScreenLayout). À gauche du plateau, le nom de chaque ligne et, pour le joueur
-## affiché, le bouton qui échange ses commandants.
+## places de ScreenLayout. Entre ses deux commandants, le bouton qui les échange, que l'écran ne montre
+## qu'au joueur affiché, pendant sa phase de combat (T20).
 ##
 ## Elle affiche le plateau du joueur tel que le moteur le donne, sans aucune règle. Un clic ou un survol
 ## de l'un de ses éléments remonte à l'écran, qui décide quoi en faire.
@@ -15,17 +15,10 @@ signal view_hovered(view: CardView)
 ## Le bouton qui échange les commandants est cliqué.
 signal swap_clicked
 
-## Le nom de chaque ligne, sur deux lignes, à gauche du plateau.
-const LINE_LABELS: Dictionary[Board.Line, Array] = {
-	Board.Line.FRONT: ["Ligne", "de front"], Board.Line.BACK: ["Ligne", "arrière"],
-}
 const SWAP_TEXT: String = "Échanger"
 const SWAP_TOOLTIP: String = "Échanger vos commandants de ligne"
 
 var _glossary: CardGlossary
-## Les lignes de cette moitié, de haut en bas à l'écran, et la rangée du gabarit de chacune.
-var _lines: Array[Board.Line] = []
-var _rows: Array[int] = []
 ## Les emplacements, par « ligne:emplacement ».
 var _slot_views: Dictionary[String, CardView] = {}
 ## Les commandants, par ligne.
@@ -41,7 +34,6 @@ var _keyed_views: Array[CardView] = []
 ## `first_row` (0 en haut de l'écran). `glossary` donne le texte des races et des traits.
 func _init(lines: Array[Board.Line], first_row: int, glossary: CardGlossary) -> void:
 	_glossary = glossary
-	_lines = lines.duplicate()
 	# Le thème d'abord : la taille d'un bouton se borne à celle de son texte, dans sa police.
 	theme = PixelTheme.theme()
 	size = Vector2(ScreenLayout.SCREEN_SIZE)
@@ -49,7 +41,6 @@ func _init(lines: Array[Board.Line], first_row: int, glossary: CardGlossary) -> 
 	for index: int in lines.size():
 		var line: Board.Line = lines[index]
 		var row: int = first_row + index
-		_rows.append(row)
 		_commander_views[line] = _board_view(ScreenLayout.board_slot(row, 0))
 		for slot: int in RulesConfig.SLOTS_PER_LINE:
 			_slot_views[_slot_id(line, slot)] = _board_view(ScreenLayout.board_slot(row, slot + 1))
@@ -65,16 +56,12 @@ func _init(lines: Array[Board.Line], first_row: int, glossary: CardGlossary) -> 
 	_swap_button.pressed.connect(swap_clicked.emit)
 	_swap_button.visible = false
 	add_child(_swap_button)
-	var swap_top: int = _middle_between_rows() - ScreenLayout.SWAP_BUTTON_SIZE.y / 2
-	PixelTheme.place(_swap_button, Rect2i(Vector2i(ScreenLayout.SWAP_BUTTON_X, swap_top), ScreenLayout.SWAP_BUTTON_SIZE))
+	PixelTheme.place(_swap_button, ScreenLayout.swap_button(first_row))
 
 
-## Les entités, les commandants, le deck et la défausse de ce joueur. Le bouton d'échange des
-## commandants n'apparaît que pour le joueur affiché (`is_viewer`). `faces`, s'il est donné, fixe la face
-## des entités : celle d'un instant passé (DisplayFrame, T15).
-func show_player(
-	game: Match, player: PlayerState, is_viewer: bool, faces: Dictionary[CardInstance, CardFace] = {}
-) -> void:
+## Les entités, les commandants, le deck et la défausse de ce joueur. `faces`, s'il est donné, fixe la
+## face des entités : celle d'un instant passé (DisplayFrame, T15).
+func show_player(game: Match, player: PlayerState, faces: Dictionary[CardInstance, CardFace] = {}) -> void:
 	_keyed_views.clear()
 	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
 		for slot: int in RulesConfig.SLOTS_PER_LINE:
@@ -97,7 +84,6 @@ func show_player(
 			commander_slot.key = ""
 	show_deck(game, player)
 	_discard_view.show_pile("Défausse", player.discard, player.index, true, game)
-	_swap_button.visible = is_viewer and player.has_commanders()
 
 
 ## Le deck de ce joueur, de dos, et le nombre de ses cartes. La file d'animations le recompte dès
@@ -106,9 +92,14 @@ func show_deck(game: Match, player: PlayerState) -> void:
 	_deck_view.show_pile("Deck", player.deck, player.index, false, game)
 
 
-## Le bouton d'échange se clique si le moteur propose l'échange.
-func set_swap_enabled(enabled: bool) -> void:
+## Le bouton d'échange est montré (`shown`), et se clique si le moteur propose l'échange (`enabled`).
+func show_swap(shown: bool, enabled: bool) -> void:
+	_swap_button.visible = shown
 	_swap_button.disabled = not enabled
+
+
+func is_swap_shown() -> bool:
+	return _swap_button.visible
 
 
 func swap_button() -> Button:
@@ -136,24 +127,6 @@ func discard_view() -> CardView:
 ## Les emplacements et les commandants qui ont une clé, tels que les a montrés le dernier show_player.
 func keyed_views() -> Array[CardView]:
 	return _keyed_views.duplicate()
-
-
-## Le nom de chaque ligne, centré dans la colonne de gauche, à mi-hauteur de sa rangée.
-func _draw() -> void:
-	for index: int in _lines.size():
-		var words: Array = LINE_LABELS[_lines[index]]
-		var top: int = ScreenLayout.ROW_TOPS[_rows[index]] + (ScreenLayout.SLOT_SIZE.y - words.size() * PixelTheme.LINE_HEIGHT) / 2
-		for word_index: int in words.size():
-			var text: String = words[word_index]
-			var left: float = ScreenLayout.ROW_LABEL_X + floorf((ScreenLayout.ROW_LABEL_WIDTH - PixelTheme.text_width(text)) / 2.0)
-			var color: Color = PixelTheme.TEXT if word_index == 0 else PixelTheme.TEXT_MUTED
-			PixelTheme.draw_outlined_text(self, Vector2(left, top + word_index * PixelTheme.LINE_HEIGHT), text, color)
-
-
-## La hauteur du milieu entre les deux rangées de cette moitié.
-func _middle_between_rows() -> int:
-	var upper_bottom: int = ScreenLayout.ROW_TOPS[_rows[0]] + ScreenLayout.SLOT_SIZE.y
-	return (upper_bottom + ScreenLayout.ROW_TOPS[_rows[1]]) / 2
 
 
 func _board_view(rect: Rect2i) -> CardView:

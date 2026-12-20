@@ -237,8 +237,9 @@ func test_an_attack_shows_an_arrow_from_the_attacker_to_its_target() -> void:
 
 
 ## La partie du 19/12 : deux créatures de même nom, le joueur ne savait pas laquelle était attaquée.
-## La question et la consigne disent qui attaque qui, avec les places ; la flèche suit la cible
-## repliée, puis pointe la nouvelle cible du replay.
+## La question dit qui attaque qui, avec les places ; la flèche le montre, et suit la cible repliée, puis
+## pointe la nouvelle cible du replay. (T20 : la consigne, dans sa boîte étroite à gauche du plateau, reste
+## courte, avant comme après « Répondre » : elle tient sans défiler.)
 func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
 	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
 	var bird: CardInstance = fighters[0]
@@ -253,21 +254,20 @@ func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
 	assert_eq(game.awaited_decision(), MatchState.Decision.RESPOND)
 	var attack: String = "Buse Chasseresse (adverse, front 1) attaque Grenouille Sentinelle (front 1)"
 	assert_eq(screen.response_question_text(), attack + ". Vous avez une réponse en main : voulez-vous répondre ?")
-	assert_eq(
-		screen.instruction_text(), attack + " : Peuple du Grand-Étang peut répondre avec un sort rapide, ou passer."
-	)
+	assert_eq(screen.instruction_text(), "Peuple du Grand-Étang peut répondre avec un sort rapide, ou passer.")
 	var arrow: AttackArrow = screen.attack_arrow()
 	assert_true(arrow.is_pointing(), "l'attaque attend la réponse")
 	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0))
 	screen.answer_response()
+	assert_eq(screen.instruction_text(), "Peuple du Grand-Étang peut répondre avec un sort rapide, ou passer.")
 	screen.perform(_retreat_action(retreat, frog, BoardPlace.new(Board.Line.BACK, 0)))
 	assert_eq(game.awaited_decision(), MatchState.Decision.NEW_ATTACK_TARGET)
 	assert_true(arrow.is_pointing(), "l'attaque est rejouée")
 	assert_same(arrow.to_view, screen.slot_view(BATRACHIANS, Board.Line.BACK, 0), "la flèche suit la cible repliée")
 	assert_eq(
 		screen.instruction_text(),
-		"L'attaque de Buse Chasseresse (front 1) est rejouée : Peuple des Prédateurs Aériens choisit sa nouvelle"
-		+ " cible, ou y renonce."
+		"L'attaque de Buse Chasseresse (front 1) est rejouée : Peuple des Prédateurs Aériens choisit sa cible,"
+		+ " ou y renonce."
 	)
 	screen.perform(_action_of(MatchAction.Kind.CHOOSE_NEW_TARGET, null, other))
 	assert_true(performed[-1].ok)
@@ -275,9 +275,46 @@ func test_the_question_and_the_arrow_tell_which_creature_is_attacked() -> void:
 	assert_false(arrow.is_pointing(), "l'attaque est finie")
 
 
-## La question de la réponse s'ouvre à droite, sur la colonne des choix : elle ne cache aucune carte du
-## plateau. La flèche passe au-dessus de son voile, sous les autres fenêtres.
+## T20 : tant que la question de la réponse attend, ses boutons seuls décident. La liste à droite ne
+## propose pas les sorts rapides, le bouton du bas est grisé, et un clic sur la main ou le plateau ne joue
+## rien. Après « Répondre », le joueur choisit son sort comme avant : surbrillance, liste à droite, et
+## « Passer » en bas. À deux sur le même écran, c'est le joueur qui peut répondre qui la voit.
+func test_before_answering_only_the_question_decides() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
+	var retreat := CardInstance.new(_card("res://data/deck_batrachians.csv", "repli_dans_le_grand_etang"))
+	batrachians.hand.append(retreat)
+	batrachians.resources = 10
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	var played: int = performed.size()
+	assert_true(screen.is_response_question_open())
+	assert_eq(screen.viewer_index, BATRACHIANS)
+	assert_eq(screen.side_panel().choice_buttons().size(), 0, "pas de sort rapide à droite avant « Répondre »")
+	assert_true(screen.phase_bar().button().disabled, "le bouton du bas attend la question")
+	for view: CardView in screen.hand_views(BATRACHIANS):
+		assert_eq(view.highlight(), CardView.Highlight.NONE, "rien en surbrillance dans la main")
+		view.clicked.emit(view)
+	var slot: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0)
+	slot.clicked.emit(slot)
+	assert_eq(performed.size(), played, "ni la main ni le plateau ne jouent")
+	assert_true(screen.picker.selected.is_empty(), "ni ne choisissent")
+	assert_true(screen.is_response_question_open())
+	screen.answer_response()
+	assert_gt(screen.side_panel().choice_buttons().size(), 1, "le sort et « Passer », à droite")
+	assert_false(screen.phase_bar().button().disabled)
+	assert_eq(screen.phase_bar().button().text, "Passer")
+	var retreat_view: CardView = screen.hand_views(BATRACHIANS)[screen.hand_row(BATRACHIANS).index_of(retreat)]
+	assert_eq(retreat_view.highlight(), CardView.Highlight.CLICKABLE, "le sort rapide en surbrillance")
+
+
+## T20 : la question de la réponse s'ouvre au milieu du plateau, compacte. Elle ne cache rien des lignes
+## arrière ; des lignes de front, elle laisse voir le haut des cartes adverses (coût, portée, le haut de
+## l'illustration) et le bas des cartes du joueur (leurs stats). Le plateau n'est pas assombri ; la
+## flèche passe sous la question (son texte reste lisible) et sous les autres fenêtres.
 func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void:
+	# Comme en jeu, la question s'ouvre une fois l'écran installé : une image après son entrée dans
+	# l'arbre, chaque fenêtre reprend le rectangle de son gabarit (PixelTheme.place).
+	await wait_process_frames(2)
 	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
 	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
 	batrachians.hand.append(CardInstance.new(_card("res://data/deck_batrachians.csv", "repli_dans_le_grand_etang")))
@@ -286,14 +323,20 @@ func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void
 	assert_true(screen.is_response_question_open())
 	await wait_process_frames(2)
 	var box: Rect2 = screen.response_panel().box_rect()
+	assert_eq(box.get_center(), Vector2(ScreenLayout.BOARD.get_center()), "au milieu du plateau")
 	for player_index: int in [BATRACHIANS, BIRDS]:
-		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
-			for slot: int in RulesConfig.SLOTS_PER_LINE:
-				var place: Rect2 = screen.slot_view(player_index, line, slot).get_global_rect()
-				assert_false(box.intersects(place), "la question cache %d:%d:%d" % [player_index, line, slot])
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var back: Rect2 = screen.slot_view(player_index, Board.Line.BACK, slot).get_global_rect()
+			assert_false(box.intersects(back), "la question cache l'arrière %d:%d" % [player_index, slot])
+			var front: Rect2 = screen.slot_view(player_index, Board.Line.FRONT, slot).get_global_rect()
+			var card := Rect2(front.position + Vector2(ScreenLayout.CARD_IN_SLOT), Vector2(ScreenLayout.CARD_SIZE))
+			# Le joueur affiché (les Batraciens, attaqués) est en bas : le bas de ses cartes reste visible.
+			var kept: Rect2i = ScreenLayout.MINI_STATS_BAND if player_index == BATRACHIANS else ScreenLayout.MINI_COST.merge(ScreenLayout.MINI_RANGE)
+			var visible_part := Rect2(card.position + Vector2(kept.position), Vector2(kept.size))
+			assert_false(box.intersects(visible_part), "la question cache %s du front %d:%d" % [kept, player_index, slot])
 	assert_false(screen.response_panel().is_dimmed(), "le plateau n'est pas assombri")
 	var arrow_index: int = screen.attack_arrow().get_index()
-	assert_eq(arrow_index, screen.response_panel().get_index() + 1, "au-dessus du voile de la question")
+	assert_lt(arrow_index, screen.response_panel().get_index(), "sous la question")
 	assert_lt(arrow_index, screen.deck_order_panel().get_index(), "sous les autres fenêtres")
 
 
@@ -333,6 +376,9 @@ func test_a_new_match_clears_the_arrow() -> void:
 func test_whole_matches_are_played_through_the_screen() -> void:
 	for seed_value: int in PLAYED_SEEDS:
 		screen.start_new_match(seed_value)
+		# T20 : la dernière partie se joue le journal ouvert ; la fin du match le referme.
+		if seed_value == PLAYED_SEEDS[-1]:
+			screen.toggle_log()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		var steps: int = 0
@@ -346,6 +392,7 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_true(screen.game.state.is_over(), "graine %d : la partie se termine" % seed_value)
 		assert_eq(screen.game.state.outcome, MatchState.Outcome.VICTORY)
 		assert_true(screen.is_end_panel_open())
+		assert_false(screen.is_log_open(), "la fenêtre de fin prend l'écran, le journal se referme")
 		assert_eq(screen.end_title_text(), MatchScreen.VICTORY_TITLE, "à deux, le gagnant est devant l'écran")
 		assert_eq(screen.sound_player().current_music(), SoundTable.Sound.VICTORY, "le jingle du gagnant")
 	for result: ActionResult in performed:
@@ -384,13 +431,11 @@ func test_the_menu_button_opens_the_menu() -> void:
 	assert_true(screen.is_menu_open())
 
 
-## L'en-tête dit le scénario, le terrain, la graine et l'adversaire.
+## L'en-tête dit le scénario, puis le terrain et la graine (T20 : deux lignes, comme sur la maquette ;
+## l'adversaire se lit déjà dans le bandeau de phase et sur ses cartes).
 func test_the_header_names_the_match() -> void:
 	var header: String = screen.header().text()
-	assert_string_contains(header, "L'invasion du Grand-Étang")
-	assert_string_contains(header, "Marécage")
-	assert_string_contains(header, "graine %d" % SEED)
-	assert_string_contains(header, "Deux joueurs")
+	assert_eq(header, "L'invasion du Grand-Étang\nMarécage · graine %d" % SEED)
 
 
 func _escape() -> InputEventKey:

@@ -138,7 +138,8 @@ const AMBIENCE_FIREFLIES: Dictionary[String, int] = {"marecage": 14}
 ## de ces zones du décor : la dalle du plateau et la pierre de la zone de résolution
 ## (tools/art/interface/decor_marecage.py : BOARD, RESOLUTION), où elle brouillerait le plateau.
 const AMBIENCE_AREA: Rect2i = ScreenLayout.BOARD_AREA
-const AMBIENCE_EXCLUDED: Array[Rect2i] = [Rect2i(50, 20, 266, 288), Rect2i(323, 120, 70, 86)]
+## (T20 : le plateau recentré, la pierre à sa gauche.)
+const AMBIENCE_EXCLUDED: Array[Rect2i] = [Rect2i(116, 20, 306, 288), Rect2i(23, 120, 70, 86)]
 ## Une luciole dérive lentement autour de sa place, de cette amplitude au plus, à ces fréquences ; sa
 ## place est choisie pour que toute sa dérive reste dans l'ambiance (au plus FIREFLY_PLACE_TRIES essais).
 const FIREFLY_WANDER_PIXELS: float = 5.0
@@ -158,11 +159,10 @@ const FIREFLY_STEPS: Array[int] = [0, 1, 2, 2, 1, 0]
 ## (MIST_BAYER) est fixe à l'écran : quand les volutes avancent, la brume s'épaissit ou s'éclaircit sur
 ## place, sans pixels qui rampent.
 const MARECAGE_MIST: Array[Rect2i] = [
-	Rect2i(316, 72, 162, 50),  # l'étang de droite, au-dessus de la pierre de résolution
-	Rect2i(392, 100, 86, 90),  # l'étang de droite, à droite de la pierre
-	Rect2i(0, 28, 50, 272),  # le chenal de gauche
+	Rect2i(420, 24, 58, 130),  # le chenal de droite, entre la dalle et la berge, en haut
+	Rect2i(420, 150, 58, 150),  # le chenal de droite, en bas
+	Rect2i(0, 28, 116, 272),  # l'eau de gauche, autour de la pierre de résolution
 	Rect2i(0, 300, 119, 60),  # la mare en bas à gauche
-	Rect2i(109, 0, 370, 20),  # l'eau au-dessus du plateau
 ]
 ## Les nappes de chaque terrain : des Rect2i (un Dictionary ne peut pas typer des tableaux typés).
 const AMBIENCE_MIST: Dictionary[String, Array] = {"marecage": MARECAGE_MIST}

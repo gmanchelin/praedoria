@@ -69,13 +69,16 @@ func test_a_healthy_creature_bears_no_marker() -> void:
 	assert_eq(view.status_icons(), [] as Array[String])
 
 
-## Les icônes de statut, de gauche à droite en bas de l'illustration : poison, hémorragie, engagée.
+## Les icônes de statut, de gauche à droite en bas de l'illustration : poison, hémorragie. Engagée, la
+## carte se couche au lieu de porter une icône (T20) ; la carte zoomée, debout, la garde (CardFace).
 func test_the_markers_lead_the_status_icons() -> void:
 	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
 	frog.poisoned = true
 	frog.tapped = true
 	var view: CardView = _shown_in_play(frog)
-	assert_eq(view.status_icons(), [CardView.POISON_MARKER, CardFace.TAPPED_ICON] as Array[String])
+	assert_eq(view.status_icons(), [CardView.POISON_MARKER] as Array[String])
+	assert_true(view.is_lying(), "engagée, elle est couchée")
+	assert_true(view.face().status_icons.has(CardFace.TAPPED_ICON), "la carte zoomée garde l'icône")
 
 
 func test_the_statuses_stay_written_in_full_in_the_text_of_the_card() -> void:
@@ -95,7 +98,45 @@ func test_a_tapped_commander_says_so_on_its_card_and_in_its_text() -> void:
 	view.show_commander(commander, Board.Line.FRONT, MatchFixture.FIRST_PLAYER)
 	assert_string_contains(view.full_text(), "Engagé")
 	assert_eq(view.markers(), "")
-	assert_eq(view.status_icons(), [CardFace.TAPPED_ICON] as Array[String])
+	assert_eq(view.status_icons(), [] as Array[String], "il se couche au lieu de porter une icône")
+	assert_true(view.is_lying())
+
+
+## T20, bible section 6 : une carte engagée se couche, tournée d'un quart de tour dans le sens horaire
+## autour du centre de son emplacement. Couchée (56×40), elle déborde de 6 px de chaque côté, sans
+## toucher le haut ni le bas de l'emplacement ; son survol et son clic la suivent là où elle déborde.
+func test_a_tapped_card_lies_rotated_a_quarter_turn_clockwise() -> void:
+	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var view: CardView = _shown_in_play(frog)
+	assert_false(view.is_lying(), "dégagée, elle est debout")
+	assert_eq(view.card_rect(), Rect2i(ScreenLayout.CARD_IN_SLOT, ScreenLayout.CARD_SIZE))
+	assert_false(view._has_point(Vector2(-3, 30)), "debout, rien hors de l'emplacement")
+	frog.tapped = true
+	view = _shown_in_play(frog)
+	assert_true(view.is_lying())
+	assert_eq(view.card_rect(), Rect2i(-6, 10, 56, 40))
+	assert_true(view._has_point(Vector2(-3, 30)), "couchée, elle se survole là où elle déborde")
+	assert_true(view._has_point(Vector2(47, 30)))
+	# Le quart de tour horaire : le haut de la carte passe à droite, sa gauche en haut.
+	var turn: Transform2D = ScreenLayout.lying_transform()
+	var card: Vector2 = Vector2(ScreenLayout.CARD_IN_SLOT)
+	assert_eq(turn * card, Vector2(50, 10), "le coin haut-gauche de la carte va en haut à droite")
+	assert_eq(turn * (card + Vector2(ScreenLayout.CARD_SIZE)), Vector2(-6, 50), "son coin bas-droite, en bas à gauche")
+	assert_eq(turn * Vector2(ScreenLayout.SLOT_SIZE / 2), Vector2(ScreenLayout.SLOT_SIZE / 2), "autour du centre")
+	assert_eq(ScreenLayout.lying_cell(ScreenLayout.MINI_STATS_BAND), Rect2i(-4, 12, 14, 36), "le bandeau des stats, à gauche")
+
+
+## Un commandant engagé se couche comme une entité : la flèche de l'attaque et les particules suivent
+## la carte couchée.
+func test_a_tapped_commander_lies_too() -> void:
+	var with_commanders := MatchFixture.new("", [], true)
+	var commander: Commander = with_commanders.first.commander_on(Board.Line.BACK)
+	var view := _view()
+	view.show_commander(commander, Board.Line.BACK, MatchFixture.FIRST_PLAYER)
+	assert_false(view.is_lying())
+	commander.tapped = true
+	view.show_commander(commander, Board.Line.BACK, MatchFixture.FIRST_PLAYER)
+	assert_eq(view.card_rect(), Rect2i(ScreenLayout.LYING_CARD_IN_SLOT, ScreenLayout.LYING_CARD_SIZE))
 
 
 ## Zoomé, un commandant engagé a toute sa fenêtre d'illustration assombrie : le fond du portrait comme

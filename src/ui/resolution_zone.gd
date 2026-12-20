@@ -1,8 +1,8 @@
 class_name ResolutionZone
 extends Control
-## La zone de résolution (gabarit) : un emplacement à droite du plateau, où le sort lancé attend sa
-## résolution, et la réponse par-dessus, décalée. Chaque carte a le cadre du peuple de son lanceur ; le
-## survol l'envoie au panneau de droite.
+## La zone de résolution : un emplacement à gauche du plateau, à mi-hauteur entre les deux camps (T20),
+## où le sort lancé attend sa résolution, et la réponse par-dessus, décalée. Chaque carte a le cadre du
+## peuple de son lanceur ; le survol l'envoie au panneau de droite.
 
 ## Une carte de la zone est survolée.
 signal card_hovered(view: CardView)

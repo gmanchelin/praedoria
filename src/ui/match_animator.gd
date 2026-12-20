@@ -378,7 +378,7 @@ func _lunge(attacker: CardInstance, target: CardInstance, step: AnimationStep, a
 	var tween: Tween = sprite.create_tween()
 	tween.tween_method(_place.bind(sprite, home, home + reach), 0.0, 1.0, out).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_method(_place.bind(sprite, home + reach, home), 0.0, 1.0, back).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_announce(AnimationMoment.ATTACK_LUNGE, _card_rect(home), attacker, _owner_in(step, attacker), step)
+	_announce(AnimationMoment.ATTACK_LUNGE, _card_rect_of(sprite, home), attacker, _owner_in(step, attacker), step)
 	if not await _wait(out):
 		return
 	var hit_duration: float = _impact(target, step, amount, generation)
@@ -412,14 +412,14 @@ func _animate_blocked_attack(step: AnimationStep) -> bool:
 	tween.tween_method(_place.bind(sprite, home, home + reach), 0.0, 1.0, out).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_method(_place.bind(sprite, home + reach, home), 0.0, 1.0, back).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var attacker_owner: int = _owner_in(step, _attack_attacker)
-	_announce(AnimationMoment.ATTACK_LUNGE, _card_rect(home), _attack_attacker, attacker_owner, step)
+	_announce(AnimationMoment.ATTACK_LUNGE, _card_rect_of(sprite, home), _attack_attacker, attacker_owner, step)
 	if not await _wait(out):
 		return false
 	var target_sprite: CardView = _copy_of(target_view)
 	target_view.show_empty("")
 	_shake(target_sprite, _queue.seconds(AnimationSettings.HIT_FLASH_SECONDS))
-	_float_text("0", AnimationSettings.MISS_TEXT_COLOR, target_sprite.position)
-	var moment := _moment(AnimationMoment.BLOCKED, _card_rect(target_sprite.position), _attack_target, _owner_in(step, _attack_target), step)
+	_float_text("0", AnimationSettings.MISS_TEXT_COLOR, target_sprite)
+	var moment := _moment(AnimationMoment.BLOCKED, _card_rect_of(target_sprite), _attack_target, _owner_in(step, _attack_target), step)
 	moment.kind = MatchEvents.DamageKind.ATTACK
 	_queue.announce(moment)
 	if not await _wait(maxf(back, _queue.seconds(AnimationSettings.HIT_FLASH_SECONDS))):
@@ -447,8 +447,8 @@ func _impact(target: CardInstance, step: AnimationStep, amount: int, generation:
 	view_now.show_empty("")
 	_flash(sprite, AnimationSettings.HIT_FLASH_COLOR, flash)
 	_shake(sprite, flash)
-	_float_text("-%d" % amount, AnimationSettings.DAMAGE_TEXT_COLOR, sprite.position)
-	var moment := _moment(AnimationMoment.IMPACT, _card_rect(sprite.position), target, _owner_in(step, target), step)
+	_float_text("-%d" % amount, AnimationSettings.DAMAGE_TEXT_COLOR, sprite)
+	var moment := _moment(AnimationMoment.IMPACT, _card_rect_of(sprite), target, _owner_in(step, target), step)
 	moment.amount = amount
 	moment.kind = step.args[4]
 	_queue.announce(moment)
@@ -477,8 +477,8 @@ func _hit(
 		_jolt(sprite, duration)
 	elif moment_name == AnimationMoment.IMPACT:
 		_shake(sprite, duration)
-	_float_text(text, text_color, sprite.position)
-	var moment := _moment(moment_name, _card_rect(sprite.position), target, _owner_in(step, target), step)
+	_float_text(text, text_color, sprite)
+	var moment := _moment(moment_name, _card_rect_of(sprite), target, _owner_in(step, target), step)
 	moment.amount = amount
 	if step.event == &"damage_dealt":
 		moment.kind = step.args[4]
@@ -498,8 +498,8 @@ func _animate_miss(step: AnimationStep) -> void:
 	if view == null:
 		view = _board_view_of(step.args[1])
 	if view != null:
-		_float_text(AnimationSettings.MISS_TEXT, AnimationSettings.MISS_TEXT_COLOR, view.position)
-		_announce(AnimationMoment.ATTACK_MISSED, _card_rect(view.position), target, _owner_in(step, target), step)
+		_float_text(AnimationSettings.MISS_TEXT, AnimationSettings.MISS_TEXT_COLOR, view)
+		_announce(AnimationMoment.ATTACK_MISSED, _card_rect_of(view), target, _owner_in(step, target), step)
 	await _wait(_queue.seconds(AnimationSettings.HIT_FLASH_SECONDS))
 
 
@@ -530,7 +530,7 @@ func _animate_death(step: AnimationStep) -> void:
 	var sprite: CardView = _copy_of(view)
 	_screen.display_frame(step.frame.before_discarding(entity))
 	var duration: float = _queue.seconds(AnimationSettings.DEATH_SECONDS)
-	_announce(AnimationMoment.DEATH_START, _card_rect(sprite.position), entity, player_index, step)
+	_announce(AnimationMoment.DEATH_START, _card_rect_of(sprite), entity, player_index, step)
 	sprite.create_tween().tween_property(sprite, "modulate:a", 0.0, duration)
 	_shake_screen(step)
 	if not await _wait(duration):
@@ -557,7 +557,7 @@ func _animate_status(step: AnimationStep) -> void:
 	var sprite: CardView = _copy_of(view)
 	view.show_empty("")
 	_flash(sprite, tint, duration)
-	_announce(AnimationMoment.STATUS_APPLIED, _card_rect(sprite.position), entity, step.args[0], step)
+	_announce(AnimationMoment.STATUS_APPLIED, _card_rect_of(sprite), entity, step.args[0], step)
 	if not await _wait(duration):
 		return
 	sprite.queue_free()
@@ -614,7 +614,7 @@ func _animate_commander(step: AnimationStep) -> void:
 	var duration: float = _queue.seconds(AnimationSettings.COMMANDER_FLASH_SECONDS)
 	var sprite: CardView = _copy_of(view)
 	_flash(sprite, AnimationSettings.HIT_FLASH_COLOR, duration)
-	_announce(AnimationMoment.COMMANDER_ACTIVATED, _card_rect(view.position), null, player_index, step)
+	_announce(AnimationMoment.COMMANDER_ACTIVATED, _card_rect_of(view), null, player_index, step)
 	if not await _wait(duration):
 		return
 	sprite.queue_free()
@@ -855,9 +855,9 @@ static func _put_at(sprite: CardView, at: Vector2) -> void:
 		sprite.position = at
 
 
-## Un chiffre (ou « Raté ») monte au-dessus de la carte posée à `view_position`.
-func _float_text(text: String, color: Color, view_position: Vector2) -> void:
-	var card_rect: Rect2i = _card_rect(view_position)
+## Un chiffre (ou « Raté ») monte au-dessus de la carte de cette vue, debout ou couchée, là où elle est.
+func _float_text(text: String, color: Color, view: CardView) -> void:
+	var card_rect: Rect2i = _card_rect_of(view)
 	var top: int = card_rect.position.y + roundi(card_rect.size.y * AnimationSettings.FLOATING_TEXT_START_PART)
 	var label := FloatingText.new(text, color, card_rect.position.x + card_rect.size.x / 2, top)
 	add_child(label)
@@ -909,6 +909,14 @@ static func _kill(tween: Tween) -> void:
 ## Le rectangle de la carte (40×56) dans une vue (44×60) posée là.
 static func _card_rect(view_position: Vector2) -> Rect2i:
 	return Rect2i(Vector2i(view_position) + ScreenLayout.CARD_IN_SLOT, ScreenLayout.CARD_SIZE)
+
+
+## Le rectangle de la carte que dessine cette vue, posée à `at` (sa place, par défaut) : debout (40×56)
+## ou couchée (56×40, T20). Les particules et les chiffres suivent la carte couchée.
+static func _card_rect_of(view: CardView, at: Vector2 = Vector2.INF) -> Rect2i:
+	var view_position: Vector2 = view.position if at == Vector2.INF else at
+	var drawn: Rect2i = view.card_rect()
+	return Rect2i(Vector2i(view_position) + drawn.position, drawn.size)
 
 
 func _moment(moment_name: StringName, rect: Rect2i, card: CardInstance, player_index: int, step: AnimationStep) -> AnimationMoment:

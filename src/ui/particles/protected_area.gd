@@ -7,11 +7,12 @@ extends RefCounted
 ## Les zones, toutes tirées de ScreenLayout et grandies de ParticleSettings.PROTECTED_MARGIN :
 ## - sur chaque mini-carte du plateau (commandants, emplacements, deck et défausse) : la case du coût,
 ##   celle de la portée, la rangée des icônes de statut et le bandeau des stats (ou le nombre de cartes
-##   d'une pile) ;
+##   d'une pile) ; pour les commandants et les emplacements, aussi ces cases une fois la carte couchée
+##   (engagée, T20) ;
 ## - la main du joueur (ses cartes, soulevées au survol) ;
 ## - les ressources et le compteur d'objectif de chaque joueur, le bouton de fin de phase, le bandeau de
-##   phase, l'en-tête et le bouton du menu, la consigne (et la question de la réponse qui s'ouvre à sa
-##   place), la zone de résolution et son titre, les noms des lignes et les boutons d'échange ;
+##   phase, l'en-tête et ses boutons du journal et du menu, la consigne et l'aide, la zone de résolution
+##   et son titre, les boutons d'échange ;
 ## - tout le panneau de droite.
 ## Hors de l'écran, tout est protégé. Ce qui est au-dessus du calque des particules (les cartes qui
 ## volent, les chiffres qui montent, la flèche de l'attaque, les fenêtres) n'a pas besoin de zone.
@@ -52,19 +53,24 @@ static func card_cells() -> Array[Rect2i]:
 static func _information_rects() -> Array[Rect2i]:
 	var found: Array[Rect2i] = []
 	var columns: int = RulesConfig.SLOTS_PER_LINE + 2
+	var pile_column: int = columns - 1
 	for row: int in ScreenLayout.ROW_TOPS.size():
 		for column: int in columns:
-			var card: Vector2i = ScreenLayout.board_slot(row, column).position + ScreenLayout.CARD_IN_SLOT
+			var slot: Vector2i = ScreenLayout.board_slot(row, column).position
+			var card: Vector2i = slot + ScreenLayout.CARD_IN_SLOT
 			for cell: Rect2i in card_cells():
 				found.append(Rect2i(card + cell.position, cell.size))
-		found.append_array(_row_label_rects(row))
+				# Le deck et la défausse ne s'engagent jamais.
+				if column != pile_column:
+					var lying: Rect2i = ScreenLayout.lying_cell(cell)
+					found.append(Rect2i(slot + lying.position, lying.size))
 	found.append(_hand_rect())
 	for origin: Vector2i in [ScreenLayout.RESOURCES_TOP_ORIGIN, ScreenLayout.RESOURCES_BOTTOM_ORIGIN]:
 		found.append(Rect2i(origin, ScreenLayout.COUNTERS_SIZE))
-	found.append_array(_swap_button_rects())
+	found.append_array([ScreenLayout.swap_button(0), ScreenLayout.swap_button(2)])
 	found.append_array([
-		ScreenLayout.END_PHASE_BUTTON, ScreenLayout.PHASE_BAND, ScreenLayout.HEADER, ScreenLayout.MENU_BUTTON,
-		ScreenLayout.INSTRUCTION_BOX, ScreenLayout.RESPONSE_WINDOW, ScreenLayout.RIGHT_PANEL,
+		ScreenLayout.END_PHASE_BUTTON, ScreenLayout.PHASE_BAND, ScreenLayout.HEADER, ScreenLayout.LOG_BUTTON,
+		ScreenLayout.MENU_BUTTON, ScreenLayout.INSTRUCTION_BOX, ScreenLayout.HELP_BOX, ScreenLayout.RIGHT_PANEL,
 	])
 	found.append_array(_resolution_rects())
 	return found
@@ -73,32 +79,7 @@ static func _information_rects() -> Array[Rect2i]:
 ## La main du joueur : ses cartes, jusqu'au bas de l'écran, soulevées au survol.
 static func _hand_rect() -> Rect2i:
 	var top: int = ScreenLayout.HAND_BOTTOM_ORIGIN.y - AnimationSettings.HOVER_LIFT_PIXELS
-	return Rect2i(ScreenLayout.HAND_BOTTOM_ORIGIN.x, top, ScreenLayout.HAND_WIDTH, ScreenLayout.SCREEN_SIZE.y - top)
-
-
-## Les mots des noms des lignes posés sur cette rangée, tels que BoardHalf les écrit (centrés dans la
-## colonne de gauche) : ceux des deux lignes, quelle que soit celle de la rangée.
-static func _row_label_rects(row: int) -> Array[Rect2i]:
-	var found: Array[Rect2i] = []
-	for line: Board.Line in BoardHalf.LINE_LABELS:
-		var words: Array = BoardHalf.LINE_LABELS[line]
-		var top: int = ScreenLayout.ROW_TOPS[row] + (ScreenLayout.SLOT_SIZE.y - words.size() * PixelTheme.LINE_HEIGHT) / 2
-		for index: int in words.size():
-			var width: int = ceili(PixelTheme.text_width(words[index]))
-			var left: int = ScreenLayout.ROW_LABEL_X + floori((ScreenLayout.ROW_LABEL_WIDTH - width) / 2.0)
-			found.append(Rect2i(left, top + index * PixelTheme.LINE_HEIGHT, width, PixelTheme.LINE_HEIGHT))
-	return found
-
-
-## Le bouton d'échange des commandants de chaque joueur, entre ses deux rangées (BoardHalf).
-static func _swap_button_rects() -> Array[Rect2i]:
-	var found: Array[Rect2i] = []
-	for upper: int in range(0, ScreenLayout.ROW_TOPS.size(), 2):
-		var upper_bottom: int = ScreenLayout.ROW_TOPS[upper] + ScreenLayout.SLOT_SIZE.y
-		var middle: int = (upper_bottom + ScreenLayout.ROW_TOPS[upper + 1]) / 2
-		var top: int = middle - ScreenLayout.SWAP_BUTTON_SIZE.y / 2
-		found.append(Rect2i(Vector2i(ScreenLayout.SWAP_BUTTON_X, top), ScreenLayout.SWAP_BUTTON_SIZE))
-	return found
+	return Rect2i(ScreenLayout.HAND_BOTTOM_ORIGIN.x, top, ScreenLayout.HAND_BOTTOM_WIDTH, ScreenLayout.SCREEN_SIZE.y - top)
 
 
 ## La zone de résolution, ses cartes posées les unes sur les autres, et son titre au-dessus.
