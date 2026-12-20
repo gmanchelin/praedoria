@@ -88,6 +88,25 @@ func test_a_new_match_forgets_the_hovered_card() -> void:
 	assert_eq(panel.log_text(), "")
 
 
+## Le nom trop long de la carte zoomée défile. L'écran remontre la carte survolée à chaque état du match,
+## plus souvent que la pause du début pendant le tour de l'IA : le même nom continue où il en est, au
+## lieu de repartir du début sans jamais avoir défilé.
+func test_a_long_name_keeps_scrolling_when_the_card_is_shown_again() -> void:
+	var line := ScrollingLine.new()
+	line.size = Vector2(ScreenLayout.BIG_NAME.size)
+	add_child_autofree(line)
+	var long_name: String = "Un nom de carte bien trop long pour son bandeau"
+	line.show_text(long_name)
+	assert_gt(line.overflow(), 0, "le nom dépasse du bandeau")
+	line._process(ScrollingLine.PAUSE_SECONDS + 5 * ScrollingLine.STEP_SECONDS)
+	var offset: int = line.scroll_offset()
+	assert_gt(offset, 0, "le nom a commencé à défiler")
+	line.show_text(long_name)
+	assert_eq(line.scroll_offset(), offset, "le même nom continue où il en est")
+	line.show_text("Un autre nom de carte, lui aussi trop long pour son bandeau")
+	assert_eq(line.scroll_offset(), 0, "un autre nom repart du début")
+
+
 func _assert_in_column(text: Rect2i, actions: Rect2i) -> void:
 	var column: Rect2i = ScreenLayout.BOXES_COLUMN
 	assert_eq(text.position, column.position, "le texte en haut de la colonne")

@@ -24,7 +24,11 @@ func _init() -> void:
 	set_process(false)
 
 
+## Le même texte continue de défiler où il en est : l'écran remontre la carte survolée à chaque état du
+## match, plus souvent que la pause du début (le délai de l'IA).
 func show_text(new_text: String, new_color: Color = PixelTheme.TEXT) -> void:
+	if new_text == text and new_color == color:
+		return
 	text = new_text
 	color = new_color
 	_offset = 0
@@ -45,6 +49,7 @@ func scroll_offset() -> int:
 
 
 func _process(delta: float) -> void:
+	var previous_offset: int = _offset
 	_wait -= delta
 	while _wait <= 0.0:
 		_offset += _direction
@@ -53,7 +58,8 @@ func _process(delta: float) -> void:
 			_offset = clampi(_offset, 0, overflow())
 			_direction = -_direction
 			_wait += PAUSE_SECONDS
-	queue_redraw()
+	if _offset != previous_offset:
+		queue_redraw()
 
 
 func _draw() -> void:
