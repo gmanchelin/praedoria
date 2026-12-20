@@ -4,7 +4,8 @@ extends SceneTree
 ## une créature qui disparaît en fondu, le compteur qui pulse, le poison. À lancer en fenêtre (pas en
 ## headless, qui ne dessine rien), depuis la racine du projet :
 ##   godot --path . -s res://tools/capture_animations.gd -- --dossier=C:/chemin/des/captures
-## Option : --etats=attaque,sort pour ne jouer que ces scènes (voir SCENES).
+## Option : --etats=attaque,sort pour ne jouer que ces scènes (voir SCENES). La scène « partie » (une
+## partie entière contre l'IA, à la vitesse du jeu, plusieurs minutes) ne se joue que si on la demande.
 ##
 ## Chaque scène monte un écran neuf (graine fixe), prépare le plateau, puis joue une action à la vitesse
 ## du jeu. Chaque prise attend un moment des animations (AnimationMoment), puis une part de la durée de
@@ -24,6 +25,13 @@ const MAX_STEPS: int = 400
 const BURST_FRAMES: int = 8
 ## Garde-fou : aucune scène ne dure plus.
 const MAX_SCENE_SECONDS: float = 30.0
+## Le film d'un tour de l'IA : une image tous les tant de secondes.
+const FILM_EVERY_SECONDS: float = 0.1
+## La partie entière : une image tous les tant de secondes, et jamais plus longue que MAX_MATCH_SECONDS.
+const MATCH_SHOT_EVERY_SECONDS: float = 30.0
+const MAX_MATCH_SECONDS: float = 1800.0
+## Les scènes qui ne se jouent que si --etats les nomme.
+const ON_DEMAND_SCENES: Array[String] = ["partie"]
 
 ## Chaque scène : son nom, la méthode qui la joue.
 const SCENES: Array[Array] = [
@@ -32,6 +40,8 @@ const SCENES: Array[Array] = [
 	["ia", "_scene_ai_turn"],
 	["sort", "_scene_spell"],
 	["attaque", "_scene_attack"],
+	["ia_film", "_scene_ai_film"],
+	["partie", "_scene_full_match"],
 ]
 
 var _folder: String = ""
@@ -44,6 +54,11 @@ var _shooting: int = 0
 var _durations: Array[String] = []
 ## Les images prises, enregistrées à la fin de chaque scène : [nom, image].
 var _kept: Array[Array] = []
+## Le film en cours : son préfixe, vide s'il n'y en a pas.
+var _film_prefix: String = ""
+## La partie entière : les écarts entre l'écran et le moteur trouvés quand la file s'est vidée.
+var _mismatches: Array[String] = []
+var _idle_checks: int = 0
 
 
 func _initialize() -> void:
@@ -69,7 +84,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for scene: Array in SCENES:
 		var scene_name: String = scene[0]
-		if not _wanted.is_empty() and not _wanted.has(scene_name):
+		if not _wanted.has(scene_name) and (not _wanted.is_empty() or ON_DEMAND_SCENES.has(scene_name)):
 			continue
 		await call(scene[1])
 		_save_kept()
@@ -181,7 +196,107 @@ func _scene_attack() -> void:
 	_note("fin de tour et poison", began)
 
 
+## Contre l'IA : son premier tour filmé, une image tous les FILM_EVERY_SECONDS (`ia_film_000`…), pour
+## voir chaque action s'animer avant la suivante.
+func _scene_ai_film() -> void:
+	await _new_screen(BIRDS)
+	_screen.start_new_match(SEED)
+	var began: int = Time.get_ticks_msec()
+	_screen.launch_combat()
+	_film("ia_film")
+	await _until(func() -> bool: return not _screen.is_ai_thinking() and not _screen.is_animating())
+	_film_prefix = ""
+	_note("premier tour de l'IA filmé", began)
+
+
+## Contre l'IA, une partie entière à la vitesse du jeu. Le joueur, une IA qui joue par l'écran comme à
+## la souris, joue dès qu'il a la main. À chaque fois que la file se vide, l'écran doit montrer l'état du
+## moteur (plateau, PV, mains, compteurs, zone de résolution, rien qui vole) : les écarts sont listés.
+## La scène finit à la fenêtre de fin ; elle note sa durée, le nombre d'actions et l'issue.
+func _scene_full_match() -> void:
+	await _new_screen(BIRDS)
+	_screen.start_new_match(SEED)
+	_mismatches.clear()
+	_idle_checks = 0
+	_screen.animation_queue().idle.connect(_check_screen_matches_engine)
+	var player := AiPlayer.new(BATRACHIANS)
+	var began: int = Time.get_ticks_msec()
+	var next_shot: float = 0.0
+	var actions: int = 0
+	_screen.launch_combat()
+	while not _screen.is_end_panel_open():
+		var elapsed: float = (Time.get_ticks_msec() - began) / 1000.0
+		if elapsed > MAX_MATCH_SECONDS:
+			printerr("La partie n'a pas fini en %d s (tour %d)." % [MAX_MATCH_SECONDS, _screen.game.state.turn_number])
+			break
+		if elapsed >= next_shot:
+			_keep("partie_%04d" % roundi(elapsed))
+			next_shot += MATCH_SHOT_EVERY_SECONDS
+		var game: Match = _screen.game
+		var free: bool = not _screen.is_animating() and not _screen.is_ai_thinking() and not game.state.is_over()
+		if free and game.awaited_player() == BATRACHIANS:
+			_screen.perform(player.choose_action(game))
+			actions += 1
+		await process_frame
+	await RenderingServer.frame_post_draw
+	_keep("partie_fin")
+	var state: MatchState = _screen.game.state
+	var outcome: String = "nul" if state.outcome == MatchState.Outcome.TIE else "victoire du joueur %d" % state.winner_index
+	_note("partie entière (%d tours, %d actions du joueur, %s, %s, %d vérifications, %d écarts)" % [
+		state.turn_number, actions, outcome, _screen.end_title_text(), _idle_checks, _mismatches.size()
+	], began)
+	for mismatch: String in _mismatches:
+		printerr("  écart : " + mismatch)
+
+
 # --- Outils ----------------------------------------------------------------------------------------
+
+
+## Filme l'écran, une image tous les FILM_EVERY_SECONDS, jusqu'à ce que _film_prefix soit vidé.
+func _film(prefix: String) -> void:
+	_film_prefix = prefix
+	var index: int = 0
+	while _film_prefix == prefix:
+		await RenderingServer.frame_post_draw
+		_keep("%s_%03d" % [prefix, index])
+		index += 1
+		await create_timer(FILM_EVERY_SECONDS).timeout
+
+
+## La file s'est vidée : l'écran doit montrer l'état du moteur. Chaque écart est noté.
+func _check_screen_matches_engine() -> void:
+	if _screen.is_animating() or _screen.game == null:
+		return
+	_idle_checks += 1
+	var game: Match = _screen.game
+	var turn: String = "tour %d" % game.state.turn_number
+	for player: PlayerState in game.state.players:
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			for slot: int in RulesConfig.SLOTS_PER_LINE:
+				var entity: CardInstance = player.board.entity_at(line, slot)
+				var view: CardView = _screen.slot_view(player.index, line, slot)
+				if view.card != entity:
+					_mismatches.append("%s : emplacement %d/%d/%d" % [turn, player.index, line, slot])
+				elif entity != null:
+					var hp: int = CardFace.of(game, entity, player.index, true, null).values.get(CardFace.Stat.HP, -1)
+					if view.face().values.get(CardFace.Stat.HP, -1) != hp:
+						_mismatches.append("%s : PV de %s" % [turn, entity.data.id])
+				if view.modulate.a < 1.0:
+					_mismatches.append("%s : emplacement %d/%d/%d transparent" % [turn, player.index, line, slot])
+		if _screen.hand_views(player.index).size() != player.hand.size():
+			_mismatches.append("%s : main du joueur %d" % [turn, player.index])
+		var objective: Objective = game.objective_of(player.index)
+		var shown: PlayerCounters = _screen.counters(player.index)
+		if objective != null and shown.counter != mini(objective.counter, shown.threshold):
+			_mismatches.append("%s : compteur du joueur %d" % [turn, player.index])
+	if _screen.resolution_views().size() != game.state.resolution_zone.size():
+		_mismatches.append("%s : zone de résolution" % turn)
+	if _screen.phase_bar().band_text_offset != 0:
+		_mismatches.append("%s : bandeau décalé" % turn)
+	for node: Control in _screen.shaken_nodes():
+		if node != _screen.animator() and node.position.y != roundf(node.position.y):
+			_mismatches.append("%s : %s hors de la grille" % [turn, node.name])
+
 
 
 func _new_screen(ai_index: int) -> void:
