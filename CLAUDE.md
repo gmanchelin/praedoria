@@ -137,8 +137,10 @@ l'eau, la zone de résolution à sa gauche à mi-hauteur entre les camps, la con
 l'aide en dessous, les compteurs de chaque joueur à gauche de son côté, la main de l'IA et l'en-tête en
 haut, la main du joueur en bas. Les fenêtres de décision (répondre ou passer, le Têtard du terrain :
 Accepter, puis l'emplacement ; Refuser, le même passe que le bouton du bas) s'ouvrent au milieu du
-plateau, compactes, sans l'assombrir : la souris passe autour d'elles (on survole encore les cartes),
-mais leurs clics sur le plateau ne jouent rien. Une carte engagée est couchée, tournée d'un quart de
+plateau une fois la file d'animations vide, compactes, sans l'assombrir : la souris passe autour
+d'elles (on survole encore les cartes), mais tant qu'elles attendent, seuls leurs boutons décident (le
+plateau, les mains, la liste des actions à droite et le bouton du bas ne jouent rien ; le journal, le
+menu et la défausse à regarder restent libres). Une carte engagée est couchée, tournée d'un quart de
 tour dans le sens horaire (`CardView.is_lying`, `ScreenLayout.lying_transform`) : animations,
 flèche d'attaque et particules suivent son rectangle couché (`CardView.card_rect`).
 
@@ -149,8 +151,9 @@ n'est pas un multiple) et revient à la fenêtre (`window_mode.gd`). Ses autres 
 `resolution_zone.gd` (zone de résolution), `match_header.gd` (en-tête, et ses deux boutons carrés à
 icône : le journal et le menu), `text_box.gd` (boîte de texte qui défile par lignes entières), les
 fenêtres `modal_panel.gd`, `discard_panel.gd`, `deck_order_panel.gd`, `log_panel.gd` (le journal du
-combat en entier ; Échap le referme avant d'ouvrir le menu). Les cartes : `card_view.gd` (mini-carte 40×56 dans son
-emplacement 44×60), `big_card_view.gd` (carte zoomée 120×168), `card_face.gd` (ce qu'une carte montre :
+combat en entier ; Échap le referme avant d'ouvrir le menu, la fin du match aussi). Les cartes :
+`card_view.gd` (mini-carte 40×56 dans son emplacement 44×60), `big_card_view.gd` (carte zoomée
+120×168), `card_face.gd` (ce qu'une carte montre :
 cadre, coût, stats et leur couleur, icônes de statut) et `card_text.gd` (son texte complet, pour le
 panneau de droite).
 

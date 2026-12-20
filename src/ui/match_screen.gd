@@ -28,10 +28,14 @@ extends Control
 ## match, menu…) et le tour de l'IA.
 ##
 ## Les fenêtres de décision (la question de la réponse, le Têtard que propose le terrain) s'ouvrent au
-## milieu du plateau : la souris passe autour d'elles (on survole encore les cartes pour les lire), mais
-## l'écran ignore les clics sur le plateau et les mains tant qu'elles sont ouvertes. Le Têtard se
-## propose par « Accepter » (le joueur choisit ensuite son emplacement, comme avant) ou « Refuser » (le
-## même passe que le bouton du bas).
+## milieu du plateau, après les animations : la souris passe autour d'elles (on survole encore les
+## cartes pour les lire), mais tant qu'elles attendent, seuls leurs boutons répondent à la décision :
+## les clics sur le plateau, les mains et la défausse ouverte ne jouent rien, la liste des actions à
+## droite est vide et le bouton du bas est grisé. Restent libres ce qui ne joue rien : le survol, ouvrir
+## une défausse pour la regarder, le journal, le menu (Échap). « Répondre » ferme la question : le joueur
+## choisit son sort rapide comme avant (surbrillance, liste à droite, « Passer » en bas). Le Têtard se
+## propose par « Accepter » (le joueur choisit ensuite son emplacement, comme avant, ou le refuse par le
+## bouton du bas) ou « Refuser » (le même passe que le bouton du bas).
 ##
 ## Le clavier : Échap annule les éléments choisis ou ferme la fenêtre ouverte (le journal d'abord), sinon
 ## ouvre le menu ; F11 passe du plein écran à la fenêtre (WindowMode). Le clic droit annule aussi. La
@@ -79,6 +83,32 @@ const RESPONSE_BUTTON_SIZE: Vector2i = Vector2i(72, 20)
 ## Le Têtard que propose le terrain (GDD, Terrain : Marécage) : la question, avec le nom du terrain.
 const TOKEN_QUESTION: String = "Le %s vous propose un Têtard. Acceptez-le pour choisir son emplacement, ou refusez-le."
 const TOKEN_BUTTONS: Array[String] = ["Accepter", "Refuser"]
+## L'aide, tant qu'une fenêtre de décision attend sa réponse.
+const DECISION_WINDOW_HINT: String = "Répondez à la question au milieu du plateau."
+## La consigne (ce que le moteur attend), avec le nom du peuple qui décide. Le joueur la lit pour agir :
+## contre l'IA, chacune tient dans sa boîte étroite, à gauche du plateau, sans défiler (T20, vérifié par
+## test_match_screen_windows avec les noms les plus longs). La réponse n'y redit pas l'attaque : la
+## question du milieu du plateau la dit avec les places, puis la flèche la montre et le journal la nomme.
+const INSTRUCTION_COMBAT: String = "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase."
+const INSTRUCTION_MAIN: String = (
+	"%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase."
+)
+const INSTRUCTION_RESPOND: String = "%s peut répondre avec un sort rapide, ou passer."
+const INSTRUCTION_PHASE_WINDOW: String = "%s peut jouer un sort rapide, ou passer."
+## Le Têtard du terrain : proposé dans sa fenêtre (le peuple, puis le terrain), puis accepté.
+const INSTRUCTION_TOKEN_OFFERED: String = "%s : acceptez ou refusez le Têtard du %s."
+const INSTRUCTION_TOKEN_PLACE: String = "%s : choisissez l'emplacement du Têtard, ou refusez-le."
+## L'attaquant (son nom et sa place), puis le peuple qui choisit.
+const INSTRUCTION_NEW_TARGET: String = "L'attaque de %s est rejouée : %s choisit sa cible, ou y renonce."
+const INSTRUCTION_HAND_DISCARD: String = "%s défausse jusqu'à %d cartes en main : encore %d."
+const INSTRUCTION_EFFECT_DISCARD: String = "%s choisit la carte à défausser."
+const INSTRUCTION_DECK_ORDER: String = (
+	"%s remet les cartes regardées sur son deck : choisissez leur ordre dans la fenêtre."
+)
+## Contre l'IA, pendant son délai, puis le temps de ses animations.
+const INSTRUCTION_AI_THINKING: String = "%s réfléchit…"
+const INSTRUCTION_AI_PLAYED: String = "%s a joué."
+const INSTRUCTION_OVER: String = "Le match est terminé."
 ## Le titre de la fenêtre de fin de match, en grand (Jacquard 12).
 const VICTORY_TITLE: String = "Victoire"
 const DEFEAT_TITLE: String = "Défaite"
@@ -751,7 +781,7 @@ func _play_ai(delay_spent: bool) -> void:
 	if played > 0 and not _ai_thinking:
 		# Elle ne réfléchit plus : le temps de ses animations, la consigne le dit, sans dire encore ce que
 		# le moteur attend ensuite.
-		_phase_bar.show_instruction("%s a joué." % _names[ai_player_index])
+		_phase_bar.show_instruction(INSTRUCTION_AI_PLAYED % _names[ai_player_index])
 	_play_queue()
 
 
@@ -1090,7 +1120,7 @@ func _update_highlights() -> void:
 	# Une fenêtre de décision attend sa réponse : les clics sur le plateau et la main ne jouent rien, rien
 	# n'y est donc en surbrillance (la main reste éclaircie là où une carte peut servir).
 	var framed: Dictionary[String, bool] = clickable
-	if _is_response_asked() or _is_token_asked():
+	if _is_decision_asked():
 		framed = {}
 	for view: CardView in keyed_views:
 		view.set_highlight(_highlight_of(view.key, framed))
@@ -1152,6 +1182,9 @@ func _update_bar() -> void:
 		_phase_bar.show_instruction(_instruction())
 	_phase_bar.show_notice(_notice)
 	_phase_bar.show_buttons(picker, game)
+	# Une fenêtre de décision attend sa réponse : ses boutons seuls y répondent.
+	if _is_decision_asked():
+		_phase_bar.disable_buttons()
 
 
 ## Ce que le moteur attend, en une phrase. Pendant le délai de l'IA, rien ne dit si le moteur
@@ -1159,45 +1192,33 @@ func _update_bar() -> void:
 func _instruction() -> String:
 	if ai != null and not game.state.is_over():
 		if _ai_thinking:
-			return "%s réfléchit…" % _names[ai_player_index]
+			return INSTRUCTION_AI_THINKING % _names[ai_player_index]
 		if game.awaited_player() == ai_player_index:
 			return _ai_failure
 	var who: String = _names[viewer_index]
 	match game.awaited_decision():
 		MatchState.Decision.PLAY:
 			if game.state.phase == MatchState.Phase.COMBAT:
-				return "%s : attaquez, changez de ligne, activez un artéfact ou terminez la phase." % who
-			return "%s : invoquez, lancez un sort, activez une capacité ou un commandant, ou terminez la phase." % who
+				return INSTRUCTION_COMBAT % who
+			return INSTRUCTION_MAIN % who
 		MatchState.Decision.RESPOND:
-			# L'attaque est dite dans la fenêtre de la question, quand elle est ouverte.
-			var attack: String = "" if _is_response_asked() else _pending_attack_text()
-			if attack != "":
-				return "%s : %s peut répondre avec un sort rapide, ou passer." % [attack, who]
-			return "%s peut répondre avec un sort rapide, ou passer." % who
+			return INSTRUCTION_RESPOND % who
 		MatchState.Decision.PHASE_WINDOW:
-			return "%s peut jouer un sort rapide, ou passer." % who
+			return INSTRUCTION_PHASE_WINDOW % who
 		MatchState.Decision.TERRAIN_TOKEN:
 			# Seul un terrain propose un jeton : il y en a donc un.
 			if _is_token_asked():
-				return "Le %s propose un Têtard à %s : acceptez-le ou refusez-le." % [
-					_factory.terrain.display_name, who
-				]
-			return "Le %s propose un Têtard à %s : choisissez son emplacement, ou refusez-le." % [
-				_factory.terrain.display_name, who
-			]
+				return INSTRUCTION_TOKEN_OFFERED % [who, _factory.terrain.display_name]
+			return INSTRUCTION_TOKEN_PLACE % who
 		MatchState.Decision.NEW_ATTACK_TARGET:
-			return "L'attaque de %s est rejouée : %s choisit sa nouvelle cible, ou y renonce." % [
-				ActionLabels.entity_name(game, game.pending_attacker(), viewer_index), who
-			]
+			return INSTRUCTION_NEW_TARGET % [ActionLabels.entity_name(game, game.pending_attacker(), viewer_index), who]
 		MatchState.Decision.HAND_DISCARD:
-			return "%s défausse jusqu'à %d cartes en main : encore %d." % [
-				who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()
-			]
+			return INSTRUCTION_HAND_DISCARD % [who, RulesConfig.MAX_HAND_SIZE, game.pending_hand_discards()]
 		MatchState.Decision.EFFECT_DISCARD:
-			return "%s choisit la carte à défausser." % who
+			return INSTRUCTION_EFFECT_DISCARD % who
 		MatchState.Decision.DECK_ORDER:
-			return "%s remet les cartes regardées sur son deck : choisissez leur ordre dans la fenêtre." % who
-	return "Le match est terminé."
+			return INSTRUCTION_DECK_ORDER % who
+	return INSTRUCTION_OVER
 
 
 ## Que cliquer, sous la consigne, et les actions à choisir, dans le panneau de droite.
@@ -1214,9 +1235,9 @@ func _update_choices() -> void:
 		listed = picker.candidates()
 		# Court : la consigne est au-dessus, dans la même boîte, et « Annuler » est sur le bouton.
 		hint = "Cliquez une cible en surbrillance, ou recliquez l'élément choisi pour valider."
-	elif _is_response_asked() or _is_token_asked():
-		listed = picker.actions
-		hint = "Répondez à la question au milieu du plateau, ou choisissez à droite."
+	elif _is_decision_asked():
+		# Avant « Répondre » ou « Accepter », rien d'autre ne décide : ni la liste, ni le plateau.
+		hint = DECISION_WINDOW_HINT
 	elif LISTED_DECISIONS.has(game.awaited_decision()):
 		listed = picker.actions
 		hint = "Cliquez un élément en surbrillance, ou choisissez à droite."
@@ -1245,6 +1266,9 @@ func _update_panels() -> void:
 			_end_label.text = "Match nul : c'est un bug à étudier (graine %d)." % seed_value
 		if not _end_shown:
 			_end_shown = true
+			# Le journal, au-dessus des autres fenêtres, cacherait la fin : il se rouvre ensuite (« Voir le
+			# plateau »).
+			_log_panel.close()
 			_transition.dissolve(_queue.seconds(ParticleSettings.END_TRANSITION_SECONDS))
 			_end_panel.open()
 		return
@@ -1272,6 +1296,12 @@ func _is_token_asked() -> bool:
 		game.awaited_decision() == MatchState.Decision.TERRAIN_TOKEN and not _ai_thinking
 		and game.awaited_player() == viewer_index and not _token_accepted
 	)
+
+
+## Une fenêtre de décision attend la réponse du joueur affiché (elle s'ouvre dès que la file
+## d'animations est vide) : la question de la réponse ou le Têtard du terrain.
+func _is_decision_asked() -> bool:
+	return _is_response_asked() or _is_token_asked()
 
 
 ## Le terrain propose son Têtard au joueur affiché : la question s'ouvre au milieu du plateau, jusqu'à ce
@@ -1351,6 +1381,9 @@ func _on_view_clicked(view: CardView) -> void:
 
 func _on_discard_card_clicked(view: CardView) -> void:
 	_discard_panel.close()
+	# Ouverte sous une fenêtre de décision, la défausse se regarde seulement.
+	if is_decision_window_open():
+		return
 	click_key(view.key)
 
 

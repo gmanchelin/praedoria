@@ -94,16 +94,69 @@ func test_nothing_is_highlighted_while_the_tadpole_window_waits() -> void:
 ## après « Accepter », elles disent de choisir l'emplacement.
 func test_the_instruction_follows_the_tadpole_window() -> void:
 	var birds: String = "Peuple des Prédateurs Aériens"
-	assert_eq(screen.instruction_text(), "Le Marécage propose un Têtard à %s : acceptez-le ou refusez-le." % birds)
-	assert_eq(
-		screen.phase_bar().hint_text(), "Répondez à la question au milieu du plateau, ou choisissez à droite."
-	)
+	assert_eq(screen.instruction_text(), "%s : acceptez ou refusez le Têtard du Marécage." % birds)
+	assert_eq(screen.phase_bar().hint_text(), "Répondez à la question au milieu du plateau.")
 	_press(screen.token_panel(), "Accepter")
-	assert_eq(
-		screen.instruction_text(),
-		"Le Marécage propose un Têtard à %s : choisissez son emplacement, ou refusez-le." % birds
-	)
+	assert_eq(screen.instruction_text(), "%s : choisissez l'emplacement du Têtard, ou refusez-le." % birds)
 	assert_eq(screen.phase_bar().hint_text(), "Cliquez un élément en surbrillance, ou choisissez à droite.")
+
+
+## Avant « Accepter », rien d'autre que la fenêtre ne décide du Têtard : la liste des actions à droite
+## est vide (aucun emplacement n'y est proposé) et le bouton du bas est grisé. Après « Accepter », la
+## liste propose les emplacements et le refus, et le bouton du bas refuse.
+func test_before_accepting_only_the_window_decides_the_tadpole() -> void:
+	assert_true(screen.is_token_question_open())
+	assert_eq(screen.side_panel().choice_buttons().size(), 0, "aucun emplacement proposé à droite")
+	assert_true(screen.phase_bar().button().disabled, "le bouton du bas attend la fenêtre")
+	screen.phase_bar().button().pressed.emit()
+	assert_true(performed.is_empty())
+	_press(screen.token_panel(), "Accepter")
+	var listed: Array[String] = []
+	for button: Button in screen.side_panel().choice_buttons():
+		listed.append(button.text)
+	assert_eq(listed.size(), screen.picker.actions.size(), "les emplacements et le refus, à droite")
+	assert_false(screen.phase_bar().button().disabled)
+	assert_eq(screen.phase_bar().button().text, "Refuser")
+
+
+## Ouverte sous une fenêtre de décision, la défausse se regarde : un clic sur une de ses cartes ne joue
+## rien.
+func test_a_card_of_a_discard_opened_under_a_window_plays_nothing() -> void:
+	var discard: CardView = screen.board_half(BIRDS).discard_view()
+	discard.clicked.emit(discard)
+	var view := CardView.new(null)
+	view.key = ActionKeys.PASS_BUTTON
+	screen.discard_panel().card_clicked.emit(view)
+	view.free()
+	assert_true(performed.is_empty(), "rien ne se joue")
+	assert_true(screen.is_token_question_open(), "la question attend toujours")
+
+
+## Contre l'IA, chaque consigne tient dans sa boîte sans défiler : le joueur la lit pour agir. Les noms
+## les plus longs du match : le peuple du joueur, son terrain, sa créature la plus longue à nommer, à la
+## place la plus longue (« arrière 3 »).
+func test_every_instruction_against_the_ai_fits_its_box() -> void:
+	var human: String = "Peuple du Grand-Étang"
+	var longest: String = ""
+	for card: CardData in CardLoader.new().load_file("res://data/deck_batrachians.csv"):
+		if card.card_type != CardData.CardType.SPELL and card.display_name.length() > longest.length():
+			longest = card.display_name
+	var attacker: String = "%s (%s)" % [longest, ActionLabels.place_name(BoardPlace.new(Board.Line.BACK, 2))]
+	var instructions: Array[String] = [
+		MatchScreen.INSTRUCTION_COMBAT % human, MatchScreen.INSTRUCTION_MAIN % human,
+		MatchScreen.INSTRUCTION_RESPOND % human, MatchScreen.INSTRUCTION_PHASE_WINDOW % human,
+		MatchScreen.INSTRUCTION_TOKEN_OFFERED % [human, "Marécage"], MatchScreen.INSTRUCTION_TOKEN_PLACE % human,
+		MatchScreen.INSTRUCTION_NEW_TARGET % [attacker, human],
+		MatchScreen.INSTRUCTION_HAND_DISCARD % [human, RulesConfig.MAX_HAND_SIZE, 9],
+		MatchScreen.INSTRUCTION_EFFECT_DISCARD % human, MatchScreen.INSTRUCTION_DECK_ORDER % human,
+		MatchScreen.INSTRUCTION_AI_THINKING % "Peuple des Prédateurs Aériens",
+		MatchScreen.INSTRUCTION_AI_PLAYED % "Peuple des Prédateurs Aériens", MatchScreen.INSTRUCTION_OVER,
+	]
+	var box: TextBox = screen.phase_bar().instruction_box()
+	var margins := Vector2i(box.get_theme_stylebox("panel").get_minimum_size())
+	var text_size: Vector2i = ScreenLayout.INSTRUCTION_BOX.size - margins
+	for instruction: String in instructions:
+		assert_lte(PixelTheme.wrapped_height(instruction, text_size.x), text_size.y, instruction)
 
 
 ## Après « Accepter », le bouton du bas refuse encore le Têtard.
