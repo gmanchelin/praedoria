@@ -80,12 +80,17 @@ static var _title: Font = null
 static var _theme: Theme = null
 
 
-## La police du texte : m5x7, complétée par monogram extended, les lignes serrées à 11 px.
+## La police du texte : m5x7, complétée par monogram extended, les lignes serrées à 11 px. Le secours
+## est serré comme elle : une ligne qui contient un de ses signes (’ – …) fait aussi 11 px, et les lignes
+## d'une boîte de texte restent sur leur grille.
 static func body_font() -> Font:
 	if _body == null:
+		var fallback := FontVariation.new()
+		fallback.base_font = load(FALLBACK_FONT_PATH) as Font
+		fallback.spacing_top = BODY_SPACING_TOP
 		_body = FontVariation.new()
 		_body.base_font = load(BODY_FONT_PATH) as Font
-		_body.fallbacks = [load(FALLBACK_FONT_PATH) as Font]
+		_body.fallbacks = [fallback]
 		_body.spacing_top = BODY_SPACING_TOP
 	return _body
 

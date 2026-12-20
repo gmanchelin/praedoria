@@ -29,6 +29,7 @@ option par défaut, et attendre la validation avant de coder la règle.
   Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
 - Lancer le match du POC : `godot --path .` (le joueur, les Batraciens, contre l'IA, les Oiseaux).
+  Le jeu s'ouvre dans une fenêtre de 1280×720, centrée ; F11 ou le menu (Échap) passe en plein écran.
   À deux sur le même écran : `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ;
   pour rejouer une partie : `godot --path . -- --seed=1234`.
 - Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
@@ -47,9 +48,10 @@ option par défaut, et attendre la validation avant de coder la règle.
   `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
 - Captures de l'écran (contrôle visuel, sans souris) : `godot --path . -s res://tools/capture_ecran.gd --
   --dossier=C:/chemin/vers/dossier` (option `--etats=debut,survol,…` pour n'en prendre que
-  certains). Elle joue des situations types (début, survol, texte long, statuts, attaque, réponse,
-  choix, défausse, fenêtre du Grand-Duc, fin, avant-combat) et enregistre chacune en 640×360 et en ×3
-  (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless`.
+  certains). Elle joue des situations types (avant-combat, début, milieu de partie, survol, texte long,
+  statuts, attaque, réponse, choix, défausse, fenêtre du Grand-Duc, fin, menu Échap avec les volumes) et
+  enregistre chacune en 640×360 et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran :
+  pas de `--headless` (sa fenêtre s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
   l'écran en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison),
@@ -91,7 +93,8 @@ data/        Cartes (CSV), scénarios
   images/    Images du jeu, retrouvées par leur nom (docs/ART.md, sections 2 et 7)
   audio/     Musiques et jingles (.ogg), bruitages (sfx/*.wav), crédits de chaque fichier (CREDITS.md)
 tests/       Tests GUT, un fichier par module du moteur
-tools/       Outils de développement (captures de l'écran ; audio/ : fabriquer et mesurer les sons)
+tools/       Outils de développement : captures de l'écran et des animations ; art/ : les scripts
+             qui dessinent les images (README.md) ; audio/ : fabriquer et mesurer les sons
 docs/        GDD.md, TICKETS.md, ART.md
 ```
 
@@ -124,7 +127,9 @@ l'écran garde le match, la sélection, les fenêtres et le tour de l'IA. Tout �
 la file d'animations.
 
 L'écran est en pixel art (T14) : 640×360 pixels natifs, agrandis d'un facteur entier par Godot
-(`project.godot` : stretch `viewport`, `integer`, filtre `Nearest`). Ses autres zones :
+(`project.godot` : stretch `viewport`, `integer`, filtre `Nearest`). Le jeu s'ouvre dans une fenêtre de
+1280×720 (×2), centrée ; F11 ou le menu passe en plein écran (×3 en 1080p, bandes noires si l'écran
+n'est pas un multiple) et revient à la fenêtre (`window_mode.gd`). Ses autres zones :
 `resolution_zone.gd` (zone de résolution), `match_header.gd` (en-tête et bouton Menu),
 `text_box.gd` (boîte de texte qui défile par lignes entières), les fenêtres `modal_panel.gd`,
 `discard_panel.gd`, `deck_order_panel.gd`. Les cartes : `card_view.gd` (mini-carte 40×56 dans son
@@ -137,10 +142,12 @@ panneau de droite).
 - **Les images sont des données** : `image_library.gd` (`ImageLibrary`) les retrouve par leur nom dans
   `data/images/` (cadres, dos, icônes, compteurs, décor, `cartes/<id>.png`, `portraits/<id>.png`…).
   Une image qui manque est remplacée par une image provisoire de la bonne taille, dessinée par
-  `placeholder_art.gd` ; un PNG déposé et pas encore importé se lit quand même.
+  `placeholder_art.gd` ; un PNG déposé et pas encore importé se lit quand même, mais un PNG déjà importé
+  puis redessiné garde son ancienne image tant que `godot --headless --path . --import` n'a pas tourné.
 - **Les polices** (`pixel_theme.gd`, `PixelTheme`, qui construit aussi le thème des contrôles) : m5x7
-  pour le texte, monogram extended en secours, Jacquard 12 pour les grands titres, toujours à leur
-  taille native (16 px, 21 px). Une ligne de texte fait 11 px.
+  pour le texte, monogram extended en secours (’ – — … −, serrée comme m5x7), Jacquard 12 pour les
+  grands titres, toujours à leur taille native (16 px, 21 px). Une ligne de texte fait 11 px, même
+  quand elle contient un signe du secours.
 
 Les animations (T15). Le moteur résout tout d'un coup ; l'écran rejoue ses événements un par un :
 

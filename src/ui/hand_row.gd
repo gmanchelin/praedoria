@@ -20,6 +20,8 @@ var _face_up: bool = false
 ## Les cartes de la main affichée, dans l'ordre, même face cachée : la file d'animations y retrouve la
 ## place d'une carte qui part (T15). Elles ne sont jamais montrées.
 var _cards: Array[CardInstance] = []
+## La file d'animations de l'écran : le soulèvement des cartes au survol suit son échelle de temps.
+var animation_queue: AnimationQueue = null
 
 
 ## `glossary` donne le texte des races et des traits des cartes.
@@ -49,6 +51,7 @@ func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 	for index: int in count:
 		var view: CardView = _views[index]
 		view.lift_on_hover = face_up
+		view.lift_queue = animation_queue
 		if face_up:
 			view.show_card(game, player.hand[index], player.index, false)
 			view.key = ActionKeys.card(player.hand[index])

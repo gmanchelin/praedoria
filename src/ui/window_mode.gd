@@ -1,8 +1,9 @@
 class_name WindowMode
 extends RefCounted
-## Le jeu se lance en plein écran (project.godot) ; F11 passe en fenêtre de 1280×720 (l'écran de
-## 640×360 agrandi ×2), et revient au plein écran. L'image s'agrandit toujours d'un facteur entier, avec
-## des bandes noires autour si l'écran n'est pas un multiple de 640×360.
+## Le jeu se lance dans une fenêtre de 1280×720 centrée (project.godot : l'écran de 640×360 agrandi
+## ×2) ; F11 passe en plein écran (×3 en 1080p), et revient à la fenêtre de 1280×720, recentrée.
+## L'image s'agrandit toujours d'un facteur entier, avec des bandes noires autour si la fenêtre ou
+## l'écran n'est pas un multiple de 640×360.
 
 const WINDOWED_SIZE: Vector2i = Vector2i(1280, 720)
 

@@ -155,11 +155,13 @@ func animate(step: AnimationStep) -> void:
 # --- Cartes qui volent -------------------------------------------------------------------------------
 
 
-## Du deck à la main : face visible pour le joueur affiché, de dos pour l'autre.
+## Du deck à la main : face visible pour le joueur affiché, de dos pour l'autre. Le deck compte une
+## carte de moins dès qu'elle s'envole ; la main la reçoit à l'arrivée.
 func _animate_draw(step: AnimationStep) -> void:
 	var player_index: int = step.args[0]
 	var card: CardInstance = step.args[1]
 	var hand: Array[CardInstance] = step.frame.state.players[player_index].hand
+	_screen.board_half(player_index).show_deck(_screen.game, step.frame.state.players[player_index])
 	var face_up: bool = player_index == _screen.viewer_index
 	var dealing: bool = step.frame.state.phase == MatchState.Phase.NOT_STARTED
 	var duration: float = _queue.seconds(AnimationSettings.DEAL_SECONDS if dealing else AnimationSettings.DRAW_SECONDS)

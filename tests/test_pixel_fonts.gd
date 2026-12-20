@@ -53,7 +53,18 @@ func test_the_body_font_falls_back_on_monogram() -> void:
 	var body: FontVariation = PixelTheme.body_font() as FontVariation
 	assert_eq(body.base_font.resource_path, PixelTheme.BODY_FONT_PATH)
 	assert_eq(body.fallbacks.size(), 1)
-	assert_eq(body.fallbacks[0].resource_path, PixelTheme.FALLBACK_FONT_PATH)
+	var fallback: FontVariation = body.fallbacks[0] as FontVariation
+	assert_not_null(fallback, "le secours est serré comme la police du texte")
+	if fallback != null:
+		assert_eq(fallback.base_font.resource_path, PixelTheme.FALLBACK_FONT_PATH)
+
+
+## Une ligne qui contient un signe du secours (’ – — … −) fait 11 px comme les autres : les lignes d'une
+## boîte de texte restent sur leur grille, la dernière n'est pas rognée.
+func test_a_line_with_a_fallback_sign_is_as_tall_as_the_others() -> void:
+	for text: String in ["l’étang", "Oiseau – Armée", "a — b", "Il réfléchit…", "−1"]:
+		assert_eq(PixelTheme.wrapped_height(text, 300.0), PixelTheme.LINE_HEIGHT, text)
+	assert_eq(PixelTheme.wrapped_height("Batracien –\nPacifistes\nArmée", 300.0), 3 * PixelTheme.LINE_HEIGHT)
 
 
 ## Chaque caractère des données (cartes, scénarios, commandants…) et des textes du code existe dans

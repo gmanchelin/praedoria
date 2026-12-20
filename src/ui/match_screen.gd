@@ -672,6 +672,10 @@ func _play_ai(delay_spent: bool) -> void:
 			_stop_ai("« %s » refusée (%s)" % [ActionLabels.of(action, game), result.reason])
 			break
 		spent = spent and not seen
+	if played > 0 and not _ai_thinking:
+		# Elle ne réfléchit plus : le temps de ses animations, la consigne le dit, sans dire encore ce que
+		# le moteur attend ensuite.
+		_phase_bar.show_instruction("%s a joué." % _names[ai_player_index])
 	_play_queue()
 
 
@@ -1034,8 +1038,8 @@ func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView
 
 
 ## Pendant les animations, le bandeau montre la phase de l'image affichée (display_frame), et la consigne
-## reste celle d'avant l'action (ou dit que l'IA réfléchit) : elle ne dit pas l'état du moteur avant son
-## heure (le match fini, la main rendue au joueur).
+## reste celle d'avant l'action (ou dit que l'IA réfléchit, puis qu'elle a joué) : elle ne dit pas l'état
+## du moteur avant son heure (le match fini, la main rendue au joueur).
 func _update_bar() -> void:
 	var state: MatchState = game.state
 	var animating: bool = is_animating()
@@ -1098,7 +1102,7 @@ func _update_choices() -> void:
 	if game.state.is_over():
 		pass # La consigne le dit déjà.
 	elif _ai_thinking:
-		hint = "%s réfléchit…" % _names[ai_player_index]
+		pass # La consigne dit déjà que l'IA réfléchit.
 	elif is_animating():
 		pass # Le temps des animations, rien à cliquer.
 	elif not picker.selected.is_empty():
@@ -1330,6 +1334,8 @@ func _build_layout() -> void:
 	_queue.moment_reached.connect(_on_animation_moment)
 	_queue.moment_reached.connect(_particles.on_moment)
 	add_child(_queue)
+	for hand: HandRow in _hand_rows:
+		hand.animation_queue = _queue
 	_animator = MatchAnimator.new(self, _queue, _glossary)
 	add_child(_animator)
 	_side_panel = SidePanel.new(_glossary)

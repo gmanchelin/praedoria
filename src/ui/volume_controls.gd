@@ -1,15 +1,18 @@
 class_name VolumeControls
 extends VBoxContainer
 ## Les volumes, dans le menu (Échap) : une ligne par bus, « Musique » et « Effets », avec un bouton
-## « − », le niveau (7/10) et un bouton « + ». Les boutons ont la taille des autres boutons du menu ;
+## « - », le niveau (7/10) et un bouton « + ». Les boutons ont la taille des autres boutons du menu ;
 ## un cran est un clic (SoundPlayer, AudioSettings).
 
 const BUS_LABELS: Dictionary[SoundPlayer.Bus, String] = {
 	SoundPlayer.Bus.MUSIC: "Musique", SoundPlayer.Bus.EFFECTS: "Effets",
 }
-const DOWN_TEXT: String = "−"
+## Le trait d'union de m5x7, comme le « + » : le signe moins (−) n'y est pas, la police de secours le
+## dessinerait autrement.
+const DOWN_TEXT: String = "-"
 const UP_TEXT: String = "+"
-## Une ligne fait la largeur des boutons du menu (150 px) : nom, « − », niveau, « + ».
+## Une ligne tient dans la largeur des boutons du menu (150 px), centrée : nom, « - », niveau, « + ». Le
+## nom ne colle pas au bord de la fenêtre.
 const NAME_WIDTH: int = 54
 const STEP_BUTTON_SIZE: Vector2i = Vector2i(18, 18)
 const LEVEL_WIDTH: int = 36
@@ -59,6 +62,7 @@ func up_button(bus: SoundPlayer.Bus) -> Button:
 func _add_row(bus: SoundPlayer.Bus) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", SEPARATION)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
 	var name_label := Label.new()
 	name_label.text = BUS_LABELS[bus]
