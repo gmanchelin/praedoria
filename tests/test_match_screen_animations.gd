@@ -429,6 +429,10 @@ func test_a_new_match_stops_the_animations() -> void:
 	await wait_seconds(0.3)
 	assert_false(screen.is_animating())
 	assert_false(screen.picker.actions.is_empty())
+	for player: PlayerState in screen.game.state.players:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			var shown: CardView = screen.slot_view(player.index, Board.Line.FRONT, slot)
+			assert_same(shown.card, player.board.entity_at(Board.Line.FRONT, slot), "l'ancienne attaque ne revient pas")
 
 
 # --- Outils ---------------------------------------------------------------------------------------------

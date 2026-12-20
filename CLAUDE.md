@@ -49,9 +49,11 @@ option par défaut, et attendre la validation avant de coder la règle.
   choix, défausse, fenêtre du Grand-Duc, fin, avant-combat) et enregistre chacune en 640×360 et en ×3
   (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless`.
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
-  --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque`). Elle prend l'écran
-  en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison) et
-  affiche la durée de chaque scène.
+  --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
+  l'écran en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison),
+  filme le premier tour de l'IA (`ia_film`) et affiche la durée de chaque scène. `--etats=partie`
+  (seulement sur demande, 2 à 3 minutes) joue une partie entière contre l'IA à la vitesse du jeu et
+  vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur.
 - GUT ignore sans échouer un fichier de test qui ne compile pas : `tests/test_test_suite.gd` fait
   alors échouer la suite (il ne peut pas se surveiller lui-même : vérifier le nombre de scripts).
 - À chaque push, GitHub Actions lance les tests et une simulation de 100 parties
