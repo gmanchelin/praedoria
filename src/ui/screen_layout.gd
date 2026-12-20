@@ -10,10 +10,12 @@ extends RefCounted
 # --- Écran -----------------------------------------------------------------------------------------
 
 const SCREEN_SIZE: Vector2i = Vector2i(640, 360)
-## Le décor fait 640×400 pour couvrir aussi les écrans 16:10 : il est centré, et dépasse de 20 px en
-## haut et en bas d'un écran 16:9.
+## Le décor fait 640×400 pour couvrir aussi les écrans 16:10 : il est posé en haut à gauche, comme
+## l'écran, et ses 40 dernières lignes ne se voient que si l'écran s'allonge vers le bas. Son dessin
+## (T18a) suit donc les rectangles de cette page tels quels : la dalle sous le plateau, la pierre sous
+## la zone de résolution, l'eau nue sous les noms des lignes et l'en-tête.
 const BACKDROP_SIZE: Vector2i = Vector2i(640, 400)
-const BACKDROP_POSITION: Vector2i = Vector2i(0, -20)
+const BACKDROP_POSITION: Vector2i = Vector2i(0, 0)
 ## La partie gauche de l'écran, sans le panneau de droite : le voile des fenêtres la couvre, et laisse
 ## lisible la carte survolée.
 const BOARD_AREA: Rect2i = Rect2i(0, 0, 480, 360)
@@ -37,6 +39,14 @@ const WINDOW_FRAME_SIZE: int = 24
 const WINDOW_FRAME_CORNER: int = 8
 const BUTTON_FRAME_SIZE: int = 16
 const BUTTON_FRAME_CORNER: int = 4
+## Le panneau des boîtes de texte (consigne, texte de la carte, journal) : source 12×12, coins 4×4.
+const TEXT_PANEL_SIZE: int = 12
+const TEXT_PANEL_CORNER: int = 4
+## Le bandeau de phase : source 32×12 ; ses bouts à queue d'aronde (8 px) ne s'étirent pas, ni ses
+## bords du haut et du bas (3 px).
+const PHASE_BAND_FRAME_SIZE: Vector2i = Vector2i(32, 12)
+const PHASE_BAND_FRAME_END: int = 8
+const PHASE_BAND_FRAME_EDGE: int = 3
 
 # --- Mini-carte 40×56, dans le repère de la carte ----------------------------------------------------
 
@@ -59,10 +69,12 @@ const BIG_NAME: Rect2i = Rect2i(20, 4, 96, 14)
 const BIG_ART: Rect2i = Rect2i(4, 20, 112, 96)
 const BIG_TYPE: Rect2i = Rect2i(4, 118, 112, 12)
 const BIG_STATS_BAND: Rect2i = Rect2i(4, 132, 112, 32)
-## Les pastilles Att., Déf., PV et Portée : 16×16, à x = 10 + 28·i, y = 140.
+## Les pastilles Att., Déf., PV et Portée : 16×16, à x = 10 + 28·i, y = 140. Le chiffre s'écrit dans la
+## pastille, l'icône de la stat au-dessus, centrée, dans la bande unie du haut du bandeau (y 132 à 139).
 const BIG_BADGE_ORIGIN: Vector2i = Vector2i(10, 140)
 const BIG_BADGE_STEP: int = 28
 const BIG_BADGE_SIZE: Vector2i = Vector2i(16, 16)
+const BIG_BADGE_ICON_TOP: int = 132
 ## Les icônes de statut de la carte zoomée, en bas de l'illustration (hors gabarit).
 const BIG_STATUS_ORIGIN: Vector2i = Vector2i(6, 106)
 const BIG_STATUS_STEP: int = 10

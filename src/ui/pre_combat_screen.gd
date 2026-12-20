@@ -206,7 +206,7 @@ func _fill_commanders(column: VBoxContainer, player_index: int) -> void:
 static func _commander_box(commander: CommanderData, line: Board.Line, player_index: int) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
-	box.add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL, PixelTheme.PANEL_BORDER, BOX_MARGIN))
+	box.add_theme_stylebox_override("panel", PixelTheme.text_panel_box(BOX_MARGIN))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", PORTRAIT_GAP)
 	box.add_child(row)
@@ -334,7 +334,7 @@ func _build_oracle_box() -> PanelContainer:
 ## Votre condition de victoire, et qui joue en premier.
 func _build_objective_box() -> PanelContainer:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL, PixelTheme.PANEL_BORDER, BOX_MARGIN))
+	box.add_theme_stylebox_override("panel", PixelTheme.text_panel_box(BOX_MARGIN))
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 2)
 	box.add_child(lines)

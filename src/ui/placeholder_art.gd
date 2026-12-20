@@ -284,6 +284,39 @@ static func window_frame() -> Image:
 	return image
 
 
+## La surbrillance d'un emplacement : un liseré clair d'un pixel dans la marge de la carte, à teinter.
+static func slot_highlight() -> Image:
+	var image: Image = _blank(ScreenLayout.SLOT_SIZE)
+	_rect_outline(image, Rect2i(Vector2i(1, 1), ScreenLayout.SLOT_SIZE - Vector2i(2, 2)), Color.WHITE)
+	return image
+
+
+## Une case de stat de cette taille : cout, portee, ou vide (une stat que la carte n'a pas).
+static func cell(size: Vector2i, cell_name: String) -> Image:
+	var image: Image = _blank(size)
+	var colors: Dictionary[String, Color] = {"cout": COST_CELL, "portee": RANGE_CELL}
+	_cell(image, Rect2i(Vector2i.ZERO, size), colors.get(cell_name, BAND_DARK))
+	return image
+
+
+## Le panneau des boîtes de texte, 12×12 : un fond sombre et un cadre plat d'un pixel.
+static func text_panel() -> Image:
+	var side: int = ScreenLayout.TEXT_PANEL_SIZE
+	var image: Image = _blank(Vector2i(side, side))
+	image.fill(BAND_DARK)
+	_rect_outline(image, Rect2i(0, 0, side, side), Color8(78, 82, 104))
+	return image
+
+
+## Le bandeau de phase, 32×12 : un fond sombre et un cadre plat d'un pixel.
+static func phase_band() -> Image:
+	var size: Vector2i = ScreenLayout.PHASE_BAND_FRAME_SIZE
+	var image: Image = _blank(size)
+	image.fill(BAND_DARK)
+	_rect_outline(image, Rect2i(Vector2i.ZERO, size), Color8(78, 82, 104))
+	return image
+
+
 ## Le décor provisoire du Marécage, 640×400 : brume, rive lointaine, eau sombre, nénuphars et roseaux.
 static func backdrop() -> Image:
 	var size: Vector2i = ScreenLayout.BACKDROP_SIZE

@@ -47,8 +47,8 @@ func show_card(game: Match, shown: CardInstance, owner_index: int, in_play: bool
 	commander = null
 	_face = CardFace.of(game, shown, owner_index, in_play, _glossary)
 	_people = _face.people
-	_name_line.show_text(shown.data.display_name, PixelTheme.TEXT)
-	_type_line.show_text(CardText.type_band(shown), PixelTheme.TEXT_MUTED)
+	_name_line.show_text(shown.data.display_name, PixelTheme.NAME_TEXT)
+	_type_line.show_text(CardText.type_band(shown), PixelTheme.TYPE_TEXT)
 	queue_redraw()
 
 
@@ -60,8 +60,8 @@ func show_commander(shown: Commander, line: Board.Line, owner_index: int) -> voi
 	_face = null
 	_people = ImageLibrary.people_of_player(owner_index)
 	var parts: PackedStringArray = shown.data.display_name.split(COMMANDER_NAME_SEPARATOR, true, 1)
-	_name_line.show_text(parts[0], PixelTheme.TEXT)
-	_type_line.show_text(parts[1] if parts.size() > 1 else "Commandant", PixelTheme.TEXT_MUTED)
+	_name_line.show_text(parts[0], PixelTheme.NAME_TEXT)
+	_type_line.show_text(parts[1] if parts.size() > 1 else "Commandant", PixelTheme.TYPE_TEXT)
 	queue_redraw()
 
 
@@ -102,8 +102,10 @@ func face() -> CardFace:
 	return _face
 
 
+## Le nom s'écrit en sombre sur un bandeau clair, sans contour ; le type en clair, cerné de sombre.
 func _band(rect: Rect2i) -> ScrollingLine:
 	var line := ScrollingLine.new()
+	line.outlined = rect != ScreenLayout.BIG_NAME
 	line.position = Vector2(rect.position) + Vector2(1, 0)
 	line.size = Vector2(rect.size) - Vector2(2, 0)
 	add_child(line)
@@ -133,31 +135,26 @@ func _draw_card() -> void:
 	var art: Texture2D = ImageLibrary.card_art(card.data.id, _face.people, card.data.card_type)
 	draw_texture_rect(art, _rect(ScreenLayout.BIG_ART), false, CardView.TAPPED_ART if _face.tapped else Color.WHITE)
 	if _face.cost_text != "":
-		PixelTheme.draw_centered_text(self, _rect(ScreenLayout.BIG_COST), _face.cost_text, PixelTheme.GOLD_LIGHT)
+		PixelTheme.draw_centered_text(self, _rect(ScreenLayout.BIG_COST), _face.cost_text, PixelTheme.STAT_NORMAL)
 	var order: Array[CardFace.Stat] = [CardFace.Stat.ATTACK, CardFace.Stat.DEFENSE, CardFace.Stat.HP, CardFace.Stat.RANGE]
 	for index: int in order.size():
 		var stat: CardFace.Stat = order[index]
 		if _face.stats.has(stat):
 			_draw_badge(ScreenLayout.big_badge(index), stat)
 		elif _face.missing_stats().has(stat):
-			draw_rect(_rect(ScreenLayout.big_badge(index)), CardFace.MISSING_STAT_COLOR)
+			draw_texture(ImageLibrary.empty_badge(_face.people), Vector2(ScreenLayout.big_badge(index).position))
 	for index: int in _face.status_icons.size():
 		var position := Vector2(ScreenLayout.BIG_STATUS_ORIGIN + Vector2i(index * ScreenLayout.BIG_STATUS_STEP, 0))
 		draw_texture(ImageLibrary.icon(_face.status_icons[index]), position)
 
 
-## Une pastille 16×16 : l'icône de la stat à gauche, son chiffre à droite ; un nombre à deux chiffres
-## prend toute la pastille.
+## Une pastille 16×16 : son chiffre au milieu ; l'icône de la stat au-dessus, centrée, dans la bande
+## unie du haut du bandeau des stats.
 func _draw_badge(badge_rect: Rect2i, stat: CardFace.Stat) -> void:
-	var text: String = _face.stat_text(stat)
 	var rect: Rect2 = _rect(badge_rect)
-	if text.length() > 1:
-		PixelTheme.draw_centered_text(self, rect, text, _face.colors[stat])
-		return
-	var icon_top: float = rect.position.y + floorf((rect.size.y - ScreenLayout.ICON_SIZE.y) / 2.0)
-	draw_texture(ImageLibrary.icon(CardFace.STAT_ICONS[stat]), Vector2(rect.position.x + 1, icon_top))
-	var digit_rect := Rect2(rect.position + Vector2(9, 0), Vector2(rect.size.x - 9, rect.size.y))
-	PixelTheme.draw_centered_text(self, digit_rect, text, _face.colors[stat])
+	var icon_left: float = rect.position.x + floorf((rect.size.x - ScreenLayout.ICON_SIZE.x) / 2.0)
+	draw_texture(ImageLibrary.icon(CardFace.STAT_ICONS[stat]), Vector2(icon_left, ScreenLayout.BIG_BADGE_ICON_TOP))
+	PixelTheme.draw_centered_text(self, rect, _face.stat_text(stat), _face.colors[stat])
 
 
 func _draw_commander() -> void:

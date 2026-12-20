@@ -4,10 +4,13 @@ Vue de dessus en 3/4 (les objets verticaux montent vers le haut de l'écran, leu
 à droite ; lumière du haut à gauche, nuit tombante). Le plateau repose sur une ancienne dalle de pierre
 du royaume du Grand-Étang, à demi engloutie : une dalle par emplacement, un canal d'eau entre les deux
 camps. Autour : l'eau sombre et calme, deux berges (gauche et droite), des roseaux, des nénuphars, les
-racines d'un vieux saule, de la brume ; une oriflamme du Grand-Étang côté joueur, une lance des Oiseaux
-fichée côté adverse. Les détails vivent dans les marges ; derrière le plateau, tout reste calme.
+racines d'un vieux saule, de la brume ; une lance des Oiseaux fichée à droite de la pierre de résolution,
+une oriflamme du Grand-Étang en bas à droite. Les détails vivent dans les marges ; derrière le plateau,
+tout reste calme.
 
-L'écran montre les 360 premières lignes ; les 40 dernières (écrans 16:10) ne portent rien d'important.
+L'écran montre les 360 premières lignes (ScreenLayout.BACKDROP_POSITION = (0, 0)) ; les 40 dernières
+(écrans 16:10) ne portent rien d'important. Sous les textes posés à même le décor (noms des lignes à
+gauche, en-tête du match en haut à droite, ScreenLayout), l'eau reste nue.
 
 Usage : python decor_marecage.py [dossier_de_sortie]   (par défaut : data/images/decors/)
 """
@@ -797,7 +800,8 @@ def willow_strands() -> None:
     des chapelets de feuilles en losange, plus clairs à gauche (lumière), ombre portée sur l'eau."""
     r = random.Random(12)
     leaf = [".a.", "abc", "bcd", ".d."]
-    for i, (x, length) in enumerate([(410, 26), (423, 44), (436, 34), (449, 56), (462, 40), (474, 62)]):
+    # courts : ils s'arrêtent au-dessus de l'en-tête du match (ScreenLayout.HEADER, y = 30)
+    for i, (x, length) in enumerate([(410, 12), (423, 20), (436, 16), (449, 22), (462, 18), (474, 22)]):
         sway = r.uniform(-0.08, 0.08)
         pts = [(x + sway * k + math.sin(k / 10 + i) * 1.2, k) for k in range(length)]
         # ombre portée sur l'eau, décalée en bas à droite
@@ -844,17 +848,16 @@ def build() -> Canvas:
     root([(482, 282), (462, 290), (446, 286)], 3.5, 1.8)
     # nénuphars, en groupes
     groups = [
-        [(36, 84, 9, 0.6, "blanc", 0), (26, 100, 6, 2.2, None, 1), (44, 104, 5, 4.0, None, 0)],
-        [(40, 138, 7, 5.5, None, 0), (30, 150, 5, 1.0, None, 1)],
-        [(338, 58, 10, 1.2, "blanc", 0), (356, 74, 6, 3.0, None, 1), (322, 76, 5, 4.4, None, 0),
-         (372, 52, 5, 0.3, None, 2)],
-        [(430, 176, 8, 2.5, "mauve", 0), (444, 190, 5, 4.4, None, 1), (416, 188, 6, 0.9, None, 0)],
+        [(36, 84, 9, 0.6, "blanc", 0), (26, 100, 6, 2.2, None, 1), (44, 102, 5, 4.0, None, 0)],
+        [(40, 146, 7, 5.5, None, 0), (28, 156, 5, 1.0, None, 1)],
+        [(340, 100, 7, 1.2, "blanc", 0), (326, 108, 5, 4.4, None, 0)],
+        [(414, 174, 8, 2.5, "mauve", 0), (400, 186, 5, 4.4, None, 1), (428, 186, 5, 0.9, None, 0)],
         [(338, 240, 8, 5.0, None, 0), (352, 256, 9, 3.3, "blanc", 0), (370, 246, 5, 1.6, None, 1)],
         [(300, 330, 6, 2.0, None, 1), (96, 346, 8, 4.2, None, 0), (380, 372, 8, 1.4, None, 0),
          (200, 382, 9, 4.4, "blanc", 0)],
         [(62, 316, 6, 0.4, None, 1), (40, 330, 7, 3.0, None, 0)],
-        [(322, 30, 6, 2.6, None, 1), (318, 196, 5, 0.8, None, 0), (390, 150, 6, 3.9, None, 1),
-         (316, 274, 5, 4.6, None, 2), (44, 60, 6, 1.7, "blanc", 1), (46, 170, 5, 5.2, None, 0)],
+        [(318, 196, 5, 0.8, None, 0), (394, 146, 6, 3.9, None, 1),
+         (316, 274, 5, 4.6, None, 2), (46, 166, 5, 5.2, None, 0), (30, 292, 6, 1.7, "blanc", 1)],
     ]
     for g in groups:
         for p in g:
@@ -862,25 +865,24 @@ def build() -> Canvas:
     mossy_stone(396, 92, 9, 7, 0.45, 1)
     mossy_stone(408, 100, 5, 4, 0.5, 2)
     mossy_stone(320, 296, 6, 5, 0.5, 3)
-    mossy_stone(44, 238, 6, 5, 0.5, 4)
-    # roseaux
-    reed_bed(14, 196, 22, 30, 9, 4, 1)
-    reed_bed(20, 276, 26, 34, 11, 5, 2, 4)
-    reed_bed(456, 92, 22, 30, 10, 4, 3)
+    # roseaux : au bord de l'écran à gauche (sous les noms des lignes, rien qui dépasse), à droite
+    reed_bed(6, 140, 8, 16, 4, 2, 1, 0)
+    reed_bed(8, 216, 10, 18, 5, 2, 2, 2)
+    reed_bed(468, 158, 16, 26, 8, 3, 3, 2)
     reed_bed(462, 216, 26, 34, 12, 5, 4, 4)
-    reed_bed(400, 300, 14, 24, 7, 3, 5, 2)
-    reed_bed(330, 116, 8, 16, 4, 2, 6, 1)
-    reed_bed(14, 120, 14, 22, 7, 3, 7, 2)
-    reed_bed(470, 330, 20, 30, 10, 4, 8, 3)
+    reed_bed(400, 312, 14, 24, 7, 3, 5, 2)
+    reed_bed(330, 124, 6, 12, 3, 2, 6, 1)
     willow_strands()
-    frog_banner(26, 262)
-    bird_lance(444, 132)
-    sunken_shield(424, 278)
-    feather(300, 108)
-    feather(386, 198, True)
-    for (x, y) in [(10, 176), (34, 250), (448, 74), (452, 200), (396, 286), (322, 104), (478, 322), (8, 30)]:
+    # les deux peuples : la lance d'un chevalier oiseau à droite de la pierre de résolution, l'oriflamme
+    # du Grand-Étang et un bouclier englouti en bas à droite, à côté de la main du joueur
+    bird_lance(452, 188)
+    frog_banner(456, 356)
+    sunken_shield(432, 344)
+    feather(404, 160)
+    feather(300, 112, True)
+    for (x, y) in [(10, 176), (30, 230), (418, 104), (470, 296), (396, 290), (322, 98), (8, 30)]:
         firefly(x, y)
-    for (x, y, r) in [(300, 120, 4), (430, 150, 5), (34, 66, 3), (376, 104, 3), (306, 262, 4)]:
+    for (x, y, r) in [(300, 124, 4), (440, 154, 5), (20, 146, 3), (376, 110, 3), (306, 262, 4)]:
         ripple(x, y, r)
     return c
 

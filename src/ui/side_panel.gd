@@ -57,7 +57,7 @@ func _init(glossary: CardGlossary) -> void:
 	_text_box.size = Vector2(ScreenLayout.CARD_TEXT_BOX.size)
 	add_child(_text_box)
 	_actions_box = PanelContainer.new()
-	_actions_box.add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL, PixelTheme.PANEL_BORDER, BOX_MARGIN))
+	_actions_box.add_theme_stylebox_override("panel", PixelTheme.text_panel_box(BOX_MARGIN))
 	add_child(_actions_box)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", BOX_MARGIN)

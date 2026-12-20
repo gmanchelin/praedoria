@@ -3,8 +3,12 @@ extends RefCounted
 ## Les images du jeu sont des données, rangées dans data/images/ et retrouvées par leur nom (T14,
 ## docs/ART.md section 7) :
 ## - interface/ : les cadres de carte (carte_mini_<peuple>.png 40×56, carte_zoom_<peuple>.png 120×168,
-##   variante _sort pour les sorts), les dos de carte, l'emplacement 44×60, le cadre de fenêtre 24×24,
-##   les boutons 16×16, le fond des portraits (fond_portrait_<peuple>.png 112×96) ;
+##   variante _sort pour les sorts), les dos de carte, l'emplacement 44×60 et sa surbrillance, le cadre
+##   de fenêtre 24×24, les boutons 16×16, le panneau des boîtes de texte 12×12, le bandeau de phase
+##   32×12, le fond des portraits (fond_portrait_<peuple>.png 112×96) ;
+## - interface/cellules/ : les cases du coût et de la portée de la mini-carte (mini_cout_<peuple>.png,
+##   mini_portee_<peuple>.png 10×10), posées par-dessus la vignette qui les chevauche, et les cases
+##   vides d'une stat que la carte n'a pas (mini_vide_<peuple>.png 10×10, zoom_vide_<peuple>.png 16×16) ;
 ## - interface/icones/<nom>.png 8×8 et interface/compteurs/<nom>.png 12×12 ;
 ## - decors/<terrain>.png 640×400 ;
 ## - cartes/<id>.png 112×96 (carte zoomée) et cartes/<id>_vignette.png 36×36 (mini-carte) ;
@@ -60,6 +64,35 @@ static func card_back(people: String) -> Texture2D:
 
 static func slot() -> Texture2D:
 	return _texture("interface/emplacement.png", ScreenLayout.SLOT_SIZE, PlaceholderArt.slot)
+
+
+## La surbrillance d'un emplacement (44×60, claire, à teinter) : une carte qu'on peut cliquer.
+static func slot_highlight() -> Texture2D:
+	return _texture("interface/emplacement_surbrillance.png", ScreenLayout.SLOT_SIZE, PlaceholderArt.slot_highlight)
+
+
+## Une case de la mini-carte (10×10) : cout, portee, ou vide (une stat que la carte n'a pas).
+static func mini_cell(cell_name: String, people: String) -> Texture2D:
+	var path: String = "interface/cellules/mini_%s_%s.png" % [cell_name, people]
+	var size: Vector2i = ScreenLayout.MINI_COST.size
+	return _texture(path, size, PlaceholderArt.cell.bind(size, cell_name))
+
+
+## La pastille vide de la carte zoomée (16×16) : une stat que la carte n'a pas.
+static func empty_badge(people: String) -> Texture2D:
+	var path: String = "interface/cellules/zoom_vide_%s.png" % people
+	return _texture(path, ScreenLayout.BIG_BADGE_SIZE, PlaceholderArt.cell.bind(ScreenLayout.BIG_BADGE_SIZE, "vide"))
+
+
+## Le panneau extensible des boîtes de texte (12×12, coins 4×4).
+static func text_panel() -> Texture2D:
+	var size := Vector2i(ScreenLayout.TEXT_PANEL_SIZE, ScreenLayout.TEXT_PANEL_SIZE)
+	return _texture("interface/panneau_texte.png", size, PlaceholderArt.text_panel)
+
+
+## Le bandeau de phase extensible (32×12).
+static func phase_band() -> Texture2D:
+	return _texture("interface/bandeau_phase.png", ScreenLayout.PHASE_BAND_FRAME_SIZE, PlaceholderArt.phase_band)
 
 
 static func window_frame() -> Texture2D:
@@ -152,6 +185,28 @@ static func is_placeholder(texture: Texture2D) -> bool:
 ## Les fichiers demandés qui manquent, remplacés par une image provisoire.
 static func missing_paths() -> Array[String]:
 	return _missing.duplicate()
+
+
+## Les fichiers manquants d'un dossier de `root` ("interface", "decors", "cartes", "portraits") : les
+## images provisoires de cette catégorie.
+static func missing_in(folder: String) -> Array[String]:
+	return _in_folder(_missing, folder)
+
+
+## Les fichiers demandés depuis le dernier clear_cache dans un dossier de `root`, trouvés ou non.
+static func requested_in(folder: String) -> Array[String]:
+	var requested: Array[String] = []
+	requested.assign(_cache.keys())
+	return _in_folder(requested, folder)
+
+
+static func _in_folder(paths: Array[String], folder: String) -> Array[String]:
+	var prefix: String = root.path_join(folder) + "/"
+	var found: Array[String] = []
+	for path: String in paths:
+		if path.begins_with(prefix):
+			found.append(path)
+	return found
 
 
 ## Oublie les images chargées : un fichier déposé depuis sera lu au prochain appel.

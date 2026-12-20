@@ -1,6 +1,6 @@
 class_name TextBox
 extends PanelContainer
-## Une boîte de texte en pixel art : un cadre plat, un texte coupé à sa largeur (BBCode). Un texte plus
+## Une boîte de texte en pixel art : le panneau des boîtes de texte, un texte coupé à sa largeur (BBCode). Un texte plus
 ## haut que la boîte défile à la molette ; un ascenseur à droite et une flèche en bas le signalent tant
 ## qu'il reste du texte à lire : rien n'est jamais coupé en silence. La boîte montre des lignes
 ## entières (ScreenLayout : une ligne fait PixelTheme.LINE_HEIGHT px), et défile d'une ligne entière.
@@ -16,7 +16,7 @@ var follow_end: bool = false
 
 
 func _init(margin: int = 3) -> void:
-	add_theme_stylebox_override("panel", PixelTheme.flat_box(PixelTheme.PANEL, PixelTheme.PANEL_BORDER, margin))
+	add_theme_stylebox_override("panel", PixelTheme.text_panel_box(margin))
 	label = RichTextLabel.new()
 	label.bbcode_enabled = true
 	label.scroll_active = true

@@ -44,6 +44,9 @@ def build_all() -> dict[str, tuple]:
     for p in PEOPLES + ("neutre",):
         for stat in ("cout", "portee"):
             out[f"{ui}cellules/mini_{stat}_{p}.png"] = (cellules.mini_cell(stat, p), (10, 10))
+        # cases vides (stats qu'un artéfact n'a pas), à poser par-dessus la cellule du cadre
+        out[f"{ui}cellules/mini_vide_{p}.png"] = (cellules.mini_empty(p), (10, 10))
+        out[f"{ui}cellules/zoom_vide_{p}.png"] = (cellules.zoom_empty(p), (16, 16))
     for name in icones.ICONS:
         out[f"{ui}icones/{name}.png"] = (icones.make_icon(name), (8, 8))
     for kind in ("paix", "conquete"):

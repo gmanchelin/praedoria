@@ -7,8 +7,9 @@ extends Control
 ## avec son texte complet.
 ##
 ## Dessin, dans l'ordre du contrat des cartes : l'emplacement s'il y en a un, le cadre de la carte,
-## la vignette dans la fenêtre d'illustration (les cases du coût et de la portée du cadre repassent
-## par-dessus), puis les icônes et les chiffres. La surbrillance se dessine dans la marge de 2 px.
+## la vignette dans la fenêtre d'illustration (les cases du coût et de la portée, interface/cellules/,
+## se posent par-dessus), puis les icônes et les chiffres. La surbrillance (l'image de surbrillance de
+## l'emplacement, teintée) se dessine dans la marge de 2 px.
 
 signal clicked(view: CardView)
 signal hovered(view: CardView)
@@ -59,6 +60,7 @@ var _people: String = ImageLibrary.NEUTRAL
 var _highlight: Highlight = Highlight.NONE
 var _badge: String = ""
 var _hover: bool = false
+var _count_box: StyleBoxTexture = PixelTheme.text_panel_box(0)
 
 
 ## `glossary` donne le texte des races et des traits (l'icône de Vol, le texte complet).
@@ -232,21 +234,20 @@ func _draw_face(origin: Vector2) -> void:
 	var art: Texture2D = ImageLibrary.card_thumbnail(card.data.id, _face.people, card.data.card_type)
 	draw_texture_rect(art, art_rect, false, TAPPED_ART if _face.tapped else Color.WHITE)
 	if _face.cost_text != "":
-		_redraw_frame_cell(frame, origin, ScreenLayout.MINI_COST)
-		_draw_number(origin, ScreenLayout.MINI_COST, _face.cost_text, PixelTheme.GOLD_LIGHT)
+		_draw_cell(origin, ScreenLayout.MINI_COST, "cout")
+		_draw_number(origin, ScreenLayout.MINI_COST, _face.cost_text, PixelTheme.STAT_NORMAL)
 	var cells: Dictionary[CardFace.Stat, Rect2i] = {
 		CardFace.Stat.ATTACK: ScreenLayout.MINI_ATTACK, CardFace.Stat.DEFENSE: ScreenLayout.MINI_DEFENSE,
 		CardFace.Stat.HP: ScreenLayout.MINI_HP, CardFace.Stat.RANGE: ScreenLayout.MINI_RANGE,
 	}
 	for stat: CardFace.Stat in _face.stats:
 		if stat == CardFace.Stat.RANGE:
-			_redraw_frame_cell(frame, origin, ScreenLayout.MINI_RANGE)
+			_draw_cell(origin, ScreenLayout.MINI_RANGE, "portee")
 		_draw_number(origin, cells[stat], _face.stat_text(stat), _face.colors[stat])
 	for stat: CardFace.Stat in _face.missing_stats():
-		# La case de la portée est sous la vignette : rien à couvrir.
+		# La case de la portée est sous la vignette : rien à couvrir. Les autres prennent la case vide.
 		if stat != CardFace.Stat.RANGE:
-			var cell: Rect2i = cells[stat]
-			draw_rect(Rect2(origin + Vector2(cell.position), Vector2(cell.size)), CardFace.MISSING_STAT_COLOR)
+			_draw_cell(origin, cells[stat], "vide")
 	for index: int in _face.status_icons.size():
 		var position: Vector2 = origin + Vector2(ScreenLayout.MINI_STATUS_ORIGIN + Vector2i(index * ScreenLayout.MINI_STATUS_STEP, 0))
 		draw_texture(ImageLibrary.icon(_face.status_icons[index]), position)
@@ -272,30 +273,33 @@ func _draw_pile(origin: Vector2) -> void:
 			draw_texture_rect(ImageLibrary.card_thumbnail(pile_cards[-1].data.id, _face.people, pile_cards[-1].data.card_type), art_rect, false)
 		else:
 			draw_texture(ImageLibrary.card_back(_people), origin)
-	# Le nombre de cartes couvre le bandeau des stats de la carte du dessus.
+	# Le nombre de cartes couvre le bandeau des stats de la carte du dessus, sur le panneau des boîtes
+	# de texte.
 	var band: Rect2i = ScreenLayout.MINI_STATS_BAND
 	var count_rect := Rect2(origin + Vector2(band.position), Vector2(band.size))
-	draw_rect(count_rect, PixelTheme.PANEL)
-	draw_rect(count_rect, PixelTheme.PANEL_BORDER, false, 1.0)
+	_count_box.draw(get_canvas_item(), count_rect)
 	PixelTheme.draw_centered_text(self, count_rect, str(pile_cards.size()), PixelTheme.TEXT)
 
 
-## La surbrillance, dans la marge entre la carte et le bord de l'emplacement ; un liseré clair au survol.
+## La surbrillance, dans la marge entre la carte et le bord de l'emplacement : l'image de surbrillance
+## teintée de sa couleur (doré : cliquable ; bleu, doublé d'un liseré : choisie) ; un liseré clair au
+## survol.
 func _draw_highlight() -> void:
 	var card_rect := Rect2(Vector2(ScreenLayout.CARD_IN_SLOT), Vector2(ScreenLayout.CARD_SIZE))
 	var width: int = HIGHLIGHT_WIDTHS[_highlight]
 	if width > 0:
-		for step: int in width:
+		draw_texture(ImageLibrary.slot_highlight(), Vector2.ZERO, HIGHLIGHT_COLORS[_highlight])
+		for step: int in range(1, width):
 			draw_rect(card_rect.grow(step + 1), HIGHLIGHT_COLORS[_highlight], false, 1.0)
 	elif _hover and mode in [Mode.CARD, Mode.COMMANDER, Mode.PILE]:
 		draw_rect(card_rect.grow(1), PixelTheme.TEXT_MUTED, false, 1.0)
 
 
-## Les cases du coût et de la portée chevauchent la fenêtre d'illustration : le cadre les redessine
-## par-dessus la vignette, avant leur chiffre.
-func _redraw_frame_cell(frame: Texture2D, origin: Vector2, cell: Rect2i) -> void:
-	var rect := Rect2(Vector2(cell.position), Vector2(cell.size))
-	draw_texture_rect_region(frame, Rect2(origin + rect.position, rect.size), rect)
+## Une case de la mini-carte (interface/cellules/) : celles du coût et de la portée chevauchent la
+## fenêtre d'illustration, et se posent par-dessus la vignette avant leur chiffre ; la case vide couvre
+## une stat que la carte n'a pas.
+func _draw_cell(origin: Vector2, cell: Rect2i, cell_name: String) -> void:
+	draw_texture(ImageLibrary.mini_cell(cell_name, _face.people), origin + Vector2(cell.position))
 
 
 func _draw_number(origin: Vector2, cell: Rect2i, text: String, color: Color) -> void:

@@ -15,9 +15,9 @@ const POISON_ICON: String = "poison"
 const HEMORRHAGE_ICON: String = "hemorragie"
 const TAPPED_ICON: String = "engage"
 const FLYING_ICON: String = "vol"
-## Une case de stat que la carte n'a pas (l'Attaque et la Portée d'un artéfact) est couverte du fond
-## sombre du bandeau des stats : le cadre d'une créature sert aussi aux artéfacts.
-const MISSING_STAT_COLOR: Color = Color8(20, 20, 26)
+## Une case de stat que la carte n'a pas (l'Attaque et la Portée d'un artéfact) est couverte d'une case
+## vide, creusée (interface/cellules/mini_vide_<peuple>.png, zoom_vide_<peuple>.png) : le cadre d'une
+## créature sert aussi aux artéfacts.
 
 var card: CardInstance = null
 var people: String = ImageLibrary.NEUTRAL

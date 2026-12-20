@@ -15,6 +15,8 @@ STAT_RAMPS: dict[str, tuple[str, str, str, str, str]] = {
     "attaque": ("rouge_1", "rouge_1", "rouge_2", "rouge_3", "roux_6"),
     "defense": ("marine_1", "marine_2", "marine_3", "marine_4", "eau_4"),
     "pv": ("vase_1", "pv_1", "pv_2", "pv_3", "roseau_4"),
+    # case vide (l'Attaque et la Portée d'un artéfact) : une alvéole creusée, relief inversé
+    "vide": ("contour_1", "peau_grise_2", "contour_2", "contour_1", "contour_1"),
 }
 
 
@@ -130,6 +132,15 @@ def mini_cell(stat: str, people: str) -> Canvas:
 
 def zoom_badge(stat: str, people: str) -> Canvas:
     return _shape_cell(ZOOM_SHIELD if people == "oiseaux" else ZOOM_ROUND, stat)
+
+
+def mini_empty(people: str) -> Canvas:
+    """Case de stat que la carte n'a pas : même forme que les cellules du peuple, creuse et sombre."""
+    return mini_cell("vide", people)
+
+
+def zoom_empty(people: str) -> Canvas:
+    return zoom_badge("vide", people)
 
 
 def zoom_cost(people: str) -> Canvas:

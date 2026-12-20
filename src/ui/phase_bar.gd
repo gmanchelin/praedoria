@@ -36,10 +36,11 @@ const PASS_TEXTS: Dictionary[MatchState.Decision, String] = {
 	MatchState.Decision.NEW_ATTACK_TARGET: "Renoncer",
 }
 const PASS_TEXT: String = "Passer"
-## Les flèches du bandeau : un triangle de 7 px de large, à 4 px des bords.
+## Les flèches du bandeau : un triangle de 7 px de large, juste après les bouts à queue d'aronde du
+## bandeau (8 px) et leurs clous dorés.
 const ARROW_HALF_WIDTH: int = 3
 const ARROW_HEIGHT: int = 4
-const ARROW_INSET: int = 6
+const ARROW_INSET: int = 11
 
 ## Le joueur dont la moitié est en haut de l'écran.
 var top_player_index: int = 1
@@ -53,6 +54,7 @@ var _button: Button
 ## Ce que fait le bouton : annuler, ou cliquer cette clé.
 var _button_key: String = ""
 var _button_cancels: bool = false
+var _band_box: StyleBoxTexture = PixelTheme.phase_band_box()
 
 
 func _init() -> void:
@@ -165,8 +167,7 @@ static func short_people_name(people: String) -> String:
 
 func _draw() -> void:
 	var band := Rect2(ScreenLayout.PHASE_BAND)
-	draw_rect(band, PixelTheme.PANEL)
-	draw_rect(band, PixelTheme.PANEL_BORDER, false, 1.0)
+	_band_box.draw(get_canvas_item(), band)
 	PixelTheme.draw_centered_text(self, band, _band_text, PixelTheme.TEXT)
 	if _active_player < 0:
 		return
