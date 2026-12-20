@@ -84,6 +84,8 @@ const MINI_STATUS_STEP: int = 9
 ## espacées de BOARD_COLUMN_STEP pour qu'elle ne touche jamais une voisine couchée.
 const LYING_CARD_SIZE: Vector2i = Vector2i(56, 40)
 const LYING_CARD_IN_SLOT: Vector2i = Vector2i(-6, 10)
+## L'angle d'une carte couchée, en degrés dans le sens horaire (T23 : elle y pivote depuis 0, debout).
+const LYING_DEGREES: float = 90.0
 
 # --- Carte zoomée 120×168, dans le repère de la carte --------------------------------------------------
 # L'anatomie de la bible (section 6, T21) : le coût en haut à gauche, les PV en haut à droite, le nom entre
@@ -366,6 +368,20 @@ static func fit_number(cell: Rect2i, text_width: int, bounds: Rect2i) -> Rect2i:
 static func lying_transform() -> Transform2D:
 	var center: Vector2i = SLOT_SIZE / 2
 	return Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(center.x + center.y, center.y - center.x))
+
+
+## Le dessin d'une carte qui pivote (T23), à cet angle en degrés dans le sens horaire (0 : debout ;
+## LYING_DEGREES : couchée, lying_transform), autour du centre de l'emplacement, qui tombe à l'angle de
+## quatre pixels. Debout et couchée, chaque pixel reste sur la grille ; entre les deux, Godot dessine la
+## carte tournée dans l'écran de 640×360, au plus proche pixel, sans lissage.
+static func turn_transform(degrees: float) -> Transform2D:
+	if is_zero_approx(degrees):
+		return Transform2D.IDENTITY
+	if is_equal_approx(degrees, LYING_DEGREES):
+		return lying_transform()
+	var center: Vector2 = Vector2(SLOT_SIZE) / 2.0
+	var turn := Transform2D(deg_to_rad(degrees), Vector2.ZERO)
+	return Transform2D(deg_to_rad(degrees), center - turn.basis_xform(center))
 
 
 ## Ce rectangle d'une mini-carte (repère de la carte 40×56 : une case, le bandeau des stats…), une fois

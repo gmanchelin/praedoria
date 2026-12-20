@@ -49,6 +49,11 @@ const COUNTER_PULSE: StringName = &"counter_pulse"
 const PHASE_SLIDE: StringName = &"phase_slide"
 ## Un commandant s'active (rect : sa carte).
 const COMMANDER_ACTIVATED: StringName = &"commander_activated"
+## T23 : une carte ou un commandant s'engage, et commence à pivoter jusqu'à être couché ; ou se dégage, et
+## commence à pivoter jusqu'à être debout (rect : la carte une fois couchée, ou debout ; card : null pour un
+## commandant). Au début du tour, toutes les cartes du joueur se dégagent au même instant.
+const CARD_TAPPED: StringName = &"card_tapped"
+const CARD_UNTAPPED: StringName = &"card_untapped"
 ## Une carte de la main part en défausse (rect : la défausse).
 const CARD_DISCARDED: StringName = &"card_discarded"
 ## Le match est fini : victoire ou match nul (player_index : le vainqueur, -1 pour un nul).

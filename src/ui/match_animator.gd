@@ -7,7 +7,9 @@ extends Control
 ## Principe : pendant une animation, l'écran montre encore l'état d'avant (l'image de l'étape
 ## précédente) ; l'animation cache la carte qui part, fait voler sa copie, puis l'écran passe à
 ## l'image de l'étape. Une créature tuée reste donc sur le plateau jusqu'à sa mort à l'écran, ses PV
-## défilent au moment du coup. Tout bouge par pixels entiers, sans rotation ni lissage.
+## défilent au moment du coup. Tout bouge par pixels entiers, sans rotation ni lissage ; seule exception
+## (T23, bible section 8), la carte qui s'engage ou se dégage pivote d'un quart de tour sur place, par
+## quelques images à angles fixes (CardView.pivot).
 ##
 ## Les durées et amplitudes viennent d'AnimationSettings, à l'échelle de la file (AnimationQueue).
 ## À l'échelle 0, les mêmes animations se jouent en un temps nul : chaque étape passe aussitôt, rien
@@ -15,6 +17,9 @@ extends Control
 ## besoin).
 ##
 ## Chaque animation annonce ses moments (AnimationMoment) par la file : moment_reached.
+
+## Les événements où une carte ou un commandant se dégage (T23).
+const UNTAP_EVENTS: Array[StringName] = [&"entity_untapped", &"commander_untapped"]
 
 ## L'éclair d'une carte touchée, empoisonnée ou soignée : sa couleur remplacée par `tint`, à `amount`.
 const FLASH_SHADER: String = """
@@ -53,6 +58,11 @@ var _shaken: Dictionary[Control, Vector2] = {}
 ## La copie de la cible touchée par un bond : elle reste jusqu'au retour de l'attaquant, quand l'écran
 ## repasse à l'image de l'étape (sinon sa place resterait vide entre la fin de l'éclair et ce retour).
 var _hit_sprite: CardView = null
+## T23 : les étapes de dégagement déjà jouées avec une précédente (le début du tour : toutes ensemble).
+var _untapped_ahead: Array[AnimationStep] = []
+## T23 : l'heure (Time.get_ticks_msec) où finit le pivot de l'attaquant, qui tourne pendant que la flèche
+## s'allonge ; 0 s'il n'y en a pas.
+var _pivot_ends_at: int = 0
 
 
 func _init(screen: MatchScreen, queue: AnimationQueue, glossary: CardGlossary) -> void:
@@ -89,6 +99,8 @@ func clear() -> void:
 	_attack_attacker = null
 	_attack_target = null
 	_left_discard = null
+	_untapped_ahead.clear()
+	_pivot_ends_at = 0
 
 
 ## Les animations qui volent encore (cartes, chiffres) : pour les tests et les captures. Celles qui
@@ -106,7 +118,13 @@ func flying_count() -> int:
 func animate(step: AnimationStep) -> void:
 	if step.frame == null:
 		return
+	if _pivot_ends_at > 0 and step.event != &"attack_declared" and not await _let_pivot_finish():
+		return
 	match step.event:
+		&"entity_tapped":
+			await _animate_tap(step)
+		&"entity_untapped", &"commander_untapped":
+			await _animate_untap(step)
 		&"card_drawn":
 			await _animate_draw(step)
 		&"entity_summoned":
@@ -606,11 +624,17 @@ func _animate_phase(step: AnimationStep) -> void:
 	bar.band_text_offset = 0
 
 
+## Un commandant activé s'engage : il se couche (T23), puis clignote, et son effet se produit.
 func _animate_commander(step: AnimationStep) -> void:
 	var player_index: int = step.args[0]
 	var line: Board.Line = step.args[2]
 	_show(step)
 	var view: CardView = _screen.board_half(player_index).commander_view(line)
+	var pivot: float = _queue.seconds(AnimationSettings.PIVOT_SECONDS)
+	view.pivot(pivot)
+	_announce(AnimationMoment.CARD_TAPPED, _card_rect_of(view), null, player_index, step)
+	if not await _wait(pivot):
+		return
 	var duration: float = _queue.seconds(AnimationSettings.COMMANDER_FLASH_SECONDS)
 	var sprite: CardView = _copy_of(view)
 	_flash(sprite, AnimationSettings.HIT_FLASH_COLOR, duration)
@@ -618,6 +642,99 @@ func _animate_commander(step: AnimationStep) -> void:
 	if not await _wait(duration):
 		return
 	sprite.queue_free()
+
+
+# --- Engagement (T23) --------------------------------------------------------------------------------------
+
+
+## La carte s'engage : elle pivote d'un quart de tour dans le sens horaire, sur place, jusqu'à être
+## couchée (CardView.pivot, sur la vue de son emplacement : ni copie ni double image). L'attaquant se
+## couche pendant que la flèche de son attaque s'allonge : son étape n'attend pas la fin du pivot, que
+## l'étape suivante (attack_declared) laisse tourner et que toute autre attend (_let_pivot_finish).
+## Une créature qui change de ligne s'engage à sa place d'avant, où l'écran la montre encore (le moteur l'a
+## déjà déplacée) : elle s'y couche, puis glisse couchée jusqu'à sa nouvelle place (entity_moved).
+func _animate_tap(step: AnimationStep) -> void:
+	var player_index: int = step.args[0]
+	var entity: CardInstance = step.args[1]
+	var view: CardView = _screen_view_in(step, entity)
+	if view == null:
+		_show(step)
+		return
+	var shown: CardView = _board_view_of(entity)
+	if shown != null and shown != view:
+		shown.show_card(_screen.game, entity, player_index, true, step.frame.faces.get(entity) as CardFace)
+		view = shown
+	else:
+		_show(step)
+	var duration: float = _queue.seconds(AnimationSettings.PIVOT_SECONDS)
+	view.pivot(duration)
+	_announce(AnimationMoment.CARD_TAPPED, _card_rect_of(view), entity, player_index, step)
+	if _next_step_is(&"attack_declared", entity):
+		_pivot_ends_at = Time.get_ticks_msec() + roundi(duration * 1000.0) if duration > 0.0 else 0
+		return
+	await _wait(duration)
+
+
+## La carte (ou le commandant) se dégage : elle pivote d'un quart de tour dans le sens inverse, jusqu'à
+## être debout. Les dégagements qui se suivent dans la file (au début du tour : les cartes engagées du
+## joueur, puis ses commandants) se jouent ensemble, dans la première de leurs étapes et sur l'image de la
+## dernière : toutes les cartes se redressent en même temps. Les étapes suivantes n'ont plus rien à
+## montrer (_untapped_ahead).
+func _animate_untap(step: AnimationStep) -> void:
+	if _untapped_ahead.has(step):
+		_untapped_ahead.erase(step)
+		return
+	var together: Array[AnimationStep] = [step]
+	for pending: AnimationStep in _queue.pending():
+		if pending.is_log_line():
+			continue
+		if not UNTAP_EVENTS.has(pending.event):
+			break
+		together.append(pending)
+	var last: AnimationStep = together[-1]
+	_show(last)
+	var duration: float = _queue.seconds(AnimationSettings.PIVOT_SECONDS)
+	for untap: AnimationStep in together:
+		if untap != step:
+			_untapped_ahead.append(untap)
+		var view: CardView = _untapped_view(untap, last.frame)
+		if view == null:
+			continue
+		view.pivot(duration)
+		var card: CardInstance = untap.args[1] if untap.event == &"entity_untapped" else null
+		_announce(AnimationMoment.CARD_UNTAPPED, _card_rect_of(view), card, untap.args[0], untap)
+	await _wait(duration)
+
+
+## La vue qui montre, dans cette image, la carte ou le commandant que dégage cette étape, ou null.
+func _untapped_view(step: AnimationStep, frame: DisplayFrame) -> CardView:
+	var half: BoardHalf = _screen.board_half(step.args[0])
+	if step.event == &"entity_untapped":
+		var place: BoardPlace = frame.place_of(step.args[1])
+		return half.slot_view(place.line, place.slot) if place != null else null
+	var commander: Commander = step.args[1]
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		var view: CardView = half.commander_view(line)
+		if view.mode == CardView.Mode.COMMANDER and view.commander.data == commander.data:
+			return view
+	return null
+
+
+## La prochaine étape de la file, lignes du journal sautées, est cet événement, pour cette carte.
+func _next_step_is(event: StringName, entity: CardInstance) -> bool:
+	for pending: AnimationStep in _queue.pending():
+		if pending.is_log_line():
+			continue
+		return pending.event == event and pending.args.size() > 1 and pending.args[1] == entity
+	return false
+
+
+## Le pivot de l'attaquant tourne encore pendant la flèche : toute autre animation attend sa fin (le bond
+## part d'une carte couchée). Faux si l'animation a été arrêtée entre-temps.
+func _let_pivot_finish() -> bool:
+	var left: float = (_pivot_ends_at - Time.get_ticks_msec()) / 1000.0
+	_pivot_ends_at = 0
+	return await _wait(maxf(left, 0.0))
 
 
 # --- Outils ------------------------------------------------------------------------------------------------

@@ -117,6 +117,17 @@ const PHASE_SLIDE_PIXELS: int = 24
 ## Un commandant activé clignote.
 const COMMANDER_FLASH_SECONDS: float = 0.2
 
+# --- Engagement (T23) ----------------------------------------------------------------------------------
+
+## Une carte (ou un commandant) qui s'engage pivote d'un quart de tour dans le sens horaire jusqu'à être
+## couchée ; qui se dégage, dans l'autre sens jusqu'à être debout. Autour du centre de son emplacement, en
+## PIVOT_STEPS images intermédiaires à angles égaux (3 : 22,5°, 45°, 67,5°), chacune tenue
+## PIVOT_SECONDS / PIVOT_STEPS, puis la carte se pose à l'angle droit. C'est la seule rotation que permet la
+## bible (section 8). L'attaquant se couche pendant que la flèche de son attaque s'allonge (ARROW_SECONDS,
+## pas moins) : l'attaque ne dure pas plus longtemps qu'avant.
+const PIVOT_SECONDS: float = 0.15
+const PIVOT_STEPS: int = 3
+
 # --- Tour de l'IA --------------------------------------------------------------------------------------
 
 ## Si son délai s'écoule pendant une animation, l'IA attend sa fin, puis encore ce court instant avant
