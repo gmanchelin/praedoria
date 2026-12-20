@@ -377,7 +377,7 @@ ses événements, sans contenir de règle.
 
 Ordre de réalisation : T12 → T19. T17 (bible artistique) n'attend pas : c'est surtout le travail de
 Gabriel, à mener en parallèle des tickets T12 à T16. T20 et T21 viennent des retours de Gabriel sur le
-premier rendu (20 décembre) : ils suivent T19, comme T22, qui vient de ses retours sur les textes.
+premier rendu (20 décembre) : ils suivent T19, comme T22 et T23, venus de ses demandes suivantes.
 
 Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 en 1080p. Gabarits dans
 `data/images/gabarits/`, premiers portraits dans `data/images/praedoria-art/`.
@@ -665,6 +665,8 @@ le plateau au centre, les décisions dans des fenêtres par-dessus.
 - Le texte complet d'une carte ne montre plus les traits de sa race ni le lore de son allégeance. Ils
   s'affichent au survol de leur nom, dans la ligne du type (« Créature · Batracien – Pacifistes »), dans
   une petite fenêtre en pixel art près de la souris.
+- Ces deux noms ressortent pour inviter au survol : une couleur à part et un soulignement d'un pixel
+  (proposition), plus clairs quand la souris passe dessus.
 - Les traits de la carte elle-même (Vol, Poison…) et l'effet de ses statuts restent dans le texte.
 
 **Critères d'acceptation**
@@ -674,6 +676,28 @@ le plateau au centre, les décisions dans des fenêtres par-dessus.
 - [ ] Le texte complet d'une carte ne contient ni les traits de sa race ni le lore de son allégeance.
 - [ ] Survoler la race montre ses traits, survoler l'allégeance montre son lore ; la fenêtre se ferme
       quand la souris s'en va.
+- [ ] La race et l'allégeance se distinguent du reste du texte d'un coup d'œil (contrôle par Gabriel).
+
+---
+
+## T23 — La carte qui se couche et se redresse
+
+**Objectif** : on voit une carte s'engager et se dégager (demande de Gabriel, 20 décembre).
+
+**Périmètre**
+- Quand une carte ou un commandant s'engage, il pivote de 90° dans le sens horaire jusqu'à être couché
+  (T20) ; quand il se dégage, il pivote en sens inverse jusqu'à être debout.
+- L'animation passe par la file de T15, au moment de l'événement qui engage ou dégage. Au dégagement
+  du début de tour, toutes les cartes du joueur se redressent ensemble.
+- Pendant le pivot, la carte reste dessinée dans la grille de 640×360 : ses pixels gardent la taille
+  de ceux du jeu, sans lissage. C'est la seule rotation permise par la bible (section 8, à compléter).
+- Durée dans le fichier de réglages des animations.
+
+**Critères d'acceptation**
+- [ ] Une carte qui s'engage pivote dans le sens horaire, une carte qui se dégage dans l'autre sens.
+- [ ] Au début du tour, les cartes engagées se redressent toutes en même temps.
+- [ ] Les tests de l'écran tournent avec des durées nulles.
+- [ ] Le pivot se voit sans ralentir le jeu (contrôle par Gabriel).
 
 ---
 
