@@ -65,11 +65,15 @@ func place_at(rect: Rect2i, margin: int = ScreenLayout.WINDOW_MARGIN) -> void:
 	PixelTheme.place(_box, Rect2i(rect.position - Vector2i(position), rect.size))
 
 
-## La fenêtre posée (place_at), déjà dans l'arbre avec le thème du jeu, prend ce nouveau rectangle de
-## l'écran.
+## La fenêtre posée (place_at) prend ce nouveau rectangle de l'écran. PixelTheme.place la reposait à son
+## premier rectangle à chaque changement de thème (le premier arrive une image après l'entrée dans
+## l'arbre) : ce rappel-là est remplacé par celui du nouveau rectangle.
 func move_box(rect: Rect2i) -> void:
-	_box.position = Vector2(rect.position) - position
-	_box.size = Vector2(rect.size)
+	for connection: Dictionary in _box.theme_changed.get_connections():
+		var callable: Callable = connection["callable"]
+		if callable.get_object() == _box and callable.get_method() in [&"set_position", &"set_size"]:
+			_box.theme_changed.disconnect(callable)
+	PixelTheme.place(_box, Rect2i(rect.position - Vector2i(position), rect.size))
 
 
 ## Une fenêtre de décision, au milieu du plateau (T20), laisse passer la souris autour de sa boîte : on

@@ -75,8 +75,12 @@ const RESPONSE_QUESTION: String = (
 )
 ## La même question, quand l'action est une attaque : elle dit qui attaque qui.
 const ATTACK_RESPONSE_QUESTION: String = "%s. Vous avez une réponse en main : voulez-vous répondre ?"
-## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots.
-const PHASE_WINDOW_QUESTION: String = "Vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
+## Pendant la pioche et la fin de tour, personne ne vient d'agir : la question change de mots. Elle
+## commence par le texte du bandeau de phase (« Tour 8 · Grand-Étang · Pioche »), que la fenêtre cache
+## au milieu du plateau (T20).
+const PHASE_WINDOW_QUESTION: String = (
+	"%s : vous avez un sort rapide jouable à ce moment du tour. Voulez-vous le jouer ?"
+)
 ## Les boutons des fenêtres de décision (la question de la réponse, le Têtard), dans leur fenêtre
 ## compacte.
 const RESPONSE_BUTTON_SIZE: Vector2i = Vector2i(72, 20)
@@ -1331,7 +1335,7 @@ func _open_decision(panel: ModalPanel, label: Label, question: String, base: Rec
 ## La question posée au joueur qui peut répondre : à une attaque, elle dit qui attaque qui.
 func _response_question(decision: MatchState.Decision) -> String:
 	if decision == MatchState.Decision.PHASE_WINDOW:
-		return PHASE_WINDOW_QUESTION
+		return PHASE_WINDOW_QUESTION % _phase_bar.phase_text()
 	var attack: String = _pending_attack_text()
 	if attack == "":
 		return RESPONSE_QUESTION

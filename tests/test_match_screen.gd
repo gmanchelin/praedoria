@@ -312,6 +312,9 @@ func test_before_answering_only_the_question_decides() -> void:
 ## l'illustration) et le bas des cartes du joueur (leurs stats). Le plateau n'est pas assombri ; la
 ## flèche passe sous la question (son texte reste lisible) et sous les autres fenêtres.
 func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void:
+	# Comme en jeu, la question s'ouvre une fois l'écran installé : une image après son entrée dans
+	# l'arbre, chaque fenêtre reprend le rectangle de son gabarit (PixelTheme.place).
+	await wait_process_frames(2)
 	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
 	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
 	batrachians.hand.append(CardInstance.new(_card("res://data/deck_batrachians.csv", "repli_dans_le_grand_etang")))

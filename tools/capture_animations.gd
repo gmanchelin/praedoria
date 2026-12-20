@@ -311,6 +311,10 @@ func _scene_poison_bubbles() -> void:
 	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
 	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 1)
 	frog.poisoned = true
+	# Sans sort rapide en main, aucune fenêtre de fin de tour ne s'ouvre au milieu du plateau (T20) : elle
+	# cacherait les bulles.
+	for player: PlayerState in game.state.players:
+		player.hand.clear()
 	await _act(ActionKeys.PASS_BUTTON)
 	await _act(ActionKeys.END_PHASE_BUTTON)
 	_series(AnimationMoment.POISON_TICK, BIRDS, POISON_SERIES, "poison_bulles")

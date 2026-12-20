@@ -167,6 +167,25 @@ func test_after_accepting_the_main_button_still_refuses() -> void:
 	assert_eq(performed[-1].kind, MatchAction.Kind.PASS)
 
 
+## La fenêtre de phase (un sort rapide jouable pendant la pioche ou la fin de tour) cache le bandeau de
+## phase, au milieu du plateau : sa question commence par le texte du bandeau.
+func test_the_phase_window_question_names_the_moment_of_the_turn() -> void:
+	var birds: PlayerState = screen.game.state.players[BIRDS]
+	for card: CardData in CardLoader.new().load_file("res://data/deck_birds.csv"):
+		if card.id == "buse_chasseresse":
+			birds.board.place(CardInstance.new(card), Board.Line.FRONT, 1)
+		elif card.id == "cri_de_chasse":
+			birds.hand.append(CardInstance.new(card))
+	birds.resources = RulesConfig.MAX_RESOURCES
+	screen.click_key(ActionKeys.PASS_BUTTON)
+	screen.click_key(ActionKeys.END_PHASE_BUTTON)
+	screen.click_key(ActionKeys.END_PHASE_BUTTON)
+	assert_eq(screen.game.awaited_decision(), MatchState.Decision.PHASE_WINDOW)
+	assert_true(screen.is_response_question_open())
+	assert_string_contains(screen.phase_text(), "Fin de tour")
+	assert_true(screen.response_question_text().begins_with(screen.phase_text() + " : "), screen.response_question_text())
+
+
 # --- Les fenêtres de décision et la souris -------------------------------------------------------------
 
 
