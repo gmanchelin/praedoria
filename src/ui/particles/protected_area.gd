@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Les zones, toutes tirées de ScreenLayout et grandies de ParticleSettings.PROTECTED_MARGIN :
 ## - sur chaque mini-carte du plateau (commandants, emplacements, deck et défausse) : la case du coût,
-##   celle de la portée, la rangée des icônes de statut et le bandeau des stats (ou le nombre de cartes
+##   celle des PV, la rangée des icônes de statut et le bandeau des stats (ou le nombre de cartes
 ##   d'une pile) ; pour les commandants et les emplacements, aussi ces cases une fois la carte couchée
 ##   (engagée, T20) ;
 ## - la main du joueur (ses cartes, soulevées au survol) ;

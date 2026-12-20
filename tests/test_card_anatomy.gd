@@ -229,22 +229,38 @@ func test_the_mini_status_icons_sit_inside_their_protected_row() -> void:
 
 
 ## Les marqueurs de la carte zoomée : en bas à gauche de l'illustration, à leur taille (16×16, jamais
-## agrandis), sur une image entière de leur planche.
+## agrandis). À chaque pas de leur cycle, ils restent à la même place et montrent une image entière de leur
+## planche, prise sur sa grille de 16 px : l'image du cycle de ce pas, et rien d'autre.
 func test_the_zoomed_status_markers_sit_on_the_pixel_grid() -> void:
 	var frog: CardInstance = _poisoned_and_bleeding()
 	var big := _big_view()
 	big.animation_queue = _queue(1.0)
 	big.show_card(fixture.game, frog, fixture.game.owner_index_of(frog), true)
-	assert_eq(big.status_markers().slice(0, 2), [CardFace.POISON_ICON, CardFace.HEMORRHAGE_ICON])
-	for index: int in big.status_markers().size():
-		var marker: String = big.status_markers()[index]
-		var rect: Rect2i = big.status_rect(index)
-		var source: Rect2i = big.status_source(marker)
-		assert_eq(rect.size, ScreenLayout.STATUS_MARKER_SIZE, "%s : à sa taille" % marker)
-		assert_eq(source.size, rect.size, "%s : jamais agrandi" % marker)
-		assert_eq(source.position.x % ScreenLayout.STATUS_MARKER_SIZE.x, 0, "%s : une image entière" % marker)
-		assert_true(big.art_rect().encloses(rect), "%s : sur l'illustration" % marker)
-		assert_false(rect.intersects(ScreenLayout.BIG_COST) or rect.intersects(ScreenLayout.BIG_HP))
+	var markers: Array[String] = big.status_markers()
+	assert_eq(markers.slice(0, 2), [CardFace.POISON_ICON, CardFace.HEMORRHAGE_ICON])
+	var marker_size: Vector2i = ScreenLayout.STATUS_MARKER_SIZE
+	var places: Array[Rect2i] = []
+	for index: int in markers.size():
+		places.append(big.status_rect(index))
+	var longest: int = 0
+	for cycle: Array in AnimationSettings.STATUS_CYCLES.values():
+		longest = maxi(longest, cycle.size())
+	for step: int in longest:
+		for index: int in markers.size():
+			var marker: String = markers[index]
+			var label: String = "%s, pas %d" % [marker, step]
+			var rect: Rect2i = big.status_rect(index)
+			var source: Rect2i = big.status_source(marker)
+			var cycle: Array = AnimationSettings.STATUS_CYCLES.get(marker, [0])
+			var sheet := Rect2i(Vector2i.ZERO, Vector2i(ImageLibrary.status_sheet(marker).get_size()))
+			assert_eq(rect, places[index], "%s : il ne bouge pas" % label)
+			assert_eq(rect.size, marker_size, "%s : à sa taille" % label)
+			assert_eq(source.size, rect.size, "%s : jamais agrandi" % label)
+			assert_eq(source.position, Vector2i(int(cycle[step % cycle.size()]) * marker_size.x, 0), "%s : l'image du cycle, sur la grille de la planche" % label)
+			assert_true(sheet.encloses(source), "%s : dans sa planche" % label)
+			assert_true(big.art_rect().encloses(rect), "%s : sur l'illustration" % label)
+			assert_false(rect.intersects(ScreenLayout.BIG_COST) or rect.intersects(ScreenLayout.BIG_HP))
+		big._process(AnimationSettings.STATUS_TICK_SECONDS)
 
 
 ## À l'échelle de temps 0 (les tests, les captures), les marqueurs restent sur leur première image et la

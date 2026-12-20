@@ -267,12 +267,12 @@ les deux cartes.
   bord et 2 px au-dessus du bas de la fenêtre, tous les 18 px : le crâne dans son cercle vert, la goutte
   dans son cercle noir, l'aile du Vol dans un cercle bleu, le sablier d'une carte engagée dans un cercle
   d'acier. Le poison et l'hémorragie s'animent, 4 images dessinées d'avance, posées au pixel près, un pas
-  toutes les 0,125 s (`AnimationSettings.STATUS_CYCLES`) : les bulles violettes montent sous la mâchoire,
-  passent par le nez, ressortent par les yeux et s'envolent au-dessus du crâne (1 s par tour) ; la
-  goutte reste au repos, puis une perle de sang gonfle, tombe et s'écrase (1,25 s par tour). Le
-  temps suit l'échelle de la file d'animations : à l'échelle 0 (les tests, les captures), les marqueurs
-  restent sur leur première image ; la carte ne compte le temps que si elle montre un statut animé, et
-  ne se redessine que quand une image change.
+  toutes les 0,125 s (`AnimationSettings.STATUS_TICK_SECONDS`, les cycles dans `STATUS_CYCLES`) : les
+  bulles violettes montent sous la mâchoire, passent par le nez, ressortent par les yeux et s'envolent
+  au-dessus du crâne (1 s par tour) ; la goutte reste au repos, puis une perle de sang gonfle, tombe et
+  s'écrase (1,25 s par tour). Le temps suit l'échelle de la file d'animations : à l'échelle 0 (les
+  tests, les captures), les marqueurs restent sur leur première image ; la carte ne compte le temps que
+  si elle montre un statut animé, et ne se redessine que quand une image change.
 - Une carte engagée a son illustration assombrie. Sur le plateau, la mini-carte engagée (et le
   commandant engagé) est couchée, tournée de 90° dans le sens horaire autour du centre de son
   emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa voisine (T20) ; ses cases et
@@ -306,7 +306,7 @@ les deux cartes.
 - **Les huit illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
   direction (Oiseaux roux et ardoise) et sont en dessous de la qualité voulue : elles seront refaites,
   avec une méthode de création que Gabriel cherche (génération par IA, puis reprise à la main).
-- **La vignette sur la mini-carte** : Godot redessine les cases du coût et de la portée dans les deux coins
+- **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
 - **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants. Sur la
   carte zoomée, le portrait est posé, centré et calé en bas, sur le fond de portrait du peuple (112×96,

@@ -71,7 +71,7 @@ commencer : tout ce qui suit y est appliqué.
 - **Vignette** : un gros plan **redessiné** sur la tête ou le buste, jamais une réduction. Deux façons :
   reconstruire les mêmes formes à une autre échelle et reposer les yeux à la main (Tritus, le Hoplite),
   ou recomposer à l'échelle native une tête déjà grande (le Faucon). Sur la mini-carte, Godot écrit le
-  coût et la portée dans les coins du haut (cases de 10×10 à (1,1) et (29,1)) : rien d'important dans
+  coût et les PV dans les coins du haut (cases de 10×10 à (1,1) et (29,1)) : rien d'important dans
   les 9 premiers pixels des deux coins du haut.
 - **Peuples** (art de cette nuit, `docs/ART.md`) : Batraciens = royaume des marais, fer terne et cuir,
   tissus bleu-gris-vert ternes (`Étoffe`), bois usé (`Bois`), boucliers ronds, l'or en petites touches ;
