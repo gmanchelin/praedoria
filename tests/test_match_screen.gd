@@ -347,7 +347,7 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_eq(screen.game.state.outcome, MatchState.Outcome.VICTORY)
 		assert_true(screen.is_end_panel_open())
 		assert_eq(screen.end_title_text(), MatchScreen.VICTORY_TITLE, "à deux, le gagnant est devant l'écran")
-		assert_eq(screen.sound_player().current_music(), SoundMoments.Moment.VICTORY, "le jingle du gagnant")
+		assert_eq(screen.sound_player().current_music(), SoundTable.Sound.VICTORY, "le jingle du gagnant")
 	for result: ActionResult in performed:
 		assert_true(result.ok, result.reason)
 

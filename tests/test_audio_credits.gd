@@ -1,6 +1,7 @@
 extends GutTest
 ## T16 : chaque fichier de data/audio/ (sous-dossiers compris) a sa ligne dans les crédits, avec sa
-## source, son auteur et sa licence ; chaque son se charge comme un flux audio.
+## source, son auteur et sa licence ; chaque son se charge comme un flux audio ; seules les musiques
+## de fond bouclent.
 ## Les crédits sont un tableau Markdown : une ligne par fichier, son chemin relatif à data/audio/
 ## dans la première colonne (ex. `sfx/poison.wav`).
 
@@ -43,6 +44,32 @@ func test_every_sound_loads_as_an_audio_stream() -> void:
 		assert_not_null(stream, "%s ne se charge pas comme un flux audio." % file)
 		if stream != null:
 			assert_gt(stream.get_length(), 0.0, "%s : durée nulle." % file)
+
+
+## Les musiques de fond bouclent (c'est réglé dans l'import de leur fichier) ; les jingles et les
+## effets jouent une fois.
+func test_only_the_background_music_loops() -> void:
+	var library := SoundLibrary.new()
+	var looping: Array[String] = []
+	for background: SoundTable.Sound in [SoundTable.Sound.PRE_COMBAT_MUSIC, SoundTable.Sound.BATTLE_MUSIC]:
+		looping.append(library.path_of(background))
+	for file: String in _audio_files(AUDIO_DIR, ""):
+		if not SOUND_EXTENSIONS.has(file.get_extension()):
+			continue
+		var path: String = AUDIO_DIR.path_join(file)
+		var stream := load(path) as AudioStream
+		if stream != null:
+			assert_eq(_loops(stream), looping.has(path), "%s : %s" % [file, "boucle" if _loops(stream) else "ne boucle pas"])
+
+
+static func _loops(stream: AudioStream) -> bool:
+	var ogg: AudioStreamOggVorbis = stream as AudioStreamOggVorbis
+	if ogg != null:
+		return ogg.loop
+	var wav: AudioStreamWAV = stream as AudioStreamWAV
+	if wav != null:
+		return wav.loop_mode != AudioStreamWAV.LOOP_DISABLED
+	return false
 
 
 func _credits_path() -> String:

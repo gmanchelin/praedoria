@@ -1,10 +1,10 @@
 class_name SoundLibrary
 extends RefCounted
-## Retrouve le son d'un moment (SoundMoments) dans data/audio/ : un effet dans sfx/<nom>.wav, une
+## Retrouve le fichier d'un son (SoundTable) dans data/audio/ : un effet dans sfx/<nom>.wav, une
 ## musique ou un jingle dans <nom>.ogg. Les sons sont des données : en remplacer un, c'est déposer un
 ## autre fichier du même nom (et mettre data/audio/CREDITS.md à jour).
 ##
-## Un son qui manque ne bloque rien : le moment reste muet, et la console l'avertit une seule fois par
+## Un son qui manque ne bloque rien : son moment reste muet, et la console l'avertit une seule fois par
 ## fichier. Un fichier déposé et pas encore importé par Godot se lit quand même.
 
 const EFFECTS_DIRECTORY: String = "res://data/audio/sfx"
@@ -19,17 +19,17 @@ var _streams: Dictionary[String, AudioStream] = {}
 var _missing: Dictionary[String, bool] = {}
 
 
-## Le chemin du fichier de ce moment.
-func path_of(moment: SoundMoments.Moment) -> String:
-	var file_name: String = SoundMoments.sound_name(moment)
-	if SoundMoments.is_music(moment):
+## Le chemin du fichier de ce son.
+func path_of(sound: SoundTable.Sound) -> String:
+	var file_name: String = SoundTable.file_name(sound)
+	if SoundTable.is_music(sound):
 		return music_directory.path_join("%s.%s" % [file_name, MUSIC_EXTENSION])
 	return effects_directory.path_join("%s.%s" % [file_name, EFFECT_EXTENSION])
 
 
-## Le son de ce moment, ou null s'il manque (avec un avertissement, la première fois).
-func stream_of(moment: SoundMoments.Moment) -> AudioStream:
-	var path: String = path_of(moment)
+## Le flux de ce son, ou null s'il manque (avec un avertissement, la première fois).
+func stream_of(sound: SoundTable.Sound) -> AudioStream:
+	var path: String = path_of(sound)
 	if _streams.has(path):
 		return _streams[path]
 	if _missing.has(path):
@@ -37,7 +37,7 @@ func stream_of(moment: SoundMoments.Moment) -> AudioStream:
 	var stream: AudioStream = _load_file(path)
 	if stream == null:
 		_missing[path] = true
-		push_warning("Son introuvable : %s. Le moment « %s » reste muet." % [path, SoundMoments.sound_name(moment)])
+		push_warning("Son introuvable : %s. Le son « %s » reste muet." % [path, SoundTable.file_name(sound)])
 		return null
 	_streams[path] = stream
 	return stream

@@ -32,6 +32,7 @@ func _new_screen(ai_index: int) -> MatchScreen:
 	var created: MatchScreen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	created.ai_player_index = ai_index
 	created.log_directory = ""
+	created.settings_path = ""
 	created.animation_time_scale = TIME_SCALE
 	add_child_autofree(created)
 	created.action_performed.connect(func(action: MatchAction, _result: ActionResult) -> void: performed.append(action))
