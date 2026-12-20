@@ -19,6 +19,10 @@ atteindre l'intensité visée (« M max », voir audio_lib), plafonnée à −3 
 en WAV 16 bits mono (bruitages) ou en Ogg Vorbis stéréo (jingles, musique). Les niveaux visés
 suivent la fréquence d'écoute : ce qu'on entend trente fois par match est discret, ce qui est rare
 peut être plus fort.
+
+Une musique en boucle garde ses bords intacts (ni filtre, ni coupe du silence, ni fondu). Si sa
+recette a un point de reprise (`loop_start`, `loop_end`), la boucle est cousue ici (`bake_loop`) et
+le script affiche le `loop_offset` à recopier dans le `.import` du fichier.
 """
 from __future__ import annotations
 
@@ -47,6 +51,7 @@ SOURCES = {
     "oga_medieval-victory-theme": "https://opengameart.org/content/medieval-victory-theme",
     "oga_game-over-sad-short-music-clips": "https://opengameart.org/content/game-over-sad-short-music-clips",
     "oga_medieval-the-bards-tale": "https://opengameart.org/content/medieval-the-bards-tale",
+    "oga_medieval-battle": "https://opengameart.org/content/medieval-battle",
 }
 
 
@@ -112,6 +117,19 @@ RECIPES: dict[str, dict] = {
     # (ni coupe ni fondu : la boucle est faite par l'auteur). Intensité intégrée visée.
     "avant_combat": {"layers": [layer("oga_medieval-the-bards-tale/Loop_The_Bards_Tale.wav")],
                      "target_integrated": -18.0, "stereo": True, "loop": True},
+    # Combat : « Medieval: Battle » de RandomMind, 105 bpm en 4/4 (une mesure = 100 800 échantillons ;
+    # la mesure n commence à 2,019 s + n × 2,286 s). La pièce : une anacrouse (0 à 2 s), une intro de
+    # trois mesures sur l'accord de do (mesures 0 à 2), une partie A (3 à 18), une transition (19), une
+    # partie B sur d'autres accords (20 à 26), la cadence (27, 28) et l'accord final (29), puis le
+    # silence. La boucle joue tout, de la mesure 0 jusqu'à juste avant l'accord final : la cadence
+    # retombe sur le do qui ouvre l'intro (accord final et mesure 0 : similarité harmonique 0,90 ; une
+    # boucle dans le corps sauterait de B en A sans transition, ou laisserait B de côté). Les deux
+    # points sont 12 ms avant l'attaque de leur mesure, et séparés de 29 mesures moins 16 échantillons :
+    # l'écart des deux attaques, mesuré par corrélation. Les 40 dernières ms se fondent dans ce qui
+    # précède la mesure 0 (bake_loop). Même intensité intégrée que la musique d'avant-combat.
+    "battle_music": {"layers": [layer("oga_medieval-battle/battle.wav")],
+                     "target_integrated": -18.0, "stereo": True, "loop": True,
+                     "loop_start": 89_267, "loop_end": 89_267 + 2_923_184, "loop_crossfade": 0.04},
 }
 
 
@@ -183,6 +201,19 @@ def shape(x: np.ndarray, recipe: dict) -> np.ndarray:
     return y
 
 
+def bake_loop(x: np.ndarray, recipe: dict) -> np.ndarray:
+    """Coud la boucle : garde [0, loop_end[ et fond sa dernière tranche (fondu à puissance constante)
+    dans ce qui précède loop_start. Le dernier échantillon du fichier est alors celui qui précède
+    loop_start : quand la lecture reprend à loop_start, elle enchaîne sans clic ni trou."""
+    start, end = recipe["loop_start"], recipe["loop_end"]
+    n = int(recipe["loop_crossfade"] * SR)
+    y = x[:end].copy()
+    ramp = np.arange(1, n + 1) / n * (math.pi / 2.0)
+    y[end - n:] = (x[end - n:end] * np.cos(ramp)[:, None]
+                   + x[start - n:start] * np.sin(ramp)[:, None])
+    return y
+
+
 def normalise(x: np.ndarray, recipe: dict) -> tuple[np.ndarray, str]:
     if "target_integrated" in recipe:
         current = al.integrated_loudness(x)
@@ -215,6 +246,10 @@ def build(name: str, recipe: dict, sources: Path, out_root: Path, png: Path | No
         if "lowpass_hz" in recipe:
             x = al.lowpass(x, recipe["lowpass_hz"])
         x = shape(x, recipe)
+    elif "loop_start" in recipe:
+        x = bake_loop(x, recipe)
+        # une demi-période de plus : Godot tronque loop_offset × fréquence en un numéro d'échantillon
+        print(f"{name:24} : loop_offset={(recipe['loop_start'] + 0.5) / SR:.9f} dans son .import")
     y, note = normalise(x, recipe)
     stereo = recipe.get("stereo", False)
     target = out_root / (name + (".ogg" if stereo else ".wav"))

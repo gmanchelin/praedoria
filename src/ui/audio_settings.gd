@@ -24,13 +24,11 @@ const DEFAULT_EFFECTS_LEVEL: int = 10
 # --- Mixage --------------------------------------------------------------------------------------------
 
 ## Le volume propre de chaque son, en dB, ajouté à celui de son bus ; 0 pour les autres. Réglé sans
-## écouter, sur la mesure des fichiers (RMS, crête) : la musique de combat, fournie par Gabriel, est
-## 3,4 dB plus forte que celle d'avant-combat (RMS −17,2 contre −20,6 dBFS) : baissée de 3 dB. Les
-## jingles (RMS −21,1 et −22,1 dBFS) étaient 4 à 5 dB sous la musique de combat : remontés de 3 dB, la
-## fin du match ne paraît pas plus faible que le combat (crêtes encore sous −5 dBFS). Les effets ont
-## été harmonisés à leur fabrication (tools/audio/).
+## écouter, sur la mesure des fichiers (intensité intégrée, crête) : les deux musiques sont fabriquées
+## à la même intensité (−18 LUFS, tools/audio/), sans correction. Les jingles (−17,4 et −19,1 LUFS)
+## sont remontés de 3 dB : la fin du match ne paraît pas plus faible que le combat (crêtes encore sous
+## −5 dBFS). Les effets ont été harmonisés à leur fabrication.
 const SOUND_VOLUME_DB: Dictionary[SoundTable.Sound, float] = {
-	SoundTable.Sound.BATTLE_MUSIC: -3.0,
 	SoundTable.Sound.VICTORY: 3.0,
 	SoundTable.Sound.DEFEAT: 3.0,
 }

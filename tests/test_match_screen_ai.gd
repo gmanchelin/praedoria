@@ -12,6 +12,9 @@ const PLAYED_SEED: int = 11
 const MAX_ACTIONS: int = 3000
 ## Le dossier des journaux de partie des tests qui en écrivent un : les autres n'en écrivent aucun.
 const LOG_DIRECTORY: String = "user://test_journaux_ecran"
+## L'échantillon où la musique de combat reprend en boucle : la mesure 0, juste après l'anacrouse du
+## début (tools/audio/fabriquer_sons.py, recette battle_music).
+const BATTLE_MUSIC_LOOP_SAMPLE: int = 89267
 
 var screen: MatchScreen
 var performed: Array[MatchAction] = []
@@ -63,13 +66,15 @@ func test_each_screen_has_its_music() -> void:
 	assert_eq(sound.current_music(), SoundTable.Sound.BATTLE_MUSIC)
 
 
-## La musique boucle après son intro : son import fixe le point de reprise, qu'une réimportation
-## pourrait effacer.
-func test_the_battle_music_loops_after_its_intro() -> void:
+## La musique boucle sur son point de reprise : son import le fixe (loop_offset), et une réimportation
+## pourrait l'effacer. Godot tronque loop_offset en un numéro d'échantillon : c'est lui qui doit tomber
+## juste, sans quoi le raccord, cousu à l'échantillon près, se décale.
+func test_the_battle_music_loops_from_its_first_bar() -> void:
 	var music: AudioStreamOggVorbis = load(SoundLibrary.new().path_of(SoundTable.Sound.BATTLE_MUSIC)) as AudioStreamOggVorbis
 	assert_not_null(music)
 	assert_true(music.loop)
-	assert_gt(music.loop_offset, 0.0, "l'intro ne se rejoue pas")
+	var loop_sample: int = int(music.loop_offset * music.packet_sequence.sampling_rate)
+	assert_eq(loop_sample, BATTLE_MUSIC_LOOP_SAMPLE, "l'anacrouse du début ne se rejoue pas")
 	assert_lt(music.loop_offset, music.get_length())
 
 

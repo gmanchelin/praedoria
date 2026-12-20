@@ -12,7 +12,7 @@ choisir un autre : lire l'en-tête de `fabriquer_sons.py`.
 
 | Fichier | Source | Auteur | Licence | Modifications |
 |---|---|---|---|---|
-| `battle_music.ogg` | Source à préciser par Gabriel | à préciser par Gabriel | à préciser par Gabriel | fourni par Gabriel, non modifié |
+| `battle_music.ogg` | « Medieval: Battle », fichier `battle.wav`, https://opengameart.org/content/medieval-battle | RandomMind | CC0 1.0 | mise en boucle : de la mesure 0 (2,02 s, après l'anacrouse) jusqu'à juste avant l'accord final (68,31 s), les 40 dernières ms fondues dans ce qui précède la mesure 0 (le point de reprise est dans l'import) ; intensité ramenée à −18 LUFS ; encodée en Ogg Vorbis |
 | `avant_combat.ogg` | « Medieval: The Bard's Tale », fichier `Loop_The_Bards_Tale.wav`, https://opengameart.org/content/medieval-the-bards-tale | RandomMind | CC0 1.0 | version en boucle de l'auteur, gardée entière ; intensité ramenée à −18 LUFS ; encodée en Ogg Vorbis |
 | `victoire.ogg` | « Medieval: Victory Theme », fichier `victory.wav`, https://opengameart.org/content/medieval-victory-theme | RandomMind | CC0 1.0 | extrait : l'introduction (0 à 6,75 s), fondu de sortie de 0,5 s ; normalisé ; encodé en Ogg Vorbis |
 | `defaite.ogg` | « Game Over Sad Short Music Clips », fichier `sadending1.wav`, https://opengameart.org/content/game-over-sad-short-music-clips | Robin Lamb | CC0 1.0 | extrait : 0 à 6,6 s, fondu de sortie de 1,4 s sur la note tenue finale ; normalisé ; encodé en Ogg Vorbis |

@@ -43,7 +43,7 @@ extends Control
 ## Les sons (T16) passent par un SoundPlayer : il écoute les moments de la file d'animations (un son
 ## part à l'instant de son image, voir SoundTable), les boutons et le survol des cartes. L'écran choisit
 ## la musique : celle d'avant-combat sur l'écran d'avant-combat, celle du combat de son début au
-## lancement du combat (elle boucle d'elle-même : après l'intro, elle reprend au point fixé dans son
+## lancement du combat (elle boucle d'elle-même : à la fin, elle reprend au point fixé dans son
 ## import, loop_offset) ; le moment de la fin du match la remplace par le jingle de la victoire ou de la
 ## défaite. Une nouvelle partie reprend la musique du début. Les volumes de la musique et des effets se
 ## règlent dans le menu, et sont gardés dans settings_path.
