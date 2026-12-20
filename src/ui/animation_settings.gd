@@ -28,6 +28,8 @@ const DRAW_SECONDS: float = 0.2
 const DEAL_SECONDS: float = 0.07
 ## Une carte invoquée, de la main à son emplacement.
 const SUMMON_SECONDS: float = 0.3
+## Une carte de l'adversaire vole de dos, et se retourne à cette part de son vol.
+const REVEAL_AT_PART: float = 0.5
 ## Un jeton paraît sur son emplacement : il tombe de cette hauteur.
 const TOKEN_SECONDS: float = 0.2
 const TOKEN_DROP_PIXELS: int = 10
@@ -68,6 +70,8 @@ const HP_ROLL_STEP_SECONDS: float = 0.06
 ## Ils durent au-delà de leur étape : l'animation suivante commence pendant qu'ils montent.
 const FLOATING_TEXT_SECONDS: float = 0.6
 const FLOATING_TEXT_RISE_PIXELS: int = 14
+## Ils partent de cette part de la hauteur de la carte, depuis son haut.
+const FLOATING_TEXT_START_PART: float = 1.0 / 3.0
 ## Ils restent opaques cette part de leur durée, puis s'effacent.
 const FLOATING_TEXT_HOLD: float = 0.6
 
@@ -81,6 +85,8 @@ const SCREEN_SHAKE_SECONDS: float = 0.16
 ## Le poison, en fin de tour : la créature sursaute, teintée de vert.
 const POISON_SECONDS: float = 0.3
 const POISON_JOLT_PIXELS: int = 3
+## Le sursaut monte pendant cette part du temps, puis la carte retombe en rebondissant.
+const POISON_JOLT_RISE_PART: float = 1.0 / 3.0
 ## Un statut qui arrive (poison, hémorragie), un soin : un éclair de sa couleur sur la carte.
 const STATUS_FLASH_SECONDS: float = 0.2
 

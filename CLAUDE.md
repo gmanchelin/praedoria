@@ -34,8 +34,10 @@ option par défaut, et attendre la validation avant de coder la règle.
 - Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
   `%APPDATA%\Godot\app_userdata\Praedoria\journaux`), un fichier par partie nommé avec sa date et sa
   graine. Pour étudier une situation de jeu signalée par Gabriel, lire d'abord ce fichier. Les tests
-  de l'écran mettent `log_directory` à vide pour ne pas y écrire, et `animation_time_scale` à 0 pour
-  que l'écran rattrape le moteur sans animer (seul `tests/test_match_screen_animations.gd` anime).
+  de l'écran mettent `log_directory` à vide pour ne pas y écrire, et `animation_time_scale` à 0 : les
+  animations y durent zéro, l'écran a rattrapé le moteur dès l'action jouée, sans attendre une image, et
+  leurs moments sont tout de même annoncés (seul `tests/test_match_screen_animations.gd` anime en
+  temps réel).
 - Simulation IA contre IA (équilibrage) :
   `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
@@ -139,12 +141,13 @@ Les animations (T15). Le moteur résout tout d'un coup ; l'écran rejoue ses év
   pour les chiffres qui montent.
 - **Les réglages** (`animation_settings.gd`, `AnimationSettings`) : toutes les durées et amplitudes, et
   l'échelle de temps (`TIME_SCALE`). `MatchScreen.animation_time_scale` règle celle d'un écran ; à 0,
-  rien ne s'anime.
+  chaque animation dure zéro.
 - **Les moments**, pour les sons et les particules : `screen.animation_queue().moment_reached` émet un
   `AnimationMoment` (`animation_moment.gd`) au moment voulu de chaque animation : son nom (`impact`,
   `card_landed`, `death_start`, `counter_pulse`, `phase_slide`, `poison_tick`, `card_drawn`,
-  `spell_cast`, `heal`… : la liste est en tête du fichier), son rectangle à l'écran (pixels natifs),
-  la carte (null si elle est cachée), le joueur, le montant et le type de dégâts.
+  `spell_cast`, `heal`, `match_ended`… : la liste est en tête du fichier), son rectangle à l'écran
+  (pixels natifs), la carte (null si elle est cachée), le joueur, le montant et le type de dégâts. Les
+  mêmes moments, dans le même ordre, à toute échelle de temps, 0 comprise.
 
 ## Conventions
 

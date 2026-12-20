@@ -38,7 +38,7 @@ extends Control
 ## refait depuis l'état du moteur (_update_view).
 ##
 ## Une flèche (AttackArrow) relie chaque attaque à sa cible : elle suit la cible qui change de place,
-## pointe la nouvelle cible d'un replay, et s'efface une fois l'attaque finie.
+## pointe la nouvelle cible d'un replay, et s'efface dès que l'attaque se joue à l'écran (le bond).
 ##
 ## La musique de combat part de son début au lancement du combat ; l'écran d'avant-combat est
 ## silencieux. Le fichier boucle de lui-même : après l'intro, il reprend au point fixé dans son import
@@ -253,6 +253,8 @@ func start_new_match(new_seed: int) -> void:
 	_side_panel.reset()
 	for panel: ModalPanel in [_response_panel, _discard_panel, _end_panel, _choice_panel, _deck_order_panel, _menu_panel]:
 		panel.close()
+	# La consigne du match passé ne reste pas affichée pendant la donne du nouveau.
+	_phase_bar.show_instruction("")
 	game = null
 	_pre_combat.visible = false
 	_setup = _factory.create_poc_setup(new_seed)
@@ -761,9 +763,15 @@ func _hold_counters_until_progress(frame: DisplayFrame) -> void:
 		_counters_before_progress = frame.objective_counters.duplicate()
 
 
+## Les étapes reportées rejoignent la file. Une fois montré, le compteur qui a progressé devient la
+## valeur d'avant pour sa prochaine progression.
 func _flush_deferred_steps() -> void:
 	for step: AnimationStep in _deferred_steps:
 		_queue.append(step)
+		if step.event == &"objective_progressed":
+			var player_index: int = step.args[0]
+			if player_index < _counters_before_progress.size():
+				_counters_before_progress[player_index] = step.args[1]
 	_deferred_steps.clear()
 
 
@@ -798,7 +806,7 @@ func _steps_shown_during_ai_delay(action: MatchAction, first_step: int) -> int:
 
 
 ## Joue une étape de la file : la ligne du journal s'affiche, la flèche suit l'attaque, puis l'animation
-## de l'événement (rien à l'échelle de temps 0).
+## de l'événement (en un temps nul à l'échelle de temps 0).
 func _play_step(step: AnimationStep) -> void:
 	if step.frame != null:
 		_last_frame = step.frame
@@ -811,8 +819,7 @@ func _play_step(step: AnimationStep) -> void:
 		&"attack_declared", &"attack_retargeted":
 			_aim_arrow(step.args[1], step.args[2], step.frame)
 		&"attack_ended":
-			if not _queue.is_instant():
-				_vanish_arrow()
+			_vanish_arrow()
 	await _animator.animate(step)
 
 
@@ -911,7 +918,9 @@ func _aim_arrow(attacker: CardInstance, target: CardInstance, frame: DisplayFram
 	_arrow_target = target
 	_arrow_shown_attacker = attacker
 	_arrow_shown_target = target
-	_attack_arrow.point(_frame_view_of(frame, attacker), _frame_view_of(frame, target))
+	_attack_arrow.point(
+		_frame_view_of(frame, attacker), _frame_view_of(frame, target), _queue.seconds(AnimationSettings.ARROW_SECONDS)
+	)
 
 
 ## Pendant les animations, la flèche qui s'efface disparaît dès qu'une autre carte prend la place qu'elle
@@ -937,20 +946,13 @@ func _frame_view_of(frame: DisplayFrame, entity: CardInstance) -> CardView:
 	return slot_view(frame.owner_of(entity), place.line, place.slot)
 
 
-## Avec le plateau affiché, la flèche suit l'attaquant et la cible là où ils sont (Repli dans le
-## Grand-Étang…) ; une fois l'attaque finie, elle s'efface.
+## Avec le plateau affiché, la flèche d'une attaque qui attend (une réponse, une nouvelle cible) suit
+## l'attaquant et la cible là où ils sont (Repli dans le Grand-Étang…). Elle s'efface quand l'attaque se
+## joue à l'écran (_vanish_arrow) : au bond de l'attaquant, à l'attaque ratée, ou à la fin de l'attaque.
 func _update_attack_arrow() -> void:
 	if _arrow_attacker == null:
 		return
 	_attack_arrow.follow(_board_view_of(_arrow_attacker), _board_view_of(_arrow_target))
-	if game.pending_attacker() == null:
-		var misleading: bool = (
-			_shows_another_card(_attack_arrow.from_view, _arrow_attacker)
-			or _shows_another_card(_attack_arrow.to_view, _arrow_target)
-		)
-		_attack_arrow.release(not misleading)
-		_arrow_attacker = null
-		_arrow_target = null
 
 
 ## La carte a quitté le plateau, et une autre est sur sa dernière place (la ligne arrière a avancé) : la
@@ -1004,15 +1006,19 @@ func _highlight_of(key: String, clickable: Dictionary[String, bool]) -> CardView
 # --- Bandeau de phase et liste des choix -----------------------------------------------------------
 
 
-## Pendant les animations, le bandeau montre la phase de l'image affichée (display_frame).
+## Pendant les animations, le bandeau montre la phase de l'image affichée (display_frame), et la consigne
+## reste celle d'avant l'action (ou dit que l'IA réfléchit) : elle ne dit pas l'état du moteur avant son
+## heure (le match fini, la main rendue au joueur).
 func _update_bar() -> void:
 	var state: MatchState = game.state
-	if not is_animating():
+	var animating: bool = is_animating()
+	if not animating:
 		var decider: String = ""
 		if not state.is_over() and not _ai_thinking and viewer_index != state.active_player_index:
 			decider = _names[viewer_index]
 		_phase_bar.show_phase(state, _names, decider)
-	_phase_bar.show_instruction(_instruction())
+	if _ai_thinking or not animating:
+		_phase_bar.show_instruction(_instruction())
 	_phase_bar.show_notice(_notice)
 	_phase_bar.show_buttons(picker, game)
 

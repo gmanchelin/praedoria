@@ -361,6 +361,41 @@ func test_an_attack_announces_its_moments_in_order() -> void:
 	assert_true(names.has(AnimationMoment.COUNTER_PULSE), "la Conquête monte")
 
 
+## Pour les tests des sons (T16) : à durées nulles, les animations annoncent les mêmes moments, dans le
+## même ordre, avec les mêmes cartes, joueurs, montants et rectangles ; tous pendant l'action même.
+func test_the_moments_are_the_same_with_zero_durations() -> void:
+	var timed: Array[String] = await _moments_of_a_killing_attack(TIME_SCALE)
+	var instant: Array[String] = await _moments_of_a_killing_attack(0.0)
+	assert_gt(timed.size(), 4, str(timed))
+	assert_eq_deep(instant, timed)
+
+
+## La fin du match attend la fin des animations : pendant le coup fatal, ni fenêtre de fin ni consigne
+## qui dirait le match fini ; le moment match_ended donne le vainqueur, puis la fenêtre s'ouvre.
+func test_the_end_of_the_match_waits_for_the_animations() -> void:
+	var fighters: Array[CardInstance] = await _birds_in_combat_against_a_wounded_frog()
+	var objective: Objective = screen.game.objective_of(BIRDS)
+	objective.counter = objective.threshold - 1
+	var instruction_before: String = screen.instruction_text()
+	var winners: Array[int] = []
+	var panel_open_at_the_end: Array[bool] = []
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.name == AnimationMoment.MATCH_ENDED:
+				winners.append(moment.player_index)
+				panel_open_at_the_end.append(screen.is_end_panel_open())
+	)
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	assert_true(screen.game.state.is_over(), "le moteur a fini le match")
+	assert_true(screen.is_animating())
+	assert_false(screen.is_end_panel_open(), "la fenêtre de fin attend")
+	assert_eq(screen.instruction_text(), instruction_before, "la consigne ne dit pas encore la fin")
+	await _until_idle()
+	assert_eq_deep(winners, [BIRDS] as Array[int])
+	assert_eq_deep(panel_open_at_the_end, [false] as Array[bool])
+	assert_true(screen.is_end_panel_open(), "les animations finies, la fenêtre de fin s'ouvre")
+
+
 ## La pioche de l'autre joueur reste cachée : son moment card_drawn ne donne pas la carte.
 func test_a_hidden_draw_does_not_give_its_card() -> void:
 	var draws: Array[AnimationMoment] = []
@@ -443,6 +478,31 @@ func _birds_in_combat_against_a_wounded_frog() -> Array[CardInstance]:
 	await _act(ActionKeys.END_PHASE_BUTTON)
 	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
 	return [bird, frog]
+
+
+## Les moments qu'annonce, à cette échelle de temps, l'attaque de la Buse qui tue la Grenouille, un par
+## ligne : nom, carte, joueur, montant, type de dégâts, rectangle. À l'échelle 0, vérifie qu'ils sont
+## tous annoncés pendant l'action même.
+func _moments_of_a_killing_attack(time_scale: float) -> Array[String]:
+	screen = _new_screen(MatchScreen.NO_AI)
+	screen.animation_queue().time_scale = time_scale
+	screen.start_new_match(SEED)
+	await _until_idle()
+	var fighters: Array[CardInstance] = await _birds_in_combat_against_a_wounded_frog()
+	var moments: Array[String] = []
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			moments.append("%s %s j%d m%d t%d %s" % [
+				moment.name, moment.card.data.id if moment.card != null else "-", moment.player_index, moment.amount,
+				moment.kind, moment.rect,
+			])
+	)
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1]))
+	var during_the_action: int = moments.size()
+	await _until_idle()
+	if time_scale <= 0.0:
+		assert_eq(during_the_action, moments.size(), "à l'échelle 0, tout est annoncé pendant l'action")
+	return moments
 
 
 ## Au premier tour du joueur, contre l'IA, qui a un Oiseau en ligne arrière et, en main, un sort rapide

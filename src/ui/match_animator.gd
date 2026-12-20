@@ -10,7 +10,9 @@ extends Control
 ## défilent au moment du coup. Tout bouge par pixels entiers, sans rotation ni lissage.
 ##
 ## Les durées et amplitudes viennent d'AnimationSettings, à l'échelle de la file (AnimationQueue).
-## À l'échelle 0, rien ne s'anime : l'écran rattrape le moteur quand la file est vide.
+## À l'échelle 0, les mêmes animations se jouent en un temps nul : chaque étape passe aussitôt, rien
+## n'attend une image, et leurs moments sont annoncés dans le même ordre (les tests des sons en ont
+## besoin).
 ##
 ## Chaque animation annonce ses moments (AnimationMoment) par la file : moment_reached.
 
@@ -34,6 +36,10 @@ static var _flash_shader: Shader = null
 var _warm_up: ColorRect
 ## Change à chaque clear() : une animation d'un match passé s'arrête à sa prochaine attente.
 var _generation: int = 0
+## La secousse de l'écran et le glissement du bandeau de phase : leurs tweens vivent sur des nœuds qui
+## restent d'un match à l'autre, une nouvelle partie les arrête.
+var _shake_tween: Tween = null
+var _phase_tween: Tween = null
 ## L'attaque en cours : son coup a-t-il touché, ou a-t-elle été ratée ? Un coup sans dégât n'émet aucun
 ## événement : l'animation le montre à la riposte ou à la fin de l'attaque.
 var _attack_hit_shown: bool = true
@@ -44,6 +50,9 @@ var _attack_target: CardInstance = null
 var _left_discard: CardInstance = null
 ## Les nœuds que secoue la secousse de l'écran, et leur place d'avant.
 var _shaken: Dictionary[Control, Vector2] = {}
+## La copie de la cible touchée par un bond : elle reste jusqu'au retour de l'attaquant, quand l'écran
+## repasse à l'image de l'étape (sinon sa place resterait vide entre la fin de l'éclair et ce retour).
+var _hit_sprite: CardView = null
 
 
 func _init(screen: MatchScreen, queue: AnimationQueue, glossary: CardGlossary) -> void:
@@ -70,6 +79,9 @@ func clear() -> void:
 			continue
 		remove_child(child)
 		child.queue_free()
+	_kill(_shake_tween)
+	_kill(_phase_tween)
+	_hit_sprite = null
 	_restore_shaken()
 	_screen.phase_bar().band_text_offset = 0
 	_attack_hit_shown = true
@@ -79,15 +91,20 @@ func clear() -> void:
 	_left_discard = null
 
 
-## Les animations qui volent encore (cartes, chiffres) : pour les tests et les captures.
+## Les animations qui volent encore (cartes, chiffres) : pour les tests et les captures. Celles qui
+## ont fini et attendent d'être libérées ne comptent pas.
 func flying_count() -> int:
-	return get_child_count() - 1
+	var count: int = 0
+	for child: Node in get_children():
+		if child != _warm_up and not child.is_queued_for_deletion():
+			count += 1
+	return count
 
 
-## Anime cette étape, puis montre l'image du match à son instant. À l'échelle 0, ne fait rien : l'écran
-## rattrape le moteur quand la file est vide.
+## Anime cette étape, puis montre l'image du match à son instant. À l'échelle 0, l'animation dure zéro :
+## l'étape passe aussitôt, ses moments sont annoncés.
 func animate(step: AnimationStep) -> void:
-	if _queue.is_instant() or step.frame == null:
+	if step.frame == null:
 		return
 	match step.event:
 		&"card_drawn":
@@ -368,6 +385,9 @@ func _lunge(attacker: CardInstance, target: CardInstance, step: AnimationStep, a
 	if not await _wait(maxf(back, hit_duration)):
 		return
 	sprite.queue_free()
+	if _hit_sprite != null:
+		_hit_sprite.queue_free()
+		_hit_sprite = null
 	_show(step)
 
 
@@ -410,7 +430,8 @@ func _animate_blocked_attack(step: AnimationStep) -> bool:
 	return true
 
 
-## Le contact : la cible clignote, tremble, perd ses PV. Renvoie la durée de ce qui suit le contact.
+## Le contact : la cible clignote, tremble, perd ses PV. Renvoie la durée de ce qui suit le contact. Sa
+## copie (_hit_sprite) reste à sa place jusqu'au retour de l'attaquant (_lunge la libère).
 func _impact(target: CardInstance, step: AnimationStep, amount: int, generation: int) -> float:
 	var target_view: CardView = _board_view_of(target)
 	var old_face: CardFace = target_view.face() if target_view != null else null
@@ -430,9 +451,8 @@ func _impact(target: CardInstance, step: AnimationStep, amount: int, generation:
 	moment.kind = step.args[4]
 	_queue.announce(moment)
 	var roll: float = _roll_hp(sprite, old_face, step, target)
-	var duration: float = maxf(flash, roll)
-	_free_later(sprite, duration)
-	return duration
+	_hit_sprite = sprite
+	return maxf(flash, roll)
 
 
 ## Dégâts sans bond (sort, effet, poison, coût) ou soins : la cible clignote de cette couleur (et
@@ -570,12 +590,14 @@ func _animate_phase(step: AnimationStep) -> void:
 	_show(step)
 	var bar: PhaseBar = _screen.phase_bar()
 	var duration: float = _queue.seconds(AnimationSettings.PHASE_SLIDE_SECONDS)
-	bar.band_text_offset = AnimationSettings.PHASE_SLIDE_PIXELS
-	var tween: Tween = bar.create_tween()
-	tween.tween_method(
-		func(progress: float) -> void: bar.band_text_offset = roundi(AnimationSettings.PHASE_SLIDE_PIXELS * (1.0 - progress)),
-		0.0, 1.0, duration
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_kill(_phase_tween)
+	if duration > 0.0:
+		bar.band_text_offset = AnimationSettings.PHASE_SLIDE_PIXELS
+		_phase_tween = bar.create_tween()
+		_phase_tween.tween_method(
+			func(progress: float) -> void: bar.band_text_offset = roundi(AnimationSettings.PHASE_SLIDE_PIXELS * (1.0 - progress)),
+			0.0, 1.0, duration
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_announce(AnimationMoment.PHASE_SLIDE, ScreenLayout.PHASE_BAND, null, step.args[0], step)
 	if not await _wait(duration):
 		return
@@ -702,7 +724,7 @@ func _new_sprite() -> CardView:
 ## La carte de l'adversaire, de dos, se montre à mi-chemin.
 func _reveal_halfway(sprite: CardView, card: CardInstance, player_index: int, duration: float) -> void:
 	var tween: Tween = sprite.create_tween()
-	tween.tween_interval(duration / 2.0)
+	tween.tween_interval(duration * AnimationSettings.REVEAL_AT_PART)
 	tween.tween_callback(func() -> void: sprite.show_card(_screen.game, card, player_index, false))
 
 
@@ -821,8 +843,9 @@ func _jolt(sprite: CardView, duration: float) -> void:
 	var home: Vector2 = sprite.position
 	var top: Vector2 = home - Vector2(0, AnimationSettings.POISON_JOLT_PIXELS)
 	var tween: Tween = sprite.create_tween()
-	tween.tween_method(_place.bind(sprite, home, top), 0.0, 1.0, duration / 3.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_method(_place.bind(sprite, top, home), 0.0, 1.0, duration * 2.0 / 3.0).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	var rise: float = duration * AnimationSettings.POISON_JOLT_RISE_PART
+	tween.tween_method(_place.bind(sprite, home, top), 0.0, 1.0, rise).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_place.bind(sprite, top, home), 0.0, 1.0, duration - rise).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 static func _put_at(sprite: CardView, at: Vector2) -> void:
@@ -833,7 +856,8 @@ static func _put_at(sprite: CardView, at: Vector2) -> void:
 ## Un chiffre (ou « Raté ») monte au-dessus de la carte posée à `view_position`.
 func _float_text(text: String, color: Color, view_position: Vector2) -> void:
 	var card_rect: Rect2i = _card_rect(view_position)
-	var label := FloatingText.new(text, color, card_rect.position.x + card_rect.size.x / 2, card_rect.position.y + card_rect.size.y / 3)
+	var top: int = card_rect.position.y + roundi(card_rect.size.y * AnimationSettings.FLOATING_TEXT_START_PART)
+	var label := FloatingText.new(text, color, card_rect.position.x + card_rect.size.x / 2, top)
 	add_child(label)
 	label.rise_and_fade(
 		AnimationSettings.FLOATING_TEXT_RISE_PIXELS, _queue.seconds(AnimationSettings.FLOATING_TEXT_SECONDS),
@@ -841,31 +865,25 @@ func _float_text(text: String, color: Color, view_position: Vector2) -> void:
 	)
 
 
-## Libère ce nœud après ce temps, s'il existe encore.
-func _free_later(node: Node, duration: float) -> void:
-	var tween: Tween = node.create_tween()
-	tween.tween_interval(duration)
-	tween.tween_callback(node.queue_free)
-
-
 ## L'écran tremble légèrement, de haut en bas : le plateau, les mains, le décor, ce calque. Le décor
 ## dépasse de l'écran en haut et en bas : rien ne se découvre.
 func _shake_screen(step: AnimationStep) -> void:
+	_announce(AnimationMoment.SCREEN_SHAKE, ScreenLayout.BOARD_AREA, null, step.args[0], step)
 	var duration: float = _queue.seconds(AnimationSettings.SCREEN_SHAKE_SECONDS)
 	if duration <= 0.0:
 		return
+	_kill(_shake_tween)
 	_restore_shaken()
 	for node: Control in _screen.shaken_nodes():
 		_shaken[node] = node.position
-	_announce(AnimationMoment.SCREEN_SHAKE, ScreenLayout.BOARD_AREA, null, step.args[0], step)
 	var steps: int = AnimationSettings.SCREEN_SHAKE_STEPS
-	var tween: Tween = create_tween()
+	_shake_tween = create_tween()
 	for index: int in steps:
 		var side: int = 1 if index % 2 == 0 else -1
 		var amplitude: int = maxi(AnimationSettings.SCREEN_SHAKE_PIXELS - index / 2, 1)
-		tween.tween_callback(_offset_shaken.bind(side * amplitude))
-		tween.tween_interval(duration / steps)
-	tween.tween_callback(_restore_shaken)
+		_shake_tween.tween_callback(_offset_shaken.bind(side * amplitude))
+		_shake_tween.tween_interval(duration / steps)
+	_shake_tween.tween_callback(_restore_shaken)
 
 
 func _offset_shaken(offset_y: int) -> void:
@@ -879,6 +897,11 @@ func _restore_shaken() -> void:
 		if is_instance_valid(node):
 			node.position = _shaken[node]
 	_shaken.clear()
+
+
+static func _kill(tween: Tween) -> void:
+	if tween != null and tween.is_valid():
+		tween.kill()
 
 
 ## Le rectangle de la carte (40×56) dans une vue (44×60) posée là.
