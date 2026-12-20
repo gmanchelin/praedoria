@@ -99,12 +99,33 @@ func test_images_are_read_once_until_the_cache_is_cleared() -> void:
 	assert_false(ImageLibrary.is_placeholder(ImageLibrary.slot()))
 
 
-## Les jetons ont le cadre neutre, sans variante de sort ; les sorts des peuples ont la leur.
-func test_tokens_use_the_neutral_frame_and_spells_their_own() -> void:
-	ImageLibrary.card_frame(ImageLibrary.NEUTRAL, true, false)
-	ImageLibrary.card_frame(ImageLibrary.BIRDS, true, true)
+## Les jetons ont le cadre neutre, quel que soit leur joueur ; les sorts et les commandants des peuples ont
+## le leur ; la carte zoomée dont le type tient sur deux lignes, sa variante (T21).
+func test_tokens_use_the_neutral_frame_and_spells_and_commanders_their_own() -> void:
+	ImageLibrary.card_frame(ImageLibrary.BATRACHIANS, ScreenLayout.CardKind.TOKEN, false)
+	ImageLibrary.card_frame(ImageLibrary.BIRDS, ScreenLayout.CardKind.SPELL, true)
+	ImageLibrary.card_frame(ImageLibrary.BIRDS, ScreenLayout.CardKind.COMMANDER, false)
+	ImageLibrary.card_frame(ImageLibrary.BATRACHIANS, ScreenLayout.CardKind.CARD, true, true)
+	ImageLibrary.card_frame(ImageLibrary.BATRACHIANS, ScreenLayout.CardKind.CARD, false, true)
 	assert_has(ImageLibrary.missing_paths(), TEST_ROOT + "interface/carte_mini_neutre.png")
 	assert_has(ImageLibrary.missing_paths(), TEST_ROOT + "interface/carte_zoom_oiseaux_sort.png")
+	assert_has(ImageLibrary.missing_paths(), TEST_ROOT + "interface/carte_mini_oiseaux_commandant.png")
+	assert_has(ImageLibrary.missing_paths(), TEST_ROOT + "interface/carte_zoom_batraciens_2lignes.png")
+	assert_has(ImageLibrary.missing_paths(), TEST_ROOT + "interface/carte_mini_batraciens.png", "la mini-carte n'a qu'une variante")
+
+
+## Chaque image provisoire d'une carte a la taille de son image : les planches des statuts selon leur
+## nombre d'images, les cases et les cartouches.
+func test_card_placeholders_have_their_sizes() -> void:
+	for status_name: String in ImageLibrary.STATUS_FRAMES:
+		var sheet: Texture2D = ImageLibrary.status_sheet(status_name)
+		assert_true(ImageLibrary.is_placeholder(sheet))
+		assert_eq(Vector2i(sheet.get_size()), Vector2i(16 * ImageLibrary.STATUS_FRAMES[status_name], 16), status_name)
+	assert_eq(Vector2i(ImageLibrary.cost_cell(false).get_size()), Vector2i(10, 10))
+	assert_eq(Vector2i(ImageLibrary.cost_cell(true).get_size()), Vector2i(14, 14))
+	assert_eq(Vector2i(ImageLibrary.zoom_hp_cell().get_size()), Vector2i(14, 14))
+	assert_eq(Vector2i(ImageLibrary.cartouche(ImageLibrary.BIRDS, true).get_size()), Vector2i(59, 20))
+	assert_eq(Vector2i(ImageLibrary.cartouche(ImageLibrary.BIRDS, false).get_size()), Vector2i(31, 20))
 
 
 ## Les images provisoires n'ont que deux alphas, 0 et 255 (docs/ART.md) : pas de demi-transparence.
@@ -130,11 +151,19 @@ func _conventions() -> Array[Array]:
 	var window := Vector2i(ScreenLayout.WINDOW_FRAME_SIZE, ScreenLayout.WINDOW_FRAME_SIZE)
 	var button := Vector2i(ScreenLayout.BUTTON_FRAME_SIZE, ScreenLayout.BUTTON_FRAME_SIZE)
 	return [
-		["interface/carte_mini_batraciens.png", ImageLibrary.card_frame.bind(ImageLibrary.BATRACHIANS, false, false), ScreenLayout.CARD_SIZE],
-		["interface/carte_zoom_oiseaux.png", ImageLibrary.card_frame.bind(ImageLibrary.BIRDS, false, true), ScreenLayout.BIG_CARD_SIZE],
-		["interface/carte_mini_batraciens_sort.png", ImageLibrary.card_frame.bind(ImageLibrary.BATRACHIANS, true, false), ScreenLayout.CARD_SIZE],
-		["interface/carte_zoom_neutre.png", ImageLibrary.card_frame.bind(ImageLibrary.NEUTRAL, false, true), ScreenLayout.BIG_CARD_SIZE],
-		["interface/carte_dos_oiseaux.png", ImageLibrary.card_back.bind(ImageLibrary.BIRDS), ScreenLayout.CARD_SIZE],
+		["interface/carte_mini_batraciens.png", ImageLibrary.card_frame.bind(ImageLibrary.BATRACHIANS, ScreenLayout.CardKind.CARD, false), ScreenLayout.CARD_SIZE],
+		["interface/carte_zoom_oiseaux.png", ImageLibrary.card_frame.bind(ImageLibrary.BIRDS, ScreenLayout.CardKind.CARD, true), ScreenLayout.BIG_CARD_SIZE],
+		["interface/carte_zoom_oiseaux_2lignes.png", ImageLibrary.card_frame.bind(ImageLibrary.BIRDS, ScreenLayout.CardKind.CARD, true, true), ScreenLayout.BIG_CARD_SIZE],
+		["interface/carte_mini_batraciens_sort.png", ImageLibrary.card_frame.bind(ImageLibrary.BATRACHIANS, ScreenLayout.CardKind.SPELL, false), ScreenLayout.CARD_SIZE],
+		["interface/carte_zoom_batraciens_commandant.png", ImageLibrary.card_frame.bind(ImageLibrary.BATRACHIANS, ScreenLayout.CardKind.COMMANDER, true), ScreenLayout.BIG_CARD_SIZE],
+		["interface/carte_zoom_neutre.png", ImageLibrary.card_frame.bind(ImageLibrary.NEUTRAL, ScreenLayout.CardKind.TOKEN, true), ScreenLayout.BIG_CARD_SIZE],
+		["interface/carte_dos.png", ImageLibrary.card_back, ScreenLayout.CARD_SIZE],
+		["interface/cellules/mini_cout.png", ImageLibrary.cost_cell.bind(false), ScreenLayout.MINI_COST.size],
+		["interface/cellules/zoom_pv.png", ImageLibrary.zoom_hp_cell, ScreenLayout.BIG_HP.size],
+		["interface/cellules/mini_pv_oiseaux.png", ImageLibrary.mini_cell.bind("pv", ImageLibrary.BIRDS), ScreenLayout.MINI_HP.size],
+		["interface/cellules/zoom_portee_neutre.png", ImageLibrary.zoom_badge.bind("portee", ImageLibrary.NEUTRAL), ScreenLayout.BIG_BADGE_SIZE],
+		["interface/cellules/cartouche_double_batraciens.png", ImageLibrary.cartouche.bind(ImageLibrary.BATRACHIANS, true), ScreenLayout.BIG_CARTOUCHE_DOUBLE_SIZE],
+		["interface/statuts/poison.png", ImageLibrary.status_sheet.bind("poison"), Vector2i(64, 16)],
 		["interface/emplacement.png", ImageLibrary.slot, ScreenLayout.SLOT_SIZE],
 		["interface/fenetre_cadre.png", ImageLibrary.window_frame, window],
 		["interface/bouton_survol.png", ImageLibrary.button.bind("survol"), button],

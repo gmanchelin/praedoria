@@ -126,15 +126,38 @@ static func kind_name(card: CardInstance) -> String:
 	return "Créature"
 
 
-## Le bandeau du type de la carte zoomée, court pour tenir dans 112 px : la race d'une créature, le
-## type d'un sort ou d'un artéfact.
-static func type_band(card: CardInstance) -> String:
-	var data: CardData = card.data
-	if card.is_token:
-		return "Jeton%s%s" % [SEPARATOR, data.race] if data.race != "" else "Jeton"
-	if data.is_creature():
-		return data.race if data.race != "" else "Créature"
-	return kind_name(card)
+## Le type et la race, pour le bandeau de la carte zoomée (bible, section 6) : « Créature » et
+## « Batracien », « Jeton » et « Bébé Batracien », « Artéfact biologique » et rien.
+static func type_and_race(card: CardInstance) -> Array[String]:
+	var parts: Array[String] = [kind_name(card), card.data.race]
+	return parts
+
+
+## Le type et la race sur une ligne de cette largeur, ou sur deux : « type · race » s'il tient ; sinon
+## le type, puis la race. Un type trop long seul se coupe entre ses mots (la fin du type, avec la race,
+## passe sur la seconde ligne). Une ligne qui reste trop longue défile (ScrollingLine).
+static func band_lines(type_name: String, race: String, width: float) -> Array[String]:
+	var lines: Array[String] = []
+	var whole: String = type_name if race == "" else type_name + SEPARATOR + race
+	if PixelTheme.text_width(whole) <= width:
+		lines.append(whole)
+		return lines
+	if race != "" and PixelTheme.text_width(type_name) <= width:
+		lines.append_array([type_name, race])
+		return lines
+	var words: PackedStringArray = type_name.split(" ", false)
+	var first: String = words[0] if not words.is_empty() else type_name
+	var used: int = 1
+	while used < words.size() and PixelTheme.text_width(first + " " + words[used]) <= width:
+		first += " " + words[used]
+		used += 1
+	var rest: String = " ".join(words.slice(used))
+	if race != "":
+		rest = race if rest == "" else rest + SEPARATOR + race
+	lines.append(first)
+	if rest != "":
+		lines.append(rest)
+	return lines
 
 
 ## Les statuts d'une créature en jeu, en toutes lettres : Engagée, ne se dégage pas, Empoisonnée,

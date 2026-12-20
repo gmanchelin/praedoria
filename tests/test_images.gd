@@ -18,10 +18,17 @@ const SIZE_RULES: Array[Array] = [
 	["interface/icones/*.png", ScreenLayout.ICON_SIZE],
 	["interface/compteurs/*.png", ScreenLayout.COUNTER_SIZE],
 	["interface/cellules/mini_*.png", ScreenLayout.MINI_COST.size],
+	["interface/cellules/zoom_cout.png", ScreenLayout.BIG_COST.size],
+	["interface/cellules/zoom_pv.png", ScreenLayout.BIG_HP.size],
 	["interface/cellules/zoom_*.png", ScreenLayout.BIG_BADGE_SIZE],
+	["interface/cellules/cartouche_double_*.png", ScreenLayout.BIG_CARTOUCHE_DOUBLE_SIZE],
+	["interface/cellules/cartouche_simple_*.png", ScreenLayout.BIG_CARTOUCHE_SINGLE_SIZE],
+	["interface/statuts/poison.png", ScreenLayout.STATUS_MARKER_SIZE * Vector2i(4, 1)],
+	["interface/statuts/hemorragie.png", ScreenLayout.STATUS_MARKER_SIZE * Vector2i(4, 1)],
+	["interface/statuts/*.png", ScreenLayout.STATUS_MARKER_SIZE],
 	["interface/carte_zoom_*.png", ScreenLayout.BIG_CARD_SIZE],
 	["interface/carte_mini_*.png", ScreenLayout.CARD_SIZE],
-	["interface/carte_dos_*.png", ScreenLayout.CARD_SIZE],
+	["interface/carte_dos.png", ScreenLayout.CARD_SIZE],
 	["interface/emplacement*.png", ScreenLayout.SLOT_SIZE],
 	["interface/fenetre_cadre.png", Vector2i(ScreenLayout.WINDOW_FRAME_SIZE, ScreenLayout.WINDOW_FRAME_SIZE)],
 	["interface/bouton_*.png", Vector2i(ScreenLayout.BUTTON_FRAME_SIZE, ScreenLayout.BUTTON_FRAME_SIZE)],
@@ -47,7 +54,13 @@ const ICON_NAMES: Array[String] = [
 ]
 const COUNTER_NAMES: Array[String] = ["paix", "conquete"]
 const BUTTON_STATES: Array[String] = ["normal", "survol", "appuye", "desactive"]
-const MINI_CELLS: Array[String] = ["cout", "portee", "vide"]
+## Les cases de la mini-carte par peuple, et les pastilles de la carte zoomée (T21).
+const MINI_CELLS: Array[String] = ["pv", "attaque", "defense", "portee"]
+const ZOOM_BADGES: Array[String] = ["attaque", "defense", "portee"]
+## Les genres de cadre de chaque peuple, et le suffixe de leur fichier (le neutre : la carte d'un jeton).
+const FRAME_KINDS: Dictionary[String, ScreenLayout.CardKind] = {
+	"": ScreenLayout.CardKind.CARD, "_sort": ScreenLayout.CardKind.SPELL, "_commandant": ScreenLayout.CardKind.COMMANDER,
+}
 
 
 func before_each() -> void:
@@ -86,17 +99,18 @@ func test_every_image_has_its_size_two_alphas_and_only_palette_colors() -> void:
 	assert_gt(checked, 0, "des images vérifiées")
 
 
-## Dans chaque cadre zoomé, la zone du texte du nom (ScreenLayout.BIG_NAME_TEXT) est unie, ligne par
-## ligne, des capitales au bas du bandeau : le nom qui défile ne passe jamais sur un lien, un rivet ou le
-## coin de métal. Seuls les accents des capitales montent au-dessus.
+## Dans chaque cadre zoomé, la zone du texte du nom (ScreenLayout.big_name_text du genre du cadre) est
+## unie, ligne par ligne, des capitales au bas du bandeau : le nom qui défile ne passe jamais sur un lien,
+## un rivet ou le coin de métal. Seuls les accents des capitales montent au-dessus. Le genre se lit dans
+## le nom du fichier : _sort, _commandant, et le cadre neutre est celui des jetons.
 func test_the_name_text_area_is_plain_in_every_zoomed_frame() -> void:
-	var area: Rect2i = ScreenLayout.BIG_NAME_TEXT
 	var frames: Array[String] = []
 	for relative_path: String in _png_files("interface"):
 		if relative_path.get_file().begins_with("carte_zoom_"):
 			frames.append(relative_path)
-	assert_gt(frames.size(), 0, "des cadres zoomés")
+	assert_eq(frames.size(), 14, "les cadres zoomés : 3 genres par peuple et le neutre, sur une ligne ou deux")
 	for relative_path: String in frames:
+		var area: Rect2i = ScreenLayout.big_name_text(_frame_kind(relative_path))
 		var image: Image = _load_png(relative_path)
 		for y: int in range(area.position.y + PixelTheme.CAPITAL_TOP, area.end.y):
 			var row: Color = image.get_pixel(area.position.x, y)
@@ -104,6 +118,61 @@ func test_the_name_text_area_is_plain_in_every_zoomed_frame() -> void:
 				if image.get_pixel(x, y) != row:
 					fail_test("%s : le nom passerait sur un détail du cadre en (%d, %d)" % [relative_path, x, y])
 					break
+
+
+## Dans chaque cadre zoomé, les lignes du type (une ou deux selon la variante) sont unies elles aussi :
+## le type et la race s'y lisent sans rien croiser.
+func test_the_type_lines_are_plain_in_every_zoomed_frame() -> void:
+	var checked: int = 0
+	for relative_path: String in _png_files("interface"):
+		var file: String = relative_path.get_file()
+		if not file.begins_with("carte_zoom_"):
+			continue
+		var two_lines: bool = file.ends_with("_2lignes.png")
+		var image: Image = _load_png(relative_path)
+		for index: int in (2 if two_lines else 1):
+			var area: Rect2i = ScreenLayout.big_type_line(index, two_lines)
+			var reference: Color = image.get_pixel(area.position.x, area.position.y + PixelTheme.CAPITAL_TOP)
+			for y: int in range(area.position.y + PixelTheme.CAPITAL_TOP, area.position.y + PixelTheme.CAPITAL_TOP + PixelTheme.CAPITAL_HEIGHT):
+				for x: int in range(area.position.x, area.end.x):
+					if image.get_pixel(x, y) != reference:
+						fail_test("%s : la ligne %d du type passerait sur un détail en (%d, %d)" % [relative_path, index, x, y])
+						return
+			checked += 1
+	assert_eq(checked, 7 * 3, "les lignes du type des 14 cadres zoomés : une ou deux")
+
+
+## Un seul dos de carte (bible, section 6) : les deux peuples montrent le même, qui existe vraiment.
+func test_both_peoples_share_the_same_card_back() -> void:
+	assert_true(FileAccess.file_exists(IMAGES_ROOT + "interface/carte_dos.png"), "le dos unique existe")
+	for people: String in [ImageLibrary.BATRACHIANS, ImageLibrary.BIRDS]:
+		assert_false(FileAccess.file_exists(IMAGES_ROOT + "interface/carte_dos_%s.png" % people), "plus de dos par peuple")
+	var back: Texture2D = ImageLibrary.card_back()
+	assert_false(ImageLibrary.is_placeholder(back))
+	var image: Image = _load_png("interface/carte_dos.png")
+	assert_eq(image.get_size(), ScreenLayout.CARD_SIZE)
+
+
+## Les marqueurs de statut animés : chaque image de leur planche a des pixels opaques, deux images qui se
+## suivent diffèrent (l'animation se voit), et le cycle de AnimationSettings ne demande que des images
+## qui existent.
+func test_the_status_sheets_hold_every_frame_of_their_cycle() -> void:
+	for status_name: String in ImageLibrary.STATUS_FRAMES:
+		var frames: int = ImageLibrary.STATUS_FRAMES[status_name]
+		var image: Image = _load_png("interface/statuts/%s.png" % status_name)
+		assert_eq(image.get_size(), ScreenLayout.STATUS_MARKER_SIZE * Vector2i(frames, 1), status_name)
+		var cycle: Array = AnimationSettings.STATUS_CYCLES.get(status_name, [0])
+		for frame: Variant in cycle:
+			assert_lt(int(frame), frames, "%s : l'image %d existe" % [status_name, frame])
+		var previous: Image = null
+		for index: int in frames:
+			var marker: Image = image.get_region(Rect2i(Vector2i(index * ScreenLayout.STATUS_MARKER_SIZE.x, 0), ScreenLayout.STATUS_MARKER_SIZE))
+			assert_false(marker.is_invisible(), "%s : image %d" % [status_name, index])
+			if previous != null:
+				assert_ne(marker.get_data(), previous.get_data(), "%s : l'image %d change" % [status_name, index])
+			previous = marker
+	assert_true(AnimationSettings.STATUS_CYCLES.has(CardFace.POISON_ICON), "le poison s'anime")
+	assert_true(AnimationSettings.STATUS_CYCLES.has(CardFace.HEMORRHAGE_ICON), "l'hémorragie s'anime")
 
 
 ## Les illustrations (grande et vignette) de chaque carte des deux decks et du jeton, les portraits
@@ -151,7 +220,7 @@ func test_the_match_screen_uses_no_placeholder_for_the_interface() -> void:
 	await get_tree().process_frame
 	var requested: Array[String] = ImageLibrary.requested_in("interface")
 	assert_has(requested, IMAGES_ROOT + "interface/emplacement.png", "l'écran s'est dessiné")
-	assert_has(requested, IMAGES_ROOT + "interface/carte_dos_oiseaux.png", "les cartes se sont dessinées")
+	assert_has(requested, IMAGES_ROOT + "interface/carte_dos.png", "les cartes se sont dessinées")
 	assert_eq(ImageLibrary.missing_in("interface"), [] as Array[String], "aucune image d'interface provisoire")
 	assert_eq(ImageLibrary.missing_in("decors"), [] as Array[String], "aucun décor provisoire")
 
@@ -178,17 +247,34 @@ func _report_missing_character_art(missing: Array[String]) -> void:
 func _interface_conventions() -> Array[Array]:
 	var conventions: Array[Array] = []
 	var peoples: Array[String] = [ImageLibrary.BATRACHIANS, ImageLibrary.BIRDS]
+	var two_lines_suffix: Dictionary[bool, String] = {false: "", true: "_2lignes"}
 	for people: String in peoples + [ImageLibrary.NEUTRAL]:
-		conventions.append(["interface/carte_mini_%s.png" % people, ImageLibrary.card_frame.bind(people, false, false), ScreenLayout.CARD_SIZE])
-		conventions.append(["interface/carte_zoom_%s.png" % people, ImageLibrary.card_frame.bind(people, false, true), ScreenLayout.BIG_CARD_SIZE])
+		for suffix: String in FRAME_KINDS:
+			if people == ImageLibrary.NEUTRAL and suffix != "":
+				continue
+			var kind: ScreenLayout.CardKind = FRAME_KINDS[suffix]
+			if people == ImageLibrary.NEUTRAL:
+				kind = ScreenLayout.CardKind.TOKEN
+			var mini_path: String = "interface/carte_mini_%s%s.png" % [people, suffix]
+			conventions.append([mini_path, ImageLibrary.card_frame.bind(people, kind, false), ScreenLayout.CARD_SIZE])
+			for two_lines: bool in [false, true]:
+				var zoom_path: String = "interface/carte_zoom_%s%s%s.png" % [people, suffix, two_lines_suffix[two_lines]]
+				conventions.append([zoom_path, ImageLibrary.card_frame.bind(people, kind, true, two_lines), ScreenLayout.BIG_CARD_SIZE])
 		for cell: String in MINI_CELLS:
-			conventions.append(["interface/cellules/mini_%s_%s.png" % [cell, people], ImageLibrary.mini_cell.bind(cell, people), ScreenLayout.MINI_COST.size])
-		conventions.append(["interface/cellules/zoom_vide_%s.png" % people, ImageLibrary.empty_badge.bind(people), ScreenLayout.BIG_BADGE_SIZE])
+			conventions.append(["interface/cellules/mini_%s_%s.png" % [cell, people], ImageLibrary.mini_cell.bind(cell, people), ScreenLayout.MINI_HP.size])
+		for badge: String in ZOOM_BADGES:
+			conventions.append(["interface/cellules/zoom_%s_%s.png" % [badge, people], ImageLibrary.zoom_badge.bind(badge, people), ScreenLayout.BIG_BADGE_SIZE])
+		conventions.append(["interface/cellules/cartouche_double_%s.png" % people, ImageLibrary.cartouche.bind(people, true), ScreenLayout.BIG_CARTOUCHE_DOUBLE_SIZE])
+		conventions.append(["interface/cellules/cartouche_simple_%s.png" % people, ImageLibrary.cartouche.bind(people, false), ScreenLayout.BIG_CARTOUCHE_SINGLE_SIZE])
 	for people: String in peoples:
-		conventions.append(["interface/carte_mini_%s_sort.png" % people, ImageLibrary.card_frame.bind(people, true, false), ScreenLayout.CARD_SIZE])
-		conventions.append(["interface/carte_zoom_%s_sort.png" % people, ImageLibrary.card_frame.bind(people, true, true), ScreenLayout.BIG_CARD_SIZE])
-		conventions.append(["interface/carte_dos_%s.png" % people, ImageLibrary.card_back.bind(people), ScreenLayout.CARD_SIZE])
 		conventions.append(["interface/fond_portrait_%s.png" % people, ImageLibrary.portrait_backdrop.bind(people), ScreenLayout.ART_SIZE])
+	conventions.append(["interface/carte_dos.png", ImageLibrary.card_back, ScreenLayout.CARD_SIZE])
+	conventions.append(["interface/cellules/mini_cout.png", ImageLibrary.cost_cell.bind(false), ScreenLayout.MINI_COST.size])
+	conventions.append(["interface/cellules/zoom_cout.png", ImageLibrary.cost_cell.bind(true), ScreenLayout.BIG_COST.size])
+	conventions.append(["interface/cellules/zoom_pv.png", ImageLibrary.zoom_hp_cell, ScreenLayout.BIG_HP.size])
+	for status_name: String in ImageLibrary.STATUS_FRAMES:
+		var sheet_size: Vector2i = ScreenLayout.STATUS_MARKER_SIZE * Vector2i(ImageLibrary.STATUS_FRAMES[status_name], 1)
+		conventions.append(["interface/statuts/%s.png" % status_name, ImageLibrary.status_sheet.bind(status_name), sheet_size])
 	conventions.append(["interface/emplacement.png", ImageLibrary.slot, ScreenLayout.SLOT_SIZE])
 	conventions.append(["interface/emplacement_surbrillance.png", ImageLibrary.slot_highlight, ScreenLayout.SLOT_SIZE])
 	var window := Vector2i(ScreenLayout.WINDOW_FRAME_SIZE, ScreenLayout.WINDOW_FRAME_SIZE)
@@ -224,6 +310,18 @@ func _character_art_paths() -> Array[String]:
 		paths.append("portraits/%s.png" % commander.id)
 		paths.append("portraits/%s_vignette.png" % commander.id)
 	return paths
+
+
+## Le genre d'un cadre zoomé, d'après le nom de son fichier.
+func _frame_kind(relative_path: String) -> ScreenLayout.CardKind:
+	var file: String = relative_path.get_file()
+	if file.contains("_sort"):
+		return ScreenLayout.CardKind.SPELL
+	if file.contains("_commandant"):
+		return ScreenLayout.CardKind.COMMANDER
+	if file.contains("_neutre"):
+		return ScreenLayout.CardKind.TOKEN
+	return ScreenLayout.CardKind.CARD
 
 
 ## Ce qui ne va pas dans cette image : sa taille, ses pixels à demi transparents, ses couleurs hors de la

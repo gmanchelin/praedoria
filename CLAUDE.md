@@ -52,8 +52,9 @@ option par défaut, et attendre la validation avant de coder la règle.
   certains). Elle joue des situations types (avant-combat, début, milieu de partie, survol, texte long,
   statuts, attaque, réponse, choix, défausse, fenêtre du Grand-Duc, fin, menu Échap avec les volumes ;
   depuis T20 : `tetard`, la fenêtre du Têtard, `echange`, le bouton Échanger, `couchees`, des cartes
-  engagées côte à côte, `journal`, la fenêtre du journal) et enregistre chacune en 640×360 et en ×3
-  (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
+  engagées côte à côte, `journal`, la fenêtre du journal ; depuis T21 : `planche_cartes`, chaque genre
+  de carte des deux peuples, mini et zoomée, debout et couchée, avec ses statuts, sur une planche de
+  1000×508) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
   s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
@@ -65,6 +66,7 @@ option par défaut, et attendre la validation avant de coder la règle.
   `plumes_mort` : un Oiseau tué), `ambiance` (lucioles et brume, une image toutes les 0,5 s) et
   `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image).
   T20 : `couchee` (une attaque entre cartes engagées : le bond, le coup et la mort d'une carte couchée).
+  T21 : `statuts_animes` (la carte zoomée d'une créature empoisonnée et en hémorragie, image par image).
 - Trace des sons (T16), pour vérifier sans écouter qu'un son part au bon instant : ajouter
   `--trace-sons` aux arguments du jeu ou d'un outil (`godot --path . -- --trace-sons`, ou après
   `--etats=partie`). Chaque moment d'animation et chaque son lancé s'écrivent dans la console, préfixés
@@ -152,10 +154,12 @@ n'est pas un multiple) et revient à la fenêtre (`window_mode.gd`). Ses autres 
 icône : le journal et le menu), `text_box.gd` (boîte de texte qui défile par lignes entières), les
 fenêtres `modal_panel.gd`, `discard_panel.gd`, `deck_order_panel.gd`, `log_panel.gd` (le journal du
 combat en entier ; Échap le referme avant d'ouvrir le menu, la fin du match aussi). Les cartes :
-`card_view.gd` (mini-carte 40×56 dans son emplacement 44×60), `big_card_view.gd` (carte zoomée
-120×168), `card_face.gd` (ce qu'une carte montre :
-cadre, coût, stats et leur couleur, icônes de statut) et `card_text.gd` (son texte complet, pour le
-panneau de droite).
+`card_view.gd` (mini-carte 40×56 dans son emplacement 44×60), `big_card_view.gd` (carte zoomée 120×168,
+et ses marqueurs de statut animés à l'échelle de temps de la file), `card_face.gd` (ce qu'une carte
+montre : genre et cadre, coût, stats et leur couleur, icônes de statut) et `card_text.gd` (son texte
+complet, pour le panneau de droite, et le type et la race sur une ou deux lignes). Elles suivent
+l'anatomie de la bible (`docs/ART.md` section 6, T21) : les cadres n'ont aucune case peinte, les vues
+posent celles des stats que la carte a.
 
 - **Les positions** vivent dans un seul fichier, `screen_layout.gd` (`ScreenLayout`) : aucune zone ne
   code un rectangle en dur. Depuis T20, le gabarit d'origine (`data/images/gabarits/make_gabarits.py`)

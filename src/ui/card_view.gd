@@ -6,10 +6,12 @@ extends Control
 ## clic émet sa clé (voir ActionKeys) ; le survol l'envoie au panneau de droite, qui la montre en grand
 ## avec son texte complet.
 ##
-## Dessin, dans l'ordre du contrat des cartes : l'emplacement s'il y en a un, le cadre de la carte,
-## la vignette dans la fenêtre d'illustration (les cases du coût et de la portée, interface/cellules/,
-## se posent par-dessus), puis les icônes et les chiffres. La surbrillance (l'image de surbrillance de
-## l'emplacement, teintée) se dessine dans la marge de 2 px.
+## Dessin, dans l'ordre de l'anatomie de la bible (section 6, T21) : l'emplacement s'il y en a un, le
+## cadre du genre de la carte, la vignette dans la fenêtre d'illustration, puis les cases des stats que la
+## carte a (interface/cellules/ : le coût en haut à gauche et les PV en haut à droite, posés sur les coins
+## de la vignette ; l'Attaque, la Défense et la Portée dans le bandeau du bas), leurs chiffres et les
+## icônes de statut. La surbrillance (l'image de surbrillance de l'emplacement, teintée) se dessine dans
+## la marge de 2 px.
 ##
 ## Une carte engagée (une entité ou un commandant) se couche (T20, bible section 6) : tout son dessin,
 ## surbrillance comprise, tourne d'un quart de tour dans le sens horaire autour du centre de
@@ -38,6 +40,13 @@ const TAPPED_ART: Color = Color(0.55, 0.55, 0.62)
 ## de sang pour l'hémorragie.
 const POISON_MARKER: String = CardFace.POISON_ICON
 const HEMORRHAGE_MARKER: String = CardFace.HEMORRHAGE_ICON
+## La case du coût, et celle de chaque stat sur la mini-carte : les PV en haut à droite, le reste dans le
+## bandeau du bas.
+const COST_CELL: String = "cout"
+const MINI_CELLS: Dictionary[CardFace.Stat, Rect2i] = {
+	CardFace.Stat.ATTACK: ScreenLayout.MINI_ATTACK, CardFace.Stat.DEFENSE: ScreenLayout.MINI_DEFENSE,
+	CardFace.Stat.HP: ScreenLayout.MINI_HP, CardFace.Stat.RANGE: ScreenLayout.MINI_RANGE,
+}
 ## Le numéro de l'ordre choisi (cartes remises sur le deck) : une pastille en haut à gauche.
 const BADGE_RECT: Rect2i = Rect2i(0, 0, 12, 12)
 
@@ -272,7 +281,7 @@ func _draw() -> void:
 		Mode.CARD:
 			_draw_face(origin)
 		Mode.BACK:
-			draw_texture(ImageLibrary.card_back(_people), origin)
+			draw_texture(ImageLibrary.card_back(), origin)
 		Mode.COMMANDER:
 			_draw_commander(origin)
 		Mode.PILE:
@@ -285,36 +294,44 @@ func _draw() -> void:
 		PixelTheme.draw_centered_text(self, rect, _badge, PixelTheme.TEXT)
 
 
-## Le cadre, la vignette, puis le coût, la portée, les stats et les icônes de statut.
+## Le cadre, la vignette, puis le coût, les PV, les stats du bandeau et les icônes de statut.
 func _draw_face(origin: Vector2) -> void:
-	var frame: Texture2D = ImageLibrary.card_frame(_face.people, _face.is_spell, false)
-	draw_texture(frame, origin)
+	draw_texture(ImageLibrary.card_frame(_face.people, _face.kind, false), origin)
 	var art_rect := Rect2(origin + Vector2(ScreenLayout.MINI_ART.position), Vector2(ScreenLayout.MINI_ART.size))
 	var art: Texture2D = ImageLibrary.card_thumbnail(card.data.id, _face.people, card.data.card_type)
 	draw_texture_rect(art, art_rect, false, TAPPED_ART if _face.tapped else Color.WHITE)
-	if _face.cost_text != "":
-		_draw_cell(origin, ScreenLayout.MINI_COST, "cout")
-		_draw_number(origin, ScreenLayout.MINI_COST, _face.cost_text, PixelTheme.STAT_NORMAL)
-	var cells: Dictionary[CardFace.Stat, Rect2i] = {
-		CardFace.Stat.ATTACK: ScreenLayout.MINI_ATTACK, CardFace.Stat.DEFENSE: ScreenLayout.MINI_DEFENSE,
-		CardFace.Stat.HP: ScreenLayout.MINI_HP, CardFace.Stat.RANGE: ScreenLayout.MINI_RANGE,
-	}
-	for stat: CardFace.Stat in _face.stats:
-		if stat == CardFace.Stat.RANGE:
-			_draw_cell(origin, ScreenLayout.MINI_RANGE, "portee")
-		_draw_number(origin, cells[stat], _face.stat_text(stat), _face.colors[stat])
-	for stat: CardFace.Stat in _face.missing_stats():
-		# La case de la portée est sous la vignette : rien à couvrir. Les autres prennent la case vide.
-		if stat != CardFace.Stat.RANGE:
-			_draw_cell(origin, cells[stat], "vide")
+	var shown: Dictionary[String, Rect2i] = cells()
+	for cell_name: String in shown:
+		var cell: Rect2i = shown[cell_name]
+		if cell_name == COST_CELL:
+			draw_texture(ImageLibrary.cost_cell(false), origin + Vector2(cell.position))
+			_draw_number(origin, cell, _face.cost_text, PixelTheme.STAT_NORMAL)
+		else:
+			var stat: CardFace.Stat = CardFace.STAT_ICONS.find_key(cell_name)
+			draw_texture(ImageLibrary.mini_cell(cell_name, _face.people), origin + Vector2(cell.position))
+			_draw_number(origin, cell, _face.stat_text(stat), _face.colors[stat])
 	var icons: Array[String] = status_icons()
 	for index: int in icons.size():
 		var position: Vector2 = origin + Vector2(ScreenLayout.MINI_STATUS_ORIGIN + Vector2i(index * ScreenLayout.MINI_STATUS_STEP, 0))
 		draw_texture(ImageLibrary.icon(icons[index]), position)
 
 
+## Les cases que la mini-carte pose sur son cadre, par nom (cout, pv, attaque, defense, portee), dans
+## le repère de la carte : celles des stats qu'elle a, et le coût si elle en a un. Vide sans carte.
+func cells() -> Dictionary[String, Rect2i]:
+	var shown: Dictionary[String, Rect2i] = {}
+	if mode != Mode.CARD or _face == null:
+		return shown
+	if _face.cost_text != "":
+		shown[COST_CELL] = ScreenLayout.MINI_COST
+	for stat: CardFace.Stat in _face.stats:
+		shown[CardFace.STAT_ICONS[stat]] = MINI_CELLS[stat]
+	return shown
+
+
+## Un commandant : son cadre (une couronne dans le bandeau du bas, ni coût ni stats) et sa vignette.
 func _draw_commander(origin: Vector2) -> void:
-	draw_texture(ImageLibrary.card_frame(_people, true, false), origin)
+	draw_texture(ImageLibrary.card_frame(_people, ScreenLayout.CardKind.COMMANDER, false), origin)
 	var art_rect := Rect2(origin + Vector2(ScreenLayout.MINI_ART.position), Vector2(ScreenLayout.MINI_ART.size))
 	var art: Texture2D = ImageLibrary.portrait_thumbnail(commander.data.id, _people)
 	draw_texture_rect(art, art_rect, false, TAPPED_ART if commander.tapped else Color.WHITE)
@@ -325,12 +342,12 @@ func _draw_commander(origin: Vector2) -> void:
 func _draw_pile(origin: Vector2) -> void:
 	if not pile_cards.is_empty():
 		if _face != null:
-			var frame: Texture2D = ImageLibrary.card_frame(_face.people, _face.is_spell, false)
+			var frame: Texture2D = ImageLibrary.card_frame(_face.people, _face.kind, false)
 			draw_texture(frame, origin)
 			var art_rect := Rect2(origin + Vector2(ScreenLayout.MINI_ART.position), Vector2(ScreenLayout.MINI_ART.size))
 			draw_texture_rect(ImageLibrary.card_thumbnail(pile_cards[-1].data.id, _face.people, pile_cards[-1].data.card_type), art_rect, false)
 		else:
-			draw_texture(ImageLibrary.card_back(_people), origin)
+			draw_texture(ImageLibrary.card_back(), origin)
 	# Le nombre de cartes couvre le bandeau des stats de la carte du dessus, sur le panneau des boîtes
 	# de texte.
 	var band: Rect2i = ScreenLayout.MINI_STATS_BAND
@@ -353,16 +370,12 @@ func _draw_highlight() -> void:
 		draw_rect(card_rect.grow(1), PixelTheme.TEXT_MUTED, false, 1.0)
 
 
-## Une case de la mini-carte (interface/cellules/) : celles du coût et de la portée chevauchent la
-## fenêtre d'illustration, et se posent par-dessus la vignette avant leur chiffre ; la case vide couvre
-## une stat que la carte n'a pas.
-func _draw_cell(origin: Vector2, cell: Rect2i, cell_name: String) -> void:
-	draw_texture(ImageLibrary.mini_cell(cell_name, _face.people), origin + Vector2(cell.position))
-
-
+## Un chiffre centré dans sa case ; un nombre à deux chiffres, plus large que la case, déborde sans que
+## son contour sorte de la carte (ScreenLayout.fit_number).
 func _draw_number(origin: Vector2, cell: Rect2i, text: String, color: Color) -> void:
-	var rect := Rect2(origin + Vector2(cell.position), Vector2(cell.size))
-	PixelTheme.draw_centered_text(self, rect, text, color)
+	var card := Rect2i(Vector2i.ZERO, ScreenLayout.CARD_SIZE)
+	var fitted: Rect2i = ScreenLayout.fit_number(cell, int(PixelTheme.text_width(text)), card)
+	PixelTheme.draw_centered_text(self, Rect2(origin + Vector2(fitted.position), Vector2(fitted.size)), text, color)
 
 
 func _on_gui_input(event: InputEvent) -> void:

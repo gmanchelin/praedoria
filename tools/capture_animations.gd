@@ -12,6 +12,8 @@ extends SceneTree
 ## T20 : la scène « couchee » joue une attaque dont l'attaquant s'engage et dont la cible est déjà engagée
 ## (les deux cartes couchées pendant le bond, le coup et la mort) ; le Faucon empoisonné de
 ## « poison_bulles » est engagé, ses bulles montent de sa carte couchée.
+## T21 : la scène « statuts_animes » filme la carte zoomée d'une créature empoisonnée et en hémorragie
+## (`statuts_animes_00`…) : les bulles violettes du crâne et le sang qui goutte, image par image.
 ##
 ## Chaque scène monte un écran neuf (graine fixe), prépare le plateau, puis joue une action à la vitesse
 ## du jeu. Chaque prise attend un moment des animations (AnimationMoment), puis une part de la durée de
@@ -37,6 +39,10 @@ const FILM_EVERY_SECONDS: float = 0.1
 ## tant de secondes, tant d'images), les transitions (une image toutes les tant d'images, ce temps).
 const POISON_SERIES: Array[float] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.05, 1.2, 1.4]
 const FEATHER_SERIES: Array[float] = [0.0, 0.05, 0.12, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0, 1.25, 1.5]
+## Les marqueurs animés de la carte zoomée (T21) : une image toutes les tant d'images, ce temps (plus
+## qu'un cycle de l'hémorragie).
+const STATUS_FILM_EVERY_FRAMES: int = 4
+const STATUS_FILM_SECONDS: float = 1.6
 const AMBIENCE_EVERY_SECONDS: float = 0.5
 const AMBIENCE_SHOTS: int = 16
 const TRANSITION_EVERY_FRAMES: int = 2
@@ -57,6 +63,7 @@ const SCENES: Array[Array] = [
 	["couchee", "_scene_lying"],
 	["ia_film", "_scene_ai_film"],
 	["poison_bulles", "_scene_poison_bubbles"],
+	["statuts_animes", "_scene_animated_statuses"],
 	["plumes", "_scene_feathers"],
 	["ambiance", "_scene_ambience"],
 	["transitions", "_scene_transitions"],
@@ -322,6 +329,27 @@ func _scene_poison_bubbles() -> void:
 	await _act(ActionKeys.END_PHASE_BUTTON)
 	await create_timer(POISON_SERIES[-1]).timeout
 	_note("poison et ses bulles", began)
+
+
+## T21 : à deux, une Grenouille Sentinelle empoisonnée et en hémorragie, survolée : sa carte zoomée, dans
+## le panneau de droite, montre ses deux marqueurs animés.
+func _scene_animated_statuses() -> void:
+	await _new_screen(MatchScreen.NO_AI)
+	var game: Match = _screen.game
+	var frog := CardInstance.new(_cards["grenouille_sentinelle"])
+	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 1)
+	frog.poisoned = true
+	frog.hemorrhaging = true
+	await _act(ActionKeys.PASS_BUTTON)
+	_screen.call("_refresh")
+	var motion := InputEventMouseMotion.new()
+	motion.position = _screen.slot_view(BATRACHIANS, Board.Line.FRONT, 1).get_global_rect().get_center()
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	await create_timer(0.3).timeout
+	var began: int = Time.get_ticks_msec()
+	await _film_frames("statuts_animes", STATUS_FILM_SECONDS, STATUS_FILM_EVERY_FRAMES)
+	_note("statuts animés", began)
 
 
 ## T19 : à deux, une Buse Chasseresse attaque une Salamandre Gardien, qui arrête le coup et riposte :

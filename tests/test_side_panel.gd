@@ -95,7 +95,7 @@ func test_a_new_match_forgets_the_hovered_card() -> void:
 ## lieu de repartir du début sans jamais avoir défilé.
 func test_a_long_name_keeps_scrolling_when_the_card_is_shown_again() -> void:
 	var line := ScrollingLine.new()
-	line.size = Vector2(ScreenLayout.BIG_NAME.size)
+	line.size = Vector2(ScreenLayout.big_name_text(ScreenLayout.CardKind.CARD).size)
 	add_child_autofree(line)
 	var long_name: String = "Un nom de carte bien trop long pour son bandeau"
 	line.show_text(long_name)

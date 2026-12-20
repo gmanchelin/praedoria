@@ -1,12 +1,18 @@
-"""Cadres de cartes, dos de cartes, emplacement (data/images/interface/).
+"""Cadres de cartes, dos de carte, emplacement (data/images/interface/).
 
-Contrat de mise en page : data/images/gabarits/make_gabarits.py (mini_card, big_card).
-- Mini 40x56 : illustration (2,2,36,36) ; coût (1,1,10,10) ; portée (29,1,10,10) ; Att (3,42), Déf (15,42),
-  PV (27,42), cellules 10x10.
-- Zoom 120x168 : coût (4,4,14,14) ; nom (20,4,96,14) ; illustration (4,20,112,96) ; type (4,118,112,12) ;
-  stats (4,132,112,32), badges 16x16 en x = 10 + 28 i, y = 140 (Att, Déf, PV, Portée).
-Godot dessine le cadre, puis l'illustration, puis les icônes et le texte : la fenêtre de l'illustration
-est remplie d'un ton sombre uni, les cellules gardent un centre uni pour les chiffres.
+Anatomie (T21, bible section 6 ; les rectangles exacts sont ceux de src/ui/screen_layout.gd) :
+- Mini 40x56 : vignette (2,2,36,36) ; coût (1,1,10,10) en haut à gauche et PV (29,1,10,10) en haut à
+  droite, posés par Godot sur les coins de la vignette ; bandeau du bas (2,40,36,14) en trois compartiments,
+  Attaque (3,42), Défense (15,42), Portée (27,42), cases 10x10.
+- Zoom 120x168 : coût (4,4,14,14) et PV (102,4,14,14) dans leurs sertissures, le nom entre les deux ;
+  l'illustration (4,20,112,96) ; le type et la race (4,118,112,12) ; la plaque du bas (4,132,112,32), où
+  Godot pose le cartouche Attaque et Défense à gauche, celui de la Portée à droite. Un type sur deux lignes
+  (variante « _2lignes ») : illustration (4,20,112,92), type (4,114,112,24), plaque (4,140,112,24).
+- Genres : « carte » (créature, artéfact ; le peuple neutre : les jetons, sans coût), « sort » (ni PV ni
+  stats : l'emblème du peuple sur la plaque), « commandant » (ni coût, ni PV, ni stats : liseré d'or,
+  le nom d'un bord à l'autre, couronnes et emblème sur la plaque).
+Godot dessine le cadre, puis l'illustration, puis les cases, les icônes et le texte : le cadre ne contient
+aucune case ni aucun chiffre, la fenêtre de l'illustration est remplie d'un ton sombre uni.
 
 Matières : Batraciens = bois verdi, ligatures de roseau, coins de fer usé, liseré d'eau ;
 Oiseaux = acier poli, rivets, liseré roux, or ; neutre = pierre et parchemin.
@@ -16,7 +22,7 @@ from __future__ import annotations
 import math
 import random
 
-from cellules import mini_cell, zoom_badge, zoom_cost
+from icones import emblem
 from pixel import Canvas
 
 WINDOW_FILL = "contour_2"
@@ -225,12 +231,60 @@ def cord_band(c: Canvas, x: int, y: int, w: int, h: int) -> None:
             c.put(x + i, y + j, col)
 
 
+# --------------------------------------------------------------------------- anatomie (T21)
+# Les rectangles de la bible (section 6), recopiés de src/ui/screen_layout.gd. Le cadre n'a aucune case :
+# Godot pose par-dessus le coût, les PV, les cartouches et leurs pastilles, seulement pour les stats que la
+# carte a.
+KINDS = ("carte", "sort", "commandant")
+MINI_WINDOW = (2, 2, 36, 36)
+# Les trois compartiments du bandeau de la mini-carte (Attaque, Défense, Portée), à x = 3, 15, 27.
+MINI_BAND_SEPARATORS = (13, 25)
+ZOOM_W, ZOOM_H = 120, 168
+ART_TOP = 20
+ART_HEIGHTS = {1: 96, 2: 92}
+TYPE_LINE = 12
+INNER_BOTTOM = 164
+# Le bandeau du nom selon le genre : entre le coût et les PV ; un jeton n'a pas de coût, un sort pas de
+# PV, un commandant ni l'un ni l'autre.
+NAME_BANDS = {
+    "carte": (20, 4, 80, 14),
+    "jeton": (4, 4, 96, 14),
+    "sort": (20, 4, 96, 14),
+    "commandant": (4, 4, 112, 14),
+}
+COST_RING = (3, 3)
+HP_RING = (101, 3)
+# Les cartouches du bas (ScreenLayout.BIG_CARTOUCHE_*) : le double à gauche, le simple à droite ; entre
+# les deux, l'ornement du bas du cadre (x 66 à 79) ne touche ni l'un ni l'autre.
+CARTOUCHE_LEFT = 6
+CARTOUCHE_RIGHT_END = 114
+CARTOUCHE_GAP = (65, 82)
+GOLD_TRIM = {"liseret": "or_3", "liseret_dark": "or_2"}
+
+
+def zoom_rows(lines: int) -> dict[str, tuple[int, int]]:
+    """Les bandes verticales de la carte zoomée, selon le nombre de lignes du type : (haut, hauteur)."""
+    art_h = ART_HEIGHTS[lines]
+    type_y = ART_TOP + art_h + 2
+    type_h = TYPE_LINE * lines
+    plaque_y = type_y + type_h + 2
+    return {"art": (ART_TOP, art_h), "type": (type_y, type_h), "plaque": (plaque_y, INNER_BOTTOM - plaque_y)}
+
+
+def _trim(m: dict, kind: str) -> tuple[str, str]:
+    """Le liseré du cadre : celui du peuple ; d'eau ou d'or pour un sort ; d'or pour un commandant."""
+    if kind == "sort":
+        return m["liseret_sort"], m["liseret_sort_dark"]
+    if kind == "commandant":
+        return GOLD_TRIM["liseret"], GOLD_TRIM["liseret_dark"]
+    return m["liseret"], m["liseret_dark"]
+
+
 # --------------------------------------------------------------------------- mini-carte 40x56
-def mini_frame(people: str, spell: bool = False) -> Canvas:
+def mini_frame(people: str, kind: str = "carte") -> Canvas:
     m = MATERIALS[people]
     c = Canvas(40, 56, m["w2"])
-    lis = m["liseret_sort"] if spell else m["liseret"]
-    lis_dark = m["liseret_sort_dark"] if spell else m["liseret_dark"]
+    lis, lis_dark = _trim(m, kind)
     # plaque du bas : la matière du peuple
     if people == "batraciens":
         wood_plank(c, 1, 39, 38, 16, m, seed=5, nails=False)
@@ -242,47 +296,44 @@ def mini_frame(people: str, spell: bool = False) -> Canvas:
         c.hline(1, 38, 54, "peau_grise_4")
         for (xx, yy) in [(5, 53), (6, 53), (30, 41), (31, 41), (19, 53)]:
             c.put(xx, yy, "sauge_5")
-    # contour et liseré de couleur du peuple (le repère au premier coup d'œil)
+    # contour et liseré (le repère au premier coup d'œil)
     c.frame(0, 0, 40, 56, m["outline"])
-    edge_l = lis if spell else m["edge_light"]
-    edge_d = lis_dark if spell else m["edge_dark"]
+    plain = kind == "carte"
+    edge_l = m["edge_light"] if plain else lis
+    edge_d = m["edge_dark"] if plain else lis_dark
     c.vline(1, 1, 54, edge_l)
     c.hline(1, 38, 1, edge_l)
     c.vline(38, 2, 54, edge_d)
     c.hline(2, 38, 54, edge_d)
     # fenêtre et filet sous la fenêtre
-    c.rect(2, 2, 36, 36, WINDOW_FILL)
+    c.rect(*MINI_WINDOW, WINDOW_FILL)
     c.hline(2, 37, 38, lis)
     if people == "oiseaux":
-        c.hline(2, 37, 52, lis_dark if not spell else m["w1"])
-    # coins
+        c.hline(2, 37, 52, lis_dark if plain else m["w1"])
+    for (x, y) in [(0, 0), (39, 0), (0, 55), (39, 55)]:
+        c.put(x, y, None)
     if people == "oiseaux":
-        for (x, y) in [(0, 0), (39, 0), (0, 55), (39, 55)]:
-            c.put(x, y, None)
         for (x, y) in [(1, 54), (38, 54)]:
             c.put(x, y, m["outline"])
         rivet(c, 2, 52, m["iron"])
         rivet(c, 36, 52, m["iron"])
     else:
-        for (x, y) in [(0, 0), (39, 0), (0, 55), (39, 55)]:
-            c.put(x, y, None)
         for (x, y) in [(1, 1), (38, 1), (1, 54), (38, 54)]:
             c.put(x, y, m["outline"])
-    if spell:
+    if kind == "sort":
         mini_spell_plaque(c, people, m)
+    elif kind == "commandant":
+        mini_commander_plaque(c, people, m)
     else:
-        if people == "batraciens":
-            reed_wrap_v(c, 13, 39, 54)
-            reed_wrap_v(c, 25, 39, 54)
-        elif people == "oiseaux":
-            rivet(c, 13, 46, m["iron"])
-            rivet(c, 25, 46, m["iron"])
-        for stat, x in (("attaque", 3), ("defense", 15), ("pv", 27)):
-            c.paste(mini_cell(stat, people), x, 42)
-    # coût et portée : posés sur le cadre (Godot les redessine par-dessus l'illustration)
-    c.paste(mini_cell("cout", people), 1, 1)
-    if not spell:
-        c.paste(mini_cell("portee", people), 29, 1)
+        # les trois compartiments du bandeau : Attaque, Défense, Portée
+        for gx in MINI_BAND_SEPARATORS:
+            if people == "batraciens":
+                reed_wrap_v(c, gx, 39, 54)
+            elif people == "oiseaux":
+                rivet(c, gx, 46, m["iron"])
+            else:
+                c.vline(gx, 41, 52, "peau_grise_4")
+                c.vline(gx + 1, 41, 52, "sauge_9")
     return c
 
 
@@ -301,48 +352,79 @@ def mini_spell_plaque(c: Canvas, people: str, m: dict) -> None:
         c.sprite(15, 42, EAGLE_SMALL, EAGLE_GOLD)
 
 
+# Couronne d'or des commandants (13x9), lumière en haut à gauche.
+CROWN = [
+    "o.....o.....o",
+    "oo...oLo...oo",
+    "oLo.oLGLo.oLo",
+    "oLGoLGGGSoGSo",
+    "oLGGGGGGGGGSo",
+    "oGrGGGbGGGrSo",
+    "oGGGGGGGGGGSo",
+    "oSSSSSSSSSSSo",
+    "ooooooooooooo",
+]
+CROWN_KEYS = {"o": "roux_1", "L": "or_6", "G": "or_5", "S": "or_3", "r": "rouge_2", "b": "eau_3"}
+
+
+def mini_commander_plaque(c: Canvas, people: str, m: dict) -> None:
+    """Commandants : ni coût ni stats ; une couronne d'or sur la plaque du peuple."""
+    c.sprite(13, 42, CROWN, CROWN_KEYS)
+
+
 # --------------------------------------------------------------------------- carte zoomée 120x168
-def zoom_frame(people: str, spell: bool = False) -> Canvas:
+def zoom_frame(people: str, kind: str = "carte", lines: int = 1) -> Canvas:
+    """Le cadre zoomé d'un genre de carte (carte : créature, artéfact ou, pour le peuple neutre, jeton ;
+    sort ; commandant), pour un type écrit sur une ligne ou deux (la fenêtre de l'illustration et la plaque
+    du bas rétrécissent alors : ART_HEIGHTS, zoom_rows)."""
     m = MATERIALS[people]
-    W, H = 120, 168
+    W, H = ZOOM_W, ZOOM_H
     c = Canvas(W, H, m["w2"])
-    lis = m["liseret_sort"] if spell else m["liseret"]
-    lis_dark = m["liseret_sort_dark"] if spell else m["liseret_dark"]
+    lis, lis_dark = _trim(m, kind)
+    rows = zoom_rows(lines)
+    art_y, art_h = rows["art"]
+    type_y, type_h = rows["type"]
+    plaque_y, plaque_h = rows["plaque"]
+    band_kind = "jeton" if (kind == "carte" and people == "neutre") else kind
+    nx, ny, nw, nh = NAME_BANDS[band_kind]
     if people == "batraciens":
-        frame_wood(c, m)
+        frame_wood(c, m, (art_y + art_h, type_y + type_h, ny + nh))
     elif people == "oiseaux":
-        frame_steel(c, m)
+        frame_steel(c, m, (ny + nh, art_y + art_h, type_y + type_h))
     else:
         c.rect(1, 1, W - 2, H - 2, m["w2"])
         for j in range(1, H - 1):
             for i in range(1, W - 1):
                 if (i * 7 + j * 13) % 61 == 0:
                     c.put(i, j, m["w1"])
-    # contour et liseré de couleur du peuple
+    # contour et liseré
     c.frame(0, 0, W, H, m["outline"])
-    edge_l = lis if spell else m["edge_light"]
-    edge_d = lis_dark if spell else m["edge_dark"]
+    plain = kind == "carte"
+    edge_l = m["edge_light"] if plain else lis
+    edge_d = m["edge_dark"] if plain else lis_dark
     c.vline(1, 1, H - 2, edge_l)
     c.hline(1, W - 2, 1, edge_l)
     c.vline(W - 2, 2, H - 2, edge_d)
     c.hline(2, W - 2, H - 2, edge_d)
-    # pourtour des éléments encastrés (filet d'eau / roux autour de l'illustration)
-    surround(c, 4, 20, 112, 96, lis_dark, lis)
-    surround(c, 20, 4, 96, 14, m["w0"], m["w3"])
-    surround(c, 4, 118, 112, 12, m["w0"], m["w3"])
-    surround(c, 4, 132, 112, 32, m["w0"], m["w3"])
-    name_band(c, 20, 4, 96, 14, m, people)
-    c.rect(4, 20, 112, 96, WINDOW_FILL)
-    type_band(c, 4, 118, 112, 12, m, people)
-    stats_plaque(c, m, people, spell)
-    cost_setting(c, people, m)
-    c.paste(zoom_cost(people), 4, 4)
+    # pourtour des éléments encastrés
+    surround(c, 4, art_y, 112, art_h, lis_dark, lis)
+    surround(c, nx, ny, nw, nh, m["w0"], m["w3"])
+    surround(c, 4, type_y, 112, type_h, m["w0"], m["w3"])
+    surround(c, 4, plaque_y, 112, plaque_h, m["w0"], m["w3"])
+    name_band(c, nx, ny, nw, nh, m, people, gold=kind == "commandant")
+    c.rect(4, art_y, 112, art_h, WINDOW_FILL)
+    type_band(c, 4, type_y, 112, type_h, m, people)
+    plaque(c, m, people, kind, plaque_y, plaque_h)
+    if kind in ("carte", "sort") and people != "neutre":
+        cost_setting(c, people, m, COST_RING)
+    if kind == "carte":
+        cost_setting(c, people, m, HP_RING)
     corners(c, people, m)
-    ornaments(c, people, m, spell)
+    ornaments(c, people, m, kind)
     return c
 
 
-def frame_wood(c: Canvas, m: dict) -> None:
+def frame_wood(c: Canvas, m: dict, seams: tuple[int, ...]) -> None:
     """Bois verdi : arête claire à gauche et en haut, fil du bois dans le sens des montants."""
     W, H = c.w, c.h
     c.rect(1, 1, W - 2, H - 2, m["w2"])
@@ -352,14 +434,15 @@ def frame_wood(c: Canvas, m: dict) -> None:
         y = r.randint(10, H - 14)
         for k in range(r.randint(5, 14)):
             c.put(x, y + k, m["w1"])
+    seam_rows = [2, H - 3] + [s for s in seams] + [s + 1 for s in seams]
     for _ in range(8):
-        y = r.choice((2, H - 3, 18, 19, 116, 117, 130, 131))
+        y = r.choice(seam_rows)
         x = r.randint(24, W - 30)
         for k in range(r.randint(5, 14)):
             c.put(x + k, y, m["w1"])
 
 
-def frame_steel(c: Canvas, m: dict) -> None:
+def frame_steel(c: Canvas, m: dict, seams: tuple[int, ...]) -> None:
     """Acier poli : un listel clair en haut et à gauche, sombre en bas et à droite."""
     W, H = c.w, c.h
     c.rect(1, 1, W - 2, H - 2, m["w2"])
@@ -367,17 +450,26 @@ def frame_steel(c: Canvas, m: dict) -> None:
     c.hline(2, W - 3, 2, m["w5"])
     c.vline(W - 3, 3, H - 3, m["w1"])
     c.hline(3, W - 3, H - 3, m["w1"])
-    for (gy0, gy1) in ((18, 19), (116, 117), (130, 131)):
-        c.hline(3, W - 4, gy0, m["w3"])
+    for gy in seams:
+        c.hline(3, W - 4, gy, m["w3"])
 
 
-def name_band(c: Canvas, x: int, y: int, w: int, h: int, m: dict, people: str) -> None:
+def name_band(c: Canvas, x: int, y: int, w: int, h: int, m: dict, people: str, gold: bool = False) -> None:
+    """Le bandeau du nom : clair et uni ; ses décors (liens de roseau, rivets, clous d'or) restent dans ses
+    4 px du bord, hors de la zone du texte (ScreenLayout.big_name_text)."""
     c.rect(x, y, w, h, m["name"])
     c.hline(x, x + w - 1, y, m["name_light"])
     c.hline(x, x + w - 1, y + h - 1, m["name_shade"])
     c.vline(x, y, y + h - 1, m["name_light"])
     c.vline(x + w - 1, y, y + h - 1, m["name_shade"])
-    if people == "batraciens":
+    if gold:
+        c.hline(x, x + w - 1, y, "or_5")
+        c.hline(x, x + w - 1, y + h - 1, "or_2")
+        c.vline(x, y, y + h - 1, "or_5")
+        c.vline(x + w - 1, y, y + h - 1, "or_2")
+        for gx in (x + 2, x + w - 3):
+            c.sprite(gx - 1, y + 5, [".a.", "abc", ".c."], {"a": "or_6", "b": "or_3", "c": "or_2"})
+    elif people == "batraciens":
         reed_wrap_v(c, x + 1, y, y + h - 1, 2)
         reed_wrap_v(c, x + w - 3, y, y + h - 1, 2)
     elif people == "oiseaux":
@@ -392,70 +484,74 @@ def type_band(c: Canvas, x: int, y: int, w: int, h: int, m: dict, people: str) -
     c.hline(x, x + w - 1, y + h - 1, m["type_edge"])
 
 
-def stats_plaque(c: Canvas, m: dict, people: str, spell: bool) -> None:
-    def icon_zone(x, y):
-        return 132 <= y < 140 and any(10 + 28 * i <= x < 26 + 28 * i for i in range(4))
-
+def plaque(c: Canvas, m: dict, people: str, kind: str, y: int, h: int) -> None:
+    """La plaque du bas : unie pour une carte (Godot y pose les cartouches) ; l'emblème du peuple pour un
+    sort ; l'emblème et deux couronnes pour un commandant."""
     if people == "batraciens":
-        wood_plank(c, 4, 132, 112, 16, m, seed=13, protect=None if spell else icon_zone)
-        wood_plank(c, 4, 148, 112, 16, m, seed=17)
+        top = h // 2
+        wood_plank(c, 4, y, 112, top, m, seed=13, nails=False)
+        wood_plank(c, 4, y + top, 112, h - top, m, seed=17, nails=False)
     elif people == "oiseaux":
-        steel_plate(c, 4, 132, 112, 32, m)
-        for (rx, ry) in ((6, 134), (112, 134), (6, 160), (112, 160)):
-            rivet(c, rx, ry, m["iron"])
+        steel_plate(c, 4, y, 112, h, m)
+        # deux rivets dans l'écart entre les cartouches, hors de leur chemin
+        rivet(c, 72, y + 2, m["iron"])
+        rivet(c, 72, y + h - 4, m["iron"])
     else:
-        c.rect(4, 132, 112, 32, "sauge_7")
-        c.hline(4, 115, 132, "sauge_9")
-        c.vline(4, 132, 163, "sauge_9")
-        c.hline(4, 115, 163, "peau_grise_4")
-        c.vline(115, 133, 163, "sauge_5")
-    if spell:
-        zoom_spell_plaque(c, people, m)
-        return
-    for i, stat in enumerate(("attaque", "defense", "pv", "portee")):
-        c.paste(zoom_badge(stat, people), 10 + 28 * i, 140)
-    for gx in (30, 58, 86):
-        if people == "batraciens":
-            reed_wrap_v(c, gx, 132, 163, 2)
-        elif people == "oiseaux":
-            rivet(c, gx, 147, m["iron"])
+        c.rect(4, y, 112, h, "sauge_7")
+        c.hline(4, 115, y, "sauge_9")
+        c.vline(4, y, y + h - 1, "sauge_9")
+        c.hline(4, 115, y + h - 1, "peau_grise_4")
+        c.vline(115, y + 1, y + h - 1, "sauge_5")
+    if kind == "sort":
+        zoom_spell_plaque(c, people, m, y, h)
+    elif kind == "commandant":
+        zoom_commander_plaque(c, people, m, y, h)
 
 
-def zoom_spell_plaque(c: Canvas, people: str, m: dict) -> None:
+def zoom_spell_plaque(c: Canvas, people: str, m: dict, y0: int, h: int) -> None:
     """Sorts : à la place des stats, l'emblème du peuple sur une plaque."""
     cx = 60
+    cy = y0 + h // 2
     if people == "batraciens":
         # ondes de magie de l'étang autour d'un nénuphar en fleur
+        scale = h / 32
         for (rx, ry, col) in [(40, 12, "vase_3"), (30, 9, "gris_3"), (20, 6, "eau_2")]:
+            ry = max(3, round(ry * scale))
             for x in range(cx - rx, cx + rx + 1):
                 t = 1 - ((x - cx) / rx) ** 2
                 if t < 0:
                     continue
                 for sgn in (-1, 1):
-                    y = round(150 + sgn * ry * math.sqrt(t))
-                    if 133 <= y <= 162 and not (148 <= y <= 148):
-                        c.put(x, y, col)
-        c.sprite(cx - 7, 147, LILY_PAD, LILY_PAD_KEYS)
-        c.sprite(cx - 4, 141, LILY_BIG, LILY_BIG_KEYS)
-        for (x, y) in ((cx - 22, 140), (cx + 20, 158), (cx + 26, 141), (cx - 28, 157)):
-            c.sprite(x, y, [".a.", "abc", ".c."], {"a": "eau_4", "b": "eau_5", "c": "eau_3"})
+                    yy = round(cy - 2 + sgn * ry * math.sqrt(t))
+                    if y0 + 1 <= yy <= y0 + h - 2:
+                        c.put(x, yy, col)
+        c.sprite(cx - 7, cy - 3, LILY_PAD, LILY_PAD_KEYS)
+        c.sprite(cx - 4, cy - 9, LILY_BIG, LILY_BIG_KEYS)
+        for (x, dy) in ((cx - 22, -8), (cx + 20, 6), (cx + 26, -7), (cx - 28, 5)):
+            yy = cy + dy
+            if y0 + 1 <= yy and yy + 2 <= y0 + h - 2:
+                c.sprite(x, yy, [".a.", "abc", ".c."], {"a": "eau_4", "b": "eau_5", "c": "eau_3"})
     else:
         shield = [
             "oooooooooooooooooooo",
             "oaabbbbbbbbbbbbbbbco",
             "obsssssssssssssssddo",
-        ] + ["obsssssssssssssssddo"] * 9 + [
+        ] + ["obsssssssssssssssddo"] * (9 if h >= 30 else 6) + [
             ".obsssssssssssssddo.",
             "..obsssssssssssddo..",
             "...obsssssssssddo...",
             ".....oobsssddoo.....",
             ".......oooooo.......",
         ]
-        c.sprite(cx - 10, 136, shield, {"o": m["outline"], "a": m["w5"], "b": m["w4"], "c": m["w3"],
+        top = cy - len(shield) // 2
+        c.sprite(cx - 10, top, shield, {"o": m["outline"], "a": m["w5"], "b": m["w4"], "c": m["w3"],
                                         "d": m["w1"], "s": "roux_3"})
-        c.sprite(cx - 8, 138, EAGLE, EAGLE_GOLD)
+        if h >= 30:
+            c.sprite(cx - 8, top + 2, EAGLE, EAGLE_GOLD)
+        else:
+            c.sprite(cx - 5, top + 3, EAGLE_SMALL, EAGLE_GOLD)
         for gx in (22, 90):
-            c.sprite(gx, 141, [
+            c.sprite(gx, cy - 3, [
                 "....oo",
                 "..ooao",
                 ".oabbo",
@@ -465,41 +561,36 @@ def zoom_spell_plaque(c: Canvas, people: str, m: dict) -> None:
             ], {"o": "roux_1", "a": "roux_5", "b": "roux_4"})
 
 
-def cost_setting(c: Canvas, people: str, m: dict) -> None:
-    """Sertissure de la gemme du coût, dans le coin haut gauche."""
+def zoom_commander_plaque(c: Canvas, people: str, m: dict, y0: int, h: int) -> None:
+    """Commandants : ni coût ni stats ; l'emblème du peuple entre deux couronnes d'or."""
+    cy = y0 + h // 2
+    c.paste(emblem(people), 52, cy - 8)
+    for cx in (24, 83):
+        c.sprite(cx, cy - 4, CROWN, CROWN_KEYS)
+
+
+def cost_setting(c: Canvas, people: str, m: dict, at: tuple[int, int]) -> None:
+    """Sertissure ronde d'une case du rang du haut (le coût, les PV) : Godot pose la case dedans."""
     o, d, s, l, g = m["iron"]
-    if people == "oiseaux":
-        ring = [
-            "...oooooooooo...",
-            "..oggllllllldo..",
-            ".ogl........ldo.",
-            "ogl..........ldo",
-        ] + ["ol............do"] * 8 + [
-            "od............do",
-            ".od..........do.",
-            "..oddddddddddo..",
-            "...oooooooooo...",
-        ]
-    else:
-        ring = [
-            ".....oooooo.....",
-            "...oogllllloo...",
-            "..ogl......ldo..",
-            ".ogl........ldo.",
-            ".ol..........do.",
-            "ogl..........ldo",
-            "ol............do",
-            "ol............do",
-            "ol............do",
-            "ol............do",
-            "old..........ddo",
-            ".od..........do.",
-            ".odd........ddo.",
-            "..odd......ddo..",
-            "...oodddddddo...",
-            ".....oooooo.....",
-        ]
-    c.sprite(3, 3, ring, {"o": o, "g": g, "l": l, "d": d})
+    ring = [
+        ".....oooooo.....",
+        "...oogllllloo...",
+        "..ogl......ldo..",
+        ".ogl........ldo.",
+        ".ol..........do.",
+        "ogl..........ldo",
+        "ol............do",
+        "ol............do",
+        "ol............do",
+        "ol............do",
+        "old..........ddo",
+        ".od..........do.",
+        ".odd........ddo.",
+        "..odd......ddo..",
+        "...oodddddddo...",
+        ".....oooooo.....",
+    ]
+    c.sprite(at[0], at[1], ring, {"o": o, "g": g, "l": l, "d": d})
 
 
 def corner_protector(c: Canvas, size: int, corner: str, keys: dict, enamel: str | None = None) -> None:
@@ -542,19 +633,26 @@ def corner_protector(c: Canvas, size: int, corner: str, keys: dict, enamel: str 
     c.put(W - 1 if corner != "bl" else 0, 0 if corner == "tr" else H - 1, None)
 
 
+# Les coins de protection du bas : assez petits pour ne pas toucher les cartouches (dont le coin le plus
+# proche est à 6 px de chaque bord dans la variante à deux lignes).
+CORNER_SIZE = 10
+
+
 def corners(c: Canvas, people: str, m: dict) -> None:
     W, H = c.w, c.h
     o, d, s, l, g = m["iron"]
     if people == "batraciens":
         keys = {"o": "contour_1", "g": "gris_5", "l": "gris_4", "s": "gris_2", "d": "gris_1", "a": "gris_8"}
-        for corner in ("tr", "br", "bl"):
-            corner_protector(c, 13, corner, keys)
-        c.put(0, 0, None)
+        for corner in ("br", "bl"):
+            corner_protector(c, CORNER_SIZE, corner, keys)
+        for (x, y) in ((0, 0), (W - 1, 0)):
+            c.put(x, y, None)
     elif people == "oiseaux":
         keys = {"o": "acier_1", "g": "acier_7", "l": "acier_6", "s": "acier_4", "d": "acier_2", "a": "acier_7"}
-        for corner in ("tr", "br", "bl"):
-            corner_protector(c, 14, corner, keys, enamel="roux_4")
-        c.put(0, 0, None)
+        for corner in ("br", "bl"):
+            corner_protector(c, CORNER_SIZE + 1, corner, keys, enamel="roux_4")
+        for (x, y) in ((0, 0), (W - 1, 0)):
+            c.put(x, y, None)
         # rivets le long des montants
         for y in (44, 68, 92):
             rivet(c, 1, y, m["iron"])
@@ -566,8 +664,11 @@ def corners(c: Canvas, people: str, m: dict) -> None:
             c.put(x, y, m["outline"])
 
 
-def ornaments(c: Canvas, people: str, m: dict, spell: bool) -> None:
+def ornaments(c: Canvas, people: str, m: dict, kind: str) -> None:
+    """Les ornements du bord : ligatures des montants ; au bas, un nénuphar (Batraciens) ou une plume
+    d'acier (Oiseaux), dans l'écart entre les deux cartouches (CARTOUCHE_GAP)."""
     W, H = c.w, c.h
+    gap_center = (CARTOUCHE_GAP[0] + CARTOUCHE_GAP[1] + 1) // 2
     if people == "batraciens":
         # ligatures de roseau sur les montants
         for y0 in (54, 90):
@@ -576,12 +677,12 @@ def ornaments(c: Canvas, people: str, m: dict, spell: bool) -> None:
             c.put(0, y0, "contour_1")
             c.put(W - 1, y0 + 5, "contour_1")
         # nénuphar en fleur posé sur le bord du bas (les sorts ont déjà le leur sur la plaque)
-        if not spell:
-            c.sprite(W // 2 - 7, H - 7, LILY_PAD, LILY_PAD_KEYS)
-            c.sprite(W // 2 - 4, H - 11, LILY_BIG, LILY_BIG_KEYS)
+        if kind == "carte":
+            c.sprite(gap_center - 7, H - 7, LILY_PAD, LILY_PAD_KEYS)
+            c.sprite(gap_center - 4, H - 11, LILY_BIG, LILY_BIG_KEYS)
     elif people == "oiseaux":
-        # plume d'acier et de roux au milieu du bas
-        c.sprite(W // 2 - 9, H - 6, [
+        # plume d'acier et de roux au bas du cadre
+        c.sprite(gap_center - 9, H - 6, [
             "ooooooooooooooooo.",
             "oaabbbbbbbbbbbbcco",
             ".obrrrrrssssssscdo",
@@ -592,77 +693,69 @@ def ornaments(c: Canvas, people: str, m: dict, spell: bool) -> None:
 
 
 # --------------------------------------------------------------------------- dos de carte 40x56
-def card_back(people: str) -> Canvas:
-    m = MATERIALS[people]
-    c = Canvas(40, 56, m["w2"])
-    if people == "batraciens":
-        # champ d'eau profonde, ondes concentriques, nénuphar en fleur
-        c.rect(3, 3, 34, 50, "eau_1")
-        cx, cy = 20, 33
-        for y in range(3, 53):
-            for x in range(3, 37):
-                d = (((x + 0.5 - cx) / 1.0) ** 2 + ((y + 0.5 - cy) / 1.3) ** 2) ** 0.5
-                ring = int(d) % 6
-                if ring == 0:
-                    c.put(x, y, "eau_2")
-                elif ring == 1 and d < 14:
-                    c.put(x, y, "marine_2")
-        c.sprite(cx - 7, cy, LILY_PAD, LILY_PAD_KEYS)
-        c.sprite(cx - 4, cy - 4, LILY_BIG, LILY_BIG_KEYS)
-        c.frame(0, 0, 40, 56, m["outline"])
-        c.vline(1, 1, 54, m["w3"])
-        c.hline(1, 38, 1, m["w4"])
-        c.vline(38, 2, 54, m["w1"])
-        c.hline(2, 38, 54, m["w0"])
-        c.frame(2, 2, 36, 52, m["w2"])
-        c.hline(3, 36, 3, "vase_3")
-        c.vline(3, 3, 52, "vase_3")
-        c.hline(3, 36, 52, "gris_3")
-        c.vline(36, 3, 52, "gris_3")
-        for y0 in (12, 41):
-            cord_band(c, 0, y0, 4, 3)
-            cord_band(c, 36, y0, 4, 3)
-        for (x, y) in [(0, 0), (39, 0), (0, 55), (39, 55)]:
-            c.put(x, y, None)
-        for (x, y) in [(1, 1), (38, 1), (1, 54), (38, 54)]:
-            c.put(x, y, m["outline"])
-    else:
-        # champ roux à chevrons ; écu à tête d'aigle dans la moitié basse (visible dans la main de l'IA)
-        c.rect(3, 3, 34, 50, "roux_3")
-        for y in range(3, 53):
-            for x in range(3, 37):
-                v = int(y + abs(x - 19.5) * 0.9) % 10
-                if v in (0, 1, 2):
-                    c.put(x, y, "roux_2")
-                elif v == 3:
-                    c.put(x, y, "roux_4")
-        c.frame(0, 0, 40, 56, m["outline"])
-        c.hline(1, 38, 1, m["w5"])
-        c.vline(1, 1, 54, m["w4"])
-        c.vline(38, 2, 54, m["w1"])
-        c.hline(2, 38, 54, m["w0"])
-        c.frame(2, 2, 36, 52, m["w3"])
-        c.hline(2, 37, 53, m["w1"])
-        c.vline(37, 3, 53, m["w1"])
-        c.hline(3, 36, 3, "roux_4")
-        for (x, y) in [(0, 0), (39, 0), (0, 55), (39, 55)]:
-            c.put(x, y, None)
-        shield = [
-            "oooooooooooooooooooo",
-            "oaabbbbbbbbbbbbbbbco",
-            "obsssssssssssssssddo",
-        ] + ["obsssssssssssssssddo"] * 9 + [
-            ".obsssssssssssssddo.",
-            "..obsssssssssssddo..",
-            "...obsssssssssddo...",
-            ".....oobsssddoo.....",
-            ".......oooooo.......",
-        ]
-        c.sprite(10, 32, shield, {"o": m["outline"], "a": m["w5"], "b": m["w4"], "c": m["w3"],
-                                  "d": m["w1"], "s": "roux_2"})
-        c.sprite(12, 34, EAGLE, EAGLE_GOLD)
-        for (x, y) in [(4, 5), (34, 5), (4, 49), (34, 49)]:
-            rivet(c, x, y, m["iron"])
+# Un seul dos pour les deux peuples (bible, section 6) : le continent de Praedoria, une rose des vents d'or
+# dans un médaillon, sur un champ d'encre violette, entre deux filets d'or. Le dessin est symétrique de haut
+# en bas : la main de l'IA, en haut de l'écran, ne montre que le bas des dos (un demi-médaillon qui se lève).
+ROSE = [
+    "......o......",
+    "......o......",
+    ".....oGo.....",
+    "..o..oGo..o..",
+    "...oooGooo...",
+    "...oLoGoSo...",
+    "oooooLGSooooo",
+    "oGGGGGWSSSSSo",
+    "oooooLSSooooo",
+    "...oLoSoSo...",
+    "...oooSooo...",
+    "..o..oSo..o..",
+    ".....oSo.....",
+    "......o......",
+    "......o......",
+]
+ROSE_KEYS = {"o": "roux_1", "G": "or_6", "L": "or_5", "S": "or_3", "W": "gris_11"}
+
+
+def card_back() -> Canvas:
+    c = Canvas(40, 56, "violet_2")
+    cx, cy = 20, 28
+    # champ d'encre : de grandes ondes concentriques autour du médaillon
+    for y in range(3, 53):
+        for x in range(3, 37):
+            d = ((x + 0.5 - cx) ** 2 + ((y + 0.5 - cy) / 1.25) ** 2) ** 0.5
+            ring = int(d) % 5
+            if ring == 0 and d > 11:
+                c.put(x, y, "violet_3")
+            elif ring == 3 and d > 11:
+                c.put(x, y, "violet_1")
+    # le médaillon : un disque d'encre cerclé d'or
+    for y in range(cy - 11, cy + 11):
+        for x in range(cx - 11, cx + 11):
+            d = ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5
+            if d <= 8.6:
+                c.put(x, y, "violet_3" if d > 6.6 else "violet_4" if (x + y) < cx + cy - 4 else "violet_3")
+            elif d <= 9.6:
+                c.put(x, y, "or_3" if (x - cx) + (y - cy) > 0 else "or_5")
+            elif d <= 10.6:
+                c.put(x, y, "roux_1")
+    c.sprite(cx - 6, cy - 7, ROSE, ROSE_KEYS)
+    # le cadre : contour, filets d'or, coins arrondis
+    c.frame(0, 0, 40, 56, "contour_1")
+    c.frame(1, 1, 38, 54, "violet_1")
+    c.frame(2, 2, 36, 52, "or_2")
+    c.hline(3, 36, 2, "or_5")
+    c.vline(2, 3, 52, "or_3")
+    c.frame(4, 4, 32, 48, "or_2")
+    # fleurons d'or au milieu du haut et du bas (symétriques)
+    for (fy, rows) in ((5, ["oGo", ".o."]), (49, [".o.", "oSo"])):
+        c.sprite(cx - 2, fy, rows, {"o": "or_2", "G": "or_5", "S": "or_3"})
+    # coins : un losange d'or
+    for (x, y) in ((6, 6), (32, 6), (6, 48), (32, 48)):
+        c.sprite(x - 1, y - 1, [".a.", "abc", ".c."], {"a": "or_6", "b": "or_3", "c": "or_2"})
+    for (x, y) in [(0, 0), (39, 0), (0, 55), (39, 55)]:
+        c.put(x, y, None)
+    for (x, y) in [(1, 1), (38, 1), (1, 54), (38, 54)]:
+        c.put(x, y, "contour_1")
     return c
 
 

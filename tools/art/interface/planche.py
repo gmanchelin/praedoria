@@ -1,7 +1,8 @@
 """Planches de contrôle de l'habillage : chaque image livrée, agrandie, sur fond sombre et sur fond clair.
 
 Usage : python tools/art/interface/planche.py <dossier_de_sortie> [racine_images]
-Produit planche_cartes_x8.png, planche_zoom_x4.png, planche_interface_x8.png, planche_fonds_x4.png,
+Produit planche_cartes_x8.png, planche_zoom_x4.png (chaque genre, sur une ligne et sur deux),
+planche_interface_x8.png (icônes, compteurs, cases et cartouches, marqueurs de statut), planche_fonds_x4.png,
 et etirements_x3.png (les cadres 9-slice étirés aux tailles de l'écran).
 """
 from __future__ import annotations
@@ -42,26 +43,32 @@ def sheet(items: list[Image.Image], k: int, gap: int = 4, cols: int = 99, bg=DAR
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    minis = [load(f"carte_mini_{p}.png") for p in ("batraciens", "oiseaux", "neutre")]
-    minis += [load(f"carte_mini_{p}_sort.png") for p in ("batraciens", "oiseaux")]
-    minis += [load(f"carte_dos_{p}.png") for p in ("batraciens", "oiseaux")]
-    minis += [load("emplacement.png"), load("emplacement_surbrillance.png")]
+    kinds = [(p, "") for p in ("batraciens", "oiseaux", "neutre")]
+    kinds += [(p, k) for p in ("batraciens", "oiseaux") for k in ("_sort", "_commandant")]
+    minis = [load(f"carte_mini_{p}{k}.png") for p, k in kinds]
+    minis += [load("carte_dos.png"), load("emplacement.png"), load("emplacement_surbrillance.png")]
     sheet(minis, 8).save(OUT / "planche_cartes_x8.png")
-    zooms = [load(f"carte_zoom_{p}.png") for p in ("batraciens", "oiseaux", "neutre")]
-    zooms += [load(f"carte_zoom_{p}_sort.png") for p in ("batraciens", "oiseaux")]
-    sheet(zooms, 4).save(OUT / "planche_zoom_x4.png")
+    zooms = [load(f"carte_zoom_{p}{k}{lines}.png") for lines in ("", "_2lignes") for p, k in kinds]
+    sheet(zooms, 4, cols=len(kinds)).save(OUT / "planche_zoom_x4.png")
     icons = [load(f"icones/{n}.png") for n in ("attaque", "defense", "pv", "portee", "ressource",
                                                 "ressource_vide", "vol", "poison", "hemorragie", "engage")]
     counters = [load(f"compteurs/{n}.png") for n in ("paix_eteint", "paix_allume", "conquete_eteint",
                                                       "conquete_allume")]
-    cells = [load(f"cellules/mini_{s}_{p}.png") for p in ("batraciens", "oiseaux", "neutre")
-             for s in ("cout", "portee")]
+    cells = [load("cellules/mini_cout.png"), load("cellules/zoom_cout.png"), load("cellules/zoom_pv.png")]
+    cells += [load(f"cellules/mini_{s}_{p}.png") for p in ("batraciens", "oiseaux", "neutre")
+              for s in ("pv", "attaque", "defense", "portee")]
+    cells += [load(f"cellules/zoom_{s}_{p}.png") for p in ("batraciens", "oiseaux", "neutre")
+              for s in ("attaque", "defense", "portee")]
+    cartouches = [load(f"cellules/cartouche_{d}_{p}.png") for p in ("batraciens", "oiseaux", "neutre")
+                  for d in ("double", "simple")]
+    statuses = [load(f"statuts/{n}.png") for n in ("poison", "hemorragie", "vol", "engage")]
     frames = [load("fenetre_cadre.png")] + [load(f"bouton_{s}.png") for s in ("normal", "survol", "appuye",
                                                                                 "desactive")]
     frames += [load("bandeau_phase.png"), load("panneau_texte.png")]
     emblems = [load(f"embleme_{p}.png") for p in ("batraciens", "oiseaux")]
     for bg, name in ((DARK, "planche_interface_x8.png"), (LIGHT, "planche_interface_clair_x8.png")):
-        parts = [sheet(icons, 8, bg=bg), sheet(counters + emblems + cells, 8, bg=bg), sheet(frames, 8, bg=bg)]
+        parts = [sheet(icons, 8, bg=bg), sheet(counters + emblems, 8, bg=bg), sheet(cells, 8, cols=12, bg=bg),
+                 sheet(cartouches + statuses, 8, cols=6, bg=bg), sheet(frames, 8, bg=bg)]
         w = max(p.width for p in parts)
         out = Image.new("RGBA", (w, sum(p.height for p in parts)), bg)
         y = 0

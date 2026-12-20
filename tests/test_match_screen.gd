@@ -308,7 +308,7 @@ func test_before_answering_only_the_question_decides() -> void:
 
 
 ## T20 : la question de la réponse s'ouvre au milieu du plateau, compacte. Elle ne cache rien des lignes
-## arrière ; des lignes de front, elle laisse voir le haut des cartes adverses (coût, portée, le haut de
+## arrière ; des lignes de front, elle laisse voir le haut des cartes adverses (coût, PV, le haut de
 ## l'illustration) et le bas des cartes du joueur (leurs stats). Le plateau n'est pas assombri ; la
 ## flèche passe sous la question (son texte reste lisible) et sous les autres fenêtres.
 func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void:
@@ -331,7 +331,7 @@ func test_the_response_question_leaves_the_board_and_the_arrow_visible() -> void
 			var front: Rect2 = screen.slot_view(player_index, Board.Line.FRONT, slot).get_global_rect()
 			var card := Rect2(front.position + Vector2(ScreenLayout.CARD_IN_SLOT), Vector2(ScreenLayout.CARD_SIZE))
 			# Le joueur affiché (les Batraciens, attaqués) est en bas : le bas de ses cartes reste visible.
-			var kept: Rect2i = ScreenLayout.MINI_STATS_BAND if player_index == BATRACHIANS else ScreenLayout.MINI_COST.merge(ScreenLayout.MINI_RANGE)
+			var kept: Rect2i = ScreenLayout.MINI_STATS_BAND if player_index == BATRACHIANS else ScreenLayout.MINI_COST.merge(ScreenLayout.MINI_HP)
 			var visible_part := Rect2(card.position + Vector2(kept.position), Vector2(kept.size))
 			assert_false(box.intersects(visible_part), "la question cache %s du front %d:%d" % [kept, player_index, slot])
 	assert_false(screen.response_panel().is_dimmed(), "le plateau n'est pas assombri")

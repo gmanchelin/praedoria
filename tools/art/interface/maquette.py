@@ -103,16 +103,18 @@ def frame(name: str) -> Image.Image:
 
 
 def mini_card(people: str, stats=(2, 1, 3), cost=3, rng=1, spell=False, seed=0, engaged=False) -> Image.Image:
+    """La mini-carte selon la bible (T21) : coût en haut à gauche, PV en haut à droite, bandeau Attaque,
+    Défense, Portée en bas. `stats` : attaque, défense, PV."""
     suffix = "_sort" if spell else ""
     card = frame(f"carte_mini_{people}{suffix}.png").copy()
     card.alpha_composite(dummy_illustration(people, 36, 36, seed), (2, 2))
-    cells_people = people
-    card.alpha_composite(load(f"cellules/mini_cout_{cells_people}.png"), (1, 1))
+    card.alpha_composite(load("cellules/mini_cout.png"), (1, 1))
     text(card, (6, 2), str(cost), "gris_11", FONT_S, anchor="ma")
     if not spell:
-        card.alpha_composite(load(f"cellules/mini_portee_{cells_people}.png"), (29, 1))
-        text(card, (34, 2), str(rng), "gris_11", FONT_S, anchor="ma")
-        for v, x in zip(stats, (3, 15, 27)):
+        card.alpha_composite(load(f"cellules/mini_pv_{people}.png"), (29, 1))
+        text(card, (34, 2), str(stats[2]), "gris_11", FONT_S, anchor="ma")
+        for (stat, v), x in zip((("attaque", stats[0]), ("defense", stats[1]), ("portee", rng)), (3, 15, 27)):
+            card.alpha_composite(load(f"cellules/mini_{stat}_{people}.png"), (x, 42))
             text(card, (x + 5, 43), str(v), "gris_11", FONT_S, anchor="ma")
     if engaged:
         card.alpha_composite(load("icones/engage.png"), (30, 30))
@@ -128,13 +130,20 @@ def zoom_card(people: str, spell=False, portrait=False) -> Image.Image:
         card.alpha_composite(p, (4 + 24, 20 + 32))
     else:
         card.alpha_composite(dummy_illustration(people, 112, 96, 2), (4, 20))
+    card.alpha_composite(load("cellules/zoom_cout.png"), (4, 4))
     text(card, (11, 6), "3", "gris_11", anchor="ma")
-    text(card, (68, 6), "GRENOUILLE ARCHÈRE", "contour_1", FONT, shadow=None, anchor="ma")
+    text(card, (60, 6), "GRENOUILLE", "contour_1", FONT, shadow=None, anchor="ma")
     text(card, (60, 119), "Créature · Batracien", "brume_2", FONT_S, anchor="ma")
     if not spell:
-        for i, (ic, v) in enumerate(zip(("attaque", "defense", "pv", "portee"), (2, 1, 3, 2))):
-            card.alpha_composite(load(f"icones/{ic}.png"), (14 + 28 * i, 132))
-            text(card, (18 + 28 * i, 142), str(v), "gris_11", anchor="ma")
+        # T21 : les PV en haut à droite, l'Attaque et la Défense en bas à gauche, la Portée en bas à droite.
+        card.alpha_composite(load("cellules/zoom_pv.png"), (102, 4))
+        text(card, (109, 6), "3", "gris_11", anchor="ma")
+        card.alpha_composite(load(f"cellules/cartouche_double_{people}.png"), (6, 138))
+        card.alpha_composite(load(f"cellules/cartouche_simple_{people}.png"), (83, 138))
+        for (ic, v), x in zip((("attaque", 2), ("defense", 1), ("portee", 2)), (6, 34, 83)):
+            card.alpha_composite(load(f"icones/{ic}.png"), (x + 3, 144))
+            card.alpha_composite(load(f"cellules/zoom_{ic}_{people}.png"), (x + 12, 140))
+            text(card, (x + 20, 144), str(v), "gris_11", anchor="ma")
     return card
 
 
@@ -152,8 +161,8 @@ def match_screen() -> Image.Image:
     scr.alpha_composite(slot, (260, 92))
     scr.alpha_composite(slot, (260, 168))
     scr.alpha_composite(slot, (260, 230))
-    back_b = load("carte_dos_batraciens.png")
-    back_o = load("carte_dos_oiseaux.png")
+    back_b = load("carte_dos.png")
+    back_o = back_b
     for k in range(3):
         scr.alpha_composite(back_o, (262 - k, 32 - k))
         scr.alpha_composite(back_b, (262 - k, 232 - k))

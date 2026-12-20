@@ -90,6 +90,22 @@ const POISON_JOLT_RISE_PART: float = 1.0 / 3.0
 ## Un statut qui arrive (poison, hémorragie), un soin : un éclair de sa couleur sur la carte.
 const STATUS_FLASH_SECONDS: float = 0.2
 
+# --- Marqueurs de statut de la carte zoomée (T21) ----------------------------------------------------
+
+## Les marqueurs du poison et de l'hémorragie s'animent légèrement sur la carte zoomée (bible, sections 6
+## et 8) : des images dessinées d'avance (interface/statuts/<nom>.png, 4 images de 16×16), posées à un
+## pixel entier, sans rotation ni agrandissement. L'horloge avance par pas de STATUS_TICK_SECONDS (8 pas
+## par seconde, la cadence des animations du décor) ; chaque statut dit quelle image montrer à chaque pas
+## de son cycle. L'image 0 est celle du repos : à l'échelle de temps 0, la carte ne montre qu'elle.
+const STATUS_TICK_SECONDS: float = 0.125
+## Le poison : une image tous les deux pas, en boucle (la bulle sous le crâne, dans son nez, dans ses
+## yeux, au-dessus de son front) : un cycle d'une seconde.
+## L'hémorragie : la goutte au repos 0,75 s, puis la perle gonfle, se détache et s'écrase (1,25 s).
+const STATUS_CYCLES: Dictionary[String, Array] = {
+	"poison": [0, 0, 1, 1, 2, 2, 3, 3],
+	"hemorragie": [0, 0, 0, 0, 0, 0, 1, 1, 2, 3],
+}
+
 # --- Compteurs, bandeau de phase ---------------------------------------------------------------------
 
 ## Le compteur d'objectif qui monte pulse : un cadre doré grandit autour de l'icône allumée.

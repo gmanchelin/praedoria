@@ -92,18 +92,22 @@ def _frame(draw: ImageDraw.ImageDraw, w: int, h: int, people: str) -> None:
 
 
 def zoom_card(illustration: Image.Image, people: str) -> Image.Image:
-    """Carte zoomée 120×168 de remplacement, l'illustration à (4, 20, 112, 96)."""
+    """Carte zoomée 120×168 de remplacement, selon l'anatomie de T21 : l'illustration à (4, 20, 112, 96),
+    le coût en haut à gauche, les PV en haut à droite, Attaque et Défense en bas à gauche, Portée en bas à
+    droite."""
     card = Image.new("RGBA", (120, 168), (0, 0, 0, 0))
     draw = ImageDraw.Draw(card)
     _frame(draw, 120, 168, people)
     bands = rgb(FRAMES[people][3])
-    draw.rectangle((4, 4, 17, 17), fill=rgb("Or 3"), outline=rgb("Or 1"))        # coût
-    draw.rectangle((20, 4, 115, 17), fill=bands)                                  # nom
+    draw.ellipse((4, 4, 17, 17), fill=rgb("Roux 6"), outline=rgb("Contour 1"))   # coût
+    draw.rectangle((102, 4, 115, 17), fill=rgb(BADGES[2]), outline=rgb("Contour 2"))  # PV
+    draw.rectangle((20, 4, 99, 17), fill=bands)                                   # nom
     draw.rectangle((4, 20, 115, 115), fill=rgb("Contour 2"))                      # fenêtre de l'illustration
     draw.rectangle((4, 118, 115, 129), fill=bands)                                # type et race
-    draw.rectangle((4, 132, 115, 163), fill=bands)                                # bandeau des stats
-    for i, badge in enumerate(BADGES):
-        x = 10 + 28 * i
+    draw.rectangle((4, 132, 115, 163), fill=bands)                                # plaque du bas
+    draw.rectangle((6, 138, 64, 157), fill=rgb("Contour 2"))                      # cartouche double
+    draw.rectangle((83, 138, 113, 157), fill=rgb("Contour 2"))                    # cartouche simple
+    for badge, x in ((BADGES[0], 18), (BADGES[1], 46), (BADGES[3], 95)):
         draw.rectangle((x, 140, x + 15, 155), fill=rgb(badge), outline=rgb("Contour 2"))
     # faux texte : des traits clairs là où Godot écrira
     draw.rectangle((26, 9, 80, 11), fill=rgb("Sauge 9"))
@@ -114,7 +118,7 @@ def zoom_card(illustration: Image.Image, people: str) -> Image.Image:
 
 def mini_card(vignette: Image.Image, people: str, cells: bool = True) -> Image.Image:
     """Mini-carte 40×56 de remplacement, la vignette à (2, 2, 36, 36). Avec `cells`, les cases du coût et
-    de la portée sont dessinées par-dessus : c'est ce qui risque de cacher les coins de la vignette."""
+    des PV (T21) sont dessinées par-dessus : c'est ce qui risque de cacher les coins de la vignette."""
     card = Image.new("RGBA", (40, 56), (0, 0, 0, 0))
     draw = ImageDraw.Draw(card)
     _frame(draw, 40, 56, people)
@@ -122,10 +126,10 @@ def mini_card(vignette: Image.Image, people: str, cells: bool = True) -> Image.I
     card.alpha_composite(vignette.convert("RGBA"), (2, 2))
     draw = ImageDraw.Draw(card)
     if cells:
-        draw.rectangle((1, 1, 10, 10), fill=rgb("Or 3"), outline=rgb("Or 1"))
-        draw.rectangle((29, 1, 38, 10), fill=rgb("Portée 2"), outline=rgb("Contour 2"))
+        draw.ellipse((1, 1, 10, 10), fill=rgb("Roux 6"), outline=rgb("Contour 1"))
+        draw.rectangle((29, 1, 38, 10), fill=rgb(BADGES[2]), outline=rgb("Contour 2"))
     draw.rectangle((2, 40, 37, 53), fill=rgb(FRAMES[people][3]))
-    for i, badge in enumerate(BADGES[:3]):
+    for i, badge in enumerate((BADGES[0], BADGES[1], BADGES[3])):
         x = 3 + 12 * i
         draw.rectangle((x, 42, x + 9, 51), fill=rgb(badge), outline=rgb("Contour 2"))
     return card

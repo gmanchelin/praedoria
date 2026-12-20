@@ -1,7 +1,11 @@
 class_name CardFace
 extends RefCounted
-## Ce qu'une carte montre sur son cadre, mini ou zoomée : son peuple (le cadre), son coût, ses stats du
-## moment et leur couleur, ses icônes de statut. Il lit le moteur sans connaître aucune règle.
+## Ce qu'une carte montre sur son cadre, mini ou zoomée : son peuple et son genre (le cadre), son coût, ses
+## stats du moment et leur couleur, ses icônes de statut. Il lit le moteur sans connaître aucune règle.
+##
+## L'anatomie de la bible (docs/ART.md section 6, T21) : le coût en haut à gauche, les PV en haut à droite,
+## l'Attaque, la Défense et la Portée en bas. Une carte ne montre que les cases des stats qu'elle a : une
+## créature et un jeton toutes (un jeton n'a pas de coût), un artéfact sa Défense et ses PV, un sort aucune.
 ##
 ## Un chiffre est blanc à la valeur de la carte, doré au-dessus (un bonus), orangé en dessous (un
 ## malus) ; les PV d'une créature blessée sont rouges.
@@ -15,12 +19,11 @@ const POISON_ICON: String = "poison"
 const HEMORRHAGE_ICON: String = "hemorragie"
 const TAPPED_ICON: String = "engage"
 const FLYING_ICON: String = "vol"
-## Une case de stat que la carte n'a pas (l'Attaque et la Portée d'un artéfact) est couverte d'une case
-## vide, creusée (interface/cellules/mini_vide_<peuple>.png, zoom_vide_<peuple>.png) : le cadre d'une
-## créature sert aussi aux artéfacts.
 
 var card: CardInstance = null
 var people: String = ImageLibrary.NEUTRAL
+## Le genre de la carte : une carte à stats (créature, artéfact), un jeton, un sort.
+var kind: ScreenLayout.CardKind = ScreenLayout.CardKind.CARD
 var is_spell: bool = false
 ## Le coût, vide pour un jeton (il n'en a pas).
 var cost_text: String = ""
@@ -42,6 +45,10 @@ static func of(game: Match, shown: CardInstance, owner_index: int, in_play: bool
 	face.card = shown
 	face.people = ImageLibrary.NEUTRAL if shown.is_token else ImageLibrary.people_of_player(owner_index)
 	face.is_spell = data.is_spell()
+	if shown.is_token:
+		face.kind = ScreenLayout.CardKind.TOKEN
+	elif face.is_spell:
+		face.kind = ScreenLayout.CardKind.SPELL
 	face.cost_text = "" if shown.is_token else str(data.cost)
 	face.tapped = in_play and shown.tapped
 	if data.is_creature():
@@ -62,18 +69,7 @@ static func of(game: Match, shown: CardInstance, owner_index: int, in_play: bool
 	return face
 
 
-## Les cases de stat du cadre que la carte n'a pas : aucune pour un sort (son cadre n'en a pas).
-func missing_stats() -> Array[Stat]:
-	var missing: Array[Stat] = []
-	if is_spell:
-		return missing
-	for stat: Stat in [Stat.ATTACK, Stat.DEFENSE, Stat.HP, Stat.RANGE]:
-		if not stats.has(stat):
-			missing.append(stat)
-	return missing
-
-
-## Le chiffre d'une stat, et sa couleur.
+## Le chiffre d'une stat.
 func stat_text(stat: Stat) -> String:
 	return str(values[stat])
 

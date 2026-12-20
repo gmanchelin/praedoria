@@ -39,25 +39,75 @@ func test_the_board_slots_are_those_of_the_template() -> void:
 	assert_eq(ScreenLayout.CARD_IN_SLOT, Vector2i(2, 2), "la carte est centrée dans son emplacement")
 
 
-## La mini-carte 40×56 et la carte zoomée 120×168 (make_gabarits.py : mini_card, big_card).
-func test_the_cards_have_the_zones_of_the_template() -> void:
+## La mini-carte 40×56 et la carte zoomée 120×168 gardent les tailles du gabarit (make_gabarits.py :
+## mini_card, big_card) ; leurs zones suivent l'anatomie de la bible (docs/ART.md section 6, T21) : le
+## coût en haut à gauche, les PV en haut à droite, l'Attaque, la Défense et la Portée en bas.
+func test_the_cards_have_the_zones_of_the_bible() -> void:
 	assert_eq(ScreenLayout.MINI_ART, Rect2i(2, 2, 36, 36))
-	assert_eq(ScreenLayout.MINI_COST, Rect2i(1, 1, 10, 10))
-	assert_eq(ScreenLayout.MINI_RANGE, Rect2i(29, 1, 10, 10))
+	assert_eq(ScreenLayout.MINI_COST, Rect2i(1, 1, 10, 10), "le coût en haut à gauche")
+	assert_eq(ScreenLayout.MINI_HP, Rect2i(29, 1, 10, 10), "les PV en haut à droite")
 	assert_eq(ScreenLayout.MINI_STATS_BAND, Rect2i(2, 40, 36, 14))
-	assert_eq(ScreenLayout.MINI_ATTACK, Rect2i(3, 42, 10, 10))
-	assert_eq(ScreenLayout.MINI_DEFENSE, Rect2i(15, 42, 10, 10))
-	assert_eq(ScreenLayout.MINI_HP, Rect2i(27, 42, 10, 10))
+	assert_eq(ScreenLayout.MINI_ATTACK, Rect2i(3, 42, 10, 10), "en bas : l'Attaque")
+	assert_eq(ScreenLayout.MINI_DEFENSE, Rect2i(15, 42, 10, 10), "la Défense")
+	assert_eq(ScreenLayout.MINI_RANGE, Rect2i(27, 42, 10, 10), "la Portée")
 	assert_eq(ScreenLayout.BIG_CARD_SIZE, Vector2i(120, 168))
-	assert_eq(ScreenLayout.BIG_COST, Rect2i(4, 4, 14, 14))
-	assert_eq(ScreenLayout.BIG_NAME, Rect2i(20, 4, 96, 14))
-	assert_eq(ScreenLayout.BIG_ART, Rect2i(4, 20, 112, 96))
-	assert_eq(ScreenLayout.BIG_TYPE, Rect2i(4, 118, 112, 12))
-	assert_eq(ScreenLayout.BIG_STATS_BAND, Rect2i(4, 132, 112, 32))
-	for index: int in 4:
-		assert_eq(ScreenLayout.big_badge(index), Rect2i(10 + index * 28, 140, 16, 16))
+	assert_eq(ScreenLayout.BIG_COST, Rect2i(4, 4, 14, 14), "le coût en haut à gauche")
+	assert_eq(ScreenLayout.BIG_HP, Rect2i(102, 4, 14, 14), "les PV en haut à droite")
+	assert_eq(ScreenLayout.big_name(ScreenLayout.CardKind.CARD), Rect2i(20, 4, 80, 14), "le nom entre les deux")
+	assert_eq(ScreenLayout.big_art(false), Rect2i(4, 20, 112, 96))
+	assert_eq(ScreenLayout.big_type(false), Rect2i(4, 118, 112, 12))
+	assert_eq(ScreenLayout.big_stats_band(false), Rect2i(4, 132, 112, 32))
+	assert_eq(ScreenLayout.big_cartouche(true, false, false), Rect2i(6, 138, 59, 20), "l'Attaque et la Défense en bas à gauche")
+	assert_eq(ScreenLayout.big_cartouche(false, true, false), Rect2i(83, 138, 31, 20), "la Portée en bas à droite")
 	assert_eq(ScreenLayout.MINI_ART.size, ScreenLayout.THUMBNAIL_SIZE)
-	assert_eq(ScreenLayout.BIG_ART.size, ScreenLayout.ART_SIZE)
+	assert_eq(ScreenLayout.big_art(false).size, ScreenLayout.ART_SIZE, "sur une ligne, l'illustration entière")
+
+
+## Sur deux lignes, le bandeau du type grandit de 12 px : l'illustration perd 4 px (rognée, jamais réduite)
+## et la plaque du bas 8 ; les cartouches y restent centrés.
+func test_a_two_line_type_shrinks_the_window_and_the_bottom_band() -> void:
+	assert_eq(ScreenLayout.big_art(true), Rect2i(4, 20, 112, 92))
+	assert_eq(ScreenLayout.big_type(true), Rect2i(4, 114, 112, 24))
+	assert_eq(ScreenLayout.big_stats_band(true), Rect2i(4, 140, 112, 24))
+	assert_eq(ScreenLayout.big_cartouche(true, false, true), Rect2i(6, 142, 59, 20))
+	assert_eq(ScreenLayout.big_type_line(0, true), Rect2i(5, 114, 110, 12))
+	assert_eq(ScreenLayout.big_type_line(1, true), Rect2i(5, 126, 110, 12))
+	for two_lines: bool in [false, true]:
+		var art: Rect2i = ScreenLayout.big_art(two_lines)
+		var type_band: Rect2i = ScreenLayout.big_type(two_lines)
+		var band: Rect2i = ScreenLayout.big_stats_band(two_lines)
+		assert_eq(type_band.position.y, art.end.y + ScreenLayout.BIG_GAP, "le type juste sous l'illustration")
+		assert_eq(band.position.y, type_band.end.y + ScreenLayout.BIG_GAP, "la plaque juste sous le type")
+		assert_eq(band.end.y, ScreenLayout.BIG_INNER_BOTTOM, "la plaque jusqu'au bord intérieur du cadre")
+		for double: bool in [true, false]:
+			var cartouche: Rect2i = ScreenLayout.big_cartouche(double, not double, two_lines)
+			assert_true(band.encloses(cartouche), "le cartouche tient dans la plaque")
+
+
+## Le nom de chaque genre : entre le coût et les PV d'une carte, jusqu'au bord quand l'un manque (un
+## jeton n'a pas de coût, un sort pas de PV, un commandant ni l'un ni l'autre). Jamais sur leurs cases.
+func test_each_kind_has_its_name_band() -> void:
+	assert_eq(ScreenLayout.big_name(ScreenLayout.CardKind.TOKEN), Rect2i(4, 4, 96, 14))
+	assert_eq(ScreenLayout.big_name(ScreenLayout.CardKind.SPELL), Rect2i(20, 4, 96, 14))
+	assert_eq(ScreenLayout.big_name(ScreenLayout.CardKind.COMMANDER), Rect2i(4, 4, 112, 14))
+	assert_false(ScreenLayout.big_name(ScreenLayout.CardKind.CARD).intersects(ScreenLayout.BIG_COST))
+	assert_false(ScreenLayout.big_name(ScreenLayout.CardKind.CARD).intersects(ScreenLayout.BIG_HP))
+	assert_false(ScreenLayout.big_name(ScreenLayout.CardKind.TOKEN).intersects(ScreenLayout.BIG_HP))
+	assert_false(ScreenLayout.big_name(ScreenLayout.CardKind.SPELL).intersects(ScreenLayout.BIG_COST))
+
+
+## Un nombre à deux chiffres déborde d'une case de 10 px : il reste centré, sauf si son contour sortait de
+## la carte, et il se décale alors vers l'intérieur.
+func test_a_two_digit_number_stays_inside_the_card() -> void:
+	var card := Rect2i(Vector2i.ZERO, ScreenLayout.CARD_SIZE)
+	assert_eq(ScreenLayout.fit_number(ScreenLayout.MINI_ATTACK, 6, card), ScreenLayout.MINI_ATTACK, "un chiffre ne bouge pas")
+	assert_eq(ScreenLayout.fit_number(ScreenLayout.MINI_ATTACK, 12, card), ScreenLayout.MINI_ATTACK, "loin du bord non plus")
+	var cost: Rect2i = ScreenLayout.fit_number(ScreenLayout.MINI_COST, 12, card)
+	var left: int = cost.position.x + floori((cost.size.x - 12) / 2.0)
+	assert_eq(left - 1, 0, "le contour du coût à deux chiffres touche le bord sans en sortir")
+	var hp: Rect2i = ScreenLayout.fit_number(ScreenLayout.MINI_HP, 12, card)
+	var hp_left: int = hp.position.x + floori((hp.size.x - 12) / 2.0)
+	assert_lte(hp_left + 12, card.end.x, "le contour des PV à deux chiffres reste dans la carte")
 
 
 func test_the_screen_zones_are_those_of_the_template() -> void:
@@ -328,11 +378,14 @@ func test_the_right_panel_follows_the_template() -> void:
 
 
 ## Le nom de la carte zoomée s'écrit dans la partie unie de son bandeau (T18a) : il ne passe ni sur les
-## liens, ni sur les rivets, ni sur le coin de métal des cadres.
+## liens, ni sur les rivets, ni sur le coin de métal des cadres ; pour chaque genre de carte (T21).
 func test_the_zoomed_card_writes_its_name_inside_its_band() -> void:
-	assert_true(ScreenLayout.BIG_NAME.encloses(ScreenLayout.BIG_NAME_TEXT), "le texte du nom reste dans son bandeau")
-	var line: ScrollingLine = screen.side_panel().zoom()._name_line
-	assert_eq(Rect2i(Vector2i(line.position), Vector2i(line.size)), ScreenLayout.BIG_NAME_TEXT)
+	for kind: ScreenLayout.CardKind in ScreenLayout.BIG_NAMES:
+		var text: Rect2i = ScreenLayout.big_name_text(kind)
+		assert_true(ScreenLayout.big_name(kind).encloses(text), "le texte du nom reste dans son bandeau")
+		assert_eq(text, ScreenLayout.big_name(kind).grow_individual(-4, 0, -4, 0))
+	var line: ScrollingLine = screen.side_panel().zoom().name_line()
+	assert_eq(Rect2i(Vector2i(line.position), Vector2i(line.size)), ScreenLayout.big_name_text(ScreenLayout.CardKind.CARD))
 
 
 ## Les flèches du bandeau de phase restent après ses bouts à queue d'aronde, et ne mordent jamais sur

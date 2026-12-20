@@ -1525,6 +1525,7 @@ func _build_layout() -> void:
 	_animator = MatchAnimator.new(self, _queue, _glossary)
 	add_child(_animator)
 	_side_panel = SidePanel.new(_glossary)
+	_side_panel.zoom().animation_queue = _queue
 	_side_panel.action_chosen.connect(perform)
 	add_child(_side_panel)
 	_build_panels()
