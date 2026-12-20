@@ -17,6 +17,10 @@ const MAX_WAIT_SECONDS: float = 15.0
 const MAX_ACTIONS: int = 200
 ## Le pivot de la vue seule : assez long pour que plusieurs images le montrent, même lentes.
 const PIVOT_TEST_SECONDS: float = 1.0
+## La partie entière : les animations jouent pour de vrai, assez vite pour ne pas traîner ; elle ne dure
+## jamais plus que ces images.
+const WHOLE_MATCH_TIME_SCALE: float = 0.05
+const WHOLE_MATCH_MAX_FRAMES: int = 100000
 
 var glossary: CardGlossary
 var fixture: MatchFixture
@@ -249,6 +253,74 @@ func test_at_the_start_of_the_turn_all_tapped_cards_stand_up_together() -> void:
 		assert_eq(view.turn_degrees(), 0.0)
 
 
+## Les dégagements qui se suivent se jouent ensemble, sur l'image du dernier ; un autre événement entre eux
+## (ici, des ressources qui changent) coupe le groupe : l'écran ne montre jamais en avance ce qu'il apporte,
+## et la carte dégagée après lui attend son tour pour se redresser.
+func test_untaps_play_together_only_while_nothing_else_happens_between_them() -> void:
+	_open_screen(TIME_SCALE)
+	await _until_idle()
+	var views: Array[CardView] = _tap_batrachians()
+	var batrachians: PlayerState = screen.game.state.players[BATRACHIANS]
+	var first: CardInstance = views[0].card
+	var second: CardInstance = views[1].card
+	var resources_before: int = batrachians.resources
+	first.untap()
+	screen.call("_receive_event", &"entity_untapped", [BATRACHIANS, first])
+	batrachians.resources = resources_before + 1
+	screen.call("_receive_event", &"resources_changed", [BATRACHIANS, batrachians.resources, batrachians.max_resources])
+	second.untap()
+	screen.call("_receive_event", &"entity_untapped", [BATRACHIANS, second])
+	var seen: Array[String] = []
+	screen.animation_queue().moment_reached.connect(func(moment: AnimationMoment) -> void:
+		if moment.name == AnimationMoment.CARD_UNTAPPED:
+			var shown: int = screen.shown_frame().state.players[BATRACHIANS].resources
+			seen.append("%s : ressources %d, la seconde %s" % [
+				"la première" if moment.card == first else "la seconde", shown, "couchée" if views[1].is_lying() else "debout",
+			])
+	)
+	screen.call("_play_queue")
+	await _until_idle()
+	assert_eq(seen, [
+		"la première : ressources %d, la seconde couchée" % resources_before,
+		"la seconde : ressources %d, la seconde debout" % (resources_before + 1),
+	] as Array[String])
+	assert_eq(views[1].turn_degrees(), 0.0)
+
+
+## Une nouvelle partie en plein pivot (au début du tour, les cartes et le commandant se redressent) : une
+## fois la donne jouée, aucune vue ne pivote plus ni ne reste tournée de travers, chacune à l'angle de ce
+## qu'elle montre du nouveau match.
+func test_a_new_match_in_the_middle_of_a_pivot_leaves_no_card_askew() -> void:
+	_open_screen(TIME_SCALE)
+	await _until_idle()
+	var views: Array[CardView] = _tap_batrachians()
+	var interrupted: Array[bool] = [false]
+	_record_each_frame(func() -> void:
+		if not interrupted[0] and views.any(func(view: CardView) -> bool: return view.is_pivoting()):
+			interrupted[0] = true
+			screen.start_new_match(SEED)
+	)
+	for _action: int in MAX_ACTIONS:
+		if interrupted[0]:
+			break
+		var clickable: Dictionary[String, bool] = screen.picker.clickable_keys()
+		screen.click_key(ActionKeys.END_PHASE_BUTTON if clickable.has(ActionKeys.END_PHASE_BUTTON) else ActionKeys.PASS_BUTTON)
+		for _frame: int in _max_steps():
+			if interrupted[0] or not screen.is_animating():
+				break
+			await wait_process_frames(1)
+	assert_true(interrupted[0], "la nouvelle partie part en plein pivot")
+	await _until_idle()
+	await wait_seconds(AnimationSettings.PIVOT_SECONDS * TIME_SCALE + WAIT_STEP_SECONDS)
+	assert_eq_deep(_misturned_views(), [] as Array[String])
+	for player_index: int in RulesConfig.PLAYER_COUNT:
+		var half: BoardHalf = screen.board_half(player_index)
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			assert_false(half.commander_view(line).is_pivoting())
+			for slot: int in RulesConfig.SLOTS_PER_LINE:
+				assert_false(half.slot_view(line, slot).is_pivoting())
+
+
 ## Critère : une carte qui se dégage pivote dans l'autre sens (au début du tour, de couchée à debout).
 func test_a_card_that_untaps_on_screen_pivots_counterclockwise() -> void:
 	_open_screen(TIME_SCALE)
@@ -383,12 +455,56 @@ func test_an_activated_commander_lies_down_then_flashes() -> void:
 	assert_true(screen.board_half(BATRACHIANS).commander_view(action.commander_line).is_lying())
 
 
+## Une partie entière contre l'IA, les animations jouées à une échelle de temps réduite (attaques,
+## commandants activés, dégagements du début du tour des deux camps, délai de l'IA et sa barrière). Chaque
+## fois que la file se vide, chaque carte et chaque commandant du plateau a fini de pivoter et est tourné
+## comme le moteur le dit : couché s'il est engagé, debout sinon. Et quand l'écran montre l'image d'une
+## étape qui n'a pas encore joué (les dégagements qui se suivent se jouent ensemble, sur l'image du
+## dernier), c'est un dégagement, et cette image ne montre rien d'autre que des cartes qui se redressent.
+func test_once_the_queue_is_empty_every_card_is_turned_as_the_engine_says() -> void:
+	_open_screen(WHOLE_MATCH_TIME_SCALE, BIRDS)
+	var mismatches: Array[String] = []
+	var checks: Array[int] = [0]
+	screen.animation_queue().idle.connect(func() -> void:
+		if screen.game != null and not screen.is_animating():
+			checks[0] += 1
+			mismatches.append_array(_misturned_views())
+	)
+	var grouped_untaps: Array[int] = []
+	screen.animation_queue().step_finished.connect(func(step: AnimationStep) -> void:
+		var ahead: AnimationStep = _pending_step_shown()
+		if ahead == null or step.frame == null:
+			return
+		if not MatchAnimator.UNTAP_EVENTS.has(ahead.event):
+			mismatches.append("l'écran montre en avance l'image de %s" % ahead.event)
+			return
+		grouped_untaps.append(ahead.args[0])
+		mismatches.append_array(_differences_beyond_untapping(step.frame, ahead.frame))
+	)
+	var player := AiPlayer.new(BATRACHIANS)
+	screen.launch_combat()
+	for _frame: int in WHOLE_MATCH_MAX_FRAMES:
+		var game: Match = screen.game
+		if game.state.is_over():
+			break
+		if screen.is_ai_thinking():
+			screen.finish_ai_thinking()
+		elif not screen.is_animating() and game.awaited_player() == BATRACHIANS:
+			screen.perform(player.choose_action(game))
+		await wait_process_frames(1)
+	await _until_idle()
+	assert_true(screen.game.state.is_over(), "la partie va jusqu'au bout")
+	assert_gt(checks[0], 50, "la file s'est vidée bien des fois")
+	assert_true(grouped_untaps.has(BATRACHIANS) and grouped_untaps.has(BIRDS), "des dégagements groupés dans les deux camps")
+	assert_eq_deep(mismatches, [] as Array[String])
+
+
 # --- Outils ------------------------------------------------------------------------------------------------
 
 
-func _open_screen(time_scale: float) -> void:
+func _open_screen(time_scale: float, ai_index: int = MatchScreen.NO_AI) -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
-	screen.ai_player_index = MatchScreen.NO_AI
+	screen.ai_player_index = ai_index
 	screen.log_directory = ""
 	screen.settings_path = ""
 	screen.animation_time_scale = time_scale
@@ -414,6 +530,73 @@ static func _is_monotonic(values: Array[float], direction: float) -> bool:
 		if (values[index] - values[index - 1]) * direction < 0.0:
 			return false
 	return true
+
+
+## Les vues du plateau qui ne montrent pas l'entité du moteur, pivotent encore, ou ne sont pas tournées
+## comme son état : couchée si elle est engagée, debout sinon.
+func _misturned_views() -> Array[String]:
+	var found: Array[String] = []
+	var game: Match = screen.game
+	for player: PlayerState in game.state.players:
+		var half: BoardHalf = screen.board_half(player.index)
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			for slot: int in RulesConfig.SLOTS_PER_LINE:
+				var entity: CardInstance = player.board.entity_at(line, slot)
+				var view: CardView = half.slot_view(line, slot)
+				if entity != null and (view.card != entity or not _turned_as(view, entity.tapped)):
+					found.append("tour %d : %s" % [game.state.turn_number, entity.data.id])
+			var commander: Commander = player.commander_on(line) if player.has_commanders() else null
+			if commander != null and not _turned_as(half.commander_view(line), commander.tapped):
+				found.append("tour %d : commandant %s" % [game.state.turn_number, commander.data.id])
+	return found
+
+
+static func _turned_as(view: CardView, tapped: bool) -> bool:
+	return not view.is_pivoting() and view.turn_degrees() == (ScreenLayout.LYING_DEGREES if tapped else 0.0)
+
+
+## L'étape de la file, pas encore jouée, dont l'image est à l'écran ; null si l'écran n'est pas en avance
+## sur la file.
+func _pending_step_shown() -> AnimationStep:
+	var shown: DisplayFrame = screen.shown_frame()
+	if shown == null:
+		return null
+	for queued: AnimationStep in screen.animation_queue().pending():
+		if queued.frame == shown:
+			return queued
+	return null
+
+
+## Ce que la seconde image montre de différent de la première, hors de l'engagement des cartes et des
+## commandants : rien, si l'écran peut la montrer en avance sans rien trahir.
+static func _differences_beyond_untapping(before: DisplayFrame, after: DisplayFrame) -> Array[String]:
+	var found: Array[String] = []
+	var turn: String = "tour %d" % after.state.turn_number
+	var header_before: Array = [before.state.turn_number, before.state.phase, before.state.active_player_index]
+	var header_after: Array = [after.state.turn_number, after.state.phase, after.state.active_player_index]
+	if header_before != header_after or before.state.resolution_zone != after.state.resolution_zone:
+		found.append("%s : tour, phase ou zone de résolution" % turn)
+	if before.objective_counters != after.objective_counters:
+		found.append("%s : compteurs d'objectif" % turn)
+	for index: int in after.state.players.size():
+		var was: PlayerState = before.state.players[index]
+		var now: PlayerState = after.state.players[index]
+		if was.hand != now.hand or was.deck.size() != now.deck.size() or was.discard != now.discard:
+			found.append("%s : main, deck ou défausse du joueur %d" % [turn, index])
+		if was.resources != now.resources or was.max_resources != now.max_resources:
+			found.append("%s : ressources du joueur %d" % [turn, index])
+		if was.board.front != now.board.front or was.board.back != now.board.back:
+			found.append("%s : plateau du joueur %d" % [turn, index])
+	for entity: CardInstance in after.faces:
+		var was_face: CardFace = before.faces.get(entity) as CardFace
+		var face: CardFace = after.faces[entity]
+		if was_face == null or was_face.values != face.values or _without_tapped(was_face.status_icons) != _without_tapped(face.status_icons):
+			found.append("%s : face de %s" % [turn, entity.data.id])
+	return found
+
+
+static func _without_tapped(icons: Array[String]) -> Array[String]:
+	return icons.filter(func(icon: String) -> bool: return icon != CardFace.TAPPED_ICON)
 
 
 static func _distinct(values: Array[int]) -> Array[int]:

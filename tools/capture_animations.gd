@@ -546,6 +546,7 @@ func _scene_pivot_ai() -> void:
 	await _until(func() -> bool: return not _screen.is_animating() and not _screen.is_ai_thinking())
 	_note("attaque de l'IA (tour %d), depuis sa déclaration" % game.state.turn_number, began)
 
+
 ## T23 : à deux, au tour des Batraciens, un Troubadour Batracien à qui il ne reste qu'un PV s'engage
 ## (« Engager et perdre 1 PV ») : il se couche, paie son PV et meurt couché ; puis une Buse Chasseresse
 ## adverse s'engage à son tour.
@@ -623,8 +624,8 @@ func _advance_to(player_index: int, phase: MatchState.Phase) -> void:
 		await _act(ActionKeys.END_PHASE_BUTTON if clickable.has(ActionKeys.END_PHASE_BUTTON) else ActionKeys.PASS_BUTTON)
 
 
-## Au moment `moment` de ce joueur (-1 : n'importe lequel), si la condition (func(moment) -> bool) est vraie, filme l'écran ce temps, une image par image
-## affichée : `<préfixe>_00`, `<préfixe>_01`…
+## Au moment `moment` de ce joueur (-1 : n'importe lequel), si la condition (func(moment) -> bool) est
+## vraie, filme l'écran ce temps, une image par image affichée : `<préfixe>_00`, `<préfixe>_01`…
 func _film_at(moment: StringName, player_index: int, prefix: String, seconds: float, condition: Callable = Callable()) -> void:
 	_moment_films.append([moment, player_index, prefix, seconds, condition])
 
