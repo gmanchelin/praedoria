@@ -151,8 +151,10 @@ L'écran est en pixel art (T14) : 640×360 pixels natifs, agrandis d'un facteur 
 1280×720 (×2), centrée ; F11 ou le menu passe en plein écran (×3 en 1080p, bandes noires si l'écran
 n'est pas un multiple) et revient à la fenêtre (`window_mode.gd`). Ses autres zones :
 `resolution_zone.gd` (zone de résolution), `match_header.gd` (en-tête, et ses deux boutons carrés à
-icône : le journal et le menu), `text_box.gd` (boîte de texte qui défile par lignes entières), les
-fenêtres `modal_panel.gd`, `discard_panel.gd`, `deck_order_panel.gd`, `log_panel.gd` (le journal du
+icône : le journal et le menu), `text_box.gd` (boîte de texte qui défile par lignes entières ; ses
+liens `[url=...]` sont soulignés d'un pixel et suivis sous la souris par `text_links.gd`),
+`glossary_popup.gd` (la petite fenêtre d'un nom survolé : la race et l'allégeance de la ligne du type
+d'une carte, T22), les fenêtres `modal_panel.gd`, `discard_panel.gd`, `deck_order_panel.gd`, `log_panel.gd` (le journal du
 combat en entier ; Échap le referme avant d'ouvrir le menu, la fin du match aussi). Les cartes :
 `card_view.gd` (mini-carte 40×56 dans son emplacement 44×60), `big_card_view.gd` (carte zoomée 120×168,
 et ses marqueurs de statut animés à l'échelle de temps de la file), `card_face.gd` (ce qu'une carte

@@ -53,6 +53,13 @@ const STATES: Array[Array] = [
 	["couchees", "_prepare_lying"],
 	["journal", "_prepare_log"],
 	["planche_cartes", "_prepare_card_sheet"],
+	["t22_commandant_front", "_prepare_commander_front"],
+	["t22_commandant_arriere", "_prepare_commander_back"],
+	["t22_liens", "_prepare_links"],
+	["t22_lien_race", "_prepare_race_popup"],
+	["t22_lien_allegeance", "_prepare_allegiance_popup"],
+	["t22_lien_oiseaux", "_prepare_bird_allegiance_popup"],
+	["t22_lien_bord", "_prepare_popup_at_the_edge"],
 ]
 ## La planche des cartes (T21) : chaque genre de carte de chaque peuple, mini et zoomée, debout et
 ## couchée, saine, blessée, renforcée, empoisonnée, en hémorragie, volante, avec et sans illustration ;
@@ -484,6 +491,56 @@ func _prepare_log() -> void:
 	_screen.toggle_log()
 
 
+## T22 : la souris sur le commandant de front du joueur : ses deux effets, celui de front en blanc.
+func _prepare_commander_front() -> void:
+	_prepare_middle()
+	await _hover(_screen.board_half(BATRACHIANS).commander_view(Board.Line.FRONT))
+
+
+## T22 : la souris sur le commandant arrière des Oiseaux : la ligne de front d'abord, en gris.
+func _prepare_commander_back() -> void:
+	_prepare_middle()
+	await _hover(_screen.board_half(BIRDS).commander_view(Board.Line.BACK))
+
+
+## T22 : le texte d'une créature du joueur, la race et l'allégeance soulignées, au repos.
+func _prepare_links() -> void:
+	_prepare_middle()
+	await _hover(_first_occupied_slot(BATRACHIANS))
+
+
+## T22 : la souris sur la race de la créature : la fenêtre de ses traits.
+func _prepare_race_popup() -> void:
+	await _prepare_links()
+	await _hover_link(CardText.RACE_LINK, 0)
+
+
+## T22 : la souris sur l'allégeance de la créature : la fenêtre de son lore.
+func _prepare_allegiance_popup() -> void:
+	await _prepare_links()
+	await _hover_link(CardText.ALLEGIANCE_LINK, 0)
+
+
+## T22 : une créature des Oiseaux, dont l'allégeance (« Armée des prédateurs ») est coupée en fin de
+## ligne : la souris sur son dernier morceau, contre le bord droit de l'écran.
+func _prepare_bird_allegiance_popup() -> void:
+	_prepare_middle()
+	await _hover(_first_occupied_slot(BIRDS))
+	await _hover_link(CardText.ALLEGIANCE_LINK, -1)
+
+
+## T22 : la fenêtre d'un nom survolé tout en bas à droite de l'écran (posée à la main : dans le jeu, la
+## ligne du type est toujours en haut de sa boîte) : elle reste dans l'écran, à côté de la souris.
+func _prepare_popup_at_the_edge() -> void:
+	_prepare_middle()
+	var glossary: CardGlossary = _screen.get("_glossary")
+	var text: String = CardText.of_link(CardText.ALLEGIANCE_LINK, "Armée des prédateurs", glossary)
+	var anchor := Rect2(560, 348, 78, 11)
+	var mouse := Vector2(632, 354)
+	_screen.side_panel().glossary_popup().open(text, anchor, mouse)
+	print("  souris (%d, %d), fenêtre %s" % [mouse.x, mouse.y, _screen.side_panel().glossary_popup().screen_rect()])
+
+
 # --- Outils --------------------------------------------------------------------------------------
 
 
@@ -578,6 +635,27 @@ func _hover(view: Control) -> void:
 	motion.global_position = motion.position
 	root.push_input(motion, true)
 	await create_timer(ANIMATION_SECONDS + 0.4).timeout
+
+
+## La souris se pose au milieu d'un morceau de lien du texte du panneau de droite (`which` : son rang
+## parmi les morceaux visibles de ce lien, -1 pour le dernier), comme un vrai survol.
+func _hover_link(link: String, which: int) -> void:
+	await _settle()
+	var box: TextBox = _screen.side_panel().text_box()
+	var shown: Array[TextLinks.Piece] = []
+	for piece: TextLinks.Piece in box.links().pieces():
+		if piece.link == link and box.links().is_shown(piece):
+			shown.append(piece)
+	if shown.is_empty():
+		printerr("Aucun lien « %s » dans le texte." % link)
+		return
+	var piece: TextLinks.Piece = shown[which]
+	var motion := InputEventMouseMotion.new()
+	motion.position = box.label.get_global_rect().position + Vector2(box.links().shown_rect(piece).get_center())
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	print("  souris (%d, %d), fenêtre %s" % [motion.position.x, motion.position.y, _screen.side_panel().glossary_popup().screen_rect()])
+	await create_timer(ANIMATION_SECONDS).timeout
 
 
 func _first_occupied_slot(player_index: int) -> CardView:

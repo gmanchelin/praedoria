@@ -1,7 +1,7 @@
 class_name SidePanel
 extends Control
 ## Le panneau de droite (gabarit) : en haut, la carte survolée en grand (120×168) ; dessous, son texte
-## complet (effet, traits, race, statuts, glossaire) ; en bas, les actions à choisir et le journal du
+## complet (effet, traits, statuts et leur glossaire) ; en bas, les actions à choisir et le journal du
 ## match.
 ##
 ## La boîte du texte et celle des actions se partagent la colonne (ScreenLayout.BOXES_COLUMN). Les
@@ -10,6 +10,9 @@ extends Control
 ## du gabarit. Le texte prend le reste, et grandit s'il en a besoin, le journal rétrécissant d'autant.
 ## Plus long encore, il défile à la molette, un ascenseur et une flèche le signalent : aucun texte n'est
 ## coupé en silence.
+##
+## Dans le texte d'une carte, la race et l'allégeance de la ligne du type se survolent : une petite
+## fenêtre montre les traits de la race ou le lore de l'allégeance (T22, GlossaryPopup).
 ##
 ## Il affiche ce que lui donne l'écran. Une action choisie dans la liste remonte à l'écran
 ## (action_chosen).
@@ -28,8 +31,10 @@ const CHOICE_SCROLLBAR_ROOM: int = 4
 const LOG_MIN_HEIGHT: int = 2 * PixelTheme.LINE_HEIGHT
 const BOX_MARGIN: int = 3
 
+var _glossary: CardGlossary
 var _zoom: BigCardView
 var _text_box: TextBox
+var _glossary_popup: GlossaryPopup
 var _actions_box: PanelContainer
 var _choices_scroll: ScrollContainer
 var _choices: VBoxContainer
@@ -39,6 +44,7 @@ var _choice_texts: Array[String] = []
 
 
 func _init(glossary: CardGlossary) -> void:
+	_glossary = glossary
 	theme = PixelTheme.theme()
 	position = Vector2(ScreenLayout.RIGHT_PANEL.position)
 	size = Vector2(ScreenLayout.RIGHT_PANEL.size)
@@ -82,6 +88,10 @@ func _init(glossary: CardGlossary) -> void:
 	_log.gui_input.connect(TextBox.scroll_on_wheel.bind(_log))
 	stack.add_child(_log)
 	_text_box.set_text(_muted(WELCOME_TEXT))
+	_glossary_popup = GlossaryPopup.new()
+	add_child(_glossary_popup)
+	_text_box.links().hovered.connect(_on_link_hovered)
+	_text_box.links().left.connect(_glossary_popup.close)
 	_layout()
 
 
@@ -136,9 +146,19 @@ func text_box() -> TextBox:
 	return _text_box
 
 
+## La petite fenêtre d'un nom survolé dans le texte.
+func glossary_popup() -> GlossaryPopup:
+	return _glossary_popup
+
+
 ## Fait défiler le texte (la molette au-dessus du plateau) : `steps` positif vers le bas.
 func scroll_details(steps: int) -> void:
 	_text_box.scroll_lines(steps * TextBox.SCROLL_LINES)
+
+
+## La race ou l'allégeance survolée dans le texte : ses traits ou son lore, près de la souris.
+func _on_link_hovered(link: String, shown_name: String, anchor: Rect2, mouse: Vector2) -> void:
+	_glossary_popup.open(CardText.of_link(link, shown_name, _glossary), anchor, mouse)
 
 
 # --- Actions et journal -------------------------------------------------------------------------------

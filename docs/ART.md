@@ -224,6 +224,11 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
   de terre (Gabriel).
 - **Les fenêtres et les boutons** (proposition) : des cadres découpés en 9 morceaux (coins fixes, bords
   et centre étirés), dans les couleurs du peuple du joueur.
+- **La fenêtre d'un nom survolé** (T22) : la race ou l'allégeance survolée dans le texte d'une carte
+  s'explique dans une petite fenêtre, le panneau des boîtes de texte (9 morceaux), le nom en or puis le
+  texte, coupé à 150 px au plus. Elle se pose au pixel entier juste au-dessus de la ligne survolée, son
+  texte aligné sur le nom, toujours dans l'écran et jamais sous la souris ; elle se ferme quand la souris
+  quitte le nom.
 - **Les boutons carrés de l'en-tête** (T20) : 16×16, le bouton 9 morceaux avec une icône 8×8 au centre,
   sans texte : le journal du combat (une feuille de parchemin écrite, `icones/journal.png`) et le menu
   (un rouage d'acier, `icones/reglages.png`).
@@ -358,6 +363,13 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 - **Les chiffres** sur les cartes et les compteurs sont cernés d'un pixel sombre, lisibles sur
   n'importe quel fond ; leur couleur dit leur état (section 6).
 - **L'italique** (la prédiction de l'Oracle) : m5x7 penchée par Godot, sans police de plus.
+- **Les couleurs du texte** (T22) : blanc par défaut ; gris (Gris 5) pour ce qui est secondaire (la
+  ligne du type, l'effet de la ligne où le commandant ne se tient pas) ; or (Or 5) pour les noms et les
+  titres ; rouge (Rouge 3) pour les statuts et les PV d'une créature blessée. Un nom à survoler (la race
+  et l'allégeance) est bleu (Eau 4), souligné d'un pixel plus sombre (Eau 3) sur la dernière rangée de
+  sa ligne, un pixel sous le pied des lettres : un trait dessiné par le jeu, net et opaque, pas celui de
+  Godot (à demi transparent, 3 px plus bas). Quand la souris est dessus, le nom et son trait
+  s'éclaircissent (Eau 5, Eau 4).
 
 ---
 

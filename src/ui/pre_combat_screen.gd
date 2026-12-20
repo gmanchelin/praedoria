@@ -28,9 +28,6 @@ const BOX_MARGIN: int = 4
 const PORTRAIT_GAP: int = 6
 const SWAP_BUTTON_SIZE: Vector2i = Vector2i(144, 22)
 const LAUNCH_BUTTON_SIZE: Vector2i = Vector2i(132, 22)
-const LINE_NAMES: Dictionary[Board.Line, String] = {
-	Board.Line.FRONT: "Ligne de front", Board.Line.BACK: "Ligne arrière",
-}
 
 var _setup: MatchSetup = null
 var _scenario: ScenarioData = null
@@ -142,6 +139,15 @@ func opponent_commander_texts() -> Array[String]:
 	return _commander_texts(_opponent_commanders)
 
 
+## Les couleurs des textes de chaque commandant, dans l'ordre de _commander_texts.
+func own_commander_colors() -> Array[Array]:
+	return _commander_colors(_own_commanders)
+
+
+func opponent_commander_colors() -> Array[Array]:
+	return _commander_colors(_opponent_commanders)
+
+
 ## Le haut des commandants du joueur, puis de ceux de l'adversaire, dans l'écran.
 func commander_tops() -> Array[float]:
 	return [_own_commanders.global_position.y, _opponent_commanders.global_position.y]
@@ -150,8 +156,8 @@ func commander_tops() -> Array[float]:
 # --- Contenu --------------------------------------------------------------------------------------
 
 
-## Les textes de chaque commandant, celui de front puis celui d'arrière : sa ligne, son nom, l'effet
-## de sa ligne, puis celui de l'autre ligne.
+## Les textes de chaque commandant, celui de front puis celui d'arrière : son nom, puis l'effet de la
+## ligne de front et celui de la ligne arrière, chacun après le nom de sa ligne.
 static func _commander_texts(row: Container) -> Array[String]:
 	var texts: Array[String] = []
 	for box: Node in row.get_children():
@@ -162,6 +168,18 @@ static func _commander_texts(row: Container) -> Array[String]:
 			lines.append(label.text)
 		texts.append("\n".join(lines))
 	return texts
+
+
+static func _commander_colors(row: Container) -> Array[Array]:
+	var colors: Array[Array] = []
+	for box: Node in row.get_children():
+		if box.is_queued_for_deletion():
+			continue
+		var lines: Array[Color] = []
+		for label: Label in box.find_children("*", "Label", true, false):
+			lines.append(label.get_theme_color("font_color"))
+		colors.append(lines)
+	return colors
 
 
 func _opponent_index() -> int:
@@ -206,8 +224,10 @@ func _fill_commanders(column: VBoxContainer, player_index: int) -> void:
 	column.add_child(_commander_box(_setup.back_commanders[player_index], Board.Line.BACK, player_index))
 
 
-## Un commandant : son portrait, sa ligne, son nom, l'effet de sa ligne, et en plus discret celui de
-## l'autre ligne, puisqu'on peut les échanger pendant le match.
+## Un commandant : son portrait, son nom, puis ses deux effets, toujours la ligne de front avant la
+## ligne arrière, chacun après le nom de sa ligne (on peut les échanger pendant le match) : celui de la
+## ligne où il commence en blanc, l'autre en gris (T22, comme dans le panneau de droite). La ligne
+## blanche dit où il se tient : l'encadré n'a plus de titre de ligne.
 static func _commander_box(commander: CommanderData, line: Board.Line, player_index: int) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
@@ -220,17 +240,11 @@ static func _commander_box(commander: CommanderData, line: Board.Line, player_in
 	lines.add_theme_constant_override("separation", 0)
 	row.add_child(lines)
 	var text_width: int = COLUMN_WIDTH - 2 * BOX_MARGIN - ScreenLayout.PORTRAIT_SIZE.x - PORTRAIT_GAP
-	var other_line: Board.Line = Board.other_line(line)
-	_add_label(lines, LINE_NAMES[line], PixelTheme.TEXT_MUTED)
 	_add_label(lines, commander.display_name, PixelTheme.GOLD)
-	_add_label(lines, _effect_of(commander, line), PixelTheme.TEXT, text_width)
-	var other: String = "%s : %s" % [LINE_NAMES[other_line], _effect_of(commander, other_line)]
-	_add_label(lines, other, PixelTheme.TEXT_MUTED, text_width)
+	for effect_line: Board.Line in CardText.COMMANDER_LINES:
+		var color: Color = CardText.commander_line_color(effect_line, line)
+		_add_label(lines, CardText.commander_line_text(commander, effect_line), color, text_width)
 	return box
-
-
-static func _effect_of(commander: CommanderData, line: Board.Line) -> String:
-	return commander.front_effect_text if line == Board.Line.FRONT else commander.back_effect_text
 
 
 ## Un portrait 64×64 à sa taille native.

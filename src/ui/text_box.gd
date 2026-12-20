@@ -4,6 +4,8 @@ extends PanelContainer
 ## haut que la boîte défile à la molette ; un ascenseur à droite et une flèche en bas le signalent tant
 ## qu'il reste du texte à lire : rien n'est jamais coupé en silence. La boîte montre des lignes
 ## entières (ScreenLayout : une ligne fait PixelTheme.LINE_HEIGHT px), et défile d'une ligne entière.
+## Les liens du texte (`[url=...]`) sont soulignés d'un pixel et disent quand la souris les survole
+## (links(), TextLinks).
 
 ## La molette fait défiler le texte de tant de lignes.
 const SCROLL_LINES: int = 2
@@ -13,6 +15,7 @@ const MORE_ARROW: PackedVector2Array = [Vector2(-9, -5), Vector2(-4, -5), Vector
 var label: RichTextLabel
 ## Le journal suit sa dernière ligne ; une autre boîte revient en haut à chaque nouveau texte.
 var follow_end: bool = false
+var _links: TextLinks
 
 
 func _init(margin: int = 3) -> void:
@@ -31,6 +34,8 @@ func _init(margin: int = 3) -> void:
 	label.resized.connect(queue_redraw)
 	label.finished.connect(queue_redraw)
 	label.gui_input.connect(scroll_on_wheel.bind(label))
+	_links = TextLinks.new(label)
+	label.add_child(_links)
 	sort_children.connect(_show_whole_lines)
 
 
@@ -41,6 +46,7 @@ func set_text(bbcode: String) -> void:
 	label.text = bbcode
 	if not follow_end:
 		label.scroll_to_line(0)
+	_links.refresh()
 	queue_redraw()
 
 
@@ -55,7 +61,13 @@ func add_line(bbcode: String) -> void:
 func clear() -> void:
 	label.clear()
 	label.text = ""
+	_links.refresh()
 	queue_redraw()
+
+
+## Les liens du texte : leurs morceaux, celui que survole la souris.
+func links() -> TextLinks:
+	return _links
 
 
 ## Le texte tel que le lit le joueur.
