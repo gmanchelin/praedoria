@@ -15,7 +15,8 @@ Godot dessine le cadre, puis l'illustration, puis les cases, les icônes et le t
 aucune case ni aucun chiffre, la fenêtre de l'illustration est remplie d'un ton sombre uni.
 
 Matières : Batraciens = bois verdi, ligatures de roseau, coins de fer usé, liseré d'eau ;
-Oiseaux = acier poli, rivets, liseré roux, or ; neutre = pierre et parchemin.
+Oiseaux (T25) = acier clair poli, rivets, liseré rouge, noir et blanc, l'or en touches ; neutre = pierre
+et parchemin.
 """
 from __future__ import annotations
 
@@ -38,14 +39,17 @@ MATERIALS = {
         "type": "vase_2", "type_light": "vase_3", "type_edge": "sauge_1",
         "iron": ("contour_1", "gris_1", "gris_2", "gris_4", "gris_5"),
     },
+    # T25 : acier clair, liseré rouge, noir et blanc (bible, sections 1 et 6) ; plus aucun brun-roux.
     "oiseaux": {
-        "outline": "acier_1",
-        "w0": "acier_2", "w1": "acier_3", "w2": "acier_4", "w3": "acier_5", "w4": "acier_6", "w5": "acier_7",
-        "edge_light": "roux_4", "edge_dark": "roux_3",
-        "liseret": "roux_4", "liseret_dark": "roux_3", "liseret_sort": "or_3", "liseret_sort_dark": "or_2",
-        "name": "acier_6", "name_light": "acier_7", "name_shade": "acier_5", "name_edge": "acier_3",
-        "type": "roux_2", "type_light": "roux_3", "type_edge": "roux_1",
+        "outline": "contour_1",
+        "w0": "acier_3", "w1": "acier_4", "w2": "acier_5", "w3": "acier_6", "w4": "acier_7", "w5": "gris_10",
+        "edge_light": "rouge_2", "edge_dark": "rouge_1",
+        "liseret": "rouge_2", "liseret_dark": "rouge_1", "liseret_sort": "or_3", "liseret_sort_dark": "or_2",
+        "name": "acier_7", "name_light": "gris_10", "name_shade": "acier_6", "name_edge": "acier_4",
+        "type": "acier_1", "type_light": "acier_2", "type_edge": "contour_1",
         "iron": ("acier_1", "acier_2", "acier_4", "acier_6", "acier_7"),
+        # les touches de couleur : rouge des tissus, blanc et noir du plumage
+        "red": "rouge_2", "red_light": "rouge_3", "crown_outline": "contour_1",
     },
     "neutre": {
         "outline": "contour_1",
@@ -197,7 +201,8 @@ EAGLE = [
     "........oRRRo...",
     ".........ooo....",
 ]
-EAGLE_GOLD = {"o": "roux_1", "L": "acier_7", "R": "acier_5", "G": "or_5", "W": "or_5", "k": "contour_1"}
+# T25 : la tête blanche cernée de noir, le bec d'or.
+EAGLE_GOLD = {"o": "contour_1", "L": "gris_10", "R": "acier_5", "G": "or_5", "W": "or_5", "k": "contour_1"}
 EAGLE_SMALL = [
     "...oooo..",
     "..oLLLLo.",
@@ -346,9 +351,10 @@ def mini_spell_plaque(c: Canvas, people: str, m: dict) -> None:
         c.sprite(13, 44, LILY_PAD, LILY_PAD_KEYS)
         c.sprite(16, 40, LILY_BIG, LILY_BIG_KEYS)
     else:
-        c.rect(13, 41, 14, 11, "roux_3")
-        c.frame(13, 41, 14, 11, "roux_1")
-        c.hline(14, 25, 42, "roux_4")
+        # l'écu rouge à l'aigle blanc
+        c.rect(13, 41, 14, 11, m["red"])
+        c.frame(13, 41, 14, 11, m["outline"])
+        c.hline(14, 25, 42, m["red_light"])
         c.sprite(15, 42, EAGLE_SMALL, EAGLE_GOLD)
 
 
@@ -367,9 +373,15 @@ CROWN = [
 CROWN_KEYS = {"o": "roux_1", "L": "or_6", "G": "or_5", "S": "or_3", "r": "rouge_2", "b": "eau_3"}
 
 
+def crown_keys(m: dict) -> dict:
+    """La couronne d'un peuple : cernée de roux sombre, ou de la couleur de « crown_outline » (les Oiseaux,
+    en noir : T25)."""
+    return CROWN_KEYS | {"o": m.get("crown_outline", CROWN_KEYS["o"])}
+
+
 def mini_commander_plaque(c: Canvas, people: str, m: dict) -> None:
     """Commandants : ni coût ni stats ; une couronne d'or sur la plaque du peuple."""
-    c.sprite(13, 42, CROWN, CROWN_KEYS)
+    c.sprite(13, 42, CROWN, crown_keys(m))
 
 
 # --------------------------------------------------------------------------- carte zoomée 120x168
@@ -545,7 +557,7 @@ def zoom_spell_plaque(c: Canvas, people: str, m: dict, y0: int, h: int) -> None:
         ]
         top = cy - len(shield) // 2
         c.sprite(cx - 10, top, shield, {"o": m["outline"], "a": m["w5"], "b": m["w4"], "c": m["w3"],
-                                        "d": m["w1"], "s": "roux_3"})
+                                        "d": m["w1"], "s": m["red"]})
         if h >= 30:
             c.sprite(cx - 8, top + 2, EAGLE, EAGLE_GOLD)
         else:
@@ -558,7 +570,7 @@ def zoom_spell_plaque(c: Canvas, people: str, m: dict, y0: int, h: int) -> None:
                 "oabbo.",
                 "obbo..",
                 ".oo...",
-            ], {"o": "roux_1", "a": "roux_5", "b": "roux_4"})
+            ], {"o": m["outline"], "a": m["red_light"], "b": m["red"]})
 
 
 def zoom_commander_plaque(c: Canvas, people: str, m: dict, y0: int, h: int) -> None:
@@ -566,7 +578,7 @@ def zoom_commander_plaque(c: Canvas, people: str, m: dict, y0: int, h: int) -> N
     cy = y0 + h // 2
     c.paste(emblem(people), 52, cy - 8)
     for cx in (24, 83):
-        c.sprite(cx, cy - 4, CROWN, CROWN_KEYS)
+        c.sprite(cx, cy - 4, CROWN, crown_keys(m))
 
 
 def cost_setting(c: Canvas, people: str, m: dict, at: tuple[int, int]) -> None:
@@ -650,7 +662,7 @@ def corners(c: Canvas, people: str, m: dict) -> None:
     elif people == "oiseaux":
         keys = {"o": "acier_1", "g": "acier_7", "l": "acier_6", "s": "acier_4", "d": "acier_2", "a": "acier_7"}
         for corner in ("br", "bl"):
-            corner_protector(c, CORNER_SIZE + 1, corner, keys, enamel="roux_4")
+            corner_protector(c, CORNER_SIZE + 1, corner, keys, enamel=m["red"])
         for (x, y) in ((0, 0), (W - 1, 0)):
             c.put(x, y, None)
         # rivets le long des montants
@@ -681,7 +693,7 @@ def ornaments(c: Canvas, people: str, m: dict, kind: str) -> None:
             c.sprite(gap_center - 7, H - 7, LILY_PAD, LILY_PAD_KEYS)
             c.sprite(gap_center - 4, H - 11, LILY_BIG, LILY_BIG_KEYS)
     elif people == "oiseaux":
-        # plume d'acier et de roux au bas du cadre
+        # plume d'acier et de rouge au bas du cadre
         c.sprite(gap_center - 9, H - 6, [
             "ooooooooooooooooo.",
             "oaabbbbbbbbbbbbcco",
@@ -689,7 +701,7 @@ def ornaments(c: Canvas, people: str, m: dict, kind: str) -> None:
             "..oorrrrsssssddoo.",
             "....ooooooooooo...",
         ], {"o": m["outline"], "a": m["w5"], "b": m["w4"], "c": m["w3"], "d": m["w1"],
-            "r": "roux_5", "s": "roux_4"})
+            "r": m["red_light"], "s": m["red"]})
 
 
 # --------------------------------------------------------------------------- dos de carte 40x56

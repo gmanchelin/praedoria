@@ -180,7 +180,7 @@ CARTOUCHE_SINGLE = (31, 20)
 CARTOUCHE_MATERIALS = {
     # contour, bord clair (bas, droite), bord sombre (haut, gauche), fond, filet du fond, éclat des coins
     "batraciens": ("contour_1", "sauge_4", "sauge_1", "vase_1", "vase_2", "roseau_3"),
-    "oiseaux": ("acier_1", "acier_6", "acier_2", "contour_2", "acier_1", "roux_4"),
+    "oiseaux": ("contour_1", "acier_6", "acier_2", "contour_2", "acier_1", "rouge_3"),
     "neutre": ("contour_1", "peau_grise_5", "peau_grise_1", "contour_2", "contour_3", "peau_grise_6"),
 }
 
@@ -199,7 +199,7 @@ def zoom_cartouche(people: str, double: bool) -> Canvas:
     # coins arrondis
     for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
         c.put(x, y, None)
-    # petits clous aux coins (Batraciens : nœuds de roseau ; Oiseaux : rivets roux ; jetons : pierre)
+    # petits clous aux coins (Batraciens : nœuds de roseau ; Oiseaux : rivets rouges, T25 ; jetons : pierre)
     for (x, y) in ((2, h - 3), (w - 3, 2)):
         c.put(x, y, accent)
     if double:

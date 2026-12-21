@@ -283,5 +283,6 @@ def emblem(people: str) -> Canvas:
         ".........ooo....",
         "................",
     ]
-    return icon(rows, {"o": "roux_1", "L": "roux_4", "R": "roux_3", "G": "or_3", "W": "or_6",
+    # T25 : la tête blanche de l'aigle des Oiseaux, cernée de noir, au bec d'or (plus de roux).
+    return icon(rows, {"o": "contour_1", "L": "gris_10", "R": "acier_5", "G": "or_3", "W": "or_6",
                        "k": "contour_1"})
