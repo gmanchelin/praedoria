@@ -47,16 +47,17 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
 | `cartes/<id>.py` | Une carte : `illustration()` 112×96 et `vignette()` 36×36 |
 | `portraits/<id>.py` | Un commandant : `portrait()` 64×64, `vignette()` 36×36 et, depuis T26, `illustration()` 112×96, sa scène |
-| `reprise.py` | Reprendre une image générée (PixelLab, T27) : cadre retiré, couleurs ramenées à la palette, recadrages, détourage |
+| `reprise.py` | Reprendre une image générée (PixelLab, T27 ; Perchance, T37) : cadre retiré, couleurs ramenées à la palette, recadrages, détourage |
 | `pixelise.py` | Pixeliser une image d'un générateur gratuit (T35) : grille des faux pixels retrouvée, chaque case lue en son centre, bruit fondu ; écrit `docs/art/sources/<id>_natif.png` pour `reprise.py` |
 
-**Depuis T27, les personnages viennent de PixelLab** (voir plus bas, « Reprendre une image générée »).
-Dessiner un personnage par le calcul a échoué trois fois (la nuit du 20 décembre, les deux Tritus de T24
-et T26) : des marionnettes raides. Le premier repris : `portraits/general_batracien.py` (Torita) ; la
-première créature : `cartes/grenouille_sentinelle.py` (T36). Les
-scripts dessinés (`cartes/crapaud_buffle.py`, `cartes/faucon_pelerin.py`…) suivent l'ancienne direction
-et un ombrage calculé à six tons : leurs outils restent valables pour un détail ou une retouche, leur
-style non.
+**Depuis T27, les personnages viennent d'un générateur** (voir plus bas, « Reprendre une image
+générée »). Dessiner un personnage par le calcul a échoué trois fois (la nuit du 20 décembre, les deux
+Tritus de T24 et T26) : des marionnettes raides. Torita (`portraits/general_batracien.py`) vient de
+PixelLab ; depuis T37, toutes les créatures, le Têtard, Litoria, Eprex, Bubos et l'Oracle viennent de
+Perchance (« Le chemin de Perchance », plus bas) : chaque script de `cartes/` qui reprend une créature, et
+chaque script de `portraits/`, est un script de reprise. Seuls les sorts et les artéfacts (T33) sont
+encore dessinés par le calcul ; les outils de `px.py` et `kit.py` restent valables pour un détail ou une
+retouche.
 
 ## Les conventions
 
@@ -214,6 +215,38 @@ donnée, mais le compte peut se tromper d'une colonne (1 fois sur 64 mesurées) 
 très floues en JPEG 55 ne sont retrouvées qu'à 57–76 % (le JPEG fort change les couleurs des petits
 détails : préférer le PNG). Les aperçus montrent l'original, l'image abîmée, le résultat et, en rouge,
 les pixels manqués.
+
+### Le chemin de Perchance (T37)
+
+Le chemin qui a marché pour les 24 images de T37 (toutes les créatures, le Têtard, trois commandants et
+l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-pixel-art-generator) :
+
+1. **Générer en carré, 768×768.** Perchance dessine de faux pixels d'environ 6 px sans grille : on
+   garde le JFIF tel quel, `docs/art/sources/<id>_perchance.jfif`.
+2. **Pixeliser en 128×128** : `python tools/art/pixelise.py docs/art/sources/<id>_perchance.jfif --nom
+   <id> --largeur 128 --couleurs 48`, qui écrit `docs/art/sources/<id>_natif.png`. Le résultat est propre.
+3. **L'illustration 112×96** se cadre dans cette image native (`Source("<id>_natif.png", content=(0, 0,
+   128, 128))`, sans cadre à effacer) : le personnage le plus entier possible, le haut du sujet gardé
+   (chapeau, crête, pointe de la lance), les pieds qui sortent par le bas.
+4. **La vignette 36×36** : à 128×128, la tête fait souvent 40 à 52 px de large et ne tient pas. On fait
+   alors une **version native plus grossière de la même image du générateur**, pour la vignette
+   seulement : `python tools/art/pixelise.py docs/art/sources/<id>_perchance.jfif --nom <id>_vignette
+   --largeur 96 --couleurs 32` (ou 80, 72, 64), qui écrit `<id>_vignette_natif.png`, et on y cadre le
+   visage. C'est un nouvel échantillonnage de l'image d'origine, pas une réduction de notre pixel art :
+   le dire dans la docstring du script. Comparer les largeurs et garder la plus lisible ; les yeux hors
+   des deux carrés 9×9 des coins du haut (le coût et les PV). Une image très sombre, dont chaque case
+   tombe sur un trait fin, se lit mieux par la moyenne des cases (`Image.resize(..., Image.BOX)` puis
+   `quantize(32)`, la Grande Salamandre Ancestrale) ; une tête qui touche le haut de l'image peut être
+   descendue en prolongeant la ligne de fond du haut (le Crapaud à Peau Toxique, `TOP_PAD`).
+5. **Le détourage** : les contours de Perchance sont doux et ouverts, `subject_mask` et
+   `outlined_mask` fuient souvent. Les cartes sont opaques, le masque ne sert qu'aux silhouettes des
+   aperçus ; pour un portrait 64×64, qui est détouré, tracer le buste à la main (`px.polygon`) quand les
+   masques fuient (Litoria, Bubos, l'Oracle).
+6. **Les couleurs** : `SOURCE.report()`. Une couleur qui fait le personnage (une peau, des yeux, un tissu
+   signature) et s'écarte de plus de 6 rejoint la palette (T37 : Axolotl, Cobalt, Toxique, Turquoise,
+   Rouge vif, Orbe). Une teinte de fond qui vire (des montagnes mauves) se corrige dans le script
+   (`RETINT`, `Canvas.recolor`), sans toucher la palette. À 16 couleurs, `keep` garde une couleur rare
+   mais importante (l'ombre bleue de la Dendrobate, le rouge d'une écharpe).
 
 ## La structure d'un script de carte
 

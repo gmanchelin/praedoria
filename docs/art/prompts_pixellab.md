@@ -556,11 +556,14 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 ### L'Oracle (le crapaud oracle)
 
 Le crapaud oracle (GDD) annonce les objectifs avant chaque bataille. Ce n'est pas une carte : son image
-remplacera le portrait de Gabriel (`data/images/praedoria-art/portrait_crapaud_oracle.png`) quand elle
-sera meilleure (bible, section 1). Il garde son orbe, qui l'éclaire par en dessous ; un tissu drape son
+donne son portrait 64×64 de l'écran d'avant-combat et sa vignette 36×36 (bible, section 1). Il garde son orbe, qui l'éclaire par en dessous ; un tissu drape son
 corps et remonte un peu sur sa bouche ; le haut de son crâne est chauve, avec de petits cheveux blancs
 tout autour, comme un kappa. Sa peau grise et ses yeux pâles viennent du portrait de Gabriel, l'indigo
 du tissu de son ancienne capuche. Fichier : `docs/art/sources/crapaud_oracle_pixellab.png`.
+
+**Note (22 décembre, Gabriel)** : Perchance ne savait pas dessiner le crâne chauve de kappa ; Gabriel a
+remis la capuche pour générer l'image retenue (`docs/art/sources/crapaud_oracle_perchance.jfif`, T37).
+L'Oracle garde donc sa capuche bleu nuit.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions rondes et trapues, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs. Personnage en entier, de trois quarts, vu légèrement en contre-plongée, dans une pose qui dit son caractère, jamais raide ni de face ; le visage bien visible. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Une vraie scène autour du personnage, aux couleurs sourdes et verdâtres du marécage, avec des roches blanches et de la mousse. Le crapaud oracle, très vieux et mystérieux : une peau gris-olive ridée et verruqueuse, des yeux pâles et laiteux de voyant, le haut du crâne chauve et lisse, entouré de petits cheveux blancs ébouriffés, comme un kappa. Un long tissu indigo sombre drape tout son corps et remonte un peu sur sa bouche. Assis en tailleur sur une roche blanche et plate, il se penche sur une boule de cristal qu'il tient à deux mains, juste sous son menton : l'orbe brille d'une lueur bleue où tournoie une volute violette, seule lumière de la scène, qui éclaire par en dessous son visage, le tissu et l'eau. Il la fixe, grave, comme s'il y lisait l'avenir. Derrière, une grotte sous les racines d'un arbre géant au bord de l'étang, la nuit, des lucioles, le reflet de l'orbe sur l'eau sombre.
