@@ -145,8 +145,9 @@ class Source:
         """Le sujet cerné par son contour (T36), quand le fond a les couleurs du sujet (une grenouille
         verte dans un marais vert) : dans la zone `box`, le fond part des bords de la zone et passe par
         tout pixel plus clair que le contour (clarté OKLab sous `outline_lightness`) ; le sujet est ce
-        qu'il n'atteint pas. Un trou d'un pixel dans le contour laisse fuir le fond : vérifier la
-        silhouette dans les aperçus."""
+        qu'il n'atteint pas, d'un seul tenant : les traits sombres du décor (branches, roseaux), que le
+        fond ne traverse pas non plus, forment des morceaux à part, écartés. Un trou d'un pixel dans le
+        contour laisse fuir le fond : vérifier la silhouette dans les aperçus."""
         bx, by, bw, bh = box
         if bx < 0 or by < 0 or bx + bw > self.w or by + bh > self.h:
             raise ValueError(f"zone {box} hors de l'image ({self.w}×{self.h})")
@@ -165,7 +166,7 @@ class Source:
                 n = (x + dx, y + dy)
                 if n in inside and n not in reached and self.rgb[n[1]][n[0]] not in dark:
                     todo.append(n)
-        return inside - reached
+        return _largest_piece(inside - reached)
 
     def crop(self, box: Box, subject: Mask = frozenset(), cut_out: bool = False) -> Canvas:
         """Un morceau de l'image, à son échelle, en couleurs de la palette. `subject` (en coordonnées de
@@ -213,6 +214,25 @@ def limit_colors(canvas: Canvas, max_colors: int, keep: tuple[str, ...] = ()) ->
             if color is not None:
                 canvas.put(x, y, final[color])
     return worst
+
+
+def _largest_piece(mask: Mask) -> Mask:
+    """Le plus grand morceau d'un seul tenant (voisins par les côtés) d'un masque."""
+    left, largest = set(mask), set()
+    while left:
+        todo = [left.pop()]
+        piece = set(todo)
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in N4:
+                n = (x + dx, y + dy)
+                if n in left:
+                    left.remove(n)
+                    piece.add(n)
+                    todo.append(n)
+        if len(piece) > len(largest):
+            largest = piece
+    return largest
 
 
 def _erase_frame(pixels: list[list[RGB]], frame: RGB) -> None:
