@@ -8,6 +8,8 @@ extends Control
 signal card_hovered(view: CardView)
 ## Une carte de la zone est cliquée.
 signal card_clicked(view: CardView)
+## Un doigt est resté posé sur une carte de la zone (T30).
+signal card_long_pressed(view: CardView)
 
 const TITLE: String = "Résolution"
 ## Une réponse se pose par-dessus le sort, décalée d'autant vers la droite.
@@ -47,6 +49,7 @@ func show_cards(game: Match, cards: Array[CardInstance], casters: Dictionary[Car
 		view.position = Vector2(card_position(index))
 		view.hovered.connect(card_hovered.emit)
 		view.clicked.connect(card_clicked.emit)
+		view.long_pressed.connect(card_long_pressed.emit)
 		add_child(view)
 		_views.append(view)
 

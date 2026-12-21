@@ -67,7 +67,12 @@ const STATES: Array[Array] = [
 	["t29_verrou", "_prepare_lock"],
 	["t29_verrou_main", "_prepare_lock_in_hand"],
 	["t29_infobulle_epinglee", "_prepare_pinned_popup"],
+	["t30_accueil_tactile", "_prepare_touch_welcome"],
+	["t30_zones_tactiles", "_prepare_touch_areas"],
+	["t30_appui_long", "_prepare_long_press"],
 ]
+## T30 : la couleur dont l'outil cerne les zones de toucher des petits boutons (le jeu ne les dessine pas).
+const TOUCH_AREA_COLOR: Color = Color(1.0, 0.0, 1.0)
 ## La planche des cartes (T21) : chaque genre de carte de chaque peuple, mini et zoomée, debout et
 ## couchée, saine, blessée, renforcée, empoisonnée, en hémorragie, volante, avec et sans illustration ;
 ## sur le décor, dans une image plus grande que l'écran.
@@ -600,7 +605,92 @@ func _prepare_pinned_popup() -> void:
 	print("  fenêtre épinglée : %s, %s" % [_screen.side_panel().is_glossary_popup_pinned(), _screen.side_panel().glossary_popup().screen_rect()])
 
 
+## T30 : le début du match sur un écran tactile : la boîte du texte dit de toucher les cartes, pas de les
+## survoler.
+func _prepare_touch_welcome() -> void:
+	_prepare_start()
+	_screen.side_panel().show_welcome(true)
+
+
+## T30 : les zones où le doigt attrape les boutons du journal et du menu (16×16), cernées par l'outil (le jeu
+## ne les dessine pas) : toute la hauteur de la bande du haut, jusqu'au milieu de l'écart entre eux.
+func _prepare_touch_areas() -> void:
+	_prepare_start()
+	var outline := Control.new()
+	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outline.size = Vector2(ScreenLayout.SCREEN_SIZE)
+	outline.draw.connect(func() -> void:
+		for zone: Rect2i in [ScreenLayout.LOG_BUTTON_TOUCH, ScreenLayout.MENU_BUTTON_TOUCH]:
+			outline.draw_rect(Rect2(zone), TOUCH_AREA_COLOR, false, 1.0)
+	)
+	_screen.add_child(outline)
+
+
+## T30 : au doigt, en phase de combat : un toucher a choisi une Grenouille Sentinelle pour attaquer (bleue),
+## puis un appui long sur une Buse Chasseresse adverse la verrouille (liseré clair, cadenas, son texte à
+## droite), sans l'attaquer.
+func _prepare_long_press() -> void:
+	_prepare_middle()
+	var game: Match = _screen.game
+	var frog: CardInstance = _ensure_creature(game.state.players[BATRACHIANS], "grenouille_sentinelle")
+	var bird: CardInstance = _ensure_creature(game.state.players[BIRDS], "buse_chasseresse")
+	game.state.players[BIRDS].hand.clear()
+	_refresh()
+	_click(ActionKeys.END_PHASE_BUTTON)
+	await _finger_tap(_view_of(frog))
+	var attacks_before: bool = frog.has_attacked
+	await _finger_long_press(_view_of(bird))
+	print("  appui long : verrouillée %s, choisis %s, la Grenouille a attaqué %s (avant : %s)" % [
+		_screen.locked_view() == _view_of(bird), _screen.picker.selected, frog.has_attacked, attacks_before,
+	])
+
+
 # --- Outils --------------------------------------------------------------------------------------
+
+
+## T30 : le doigt touche cette vue, comme sur un téléphone, et se lève aussitôt.
+func _finger_tap(view: Control) -> void:
+	await _settle()
+	var where: Vector2 = view.get_global_rect().get_center()
+	_finger(where, true)
+	_finger(where, false)
+	await create_timer(ANIMATION_SECONDS).timeout
+
+
+## T30 : le doigt reste posé sur cette vue le temps d'un appui long, puis se lève.
+func _finger_long_press(view: Control) -> void:
+	await _settle()
+	var where: Vector2 = view.get_global_rect().get_center()
+	_finger(where, true)
+	await create_timer(TouchSettings.LONG_PRESS_SECONDS + ANIMATION_SECONDS).timeout
+	_finger(where, false)
+	await create_timer(ANIMATION_SECONDS).timeout
+
+
+## Le doigt se pose ou se lève à ce point : Godot appuie ou relâche le bouton de la souris qu'il imite avec
+## le doigt, puis le dit au doigt lui-même.
+func _finger(where: Vector2, pressed: bool) -> void:
+	var button := InputEventMouseButton.new()
+	button.device = InputEvent.DEVICE_ID_EMULATION
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.pressed = pressed
+	button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	button.position = where
+	button.global_position = where
+	root.push_input(button, true)
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = pressed
+	touch.position = where
+	root.push_input(touch, true)
+
+
+## La vue du plateau qui montre cette carte, ou null.
+func _view_of(card: CardInstance) -> CardView:
+	for player_index: int in [BATRACHIANS, BIRDS]:
+		for view: CardView in _screen.board_half(player_index).views():
+			if view.mode == CardView.Mode.CARD and view.card == card:
+				return view
+	return null
 
 
 func _new_screen() -> void:

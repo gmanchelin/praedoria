@@ -4,12 +4,15 @@ extends Control
 ## celle du joueur affiché ; en haut, dont seul le bas dépasse, le dos des cartes de l'autre. Huit cartes
 ## tiennent côte à côte en bas, quatre en haut (ScreenLayout) ; au-delà, elles se chevauchent.
 ##
-## Un clic ou un survol d'une carte visible remonte à l'écran, qui décide quoi en faire.
+## Un clic ou un survol d'une carte visible remonte à l'écran, qui décide quoi en faire ; un appui long du
+## doigt aussi (T30).
 
 ## Une carte visible de cette main est cliquée.
 signal card_clicked(view: CardView)
 ## Une carte de cette main est survolée.
 signal card_hovered(view: CardView)
+## Un doigt est resté posé sur une carte de cette main (T30) : l'écran la verrouille sans rien jouer.
+signal card_long_pressed(view: CardView)
 
 var _glossary: CardGlossary
 ## Les cartes affichées, dans l'ordre de la main. Les vues servent d'une fois sur l'autre : la carte
@@ -46,6 +49,7 @@ func show_hand(game: Match, player: PlayerState, face_up: bool) -> void:
 		view.show_slot = false
 		view.clicked.connect(_on_view_clicked)
 		view.hovered.connect(card_hovered.emit)
+		view.long_pressed.connect(card_long_pressed.emit)
 		add_child(view)
 		_views.append(view)
 	for index: int in count:

@@ -57,6 +57,16 @@ extends Control
 ## l'allégeance du texte épingle sa fenêtre (SidePanel) ; le prochain clic, où qu'il tombe, Échap ou le
 ## clic droit la relâchent.
 ##
+## Au doigt (T30, TouchSettings) : Godot imite la souris avec le premier doigt, si bien que les boutons, les
+## fenêtres et le survol (la carte sous le doigt s'affiche) marchent comme à la souris, et que l'appui du
+## doigt enlève le verrou et relâche la fenêtre d'un nom comme un clic (_release_on_click). Une carte ne se
+## joue que quand le doigt se lève : un toucher fait ce que fait un clic (son action et le verrou) ; un appui
+## long la verrouille sans rien jouer (_on_view_long_pressed), de quoi lire une carte adverse sans
+## l'attaquer. Un doigt qui glisse ne joue rien ; sur le texte du panneau de droite, il le fait défiler. Un
+## toucher sur un nom souligné épingle sa fenêtre. L'écran note, avant toutes ses zones, si le dernier
+## pointeur est un doigt (TouchGesture.note) : les petits boutons de l'en-tête s'élargissent alors
+## (TouchButton).
+##
 ## Les événements que l'écran écoute (le journal du match et ceux du moteur) passent tous par un point
 ## d'entrée unique, _receive_event, qui les met dans la file d'animations (AnimationQueue, T15) avec
 ## l'image du match à leur instant (DisplayFrame). La file les anime un par un (MatchAnimator), dans
@@ -807,6 +817,7 @@ func volume_controls() -> VolumeControls:
 
 
 func _input(event: InputEvent) -> void:
+	TouchGesture.note(event)
 	var key: InputEventKey = event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F11:
 		WindowMode.toggle()
@@ -1564,6 +1575,14 @@ func _on_discard_card_clicked(view: CardView) -> void:
 	click_key(view.key)
 
 
+## T30 : un doigt est resté posé sur une carte (main, plateau, commandant, zone de résolution, défausse,
+## fenêtre du Grand-Duc) : elle se verrouille dans le panneau de droite, et rien ne se joue (on lit une carte
+## adverse sans l'attaquer). Les fenêtres restent ouvertes.
+func _on_view_long_pressed(view: Control) -> void:
+	if game != null:
+		lock(view)
+
+
 func _on_view_hovered(view: Control) -> void:
 	_sound.play_hover(view)
 	hover(view)
@@ -1756,6 +1775,7 @@ func _build_layout() -> void:
 	_resolution_zone = ResolutionZone.new(_glossary)
 	_resolution_zone.card_hovered.connect(_on_view_hovered)
 	_resolution_zone.card_clicked.connect(_on_view_clicked)
+	_resolution_zone.card_long_pressed.connect(_on_view_long_pressed)
 	add_child(_resolution_zone)
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		_add_hand_row(player_index)
@@ -1821,6 +1841,7 @@ func _add_hand_row(player_index: int) -> void:
 	var hand := HandRow.new(_glossary)
 	hand.card_clicked.connect(_on_view_clicked)
 	hand.card_hovered.connect(_on_view_hovered)
+	hand.card_long_pressed.connect(_on_view_long_pressed)
 	add_child(hand)
 	_hand_rows[player_index] = hand
 
@@ -1838,6 +1859,7 @@ func _add_board_half(player_index: int, lines: Array[Board.Line], first_row: int
 	var half := BoardHalf.new(lines, first_row, _glossary)
 	half.view_clicked.connect(_on_view_clicked)
 	half.view_hovered.connect(_on_view_hovered)
+	half.view_long_pressed.connect(_on_view_long_pressed)
 	half.swap_clicked.connect(click_key.bind(ActionKeys.SWAP_BUTTON))
 	add_child(half)
 	_board_halves[player_index] = half
@@ -1857,6 +1879,7 @@ func _build_panels() -> void:
 	_discard_panel = DiscardPanel.new(_glossary)
 	_discard_panel.card_clicked.connect(_on_discard_card_clicked)
 	_discard_panel.card_hovered.connect(_on_view_hovered)
+	_discard_panel.card_long_pressed.connect(_on_view_long_pressed)
 	add_child(_discard_panel)
 	_end_panel = ModalPanel.new()
 	_end_title = Label.new()
@@ -1884,6 +1907,7 @@ func _build_panels() -> void:
 	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
 	_deck_order_panel.card_hovered.connect(_on_view_hovered)
 	_deck_order_panel.card_clicked.connect(lock)
+	_deck_order_panel.card_long_pressed.connect(_on_view_long_pressed)
 	add_child(_deck_order_panel)
 	_log_panel = LogPanel.new()
 	add_child(_log_panel)

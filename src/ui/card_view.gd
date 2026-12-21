@@ -27,9 +27,16 @@ extends Control
 ##
 ## T29 : la carte (ou le commandant) que l'écran a verrouillée dans le panneau de droite a un liseré clair
 ## d'un pixel juste autour d'elle, par-dessus sa surbrillance (set_locked).
+##
+## T30, au doigt (TouchGesture) : un toucher est un clic (clicked, quand le doigt se lève), un appui long
+## n'est qu'un appui long (long_pressed : l'écran la verrouille sans rien jouer). Le clic de la souris que
+## Godot imite avec le doigt, qui part dès l'appui, est ignoré. Les événements du doigt continuent vers
+## les parents : la défausse défile quand le doigt glisse sur ses cartes.
 
 signal clicked(view: CardView)
 signal hovered(view: CardView)
+## Un doigt est resté posé sur la vue sans glisser (T30).
+signal long_pressed(view: CardView)
 
 enum Highlight { NONE, CLICKABLE, SELECTED }
 enum Mode { EMPTY, CARD, BACK, COMMANDER, PILE }
@@ -102,6 +109,8 @@ var _lift_tween: Tween = null
 ## suit l'état de la carte.
 var _turn_degrees: float = 0.0
 var _pivot_tween: Tween = null
+## Le doigt posé sur la vue (T30).
+var _touch: TouchGesture
 
 
 ## `glossary` donne le texte des races et des traits (l'icône de Vol, le texte complet).
@@ -110,6 +119,9 @@ func _init(glossary: CardGlossary) -> void:
 	custom_minimum_size = VIEW_SIZE
 	size = VIEW_SIZE
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	_touch = TouchGesture.new(self)
+	_touch.tapped.connect(func(_where: Vector2) -> void: clicked.emit(self))
+	_touch.long_pressed.connect(func(_where: Vector2) -> void: long_pressed.emit(self))
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -478,7 +490,10 @@ func _draw_number(origin: Vector2, cell: Rect2i, text: String, color: Color) -> 
 	PixelTheme.draw_centered_text(self, Rect2(origin + Vector2(fitted.position), Vector2(fitted.size)), text, color)
 
 
+## Le clic de la souris part à l'appui ; celui du doigt, quand il se lève (T30).
 func _on_gui_input(event: InputEvent) -> void:
+	if _touch.handle(event) or TouchGesture.is_emulated(event):
+		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		clicked.emit(self)

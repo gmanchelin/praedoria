@@ -2,10 +2,13 @@ class_name DiscardPanel
 extends ModalPanel
 ## La fenêtre de la défausse d'un joueur (gabarit fenetre_defausse) : ses cartes en mini-cartes, 8 par
 ## rangée, 3 rangées visibles ; au-delà, un ascenseur (et la molette) fait défiler les rangées. Une carte
-## qu'une action désigne est en surbrillance, et se clique ; le survol l'envoie au panneau de droite.
+## qu'une action désigne est en surbrillance, et se clique ; le survol l'envoie au panneau de droite. Au
+## doigt (T30), la défausse défile quand il glisse dessus (l'ascenseur de Godot écoute la zone des cartes).
 
 signal card_clicked(view: CardView)
 signal card_hovered(view: CardView)
+## Un doigt est resté posé sur une carte (T30) : l'écran la verrouille, la fenêtre reste ouverte.
+signal card_long_pressed(view: CardView)
 
 const CLOSE_TEXT: String = "Fermer"
 
@@ -69,6 +72,7 @@ func show_discard(game: Match, player: PlayerState, player_name: String, highlig
 		)
 		view.clicked.connect(card_clicked.emit)
 		view.hovered.connect(card_hovered.emit)
+		view.long_pressed.connect(card_long_pressed.emit)
 		_grid.add_child(view)
 		_views.append(view)
 	var rows: int = ceili(cards.size() / float(ScreenLayout.DISCARD_COLUMNS))

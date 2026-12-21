@@ -208,6 +208,12 @@ const HEADER_TITLE: Rect2i = Rect2i(300, 0, 178, 11)
 const HEADER_DETAILS: Rect2i = Rect2i(300, 12, 138, 11)
 const LOG_BUTTON: Rect2i = Rect2i(442, 12, 16, 16)
 const MENU_BUTTON: Rect2i = Rect2i(462, 12, 16, 16)
+## Au doigt (T30), ces deux boutons se touchent dans une zone plus large qu'eux (TouchButton), sans que leur
+## dessin change : toute la hauteur de la bande du haut, et jusqu'au milieu de l'écart qui les sépare. Rien
+## d'autre ne se clique là : le texte de l'en-tête à gauche, le cadre du panneau de droite (le menu y
+## déborde de 6 px, avant la carte zoomée).
+const LOG_BUTTON_TOUCH: Rect2i = Rect2i(434, 0, 26, TOP_STRIP_HEIGHT)
+const MENU_BUTTON_TOUCH: Rect2i = Rect2i(460, 0, 26, TOP_STRIP_HEIGHT)
 
 # --- Panneau de droite ---------------------------------------------------------------------------------
 
