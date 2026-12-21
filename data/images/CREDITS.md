@@ -52,6 +52,11 @@
 | `cartes/brume_du_marais.png`, `cartes/brume_du_marais_vignette.png` (Brume du Marais, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/brume_du_marais.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 | `cartes/repli_dans_le_grand_etang.png`, `cartes/repli_dans_le_grand_etang_vignette.png` (Repli dans le Grand-Étang, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/repli_dans_le_grand_etang.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 | `cartes/eclosion.png`, `cartes/eclosion_vignette.png` (Éclosion, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/eclosion.py` (briques : `tools/art/estampe.py`) | propriété du projet |
+| `cartes/nid_de_guet.png`, `cartes/nid_de_guet_vignette.png` (Nid de Guet, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/nid_de_guet.py` (et `tools/art/estampe.py`) | propriété du projet |
+| `cartes/autel_des_serres_lacerantes.png`, `cartes/autel_des_serres_lacerantes_vignette.png` (Autel des Serres Lacérantes, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/autel_des_serres_lacerantes.py` (et `tools/art/estampe.py`) | propriété du projet |
+| `cartes/cri_de_chasse.png`, `cartes/cri_de_chasse_vignette.png` (Cri de Chasse, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/cri_de_chasse.py` (et `tools/art/estampe.py`) | propriété du projet |
+| `cartes/serres_lacerantes.png`, `cartes/serres_lacerantes_vignette.png` (Serres Lacérantes, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/serres_lacerantes.py` (et `tools/art/estampe.py`) | propriété du projet |
+| `cartes/curee.png`, `cartes/curee_vignette.png` (Curée, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/curee.py` (et `tools/art/estampe.py`) | propriété du projet |
 
 **Images générées par IA.** Les images signées Claude ont été produites les 20 et 21 décembre 2026 par
 Claude (IA), qui a écrit les scripts Python de `tools/art/` ; chaque image se régénère à l'identique avec
