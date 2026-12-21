@@ -1,8 +1,8 @@
 # Praedoria — Bible artistique
 
-> **Premier jet**, rédigé par Claude à partir des deux portraits de `data/images/praedoria-art/` et des
-> gabarits de `data/images/gabarits/`. Gabriel le réécrit librement. Ce qui est marqué
-> **(proposition)** n'existe encore dans aucune image : c'est une piste à valider ou à remplacer.
+> Rédigée par Claude, réécrite par Gabriel. Depuis T24, les Batraciens suivent une direction japonaise
+> (section 1). Ce qui est marqué **(proposition)** n'existe encore dans aucune image : c'est une piste
+> à valider ou à remplacer.
 
 ---
 
@@ -11,31 +11,52 @@
 **Le ton** (GDD, Univers et ton) : des dessins mignons au service d'une histoire mature. À l'image :
 
 - **Le mignon** : des proportions rondes et trapues, de grands yeux expressifs, des silhouettes simples.
-- **Le sérieux** : des tenues, des insignes et des regards qui disent le rang et l'enjeu ; des couleurs
-  sourdes plutôt que vives.
-- **La violence se suggère (proposition)** : des plumes qui volent, une ombre, un regard.
+- **Le sérieux** : des tenues, des insignes et des regards qui disent le rang et l'enjeu.
+- **La violence se suggère** : des plumes qui volent, une ombre, un regard. Le sang est permis, jamais
+  en effusion : des taches ou des marques, sur certaines cartes ou à certains endroits.
 
-**Un monde médiéval-fantastique** (décidé par Gabriel) : les deux peuples vivent dans le même monde.
+**Un monde majoritairement médiéval-fantastique, aux inspirations très variées** : les deux peuples
+vivent dans le même monde ; leurs esthétiques différentes disent aussi la différence et la richesse de
+leurs cultures.
 
-- **Les Batraciens** (Peuple du Grand-Étang, décidé par Gabriel) : un royaume des marais, très
-  médiéval-fantastique. Les soldats et les guerriers portent des armures et des armes exagérées ; les
-  magiciens, les prêtres et les archers, des tenues de tissu et de cuir, avec leurs bâtons magiques et
-  leurs arcs. Des peaux colorées et variées, selon l'espèce de batracien. Magie de l'étang (lueur bleue,
-  nénuphars) ; l'or seulement en petites touches.
-- **Les Oiseaux** (Peuple des Prédateurs Aériens, décidé par Gabriel) : un style divin et majestueux.
-  Des armures très fines, ciselées, de métal gris clair ; un plumage noir et blanc ; des tissus rouges
-  qui drapent finement leurs armures et leurs serres. Ils tiennent leurs armes dans leurs serres. La
-  plupart ont le visage en partie caché par un casque ou un tissu.
+**Les Batraciens** (Peuple du Grand-Étang, décidé par Gabriel) : un royaume des marais dans un Japon
+médiéval.
 
-**Les deux portraits de Gabriel** (`data/images/praedoria-art/`) restent la référence de technique :
-contour, lumière, rampes, texture de la peau, construction des yeux, densité de détail.
+- **Les peaux** : des espèces variées de batraciens, aux couleurs vives, qui détonnent sur des fonds aux
+  couleurs sourdes du marécage.
+- **Les tatouages** : des lignes de couleur élégantes parcourent leur corps comme des tatouages. Elles
+  peuvent être épaisses (2 pixels ou plus) : elles n'ont pas à être fines.
+- **Les soldats** : des katanas, de grosses armures de samouraï (plaques laquées, laçages de soie
+  colorés), parfois un casque (kabuto).
+- **Les magiciens** : de longs tissus et des bâtons magiques.
+- **Les prêtres** : de longs tissus plus fins, qui laissent voir davantage le corps, des colliers de
+  perles de moine et, pour arme, un long bâton (comme le nyoibō).
+- **Les archers** : vêtus comme des archers de kyūdō, armés d'un yumi.
+- **La magie de l'étang** : une lueur bleue, des nénuphars. L'or en petites touches.
+- **Les références d'ambiance** : `docs/art/references/` (section 10).
 
-- **Tritus, Général Batracien** : l'uniforme d'inspiration Empire (bicorne, épaulettes) est abandonné.
-  Tritus est redessiné (`data/images/portraits/general_batracien.png`, par Claude, proposition) avec le
-  même visage : chapel de fer cabossé cerclé d'or, gorgerin, épaulière, cotte de mailles, cape bleu-gris
-  fermée par deux agrafes d'or. Un vieux commandant d'un royaume des marais, mignon mais sérieux.
-- **L'Oracle** : une capuche violette, une peau grise et un orbe qui l'éclaire par en dessous. La magie
-  est une source de lumière. Sa capuche reste.
+**Les Oiseaux** (Peuple des Prédateurs Aériens, décidé par Gabriel) : un style divin et majestueux.
+
+- **Ce qui ne varie jamais** : des armures très fines, ciselées, de métal gris clair ; un plumage noir
+  et blanc ; des tissus rouges qui drapent finement leurs armures. C'est ce qui les fait reconnaître de
+  loin. La plupart ont le visage en partie caché par un casque ou un tissu.
+- **Ce qui varie, c'est l'anatomie** : certains sont humanoïdes, d'autres ressemblent à de vrais
+  oiseaux (comme l'archétype des Ailes Noires de Yu-Gi-Oh!). Les plus grosses créatures (coût et stats
+  élevés) sont humanoïdes ; armées, elles tiennent leurs armes dans leurs mains. Les autres sont de
+  vrais oiseaux ; armés, ils tiennent leurs armes dans leurs serres (proposition).
+
+**Les personnages** :
+
+- **Tritus, Général Batracien** : un vieux crapaud général en armure de samouraï, mignon mais sérieux
+  (T24, proposition de Claude). Ses deux premières tenues, l'uniforme Empire puis le fer occidental,
+  sont abandonnées.
+- **Litoria, Prêtresse du Grand-Étang** : à redessiner en prêtresse-moine (tissus fins, collier de
+  perles, long bâton). La capuche violette qu'elle tenait de l'Oracle disparaît.
+- **L'Oracle** : il garde son orbe, une boule de cristal qui l'éclaire par en dessous ; la magie est une
+  source de lumière. Sa capuche peut disparaître : un tissu drape son corps et remonte un peu sur sa
+  bouche ; le haut de son crâne est chauve, avec de petits cheveux blancs tout autour, comme un kappa.
+  Le portrait de Gabriel (`data/images/praedoria-art/portrait_crapaud_oracle.png`) reste en place tant
+  qu'un meilleur ne le remplace pas.
 - **Le cadrage** : en buste, face au joueur.
 
 **L'esprit des Trois Royaumes** (GDD) : chaque peuple a une identité visuelle forte (tenues, insignes,
@@ -56,7 +77,7 @@ qui les agrandit, sans lissage.
 | Vignette de la mini-carte | ≈ 36×36 | Une par carte |
 | Carte zoomée (panneau de droite) | 120×168 | Sorts : pas de bandeau de stats, l'illustration peut descendre |
 | Grande illustration | ≈ 112×96 | Une par carte, sur la carte zoomée |
-| Portrait de commandant | 64×64 | Comme les deux portraits existants |
+| Portrait de commandant | 64×64 | En buste, fond transparent |
 | Icônes (stats, ressource, statuts) | 8×8 | |
 | Compteurs d'objectif (Paix, Conquête) | 12×12 | Un état éteint, un état allumé |
 | Cadre de fenêtre | 24×24 | Coins 8×8 jamais étirés ; bords et centre étirés |
@@ -65,8 +86,7 @@ qui les agrandit, sans lissage.
 **Règles de livraison** :
 
 - PNG à la taille native, fond transparent.
-- Chaque pixel est soit opaque, soit totalement transparent : jamais de semi-transparence. Les deux
-  portraits respectent déjà cette règle.
+- Chaque pixel est soit opaque, soit totalement transparent : jamais de semi-transparence.
 - Aucun lissage, ni à l'export ni dans le logiciel de dessin.
 - Aucun texte ni chiffre dans les images : Godot les écrit par-dessus.
 
@@ -103,19 +123,18 @@ redessine avec `python docs/art/make_palette.py` après chaque modification.
 
 - Toute couleur d'une image vient de la palette. Pour une couleur nouvelle, on l'ajoute d'abord à la
   palette.
-- **Rampes en décalage de teinte**, comme sur la peau de Tritus, qui passe du vert sombre au jaune pâle :
-  les ombres tirent vers le froid, les lumières vers le chaud. On évite les rampes qui ne font que
-  foncer ou éclaircir une même teinte.
-- **Nombre de couleurs** : un portrait en utilise au plus 32 (les deux existants en ont 25 et 29). Une
-  grande illustration, au plus 32 (proposition). Une vignette, au plus 16 (proposition). Une icône 8×8,
-  4 ou 5.
+- **Rampes en décalage de teinte**, comme la peau vert feuille (Jade), qui passe du vert bleuté sombre
+  au jaune-vert pâle : les ombres tirent vers le froid, les lumières vers le chaud. On évite les rampes
+  qui ne font que foncer ou éclaircir une même teinte.
+- **Nombre de couleurs** : un portrait en utilise au plus 32. Une grande illustration, au plus 32
+  (proposition). Une vignette, au plus 16 (proposition). Une icône 8×8, 4 ou 5.
 
-**Les groupes existants**, tirés des portraits (54 couleurs) :
+**Les groupes du premier jet** (54 couleurs), tirés des premiers portraits :
 
 | Groupe | Usage |
 |---|---|
 | Contours et ombres | Contours, ombres les plus profondes |
-| Peau sauge | Peau des Batraciens (Tritus) |
+| Peau sauge | Peaux ternes des premières illustrations |
 | Peau grise | Peau âgée ou terne (l'Oracle) |
 | Bleu marine, rouge, or et ocre | Tissus nobles, insignes, métal précieux |
 | Violet, magie | Tissus sombres, magie de l'Oracle |
@@ -129,20 +148,32 @@ redessine avec `python docs/art/make_palette.py` après chaque modification.
 | Étoffes des Batraciens | Tissus bleu-gris-vert ternes : capes, gambisons, boucliers peints |
 | Bois et cuir usés | Hampes, boucliers, ceintures, brigandines, rouille |
 
+**Ajoutés pour la direction japonaise (T24)** : les couleurs vives des Batraciens.
+
+| Groupe | Usage |
+|---|---|
+| Jade (6) | Peau vert feuille |
+| Rainette (5) | Peau orange de rainette, laque vermillon des armures, tissus rouges |
+| Dendrobate (5) | Peau bleue de dendrobate, indigo des laçages et des tissus |
+| Jaune (4) | Peau jaune, ventres et gorges, motifs |
+| Tatouage (3) | Turquoise des tatouages, qui tranche sur la plupart des peaux |
+| Laque (4) | Laque noire des armures, avec son reflet froid |
+
 Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
 bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
 utilisent la seconde couleur de chaque paire) ou les garder. C'est à Gabriel de décider.
 
 **Les couleurs par peuple** :
 
-- **Batraciens** (décidé par Gabriel) : des peaux colorées et variées selon l'espèce de batracien ;
-  des fonds verdâtres, bleutés, gris, plutôt ternes, qui rappellent le marécage.
+- **Batraciens** (décidé par Gabriel) : des peaux vives et variées selon l'espèce de batracien ;
+  des tatouages qui tranchent sur la peau (Tatouage, ou une couleur vive complémentaire) ; des armures
+  de laque vermillon et noire aux laçages vifs ; l'or en petites touches. Les fonds restent verdâtres,
+  bleutés, gris, sourds, ceux du marécage : le personnage vif ressort sur le fond sourd.
 - **Oiseaux** (décidé par Gabriel) : un plumage noir et blanc ; le métal gris clair des armures ; l'or et
-  l'ocre pour les becs et les serres ; des tissus rouges qui drapent finement les armures, les serres et
-  les armes qu'elles tiennent.
+  l'ocre pour les becs et les serres ; des tissus rouges qui drapent finement les armures et les armes.
 - **Marécage (proposition)** : l'eau et la vase, les roseaux et la mousse, la brume.
-- Sur le plateau, le vert sauge d'un côté, le roux et l'acier de l'autre : on distingue les deux camps
-  d'un coup d'œil.
+- Sur le plateau, les couleurs vives des Batraciens d'un côté, le noir, le blanc, l'acier et le rouge
+  des Oiseaux de l'autre : on distingue les deux camps d'un coup d'œil.
 
 **Les couleurs de l'interface** reprennent les codes des gabarits :
 
@@ -174,13 +205,16 @@ utilisent la seconde couleur de chaque paire) ou les garder. C'est à Gabriel de
 
 ## 5. Règles de dessin
 
-Ce qui suit est observé sur les deux portraits, sauf mention contraire.
+**L'esprit des estampes et des tatouages japonais** (T24, proposition) : un contour franc et continu
+autour du personnage, de grands aplats de couleur, peu de tons, des motifs graphiques (vagues, nuages,
+laçages). C'est ce que le pixel art fait le mieux.
 
 - **Contour** : sombre, mais jamais noir pur (`#14141a`, `#0e0c16`). Par endroits, il prend la couleur
   sombre de la matière qu'il entoure (vert foncé autour de la peau, marine autour de l'habit).
 - **Lumière** : la lumière principale vient du haut à gauche. Une source locale est permise et éclaire
   ses alentours, comme l'orbe de l'Oracle.
-- **Ombrage** : 3 à 6 tons par matière, sans dégradé lisse. On évite l'ombrage « coussin », où l'ombre
+- **Ombrage** : 2 à 4 tons par matière, en aplats, sans dégradé lisse (T24, proposition : les premières
+  illustrations, à 6 tons calculés, paraissaient molles). On évite l'ombrage « coussin », où l'ombre
   suit simplement le contour.
 - **Anti-aliasing** : à la main seulement, avec des couleurs de la palette ; jamais de lissage
   automatique.
@@ -188,9 +222,9 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
   personnages.
 - **Lignes propres** : pas de pixels isolés, pas de marches irrégulières dans les courbes. Les bords
   droits suivent des pentes nettes (1:1, 2:1, 1:2).
-- **Les métaux** : le fer des Batraciens est terne (ombrage doux, quelques éclats, bosses et rayures) ;
-  l'acier des Oiseaux est gris clair, finement ciselé et poli (reflet du ciel en haut, du sol en bas,
-  ligne d'horizon nette, éclat).
+- **Les armures** : celles des Batraciens sont japonaises : plaques laquées (vermillon, noir, indigo) au
+  reflet franc, laçages de soie colorés, bords et rivets d'or. L'acier des Oiseaux est gris clair,
+  finement ciselé et poli (reflet du ciel en haut, du sol en bas, ligne d'horizon nette, éclat).
 
 ---
 
@@ -209,8 +243,9 @@ Ce qui suit est observé sur les deux portraits, sauf mention contraire.
 
 **Le reste de l'interface** :
 
-- **Un cadre de carte par peuple** (proposition) : bois et ocre avec un liseré sauge pour les
-  Batraciens, acier avec un liseré roux pour les Oiseaux.
+- **Un cadre de carte par peuple** : bois et ocre avec un liseré sauge pour les Batraciens ; pour les
+  Oiseaux, acier clair liseré de rouge (proposition). Le cadre brun-roux actuel des Oiseaux déplaît à
+  Gabriel : il est à refaire (T25).
 - **Un seul dos de carte**, le même pour toutes les cartes des deux peuples (décidé par Gabriel).
 - **Les icônes 8×8** (décidé par Gabriel) : une épée (attaque), un bouclier (défense), un cœur (PV), un
   œil (portée). La ressource est un rond orange clair, de la même couleur et de la même forme que la
@@ -304,17 +339,20 @@ les deux cartes.
 - **La vignette est redessinée**, jamais réduite automatiquement : réduire du pixel art le détruit. Elle
   se cadre serré sur la tête ou le buste.
 - **Le fond** : une scène simple, aux couleurs du terrain ou du peuple, sur laquelle la créature
-  ressort au premier plan. Batraciens (décidé par Gabriel) : un fond marécageux, avec des roches
-  blanches qui ressortent et de la mousse *(phrase à compléter par Gabriel)*. Oiseaux (décidé par
-  Gabriel) : des reliefs escarpés et montagneux, dans un clair-obscur marqué.
+  ressort au premier plan. Batraciens (décidé par Gabriel) : un fond marécageux aux couleurs sourdes,
+  avec des roches blanches qui ressortent et de la mousse ; Gabriel aime le marécage actuel du plateau.
+  Claude proposera des fonds dessinés à la manière des estampes (nuages en bandes, lignes d'eau
+  stylisées), sans le papier crème des références (proposition). Oiseaux (décidé par Gabriel) : des
+  reliefs escarpés et montagneux, dans un clair-obscur marqué.
 - **L'orientation est libre** : les deux camps n'ont pas à se faire face d'une carte à l'autre
   (décidé par Gabriel).
-- **Les huit illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
-  direction (Oiseaux roux et ardoise) et sont en dessous de la qualité voulue : elles seront refaites,
-  avec une méthode de création que Gabriel cherche (génération par IA, puis reprise à la main).
+- **Les illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
+  direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et sont en dessous de la qualité
+  voulue : elles seront refaites dans la direction de la section 1, en commençant par le portrait de
+  Tritus (T24).
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
-- **Les portraits des commandants** : 64×64, en buste, fond transparent, comme les deux existants. Sur la
+- **Les portraits des commandants** : 64×64, en buste, fond transparent. Sur la
   carte zoomée, le portrait est posé, centré et calé en bas, sur le fond de portrait du peuple (112×96,
   `data/images/interface/fond_portrait_<peuple>.png`). Chaque commandant a aussi une vignette 36×36
   redessinée, opaque, pour sa mini-carte.
@@ -323,8 +361,8 @@ les deux cartes.
   (colonne `id` des decks et des jetons). Les commandants : `data/images/portraits/<id>.png` pour le
   portrait 64×64 et `data/images/portraits/<id>_vignette.png` pour la vignette 36×36 de leur
   mini-carte ; l'id est celui de `data/commanders.csv`.
-- **Les scripts** : les illustrations de la nuit du 20 décembre 2026 sont dessinées par des scripts Python,
-  comme les portraits de Gabriel : un script par image dans `tools/art/` (mode d'emploi :
+- **Les scripts** : les illustrations et les portraits sont dessinés par des scripts Python, un
+  script par image dans `tools/art/` (mode d'emploi :
   `tools/art/README.md`). On régénère tout avec `python tools/art/build.py` et on vérifie avec
   `python tools/art/check.py`.
 
@@ -405,8 +443,10 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 - **Images** : `data/images/CREDITS.md` dit qui a fait quoi. Les illustrations générées par Claude (IA)
   avec les scripts de `tools/art/` y sont déclarées comme telles.
 - **Le ton** : décrit par Gabriel dans les sections 1 et 7 (peuples, tenues, fonds).
-- **Références visuelles** : des œuvres existantes (jeux, illustrateurs, planches) à regarder pour le
-  ton. *À choisir par Gabriel.*
+- **Références visuelles** : `docs/art/references/`, des planches d'ambiance choisies par Gabriel
+  (batraciens dans l'esprit des estampes et des tatouages japonais). Ce sont des œuvres d'autres
+  artistes : elles servent d'inspiration, on n'en recopie rien. Un fichier `.gdignore` empêche Godot de
+  les importer (elles ne partent pas avec le jeu).
 
 ---
 
@@ -428,8 +468,10 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 - ~~Quelle icône pour la ressource ?~~ Un rond orange clair, comme la case du coût (section 6).
 - Fusionner ou garder les deux paires de couleurs presque identiques (section 3) ?
 - ~~Faut-il que les deux camps se fassent face dans les illustrations ?~~ Non (Gabriel).
-- Les deux groupes de couleurs ajoutés (Étoffes, Bois) : à garder, ajuster ou remplacer ?
-- Les fonds des Batraciens : la phrase s'arrête après « de la mousse » (section 7).
-- La palette vient des deux portraits de Gabriel, faits pour le plaisir : faut-il en changer pour la
-  nouvelle direction (Oiseaux noir, blanc et rouge, peaux variées des Batraciens) ?
-- Quelles œuvres servent de références visuelles ?
+- Les deux groupes de couleurs ajoutés en T18b (Étoffes, Bois) : à garder, ajuster ou remplacer ?
+- ~~Les fonds des Batraciens : la phrase s'arrête après « de la mousse ».~~ Le marécage actuel plaît ;
+  Claude propose une version à la manière des estampes (section 7).
+- ~~Faut-il changer la palette pour la nouvelle direction ?~~ Oui : six groupes vifs ajoutés (T24).
+- ~~Quelles œuvres servent de références visuelles ?~~ `docs/art/references/` (section 10).
+- Les petits Oiseaux armés, de vrais oiseaux, tiennent-ils leurs armes dans leurs serres (section 1,
+  proposition) ?

@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import preview  # noqa: E402
+from PIL import Image  # noqa: E402
 from px import ROOT, Canvas  # noqa: E402
 
 CARDS_DIR = HERE / "cartes"
@@ -64,13 +65,16 @@ def build_one(card_id: str, kind: str, path: Path, previews: Path | None) -> lis
     n_main, n_small = len(main.colors()), len(small.colors())
     print(f"{card_id} : {kind} {n_main} couleurs, vignette {n_small} couleurs")
     if previews is not None:                  # d'abord les aperçus : on voit même une image refusée
-        write_previews(card_id, kind, people, main, small, previews)
+        before = out_dir / f"{card_id}.png"
+        old = Image.open(before).convert("RGBA") if before.exists() else None
+        write_previews(card_id, kind, people, main, small, previews, old)
     main.save(out_dir / f"{card_id}.png", *main_rule)
     small.save(out_dir / f"{card_id}_vignette.png", *VIGNETTE)
     return [(card_id, main), (f"{card_id} (vignette)", small)]
 
 
-def write_previews(card_id: str, kind: str, people: str, main: Canvas, small: Canvas, folder: Path) -> None:
+def write_previews(card_id: str, kind: str, people: str, main: Canvas, small: Canvas, folder: Path,
+                   before: Image.Image | None) -> None:
     big = main.to_image()
     vig = small.to_image()
     checker = kind == "portrait"
@@ -87,7 +91,7 @@ def write_previews(card_id: str, kind: str, people: str, main: Canvas, small: Ca
     sheet = preview.mockup(window, vig, preview.silhouette(small), people)
     preview.save(sheet, folder, f"{card_id}_maquette.png")
     shape = preview.silhouette(main)
-    preview.save(preview.comparison(big, vig, shape, checker), folder, f"{card_id}_comparaison.png")
+    preview.save(preview.comparison(big, vig, shape, checker, before), folder, f"{card_id}_comparaison.png")
 
 
 def main() -> int:

@@ -701,6 +701,48 @@ le plateau au centre, les décisions dans des fenêtres par-dessus.
 
 ---
 
+## T24 — Direction japonaise et Tritus en samouraï
+
+**Objectif** : la bible suit la direction que Gabriel a donnée le 21 décembre (Batraciens dans un Japon
+médiéval, références d'ambiance), et un premier portrait la met à l'épreuve.
+
+**Périmètre**
+- `docs/ART.md` : les réponses de Gabriel (sections 1, 3, 5, 6, 7, 10 et questions ouvertes) ; plus
+  aucune référence aux deux portraits de test de Gabriel.
+- Le portrait de test du général (`data/images/praedoria-art/portrait_crapaud_general.*`) est supprimé ;
+  celui de l'Oracle reste, tant qu'un meilleur ne le remplace pas.
+- La palette gagne les couleurs vives des Batraciens : Jade, Rainette, Dendrobate, Jaune, Tatouage,
+  Laque.
+- `docs/art/references/` : les planches d'ambiance de Gabriel, ignorées par Godot (`.gdignore`).
+- Le pilote : Tritus en samouraï, portrait 64×64 et vignette 36×36, dessinés en estampe (aplats,
+  contour franc, peu de tons).
+- Les outils de `tools/art/` : la planche de comparaison montre l'image d'avant au lieu du portrait de
+  Gabriel ; l'aperçu d'un portrait le pose sur le vrai fond de portrait du peuple.
+
+**Critères d'acceptation**
+- [ ] La bible ne cite plus les portraits de test comme référence et ne se contredit plus sur les
+  Batraciens et les Oiseaux.
+- [ ] Le portrait et la vignette de Tritus respectent les règles de livraison (`python tools/art/check.py`).
+- [ ] Le portrait de Tritus est à la hauteur du reste de l'écran (contrôle par Gabriel) ; sinon, on le
+  reprend avant de refaire les autres.
+
+---
+
+## T25 — Cadres des Oiseaux en acier et rouge
+
+**Objectif** : le cadre brun-roux des cartes des Oiseaux déplaît à Gabriel (21 décembre) ; il passe aux
+couleurs des Oiseaux de la bible : acier clair, liseré rouge, noir et blanc.
+
+**Périmètre**
+- Les cadres, cases et cartouches `_oiseaux` de `data/images/interface/` (scripts de
+  `tools/art/interface/`), et les fonds de portrait des Oiseaux s'il le faut.
+
+**Critères d'acceptation**
+- [ ] Plus aucun brun-roux sur les cartes des Oiseaux.
+- [ ] Les deux camps se distinguent toujours d'un coup d'œil sur le plateau (contrôle par Gabriel).
+
+---
+
 ## Ensuite, non découpé
 
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de

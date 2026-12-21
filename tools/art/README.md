@@ -1,8 +1,7 @@
 # Dessiner l'art de Praedoria avec `tools/art/`
 
-Les illustrations des cartes et les portraits sont dessinés **par des scripts Python** (Pillow), comme les
-deux portraits de Gabriel (`data/images/praedoria-art/*.py`) : on construit l'image pixel par pixel, à sa
-taille native, avec les seules couleurs de la palette. Rien n'est lissé, rien n'est réduit. La bible
+Les illustrations des cartes et les portraits sont dessinés **par des scripts Python** (Pillow) : on
+construit l'image pixel par pixel, à sa taille native, avec les seules couleurs de la palette. Rien n'est lissé, rien n'est réduit. La bible
 (`docs/ART.md`) fixe les règles ; ce dossier donne les outils et la méthode.
 
 ## Lancer
@@ -31,7 +30,7 @@ Pour chaque id, `--apercu` écrit :
 | `<id>_vignette_x8.png` | la vignette agrandie |
 | `<id>_silhouette.png`, `<id>_silhouette_illustration.png` | le sujet rempli d'une seule couleur |
 | `<id>_maquette.png` | la carte zoomée et la mini-carte ×3, puis les deux à la taille réelle |
-| `<id>_comparaison.png` | **le contrôle obligatoire** : le portrait de Gabriel ×4 à côté de l'image ×4, la vignette et la silhouette |
+| `<id>_comparaison.png` | **le contrôle obligatoire** : l'image livrée jusqu'ici (avant) ×4 à côté de la nouvelle ×4, la vignette et la silhouette |
 | `planche.png` | toutes les images construites, côte à côte |
 
 Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commiter les `.import` générés.
@@ -42,15 +41,16 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 |---|---|
 | `px.py` | La boîte à outils : palette, toile, formes, lumière, contour, nettoyage, export strict |
 | `kit.py` | Les briques communes : fonds (marais, ciel), yeux, acier, épaulière, ailes d'oiseau |
-| `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement |
+| `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement (le portrait d'un commandant, sur le vrai fond de portrait du peuple) |
 | `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
 | `cartes/<id>.py` | Une carte : `illustration()` 112×96 et `vignette()` 36×36 |
 | `portraits/<id>.py` | Un commandant : `portrait()` 64×64 et `vignette()` 36×36 |
 
-Les trois références : `portraits/general_batracien.py` (Tritus), `cartes/crapaud_buffle.py` (un
-Batracien dans le marais), `cartes/faucon_pelerin.py` (un Oiseau dans le ciel). Lisez-les avant de
-commencer : tout ce qui suit y est appliqué.
+La référence de la direction japonaise (T24) : `portraits/general_batracien.py` (Tritus en samouraï),
+dessiné en estampe : aplats, contour franc, un œil calculé, des motifs posés au pixel. Les autres scripts
+(`cartes/crapaud_buffle.py`, `cartes/faucon_pelerin.py`…) suivent l'ancienne direction et un ombrage
+calculé à six tons : leurs outils restent valables, leur style non.
 
 ## Les conventions
 
@@ -73,10 +73,11 @@ commencer : tout ce qui suit y est appliqué.
   ou recomposer à l'échelle native une tête déjà grande (le Faucon). Sur la mini-carte, Godot écrit le
   coût et les PV dans les coins du haut (cases de 10×10 à (1,1) et (29,1)) : rien d'important dans
   les 9 premiers pixels des deux coins du haut.
-- **Peuples** (art de cette nuit, `docs/ART.md`) : Batraciens = royaume des marais, fer terne et cuir,
-  tissus bleu-gris-vert ternes (`Étoffe`), bois usé (`Bois`), boucliers ronds, l'or en petites touches ;
-  Oiseaux = ordre de chevaliers conquérants, acier poli (`Acier`), roux pour l'héraldique et les plumets,
-  or et ocre pour les becs et les serres.
+- **Peuples** (`docs/ART.md`, section 1) : Batraciens = royaume des marais dans un Japon médiéval, peaux
+  vives (`Jade`, `Rainette`, `Dendrobate`, `Jaune`), tatouages (`Tatouage`, ou une couleur vive
+  complémentaire), armures de laque vermillon et noire (`Rainette`, `Laque`) aux laçages indigo
+  (`Dendrobate`), l'or en petites touches, sur des fonds sourds ; Oiseaux = plumage noir et blanc, acier
+  gris clair (`Acier`), tissus rouges, or et ocre pour les becs et les serres.
 
 ## La structure d'un script de carte
 
@@ -173,10 +174,30 @@ Jamais une recoloration d'une autre carte.
 
 ## Ce que les références ont appris
 
-**La barre : les portraits de Gabriel.** Avant de garder une image, ouvrir `<id>_comparaison.png`, noter
-ce qui est plus faible que son portrait (volume, visage, finition, silhouette), corriger, et recommencer
-au moins deux fois. Les trois premières pièces (Hoplite, Faucon, premier Tritus) ont été jugées plates
-et confuses ; les cinq suivantes ont été faites avec cette méthode.
+**La barre : le décor et l'interface du jeu**, que Gabriel aime ; les huit premières illustrations,
+non (trop molles : un ombrage calculé à six tons). Avant de garder une image, ouvrir
+`<id>_comparaison.png` et `<id>_maquette.png`, puis la voir dans le jeu (`tools/capture_ecran.gd`,
+`--etats=planche_cartes`) : noter ce qui est plus faible que le reste de l'écran (lecture, couleurs,
+finition, silhouette), corriger, recommencer.
+
+**Ce que le Tritus samouraï (T24) a appris**
+
+- **L'estampe** : de grands aplats, 2 à 4 tons par matière, un contour franc. Le volume vient d'une
+  grande forme éclairée (une ellipse en haut à gauche) et de quelques traits (crête, poches, bouche),
+  pas d'un ombrage calculé pixel par pixel.
+- **L'œil calculé** (`eye()`) : globe, paupière en pente (plus basse côté nez), iris orange éclairé par
+  en dessous, pupille horizontale, éclat. Le globe cerclé de noir faisait des lunettes : contour vert
+  sombre sous la paupière, noir seulement pour la ligne de la paupière.
+- **La crête osseuse** du crapaud au-dessus de l'œil, plus basse côté nez : c'est elle qui donne le
+  regard sévère.
+- **Les tatouages** se posent au pixel (une grille `sprite()`) : tracés avec `stroke()`, ils sortaient
+  troués ou en pointillés. Une spirale au bord du visage se lit comme un écouteur, un trait vers la
+  bouche comme une griffure, une flamme sur le front comme du sang : le trait rouge qui suit le bas de
+  l'œil et s'effile vers l'arrière (kumadori) se lit bien.
+- **Les rayures** (laçages, plaques) se calment : un laçage sur quatre pixels, dans une couleur proche
+  de la laque ; des laçages pleins font un code-barres.
+- **Une grande zone claire vole le regard** : la gorge vert citron passait avant les yeux ; elle est
+  redescendue d'un ton.
 
 **À faire**
 

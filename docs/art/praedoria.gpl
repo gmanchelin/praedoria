@@ -7,7 +7,7 @@ Columns: 11
  14  12  22	Contour 1
  20  20  26	Contour 2
  30  31  42	Contour 3
-# Groupe : Peau sauge (Tritus)
+# Groupe : Peau sauge
  36  46  36	Sauge 1
  62  76  58	Sauge 2
  90 106  82	Sauge 3
@@ -17,7 +17,7 @@ Columns: 11
 174 174 138	Sauge 7
 182 192 156	Sauge 8
 204 200 164	Sauge 9
-# Groupe : Peau grise (Oracle)
+# Groupe : Peau grise (l'Oracle)
  32  34  36	Peau grise 1
  54  58  58	Peau grise 2
  80  84  80	Peau grise 3
@@ -67,7 +67,7 @@ Columns: 11
 224 226 230	Gris 9
 240 244 248	Gris 10
 250 250 244	Gris 11
-# Groupe : Oiseaux : roux (proposée)
+# Groupe : Roux
  42  20  24	Roux 1
  78  32  24	Roux 2
 124  52  24	Roux 3
@@ -117,3 +117,36 @@ Columns: 11
 100  78  60	Bois 3
 132 106  76	Bois 4
 164 138  98	Bois 5
+# Groupe : Batraciens : peau vert feuille (T24)
+ 18  52  52	Jade 1
+ 26  90  60	Jade 2
+ 44 132  62	Jade 3
+ 90 172  64	Jade 4
+156 206  82	Jade 5
+216 232 132	Jade 6
+# Groupe : Batraciens : orange rainette et laque vermillon (T24)
+ 70  20  34	Rainette 1
+132  34  36	Rainette 2
+196  64  40	Rainette 3
+232 112  52	Rainette 4
+248 168  86	Rainette 5
+# Groupe : Batraciens : bleu dendrobate et indigo (T24)
+ 16  24  64	Dendrobate 1
+ 24  54 128	Dendrobate 2
+ 32 100 196	Dendrobate 3
+ 64 152 232	Dendrobate 4
+140 204 248	Dendrobate 5
+# Groupe : Batraciens : jaune (T24)
+112  72  20	Jaune 1
+184 132  28	Jaune 2
+236 192  40	Jaune 3
+252 232 112	Jaune 4
+# Groupe : Batraciens : tatouages (T24)
+ 12  92  98	Tatouage 1
+ 18 162 160	Tatouage 2
+108 230 210	Tatouage 3
+# Groupe : Batraciens : laque noire des armures (T24)
+ 24  20  30	Laque 1
+ 42  34  50	Laque 2
+ 64  52  74	Laque 3
+106  90 120	Laque 4
