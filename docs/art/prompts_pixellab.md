@@ -16,16 +16,18 @@ celle à coller ; la française dit la même chose.
   dans `docs/art/sources/`, nommé d'après l'id de la carte : `grenouille_sentinelle_pixellab.png`.
   Claude fait la reprise (`tools/art/README.md`, « Reprendre une image générée »).
 - **Avec un générateur gratuit** ([Perchance](https://perchance.org/ai-pixel-art-generator) ou un
-  autre) : ces générateurs imitent le pixel art sur une grande image (512×768 pour Perchance) au lieu
-  de poser de vrais pixels. Le début de chaque prompt est écrit pour eux : « pixel art on a 128×128
+  autre) : ces générateurs imitent le pixel art sur une grande image au lieu de poser de vrais pixels.
+  Sur Perchance, choisir le format **carré** (768×768) : ses faux pixels y font environ 6 px, ce qui redonne
+  exactement 128×128. Le début de chaque prompt est écrit pour eux : « pixel art on a 128×128
   grid, large clean pixels, flat colors, no gradients, no anti-aliasing ».
-  - Télécharger en **PNG** plutôt qu'en JPEG : le JPEG brouille les pixels. Format carré si le site le
-    propose.
+  - Perchance ne télécharge qu'en **JFIF** (un JPEG) : garder le fichier tel quel, sans le convertir ni
+    le réenregistrer (chaque enregistrement en JPEG brouille un peu plus les pixels). Claude nettoie la
+    compression. Si un autre site propose le PNG, le prendre.
   - Pour la vignette **36×36**, générer aussi un gros plan du visage du même personnage, en ajoutant à
     la fin du prompt : « Close-up portrait of the face, head only, same character. » Sur l'image en
     entier, la tête est trop grande pour tenir dans 36×36 sans être réduite.
-  - Déposer les fichiers dans `docs/art/sources/` : `<id>_perchance.png` et
-    `<id>_perchance_visage.png`. Claude les ramène à de vrais pixels (`tools/art/pixelise.py`, T35)
+  - Déposer les fichiers dans `docs/art/sources/` : `<id>_perchance.jfif` et
+    `<id>_perchance_visage.jfif`. Claude les ramène à de vrais pixels (`tools/art/pixelise.py`, T35)
     avant la reprise.
   - Les conditions d'usage commercial de Perchance ne sont pas claires : à vérifier avant une sortie.
 - **Ce que Claude ne peut pas rattraper** : une tête trop petite ou cachée, un personnage coupé, un fond
