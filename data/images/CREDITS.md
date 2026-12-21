@@ -33,14 +33,13 @@
 - Pour les refaire : `python tools/art/particules.py` (avec `--apercu DOSSIER` pour des aperçus ×8,
   hors du dépôt).
 
-## Cartes, commandants et originaux de Gabriel (T18b)
+## Cartes, commandants et originaux de Gabriel (T18b, T24)
 
 | Image | Auteur | Source | Licence |
 |---|---|---|---|
-| `praedoria-art/portrait_crapaud_general.png` (Tritus, uniforme Empire) | Gabriel Manchelin | dessiné par script : `praedoria-art/portrait_crapaud_general.py` | propriété du projet |
 | `praedoria-art/portrait_crapaud_oracle.png` (l'Oracle) | Gabriel Manchelin | dessiné par script : `praedoria-art/portrait_crapaud_oracle.py` | propriété du projet |
 | `gabarits/*` (gabarits et planches annotées) | Gabriel Manchelin | `gabarits/make_gabarits.py` | propriété du projet |
-| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png` (Tritus redessiné) | Claude (IA, Anthropic), d'après le visage du portrait de Gabriel | `tools/art/portraits/general_batracien.py` | propriété du projet |
+| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png` (Tritus en samouraï, T24, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/portraits/general_batracien.py` | propriété du projet |
 | `cartes/crapaud_buffle.png`, `cartes/crapaud_buffle_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crapaud_buffle.py` | propriété du projet |
 | `cartes/faucon_pelerin.png`, `cartes/faucon_pelerin_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/faucon_pelerin.py` | propriété du projet |
 | `portraits/pretresse_du_grand_etang.png`, `portraits/pretresse_du_grand_etang_vignette.png` (Litoria) | Claude (IA, Anthropic) | `tools/art/portraits/pretresse_du_grand_etang.py` | propriété du projet |

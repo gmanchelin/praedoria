@@ -126,7 +126,7 @@ def zoom_card(people: str, spell=False, portrait=False) -> Image.Image:
     card = frame(f"carte_zoom_{people}{suffix}.png").copy()
     if portrait:
         card.alpha_composite(load(f"fond_portrait_{people}.png"), (4, 20))
-        p = Image.open(ROOT / "data" / "images" / "praedoria-art" / "portrait_crapaud_general.png").convert("RGBA")
+        p = Image.open(ROOT / "data" / "images" / "portraits" / "general_batracien.png").convert("RGBA")
         card.alpha_composite(p, (4 + 24, 20 + 32))
     else:
         card.alpha_composite(dummy_illustration(people, 112, 96, 2), (4, 20))

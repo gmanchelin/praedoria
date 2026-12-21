@@ -136,11 +136,15 @@ def mini_card(vignette: Image.Image, people: str, cells: bool = True) -> Image.I
 
 
 def portrait_window(portrait: Image.Image, people: str) -> Image.Image:
-    """Fenêtre 112×96 d'un commandant : un fond de remplacement et le portrait centré, posé en bas."""
-    back = Image.new("RGBA", (112, 96), rgb("Étoffe 2" if people == "batraciens" else "Acier 2") + (255,))
-    draw = ImageDraw.Draw(back)
-    for y in range(0, 96, 2):
-        if y > 60:
+    """Fenêtre 112×96 d'un commandant : le fond de portrait du peuple (celui du jeu, s'il existe) et le
+    portrait centré, posé en bas."""
+    real = ROOT / "data" / "images" / "interface" / f"fond_portrait_{people}.png"
+    if real.exists():
+        back = Image.open(real).convert("RGBA")
+    else:
+        back = Image.new("RGBA", (112, 96), rgb("Étoffe 2" if people == "batraciens" else "Acier 2") + (255,))
+        draw = ImageDraw.Draw(back)
+        for y in range(62, 96, 2):
             draw.line((0, y, 111, y), fill=rgb("Étoffe 1" if people == "batraciens" else "Acier 1"))
     back.alpha_composite(portrait.convert("RGBA"), ((112 - portrait.width) // 2, 96 - portrait.height))
     return back
@@ -177,26 +181,24 @@ def save(img: Image.Image, folder: Path, name: str) -> Path:
     return path
 
 
-# ---------------------------------------------------------------------------- comparaison à la référence
-
-REFERENCE = ROOT / "data" / "images" / "praedoria-art" / "portrait_crapaud_general.png"
-
+# ---------------------------------------------------------------------------- comparaison avec l'image d'avant
 
 def comparison(main: Image.Image, vignette: Image.Image, shape: Image.Image, checker: bool,
-               k: int = 4) -> Image.Image:
-    """Planche de contrôle : le portrait de Gabriel (la barre à atteindre) et l'image à côté, tous deux
-    ×k, puis la vignette ×k et la silhouette. À regarder avant de garder une image."""
-    ref = upscale(flatten(Image.open(REFERENCE).convert("RGBA"), checker=True), k)
+               before: Image.Image | None, k: int = 4) -> Image.Image:
+    """Planche de contrôle : l'image livrée jusqu'ici (avant) et la nouvelle, toutes deux ×k, puis la
+    vignette ×k et la silhouette. À regarder avant de garder une image."""
     mine = upscale(flatten(main, checker=checker), k)
+    old = upscale(flatten(before, checker=checker), k) if before is not None else None
     vig = upscale(vignette, k)
     sil = upscale(shape, k)
     pad, f = 12, font(14)
-    w = pad + ref.width + pad + mine.width + pad + max(vig.width, sil.width) + pad
-    h = pad + 20 + max(ref.height, mine.height, vig.height + 20 + sil.height) + pad
+    panels = ([("avant", old)] if old is not None else []) + [("image", mine)]
+    w = pad + sum(im.width + pad for _, im in panels) + max(vig.width, sil.width) + pad
+    h = pad + 20 + max(mine.height, vig.height + 20 + sil.height) + pad
     sheet = Image.new("RGB", (w, h), BACKDROP)
     draw = ImageDraw.Draw(sheet)
     x = pad
-    for label, im in (("référence (Gabriel)", ref), ("image", mine)):
+    for label, im in panels:
         draw.text((x, pad), label, fill=TEXT, font=f)
         sheet.paste(im, (x, pad + 20))
         x += im.width + pad
