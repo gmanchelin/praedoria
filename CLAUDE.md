@@ -229,7 +229,8 @@ Le son (T16). Le moteur n'en sait rien : tout est dans `src/ui/`.
 - **Les réglages** (`audio_settings.gd`, `AudioSettings`) : les volumes Musique et Effets (0 à 10),
   réglés dans le menu Échap (`volume_controls.gd`), appliqués aussitôt et gardés dans
   `user://reglages.cfg` ; et toutes les constantes du mixage : volume propre de chaque son, variation de
-  hauteur, plafond de voix par son, intervalle minimal du survol.
+  hauteur, plafond de voix par son, intervalle minimal du survol et de la pioche, rafales qui
+  s'adoucissent (T28 : la donne de départ fait quatre sons de pioche de plus en plus doux, pas dix).
 - **Ajouter un son** : déposer le fichier dans `data/audio/sfx/` (ou `data/audio/` pour une musique),
   lancer l'import, le créditer dans `data/audio/CREDITS.md` (source, auteur, licence), l'ajouter à
   `SoundTable.Sound` et `FILE_NAMES`, puis le relier à son moment dans `MOMENT_SOUNDS`. Une musique de

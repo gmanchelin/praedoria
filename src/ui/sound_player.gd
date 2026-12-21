@@ -7,14 +7,17 @@ extends Node
 ## Deux bus (default_bus_layout.tres) : Musique (une musique ou un jingle à la fois, le suivant coupe
 ## le précédent) et Effets (une réserve fixe de lecteurs, créée une fois pour toutes : les effets se
 ## superposent, un même effet au plus AudioSettings.MAX_VOICES_PER_SOUND fois). Leurs volumes se
-## règlent séparément (AudioSettings), s'appliquent aussitôt et sont gardés d'une partie à l'autre.
+## règlent séparément (AudioSettings), s'appliquent aussitôt et sont gardés d'une partie à l'autre. Un
+## effet en rafale (la pioche de la donne, T28) part au plus tous les AudioSettings.MIN_INTERVALS_MS, et
+## de plus en plus doux (AudioSettings.BURST_*).
 ##
 ## Les boutons pressés sous le nœud surveillé (watch_buttons) font le son du bouton, ceux créés plus
 ## tard compris. Le survol d'une carte (play_hover) et les musiques viennent de l'écran.
 ##
-## `played` garde, dans l'ordre, les sons effectivement lancés, et sound_started les annonce : les tests
-## les examinent au lieu d'écouter (sans carte son, ils tournent avec le pilote audio factice). Avec
-## l'argument AudioSettings.TRACE_ARGUMENT, chaque moment et chaque son s'écrivent dans la console.
+## `played` garde, dans l'ordre, les sons effectivement lancés, et sound_started les annonce (avec
+## last_volume_db, le volume de chacun) : les tests les examinent au lieu d'écouter (sans carte son, ils
+## tournent avec le pilote audio factice). Avec l'argument AudioSettings.TRACE_ARGUMENT, chaque moment et
+## chaque son (et son volume propre) s'écrivent dans la console.
 
 ## Un son vient de partir. `source` : ce qui l'a déclenché (le nom du moment d'animation, ou
 ## BUTTON_SOURCE, HOVER_SOURCE, SCREEN_SOURCE).
@@ -52,6 +55,12 @@ var _voice_starts: Array[int] = []
 var _starts: int = 0
 var _music_sound: int = SoundTable.NO_SOUND
 var _last_start_ms: Dictionary[SoundTable.Sound, int] = {}
+## Les rafales (AudioSettings.BURST_GAP_MS) : pour chaque effet qui s'y adoucit, l'heure de sa dernière
+## demande (lancée ou non), et le nombre de fois qu'il est parti depuis le début de sa rafale.
+var _burst_last_ms: Dictionary[SoundTable.Sound, int] = {}
+var _burst_starts: Dictionary[SoundTable.Sound, int] = {}
+## Le volume propre (en dB) de chaque son à son dernier départ.
+var _last_volume_db: Dictionary[SoundTable.Sound, float] = {}
 var _watched_root: Node = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -104,12 +113,14 @@ func play_hover(view: Control) -> bool:
 
 
 ## Joue ce son. Renvoie faux s'il n'a pas été lancé : son fichier manque, ou le même effet vient de
-## partir (AudioSettings.MIN_INTERVALS_MS). `detail` ne sert qu'à la trace.
+## partir (AudioSettings.MIN_INTERVALS_MS). Dans une rafale, il part plus doux (AudioSettings.BURST_*).
+## `detail` ne sert qu'à la trace.
 func play(sound: SoundTable.Sound, source: StringName = SCREEN_SOURCE, detail: String = "") -> bool:
 	if SoundTable.is_music(sound):
 		return play_music(sound, source, detail)
 	var shown_source: String = detail if detail != "" else String(source)
 	var now: int = clock.call()
+	var rank: int = _burst_rank(sound, now)
 	if _too_soon(sound, now):
 		_trace(shown_source, "%s (trop tôt)" % SoundTable.file_name(sound))
 		return false
@@ -119,15 +130,18 @@ func play(sound: SoundTable.Sound, source: StringName = SCREEN_SOURCE, detail: S
 		return false
 	var voice: int = _voice_for(sound)
 	var player: AudioStreamPlayer = _effect_players[voice]
+	var volume_db: float = AudioSettings.burst_volume_db(sound, rank)
 	player.stream = stream
-	player.volume_db = AudioSettings.sound_volume_db(sound)
+	player.volume_db = volume_db
 	player.pitch_scale = _pitch_scale(sound)
 	player.play()
 	_voice_sounds[voice] = sound
 	_starts += 1
 	_voice_starts[voice] = _starts
 	_last_start_ms[sound] = now
-	_note_played(sound, source, shown_source)
+	if _burst_starts.has(sound):
+		_burst_starts[sound] += 1
+	_note_played(sound, source, shown_source, volume_db)
 	return true
 
 
@@ -143,11 +157,12 @@ func play_music(sound: SoundTable.Sound, source: StringName = SCREEN_SOURCE, det
 		stop_music()
 		_trace(shown_source, "%s (fichier manquant : muet)" % SoundTable.file_name(sound))
 		return false
+	var volume_db: float = AudioSettings.sound_volume_db(sound)
 	_music_player.stream = stream
-	_music_player.volume_db = AudioSettings.sound_volume_db(sound)
+	_music_player.volume_db = volume_db
 	_music_player.play()
 	_music_sound = sound
-	_note_played(sound, source, shown_source)
+	_note_played(sound, source, shown_source, volume_db)
 	return true
 
 
@@ -163,6 +178,12 @@ func current_music() -> int:
 
 func is_music_playing() -> bool:
 	return _music_player.playing
+
+
+## Le volume propre de ce son à son dernier départ, en dB (AudioSettings : son volume, adouci dans une
+## rafale) ; 0 s'il n'est jamais parti. À lire quand sound_started l'annonce.
+func last_volume_db(sound: SoundTable.Sound) -> float:
+	return _last_volume_db.get(sound, 0.0)
 
 
 ## Les lecteurs d'effets qui jouent ce son en ce moment.
@@ -285,12 +306,34 @@ func _too_soon(sound: SoundTable.Sound, now: int) -> bool:
 	return now - _last_start_ms[sound] < AudioSettings.MIN_INTERVALS_MS[sound]
 
 
-func _note_played(sound: SoundTable.Sound, source: StringName, shown_source: String) -> void:
+## Une demande de ce son, à cette heure : son rang dans sa rafale (le nombre de fois qu'il est déjà parti
+## depuis qu'elle a commencé), 0 s'il ne s'adoucit pas en rafale ou si la demande en ouvre une nouvelle
+## (la précédente date de plus de BURST_GAP_MS). Chaque demande prolonge la rafale, même celle qui ne
+## partira pas (trop tôt).
+func _burst_rank(sound: SoundTable.Sound, now: int) -> int:
+	if not AudioSettings.softens_in_bursts(sound):
+		return 0
+	var continues: bool = _burst_last_ms.has(sound) and now - _burst_last_ms[sound] <= AudioSettings.BURST_GAP_MS[sound]
+	_burst_last_ms[sound] = now
+	if not continues:
+		_burst_starts[sound] = 0
+	return _burst_starts[sound]
+
+
+func _note_played(sound: SoundTable.Sound, source: StringName, shown_source: String, volume_db: float) -> void:
 	played.append(sound)
 	if played.size() > MAX_PLAYED_ENTRIES:
 		played.remove_at(0)
-	_trace(shown_source, SoundTable.file_name(sound))
+	_last_volume_db[sound] = volume_db
+	_trace(shown_source, _traced_name(sound, volume_db))
 	sound_started.emit(sound, source)
+
+
+## Le son pour la trace : son fichier, et son volume propre s'il en a un.
+static func _traced_name(sound: SoundTable.Sound, volume_db: float) -> String:
+	if is_zero_approx(volume_db):
+		return SoundTable.file_name(sound)
+	return "%s (%+.0f dB)" % [SoundTable.file_name(sound), volume_db]
 
 
 ## Une ligne de la trace : l'heure, ce qui a déclenché, ce qui sonne.

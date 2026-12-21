@@ -29,6 +29,12 @@ const DAMAGE_KINDS: Dictionary[MatchEvents.DamageKind, String] = {
 	MatchEvents.DamageKind.POISON: "poison",
 	MatchEvents.DamageKind.COST: "coût",
 }
+## La phrase de la victoire, la même dans le journal et dans la fenêtre de fin (T28) : « Victoire du
+## Peuple du Grand-Étang ! ». Devant le nom d'un peuple, « de le Peuple » se contracte en « du Peuple ».
+const VICTORY_TEXT: String = "Victoire %s !"
+const PEOPLE_WORD: String = "Peuple "
+const OF_THE_PEOPLE: String = "du "
+const OF: String = "de "
 
 var lines: Array[String] = []
 var _game: Match
@@ -228,9 +234,20 @@ func _on_objective_progressed(player_index: int, counter: int, threshold: int) -
 
 func _on_match_ended(outcome: MatchState.Outcome, winner_index: int) -> void:
 	if outcome == MatchState.Outcome.VICTORY:
-		_add("Victoire de %s !" % _names[winner_index])
+		_add(victory_text(_names[winner_index]))
 	else:
 		_add("Match nul.")
+
+
+## La victoire de ce peuple : « Victoire du Peuple des Prédateurs Aériens ! ».
+static func victory_text(people: String) -> String:
+	return VICTORY_TEXT % of_people(people)
+
+
+## « de » devant le nom d'un peuple : « du Peuple du Grand-Étang » ; un nom sans « Peuple » (les
+## tests) le garde tel quel : « de Grand-Étang ».
+static func of_people(people: String) -> String:
+	return (OF_THE_PEOPLE if people.begins_with(PEOPLE_WORD) else OF) + people
 
 
 static func _place(line: Board.Line, slot: int) -> String:

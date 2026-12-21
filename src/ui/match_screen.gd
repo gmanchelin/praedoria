@@ -690,6 +690,11 @@ func end_title_text() -> String:
 	return _end_title.text
 
 
+## La phrase de la fenêtre de fin, sous son titre.
+func end_text() -> String:
+	return _end_label.text
+
+
 ## Le texte de l'élément survolé, dans le panneau de droite.
 func details_text() -> String:
 	return _side_panel.details_text()
@@ -1327,8 +1332,8 @@ func _update_panels() -> void:
 		_token_panel.close()
 		_deck_order_panel.close()
 		if state.outcome == MatchState.Outcome.VICTORY:
-			var side: ScenarioSide = _factory.scenario.sides[state.winner_index]
-			_end_label.text = "Victoire : %s (%s) !" % [side.allegiance, side.people]
+			# T28 : la même phrase que le journal, à un joueur comme à deux.
+			_end_label.text = MatchLog.victory_text(_names[state.winner_index])
 			var lost: bool = ai != null and state.winner_index == ai_player_index
 			_end_title.text = DEFEAT_TITLE if lost else VICTORY_TITLE
 		else:

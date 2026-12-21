@@ -65,6 +65,12 @@ const FRAME_KINDS: Dictionary[String, ScreenLayout.CardKind] = {
 ## Les groupes brun-roux de la palette (un morceau du titre de leur ligne « # Groupe : ») : le roux, le bois
 ## et le cuir, les peaux brune et orange des crapauds. Aucun ne va sur les cartes des Oiseaux (T25).
 const RUSSET_GROUPS: Array[String] = ["Roux", "bois et cuir", "peau brune", "peau orange"]
+## T28 : les teintes, en degrés, d'un violet (Magie 2 : 263°, Violet 4 : 252°, Laque 4 : 272°) et d'un vert
+## (Roseau 4 : 61°, PV 2 : 126°) ; une couleur compte si sa saturation et sa clarté atteignent VIVID_MIN.
+const VIOLET_HUES: Vector2 = Vector2(240.0, 330.0)
+const GREEN_HUES: Vector2 = Vector2(55.0, 170.0)
+const VIVID_MIN: float = 0.2
+const FULL_TURN_DEGREES: float = 360.0
 
 
 func before_each() -> void:
@@ -199,6 +205,41 @@ func test_the_status_sheets_hold_every_frame_of_their_cycle() -> void:
 			previous = marker
 	assert_true(AnimationSettings.STATUS_CYCLES.has(CardFace.POISON_ICON), "le poison s'anime")
 	assert_true(AnimationSettings.STATUS_CYCLES.has(CardFace.HEMORRHAGE_ICON), "l'hémorragie s'anime")
+
+
+## Critère T28 : le poison est vert partout, comme son icône et ses bulles de particules. Aucun pixel
+## violet dans son icône (mini-carte), dans chaque image de son marqueur animé (carte zoomée), dans ses
+## bulles, ni dans leurs images provisoires ; chacune a du vert. L'éclair et le chiffre du poison ne sont
+## pas violets non plus.
+func test_the_poison_is_green_everywhere() -> void:
+	var images: Dictionary[String, Image] = {
+		"interface/icones/poison.png": _load_png("interface/icones/poison.png"),
+		"interface/statuts/poison.png": _load_png("interface/statuts/poison.png"),
+		ParticleSettings.SHEETS_FOLDER + ParticleSettings.BUBBLE_SHEET: _load_png(ParticleSettings.SHEETS_FOLDER + ParticleSettings.BUBBLE_SHEET),
+		"icône provisoire": PlaceholderArt.icon(CardFace.POISON_ICON),
+		"marqueur provisoire": PlaceholderArt.status_sheet(CardFace.POISON_ICON, ImageLibrary.STATUS_FRAMES[CardFace.POISON_ICON]),
+	}
+	for image_name: String in images:
+		var image: Image = images[image_name]
+		assert_not_null(image, image_name)
+		if image == null:
+			continue
+		var violet: Array[Vector2i] = []
+		var green: int = 0
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				var color: Color = image.get_pixel(x, y)
+				if color.a == 0.0:
+					continue
+				if _is_violet(color):
+					violet.append(Vector2i(x, y))
+				elif _is_green(color):
+					green += 1
+		assert_eq(violet, [] as Array[Vector2i], "%s : aucun pixel violet" % image_name)
+		assert_gt(green, 0, "%s : du vert" % image_name)
+	for color: Color in [AnimationSettings.POISON_COLOR, AnimationSettings.POISON_TEXT_COLOR]:
+		assert_false(_is_violet(color), "la teinte du poison %s" % color)
+		assert_true(_is_green(color), "la teinte du poison %s" % color)
 
 
 ## Les illustrations (grande et vignette) de chaque carte des deux decks et du jeton, les portraits
@@ -445,6 +486,25 @@ static func _png_files(folder: String) -> Array[String]:
 	for subfolder: String in DirAccess.get_directories_at(directory):
 		found.append_array(_png_files(folder.path_join(subfolder)))
 	return found
+
+
+## Un violet (la Magie, le Violet de la palette) : une teinte entre le bleu-violet et le magenta, assez
+## saturée et claire pour se voir ; les contours presque noirs et les gris n'en sont pas.
+static func _is_violet(color: Color) -> bool:
+	return _hue_degrees(color) >= VIOLET_HUES.x and _hue_degrees(color) <= VIOLET_HUES.y and _is_vivid(color)
+
+
+## Un vert, du vert-jaune des roseaux au vert d'eau.
+static func _is_green(color: Color) -> bool:
+	return _hue_degrees(color) >= GREEN_HUES.x and _hue_degrees(color) <= GREEN_HUES.y and _is_vivid(color)
+
+
+static func _is_vivid(color: Color) -> bool:
+	return color.s >= VIVID_MIN and color.v >= VIVID_MIN
+
+
+static func _hue_degrees(color: Color) -> float:
+	return color.h * FULL_TURN_DEGREES
 
 
 ## Le PNG lui-même (pas sa version importée par Godot), ou null.

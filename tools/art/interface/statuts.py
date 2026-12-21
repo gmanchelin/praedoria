@@ -1,8 +1,10 @@
 """Les marqueurs de statut de la carte zoomée (T21, bible section 6) : 16x16, plus grands que les icônes
 8x8 de la mini-carte, pour ressortir d'un coup d'œil sur la carte du panneau de droite.
 
-- Poison : un crâne d'os dans un cercle vert ; des bulles de poison violettes remontent du bas du cercle,
-  traversent le crâne (on les voit dans son nez) et ressortent par ses yeux.
+- Poison : un crâne d'os dans un cercle vert ; des bulles de poison vertes remontent du bas du cercle,
+  traversent le crâne (on les voit dans son nez) et ressortent par ses yeux. Vertes comme son icône et
+  ses bulles de particules (T28 : elles étaient violettes) : vert acide sur le vert sombre du cercle, vert
+  profond dans le blanc de l'os, pour ressortir sur l'un comme sur l'autre.
 - Hémorragie : une goutte de sang dans un cercle noir ; le sang goutte sous sa pointe arrondie.
 - Vol : une aile blanche sur un rond bleu ciel. Engagée : un sablier d'or sur un rond d'acier.
 
@@ -77,9 +79,10 @@ SKULL_X, SKULL_Y = 3, 2
 EYES = ((2, 3), (3, 3), (2, 4), (3, 4), (6, 3), (7, 3), (6, 4), (7, 4))
 NOSE = ((4, 6), (5, 6))
 POISON_KEYS = {"w": "gris_10", "s": "gris_7", "k": "contour_1", "n": "contour_1", "t": "gris_5"}
-BUBBLE = "magie_2"
-BUBBLE_DARK = "magie_1"
-BUBBLE_SHINE = "gris_11"
+# Une bulle : b son corps, a son reflet (en haut à gauche), c son ombre (en bas à droite). Sur le cercle
+# vert sombre (pv_2), un vert acide qui s'en détache ; dans l'os blanc, un vert profond.
+DISC_BUBBLE = {"b": "jade_5", "a": "jade_6", "c": "pv_3"}
+BONE_BUBBLE = {"b": "pv_2", "a": "pv_3", "c": "pv_1"}
 
 
 def _poison_base() -> Canvas:
@@ -88,42 +91,45 @@ def _poison_base() -> Canvas:
     return c
 
 
-def _bubble(c: Canvas, x: int, y: int, big: bool) -> None:
-    """Une bulle violette : 3x3 ronde (éclat en haut à gauche, ombre en bas à droite), ou 2x2."""
+def _bubble(c: Canvas, x: int, y: int, big: bool, keys: dict[str, str]) -> None:
+    """Une bulle verte : 3x3 ronde (reflet en haut à gauche, ombre en bas à droite), ou 2x2."""
     if big:
-        c.sprite(x, y, [".b.", "bab", ".bc"], {"a": BUBBLE_SHINE, "b": BUBBLE, "c": BUBBLE_DARK})
+        c.sprite(x, y, [".b.", "bab", ".bc"], keys)
     else:
-        c.sprite(x, y, ["ab", "bc"], {"a": BUBBLE_SHINE, "b": BUBBLE, "c": BUBBLE_DARK})
+        c.sprite(x, y, ["ab", "bc"], keys)
+
+
+def _green_nose(c: Canvas) -> None:
+    """Le nez s'emplit de vert : la bulle passe dedans."""
+    c.put(SKULL_X + NOSE[0][0], SKULL_Y + NOSE[0][1], BONE_BUBBLE["a"])
+    c.put(SKULL_X + NOSE[1][0], SKULL_Y + NOSE[1][1], BONE_BUBBLE["b"])
 
 
 def poison_frames() -> list[Canvas]:
     frames = []
     # 0 : le repos. Une bulle monte du bas du cercle, sous la mâchoire.
     c = _poison_base()
-    _bubble(c, 7, 12, True)
+    _bubble(c, 7, 12, True, DISC_BUBBLE)
     frames.append(c)
-    # 1 : la bulle traverse le crâne (son nez s'emplit de violet) ; une autre naît au fond du cercle.
+    # 1 : la bulle traverse le crâne (son nez s'emplit de vert) ; une autre naît au fond du cercle.
     c = _poison_base()
-    for (x, y) in NOSE:
-        c.put(SKULL_X + x, SKULL_Y + y, BUBBLE)
-    c.put(SKULL_X + 5, SKULL_Y + 6, BUBBLE_DARK)
-    _bubble(c, 9, 12, False)
+    _green_nose(c)
+    _bubble(c, 9, 12, False, DISC_BUBBLE)
     frames.append(c)
-    # 2 : elle ressort par les yeux (les orbites violettes) ; la seconde passe dans le nez.
+    # 2 : elle ressort par les yeux (les orbites vertes) ; la seconde passe dans le nez.
     c = _poison_base()
     for (x, y) in EYES:
-        c.put(SKULL_X + x, SKULL_Y + y, BUBBLE)
+        c.put(SKULL_X + x, SKULL_Y + y, BONE_BUBBLE["b"])
     for (x, y) in ((2, 3), (6, 3)):
-        c.put(SKULL_X + x, SKULL_Y + y, BUBBLE_SHINE)
+        c.put(SKULL_X + x, SKULL_Y + y, BONE_BUBBLE["a"])
     for (x, y) in ((3, 4), (7, 4)):
-        c.put(SKULL_X + x, SKULL_Y + y, BUBBLE_DARK)
-    for (x, y) in NOSE:
-        c.put(SKULL_X + x, SKULL_Y + y, BUBBLE)
+        c.put(SKULL_X + x, SKULL_Y + y, BONE_BUBBLE["c"])
+    _green_nose(c)
     frames.append(c)
     # 3 : sorties des yeux, deux bulles montent devant le front, vers le haut du cercle.
     c = _poison_base()
-    _bubble(c, SKULL_X + 1, SKULL_Y + 0, True)
-    _bubble(c, SKULL_X + 6, SKULL_Y + 0, False)
+    _bubble(c, SKULL_X + 1, SKULL_Y + 0, True, BONE_BUBBLE)
+    _bubble(c, SKULL_X + 6, SKULL_Y + 0, False, BONE_BUBBLE)
     frames.append(c)
     return frames
 

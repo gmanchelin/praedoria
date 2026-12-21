@@ -287,8 +287,9 @@ laçages). C'est ce que le pixel art fait le mieux.
   case du coût des cartes. Il faut aussi une icône pour Vol.
 - **Les statuts** (décidé par Gabriel) : un crâne pour le poison, dans un cercle vert ; une goutte de
   sang pour l'hémorragie, dans un cercle noir. Ils doivent ressortir sur la carte zoomée, quitte à les
-  animer légèrement : le sang qui goutte ; des bulles de poison violettes qui remontent, passent dans
-  le crâne et ressortent par ses yeux.
+  animer légèrement : le sang qui goutte ; des bulles de poison qui remontent, passent dans le crâne et
+  ressortent par ses yeux. Le poison est vert partout (décidé par Gabriel, T28) : ses bulles, d'abord
+  violettes, sont vertes comme son icône et ses particules.
 - **Les compteurs 12×12** : un nénuphar pour la Paix ; pour la Conquête, une serre à trois griffes (deux
   côte à côte, une en dessous) ou une double griffure. La première serre de T18a ressemblait à un ver
   de terre (Gabriel).
@@ -343,11 +344,12 @@ les deux cartes.
   dans son cercle noir, l'aile du Vol dans un cercle bleu, le sablier d'une carte engagée dans un cercle
   d'acier. Le poison et l'hémorragie s'animent, 4 images dessinées d'avance, posées au pixel près, un pas
   toutes les 0,125 s (`AnimationSettings.STATUS_TICK_SECONDS`, les cycles dans `STATUS_CYCLES`) : les
-  bulles violettes montent sous la mâchoire, passent par le nez, ressortent par les yeux et s'envolent
-  au-dessus du crâne (1 s par tour) ; la goutte reste au repos, puis une perle de sang gonfle, tombe et
-  s'écrase (1,25 s par tour). Le temps suit l'échelle de la file d'animations : à l'échelle 0 (les
-  tests, les captures), les marqueurs restent sur leur première image ; la carte ne compte le temps que
-  si elle montre un statut animé, et ne se redessine que quand une image change.
+  bulles vertes (T28 : vert acide `Jade 5` sur le cercle, vert profond `PV 2` dans l'os) montent sous la
+  mâchoire, passent par le nez, ressortent par les yeux et s'envolent au-dessus du crâne (1 s par
+  tour) ; la goutte reste au repos, puis une perle de sang gonfle, tombe et s'écrase (1,25 s par tour).
+  Le temps suit l'échelle de la file d'animations : à l'échelle 0 (les tests, les captures), les
+  marqueurs restent sur leur première image ; la carte ne compte le temps que si elle montre un statut
+  animé, et ne se redessine que quand une image change.
 - Une carte engagée a son illustration assombrie. Sur le plateau, la mini-carte engagée (et le
   commandant engagé) est couchée, tournée de 90° dans le sens horaire autour du centre de son
   emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa voisine (T20) ; ses cases et
