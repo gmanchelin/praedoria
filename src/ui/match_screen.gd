@@ -61,6 +61,13 @@ extends Control
 ##
 ## Chaque partie écrit son journal dans un fichier (MatchLogFile), dans log_directory : on peut la
 ## relire après coup pour retrouver une situation de jeu non voulue.
+##
+## L'écran titre (T31, TitleScreen) : le jeu lancé sans option s'ouvre sur lui, avec la musique
+## d'avant-combat, qui continue sur l'avant-combat. « Nouvelle partie » mène à l'avant-combat contre l'IA,
+## « À deux joueurs » lance aussitôt une partie à deux, chacun sous la transition de T19 ; « Réglages »
+## ouvre les volumes et le plein écran ; « Quitter » ferme le jeu. Une option de la ligne de commande
+## (--deux-joueurs, --seed=…) saute l'écran titre, comme les tests et les outils, qui posent l'écran
+## eux-mêmes hors de la scène principale (opens_on_title le demande). Le menu (Échap) y ramène.
 
 ## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
 signal action_performed(action: MatchAction, result: ActionResult)
@@ -124,7 +131,9 @@ const CHOICE_TEXT_MARGIN: int = 8
 const CHOICE_SCROLLBAR_ROOM: int = 5
 const CHOICE_LIST_MAX_HEIGHT: int = 200
 const MENU_TITLE: String = "Menu"
-const MENU_ITEMS: Array[String] = ["Reprendre", "Nouvelle partie", "Plein écran ou fenêtre (F11)", "Quitter le jeu"]
+const MENU_ITEMS: Array[String] = [
+	"Reprendre", "Nouvelle partie", "Écran titre", "Plein écran ou fenêtre (F11)", "Quitter le jeu",
+]
 const MENU_BUTTON_SIZE: Vector2i = Vector2i(150, 18)
 ## Rejouer une partie : godot --path . -- --seed=1234
 const SEED_ARGUMENT: String = "--seed="
@@ -183,6 +192,12 @@ var animation_time_scale: float = AnimationSettings.TIME_SCALE
 ## Le fichier des réglages (volumes) ; vide, aucun n'est lu ni écrit (les tests). À choisir avant que
 ## l'écran n'entre dans l'arbre.
 var settings_path: String = AudioSettings.DEFAULT_PATH
+## L'écran s'ouvre sur l'écran titre (T31). Le jeu lancé sans option le fait de lui-même
+## (launches_on_title) ; les tests et les outils, qui posent l'écran eux-mêmes, le demandent ici, avant
+## que l'écran n'entre dans l'arbre. Sinon, l'écran s'ouvre sur une partie.
+var opens_on_title: bool = false
+## Ferme le jeu (le menu, l'écran titre). Un test le remplace : il fermerait la suite de tests.
+var quit_game: Callable = _quit
 
 var _factory: MatchFactory = MatchFactory.new()
 ## Les textes des races, des traits et des allégeances, rechargés à chaque match avec data/.
@@ -243,10 +258,14 @@ var _deck_order_panel: DeckOrderPanel
 ## L'écran d'avant-combat, et la configuration du match qu'il présente avant de le lancer.
 var _pre_combat: PreCombatScreen
 var _setup: MatchSetup = null
+## L'écran titre (T31), et le joueur que joue l'IA quand on y choisit « Nouvelle partie » (celui choisi
+## avant l'entrée dans l'arbre ; à deux joueurs, les Oiseaux).
+var _title: TitleScreen
+var _solo_ai_index: int = TOP_PLAYER
 var _end_panel: ModalPanel
 var _end_title: Label
 var _end_label: Label
-## Le menu (Échap) : reprendre, nouvelle partie, plein écran, les volumes, quitter.
+## Le menu (Échap) : reprendre, nouvelle partie, l'écran titre, plein écran, les volumes, quitter.
 var _menu_panel: ModalPanel
 var _volume_controls: VolumeControls
 ## La question « Que voulez-vous faire ? », quand les éléments cliqués désignent plusieurs actions.
@@ -276,10 +295,16 @@ var _transition: ScreenTransition
 
 
 func _ready() -> void:
-	if OS.get_cmdline_user_args().has(TWO_PLAYERS_ARGUMENT):
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	if arguments.has(TWO_PLAYERS_ARGUMENT):
 		ai_player_index = NO_AI
+	if ai_player_index != NO_AI:
+		_solo_ai_index = ai_player_index
 	_build_layout()
-	start_new_match(_initial_seed())
+	if opens_on_title or launches_on_title(get_tree().current_scene == self, arguments):
+		open_title()
+	else:
+		start_new_match(_initial_seed())
 
 
 ## Le jeu se ferme, ou l'écran quitte l'arbre : le fichier du journal se ferme avec lui.
@@ -287,16 +312,64 @@ func _exit_tree() -> void:
 	_close_log_file()
 
 
+## Le jeu s'ouvre-t-il sur l'écran titre ? Oui quand l'écran est la scène principale (le jeu lancé
+## normalement), sauf si la ligne de commande demande une partie (--deux-joueurs, --seed=…) : elle
+## commence aussitôt.
+static func launches_on_title(is_main_scene: bool, arguments: PackedStringArray) -> bool:
+	if not is_main_scene:
+		return false
+	for argument: String in arguments:
+		if argument == TWO_PLAYERS_ARGUMENT or argument.begins_with(SEED_ARGUMENT):
+			return false
+	return true
+
+
+## L'écran titre (T31) : le match en cours s'arrête, la musique d'avant-combat repart du début.
+func open_title() -> void:
+	_reset_screen(true)
+	_ambience.show_terrain("")
+	_title.open()
+	_sound.play_music(SoundTable.Sound.PRE_COMBAT_MUSIC)
+
+
+func title_screen() -> TitleScreen:
+	return _title
+
+
+func is_title_open() -> bool:
+	return _title.visible
+
+
 ## Monte un nouveau match du POC avec cette graine. Contre l'IA, l'écran d'avant-combat le présente
-## d'abord, et le joueur le lance (launch_combat) ; à deux joueurs, il se lance aussitôt.
-func start_new_match(new_seed: int) -> void:
+## d'abord, et le joueur le lance (launch_combat) ; à deux joueurs, il se lance aussitôt. La musique
+## repart du début, sauf `keep_music` : celle de l'écran titre continue sur l'avant-combat.
+func start_new_match(new_seed: int, keep_music: bool = false) -> void:
 	seed_value = new_seed
+	_reset_screen(not keep_music)
+	_setup = _factory.create_poc_setup(new_seed)
+	if _setup == null:
+		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
+		return
+	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
+	_ambience.show_terrain(_terrain_id())
+	_particles.clear()
+	if ai != null:
+		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
+		_sound.play_music(SoundTable.Sound.PRE_COMBAT_MUSIC)
+	else:
+		launch_combat()
+
+
+## Remet l'écran à zéro avant une partie ou l'écran titre : plus de match, d'IA, d'animation, de
+## fenêtre ni d'avant-combat ; la musique s'arrête si `stop_music`.
+func _reset_screen(stop_music: bool) -> void:
 	_response_answered = false
 	_token_accepted = false
 	_end_shown = false
 	_notice = ""
 	_ai_timer.stop()
-	_sound.stop_music()
+	if stop_music:
+		_sound.stop_music()
 	_ai_thinking = false
 	_ai_waiting_for_queue = false
 	_queue.clear()
@@ -327,19 +400,9 @@ func start_new_match(new_seed: int) -> void:
 	# La consigne du match passé ne reste pas affichée pendant la donne du nouveau.
 	_phase_bar.show_instruction("")
 	game = null
+	_setup = null
 	_pre_combat.visible = false
-	_setup = _factory.create_poc_setup(new_seed)
-	if _setup == null:
-		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
-		return
-	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
-	_ambience.show_terrain(_terrain_id())
-	_particles.clear()
-	if ai != null:
-		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
-		_sound.play_music(SoundTable.Sound.PRE_COMBAT_MUSIC)
-	else:
-		launch_combat()
+	_title.close()
 
 
 ## Lance le match présenté, dans la configuration choisie avant le combat.
@@ -673,7 +736,10 @@ func _input(event: InputEvent) -> void:
 	var escape: bool = event.is_action_pressed("ui_cancel")
 	if not right_click and not escape:
 		return
-	if _menu_panel.visible:
+	if _title.visible:
+		# L'écran titre n'a pas de menu : Échap ferme ses réglages, sans rien ouvrir.
+		_title.close_settings()
+	elif _menu_panel.visible:
 		_menu_panel.close()
 	elif _log_panel.visible:
 		_log_panel.close()
@@ -1541,6 +1607,12 @@ func _build_layout() -> void:
 	add_child(_sound)
 	_queue.moment_reached.connect(_sound.play_moment)
 	_build_menu()
+	# L'écran titre couvre tout, le menu compris ; seule la transition passe devant lui.
+	_title = TitleScreen.new(_sound, TerrainAmbience.new(self))
+	_title.new_match_requested.connect(_on_title_new_match)
+	_title.two_players_requested.connect(_on_title_two_players)
+	_title.quit_requested.connect(_request_quit)
+	add_child(_title)
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	_ai_timer = Timer.new()
@@ -1640,14 +1712,16 @@ static func _decision_text(panel: ModalPanel, rect: Rect2i) -> Label:
 	return label
 
 
-## Le menu, au-dessus de tout (l'écran d'avant-combat compris) : une colonne de boutons, et les
-## volumes de la musique et des effets avant « Quitter le jeu ».
+## Le menu, au-dessus de tout (l'écran d'avant-combat compris, sous l'écran titre, qui n'en a pas) : une
+## colonne de boutons, et les volumes de la musique et des effets avant « Quitter le jeu ».
 func _build_menu() -> void:
 	_menu_panel = ModalPanel.new(MENU_TITLE, Rect2i(Vector2i.ZERO, ScreenLayout.SCREEN_SIZE))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", ModalPanel.SEPARATION)
 	_menu_panel.content.add_child(column)
-	var actions: Array[Callable] = [_menu_panel.close, _on_new_match_pressed, WindowMode.toggle, _quit]
+	var actions: Array[Callable] = [
+		_menu_panel.close, _on_new_match_pressed, _on_back_to_title_pressed, WindowMode.toggle, _request_quit,
+	]
 	for index: int in MENU_ITEMS.size():
 		var button := Button.new()
 		button.text = MENU_ITEMS[index]
@@ -1662,6 +1736,11 @@ func _build_menu() -> void:
 
 func _quit() -> void:
 	get_tree().quit()
+
+
+## « Quitter », dans le menu ou sur l'écran titre.
+func _request_quit() -> void:
+	quit_game.call()
 
 
 ## L'ordre choisi dans la fenêtre : l'écran joue l'action du moteur qui remet les cartes ainsi.
@@ -1711,6 +1790,28 @@ func _on_new_match_pressed() -> void:
 func _launch_with_transition() -> void:
 	_transition.dissolve(_queue.seconds(ParticleSettings.LAUNCH_TRANSITION_SECONDS))
 	launch_combat()
+
+
+## « Nouvelle partie » sur l'écran titre : il se défait sur l'avant-combat d'une partie contre l'IA, sur
+## la même musique.
+func _on_title_new_match() -> void:
+	_transition.dissolve(_queue.seconds(ParticleSettings.TITLE_TRANSITION_SECONDS))
+	ai_player_index = _solo_ai_index
+	start_new_match(randi() % MAX_RANDOM_SEED, true)
+
+
+## « À deux joueurs » sur l'écran titre : il se défait sur le plateau d'une partie à deux, aussitôt
+## lancée.
+func _on_title_two_players() -> void:
+	_transition.dissolve(_queue.seconds(ParticleSettings.TITLE_TRANSITION_SECONDS))
+	ai_player_index = NO_AI
+	start_new_match(randi() % MAX_RANDOM_SEED, true)
+
+
+## « Écran titre », dans le menu : la partie s'arrête, l'écran titre revient sous la transition.
+func _on_back_to_title_pressed() -> void:
+	_transition.dissolve(_queue.seconds(ParticleSettings.TITLE_TRANSITION_SECONDS))
+	open_title()
 
 
 ## La transition entre les écrans (T19).

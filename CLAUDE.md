@@ -28,10 +28,13 @@ option par défaut, et attendre la validation avant de coder la règle.
   `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
   Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
-- Lancer le match du POC : `godot --path .` (le joueur, les Batraciens, contre l'IA, les Oiseaux).
-  Le jeu s'ouvre dans une fenêtre de 1280×720, centrée ; F11 ou le menu (Échap) passe en plein écran.
-  À deux sur le même écran : `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ;
-  pour rejouer une partie : `godot --path . -- --seed=1234`.
+- Lancer le jeu : `godot --path .`. Il s'ouvre sur l'écran titre (T31) : Nouvelle partie (l'avant-combat
+  du match du POC, le joueur, les Batraciens, contre l'IA, les Oiseaux), À deux joueurs, Réglages
+  (volumes, plein écran) et Quitter ; le menu (Échap) y ramène. Le jeu s'ouvre dans une fenêtre de
+  1280×720, centrée ; F11 ou le menu (Échap) passe en plein écran. À deux sur le même écran :
+  `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ; pour rejouer une partie :
+  `godot --path . -- --seed=1234`. Ces deux options sautent l'écran titre, comme les tests et les
+  outils (ils posent l'écran eux-mêmes, hors de la scène principale ; `opens_on_title` le demande).
 - Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
   `%APPDATA%\Godot\app_userdata\Praedoria\journaux`), un fichier par partie nommé avec sa date et sa
   graine (en jeu, le bouton du journal, en haut à droite, affiche le même journal depuis le premier
@@ -49,7 +52,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
 - Captures de l'écran (contrôle visuel, sans souris) : `godot --path . -s res://tools/capture_ecran.gd --
   --dossier=C:/chemin/vers/dossier` (option `--etats=debut,survol,…` pour n'en prendre que
-  certains). Elle joue des situations types (avant-combat, début, milieu de partie, survol, texte long,
+  certains). Elle joue des situations types (depuis T31 : `titre`, l'écran titre et son ambiance,
+  `titre_reglages`, sa fenêtre des réglages ; avant-combat, début, milieu de partie, survol, texte long,
   statuts, attaque, réponse, choix, défausse, fenêtre du Grand-Duc, fin, menu Échap avec les volumes ;
   depuis T20 : `tetard`, la fenêtre du Têtard, `echange`, le bouton Échanger, `couchees`, des cartes
   engagées côte à côte, `journal`, la fenêtre du journal ; depuis T21 : `planche_cartes`, chaque genre
@@ -64,7 +68,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur. Les effets de T19 :
   `poison_bulles` (le poison frappe, des bulles montent), `plumes` (`plumes_coup` : un Oiseau blessé,
   `plumes_mort` : un Oiseau tué), `ambiance` (lucioles et brume, une image toutes les 0,5 s) et
-  `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image).
+  `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image ;
+  T31 : `transition_titre`, l'écran titre qui se défait sur l'avant-combat).
   T20 : `couchee` (une attaque entre cartes engagées : le bond, le coup et la mort d'une carte couchée).
   T21 : `statuts_animes` (la carte zoomée d'une créature empoisonnée et en hémorragie, image par image).
   T23, le pivot d'une carte qui s'engage ou se dégage, filmé image par image : `pivot_attaque` (et
@@ -131,7 +136,9 @@ L'écran du match (`src/ui/match_screen.gd`, `MatchScreen`) coordonne des zones,
 `board_half.gd` (une moitié du plateau, avec le bouton Échanger entre ses deux commandants),
 `hand_row.gd` (une main), `player_counters.gd` (ressources et compteur d'objectif d'un joueur),
 `phase_bar.gd` (le bandeau de phase entre les deux camps, la consigne et l'aide dans la colonne de
-gauche, le bouton principal en bas à gauche) et `side_panel.gd` (panneau de droite). Les zones
+gauche, le bouton principal en bas à gauche) et `side_panel.gd` (panneau de droite). Par-dessus tout,
+sauf la transition, `title_screen.gd` (l'écran titre, T31 : sa fenêtre et ses réglages centrés sur la
+dalle, `ScreenLayout.TITLE_WINDOW`, son propre décor et sa propre ambiance ; l'écran l'écoute). Les zones
 affichent ce que l'écran leur donne et lui remontent les clics par des signaux ; l'écran garde le
 match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran écoute passe par
 `MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche la file
@@ -247,7 +254,8 @@ tous leurs nombres, durées, couleurs et zones dans un seul fichier, `particle_s
   au-dessus du décor et sous toutes les zones, hors de la dalle du plateau et de la pierre de
   résolution.
 - **Les transitions** (`screen_transition.gd`, `ScreenTransition`) : avant-combat → match, match →
-  fenêtre de fin (une fois la file vide), nouvelle partie. L'écran change aussitôt, de façon synchrone ;
+  fenêtre de fin (une fois la file vide), nouvelle partie ; depuis T31, écran titre → avant-combat ou
+  partie à deux, et menu → écran titre. L'écran change aussitôt, de façon synchrone ;
   une capture de l'écran d'avant, posée par-dessus tout, se défait par blocs de 8 pixels alignés sur la
   grille et arrête les entrées pendant ce temps.
 - À l'échelle de temps 0 (les tests de l'écran), rien de tout cela ne naît ni ne se dessine ; en

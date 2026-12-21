@@ -32,9 +32,13 @@ const WINDOW_SIZE: Vector2i = Vector2i(1280, 720)
 const MAX_STEPS: int = 3000
 ## Le tour où l'état « milieu » s'arrête, au début de la phase principale du joueur.
 const MIDDLE_TURN: int = 8
+## L'écran titre (T31) : le temps de laisser vivre son ambiance avant la capture.
+const TITLE_AMBIENCE_SECONDS: float = 2.0
 
 ## Chaque état : son nom de fichier, puis la méthode qui le prépare. L'ordre est celui des captures.
 const STATES: Array[Array] = [
+	["titre", "_prepare_title"],
+	["titre_reglages", "_prepare_title_settings"],
 	["avant_combat", "_prepare_pre_combat"],
 	["debut", "_prepare_start"],
 	["milieu", "_prepare_middle"],
@@ -112,6 +116,20 @@ func _run() -> void:
 
 
 # --- États ---------------------------------------------------------------------------------------
+
+
+## L'écran titre (T31), avec son ambiance : l'ambiance ne vit qu'à une échelle de temps non nulle, l'écran
+## la prend le temps qu'une luciole s'allume.
+func _prepare_title() -> void:
+	_screen.animation_queue().time_scale = AnimationSettings.TIME_SCALE
+	_screen.open_title()
+	await create_timer(TITLE_AMBIENCE_SECONDS).timeout
+
+
+## La fenêtre des réglages de l'écran titre : le plein écran et les volumes.
+func _prepare_title_settings() -> void:
+	await _prepare_title()
+	_screen.title_screen().open_settings()
 
 
 ## L'écran d'avant-combat : l'Oracle, les objectifs et les commandants.

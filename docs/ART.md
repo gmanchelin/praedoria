@@ -451,10 +451,10 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 |---|---|---|---|
 | m5x7 (Daniel Linssen) | Tout le texte : cartes, consignes, journal, boutons, chiffres | 16 px | CC0 |
 | monogram extended (datagoblin) | Secours de m5x7, pour les signes qui lui manquent : ’ … – — − | 16 px | CC0 |
-| Jacquard 12 (The Soft Type Project) | Les grands titres seulement : l'écran d'avant-combat, Victoire et Défaite | 21 px | SIL OFL 1.1 |
+| Jacquard 12 (The Soft Type Project) | Les grands titres seulement : l'écran titre (« Praedoria », à 42 px), l'écran d'avant-combat, Victoire et Défaite | 21 px | SIL OFL 1.1 |
 
-- **Toujours à la taille native**, ou à un multiple entier (le titre de fin du match : Jacquard à
-  42 px). Une taille intermédiaire déforme les lettres.
+- **Toujours à la taille native**, ou à un multiple entier (le titre de fin du match et celui de
+  l'écran titre : Jacquard à 42 px). Une taille intermédiaire déforme les lettres.
 - **Une ligne de texte fait 11 px** : m5x7 est remontée de 2 px pour tenir dans les cases ; ses
   capitales font 7 px de haut.
 - **Import dans Godot** : anticrénelage *None*, hinting *None*, positionnement au sous-pixel

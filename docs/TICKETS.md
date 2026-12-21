@@ -884,7 +884,7 @@ survol, on ne voit ni la carte zoomée ni les infobulles.
   effet (proposition : elles sautent l'écran titre). L'outil de capture gagne l'état `titre`.
 
 **Critères d'acceptation**
-- [ ] Tests : chaque bouton mène où il faut ; les options de la ligne de commande sautent l'écran titre.
+- [x] Tests : chaque bouton mène où il faut ; les options de la ligne de commande sautent l'écran titre.
 - [ ] L'écran titre (contrôle par Gabriel).
 
 ---
