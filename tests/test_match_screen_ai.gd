@@ -15,6 +15,8 @@ const LOG_DIRECTORY: String = "user://test_journaux_ecran"
 ## L'échantillon où la musique de combat reprend en boucle : la mesure 0, juste après l'anacrouse du
 ## début (tools/audio/fabriquer_sons.py, recette battle_music).
 const BATTLE_MUSIC_LOOP_SAMPLE: int = 89267
+## T28 : la phrase de la victoire de chaque joueur, dans la fenêtre de fin et le journal.
+const VICTORY_TEXTS: Array[String] = ["Victoire du Peuple du Grand-Étang !", "Victoire du Peuple des Prédateurs Aériens !"]
 
 var screen: MatchScreen
 var performed: Array[MatchAction] = []
@@ -328,6 +330,9 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 	# Le grand titre de la fin, vu par le joueur : sa victoire, ou sa défaite face à l'IA.
 	var lost: bool = screen.game.state.winner_index == screen.ai_player_index
 	assert_eq(screen.end_title_text(), MatchScreen.DEFEAT_TITLE if lost else MatchScreen.VICTORY_TITLE)
+	# Critère T28 : contre l'IA aussi, la phrase du gagnant, la même dans le journal.
+	assert_eq(screen.end_text(), VICTORY_TEXTS[screen.game.state.winner_index])
+	assert_has(screen.match_log.lines, screen.end_text())
 	# La musique de combat laisse la place au jingle de la fin (T16).
 	var jingle: SoundTable.Sound = SoundTable.Sound.DEFEAT if lost else SoundTable.Sound.VICTORY
 	assert_eq(screen.sound_player().current_music(), jingle)

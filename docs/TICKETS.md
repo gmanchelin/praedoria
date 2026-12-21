@@ -818,9 +818,9 @@ au loin), et l'a renommé : Tritus, Général Batracien devient **Torita, Shogun
   (décidé par Gabriel).
 
 **Critères d'acceptation**
-- [ ] Plus aucun violet pour le poison (test sur les couleurs ou les images, et capture).
-- [ ] Un test : la pioche de départ ne lance pas 5 sons de pioche rapprochés à plein volume.
-- [ ] La phrase de fin est correcte dans les deux modes (test).
+- [x] Plus aucun violet pour le poison (test sur les couleurs ou les images, et capture).
+- [x] Un test : la pioche de départ ne lance pas 5 sons de pioche rapprochés à plein volume.
+- [x] La phrase de fin est correcte dans les deux modes (test).
 - [ ] Le son de la pioche est agréable (contrôle par Gabriel).
 
 ---

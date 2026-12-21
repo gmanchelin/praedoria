@@ -116,6 +116,21 @@ func test_an_attack_missed_for_lack_of_targets_is_logged_without_a_replay() -> v
 	])
 
 
+## T28 : la victoire nomme le peuple gagnant avec son article, « de le Peuple » contracté en « du
+## Peuple » : « Victoire du Peuple du Grand-Étang ! », plus « Victoire de Peuple du Grand-Étang ! ». Un nom
+## sans « Peuple » garde « de ». Le match nul ne change pas.
+func test_the_victory_names_the_winning_people_with_its_article() -> void:
+	var peoples: Array[String] = ["Peuple du Grand-Étang", "Peuple des Prédateurs Aériens"]
+	var full_log := MatchLog.new(game, peoples)
+	game.events.match_ended.emit(MatchState.Outcome.VICTORY, 0)
+	assert_eq(full_log.lines[-1], "Victoire du Peuple du Grand-Étang !")
+	assert_eq(match_log.lines[-1], "Victoire de Grand-Étang !")
+	game.events.match_ended.emit(MatchState.Outcome.VICTORY, 1)
+	assert_eq(full_log.lines[-1], "Victoire du Peuple des Prédateurs Aériens !")
+	game.events.match_ended.emit(MatchState.Outcome.TIE, -1)
+	assert_eq(full_log.lines[-1], "Match nul.")
+
+
 ## Le Milan attaque un Crapaud, qui se replie en arrière 1 ; `with_other` : un autre Crapaud reste au
 ## front, à portée. Le journal commence à l'attaque.
 func _milan_attacking_a_retreating_frog(with_other: bool) -> void:

@@ -10,6 +10,8 @@ const SEED: int = 7
 const PLAYED_SEEDS: Array[int] = [11, 12]
 ## Garde-fou d'une partie jouée au hasard.
 const MAX_ACTIONS: int = 3000
+## T28 : la phrase de la victoire de chaque joueur, dans la fenêtre de fin et le journal.
+const VICTORY_TEXTS: Array[String] = ["Victoire du Peuple du Grand-Étang !", "Victoire du Peuple des Prédateurs Aériens !"]
 
 var screen: MatchScreen
 var performed: Array[ActionResult] = []
@@ -404,9 +406,29 @@ func test_whole_matches_are_played_through_the_screen() -> void:
 		assert_true(screen.is_end_panel_open())
 		assert_false(screen.is_log_open(), "la fenêtre de fin prend l'écran, le journal se referme")
 		assert_eq(screen.end_title_text(), MatchScreen.VICTORY_TITLE, "à deux, le gagnant est devant l'écran")
+		var winner: int = screen.game.state.winner_index
+		assert_eq(screen.end_text(), VICTORY_TEXTS[winner], "graine %d" % seed_value)
+		assert_has(screen.match_log.lines, VICTORY_TEXTS[winner])
 		assert_eq(screen.sound_player().current_music(), SoundTable.Sound.VICTORY, "le jingle du gagnant")
 	for result: ActionResult in performed:
 		assert_true(result.ok, result.reason)
+
+
+## Critère T28 : à deux joueurs, la fenêtre de fin et le journal disent la même phrase, avec l'article :
+## « Victoire du Peuple des Prédateurs Aériens ! » (plus « Victoire de Peuple… »).
+func test_two_players_read_the_victory_of_the_winning_people() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var frog: CardInstance = fighters[1]
+	frog.damage = screen.game.max_hp_of(frog) - 1
+	var objective: Objective = screen.game.objective_of(BIRDS)
+	objective.counter = objective.threshold - 1
+	screen.perform(_action_of(MatchAction.Kind.ATTACK, fighters[0], frog))
+	assert_true(screen.game.state.is_over())
+	assert_eq(screen.game.state.winner_index, BIRDS)
+	assert_true(screen.is_end_panel_open())
+	assert_eq(screen.end_title_text(), MatchScreen.VICTORY_TITLE)
+	assert_eq(screen.end_text(), "Victoire du Peuple des Prédateurs Aériens !")
+	assert_eq(screen.match_log.lines[-1], screen.end_text(), "la même phrase dans le journal")
 
 
 # --- Menu et clavier (T14) ----------------------------------------------------------------------------

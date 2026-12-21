@@ -11,6 +11,9 @@ const BATRACHIANS: int = 0
 const BIRDS: int = 1
 ## Assez pour remplir la réserve plusieurs fois.
 const MANY_PLAYS: int = 50
+## Deux pioches assez éloignées pour ne jamais faire une rafale (une par tour).
+const SPACED_DRAWS_MS: int = 2000
+const MILLISECONDS: float = 1000.0
 
 var sound: SoundPlayer
 var now_ms: int = 0
@@ -201,16 +204,15 @@ func test_different_effects_overlap() -> void:
 	assert_eq(_playing_effects(), 3)
 
 
-## Une rafale d'un même effet (la main de départ, une carte toutes les 0,07 s) n'en fait sonner que
-## MAX_VOICES_PER_SOUND à la fois : la plus ancienne voix repart sur le nouveau, les autres effets
-## gardent leur place.
+## Une rafale d'un même effet (des coups au même instant) n'en fait sonner que MAX_VOICES_PER_SOUND à la
+## fois : la plus ancienne voix repart sur le nouveau, les autres effets gardent leur place.
 func test_a_burst_of_one_effect_is_capped() -> void:
-	for _card: int in 5:
-		assert_true(sound.play(SoundTable.Sound.CARD_DRAWN))
-	assert_eq(sound.played.count(SoundTable.Sound.CARD_DRAWN), 5, "chaque carte piochée a son son")
-	assert_eq(sound.voices_playing(SoundTable.Sound.CARD_DRAWN), AudioSettings.MAX_VOICES_PER_SOUND)
-	sound.play(SoundTable.Sound.HIT_WOUNDS)
-	assert_eq(sound.voices_playing(SoundTable.Sound.HIT_WOUNDS), 1)
+	for _hit: int in 5:
+		assert_true(sound.play(SoundTable.Sound.HIT_WOUNDS))
+	assert_eq(sound.played.count(SoundTable.Sound.HIT_WOUNDS), 5, "chaque coup a son son")
+	assert_eq(sound.voices_playing(SoundTable.Sound.HIT_WOUNDS), AudioSettings.MAX_VOICES_PER_SOUND)
+	sound.play(SoundTable.Sound.SUMMON)
+	assert_eq(sound.voices_playing(SoundTable.Sound.SUMMON), 1)
 
 
 ## La réserve de lecteurs ne grandit jamais : un lecteur de musique, EFFECT_VOICES lecteurs d'effets.
@@ -230,6 +232,8 @@ func test_the_pitch_varies_within_its_range() -> void:
 	assert_gt(variation, 0.0)
 	var pitches: Array[float] = []
 	for _card: int in 20:
+		# Une pioche par tour : ni trop tôt, ni dans la rafale de la précédente.
+		now_ms += SPACED_DRAWS_MS
 		sound.play(SoundTable.Sound.CARD_DRAWN)
 		pitches.append(_player_of(SoundTable.Sound.CARD_DRAWN).pitch_scale)
 	for pitch: float in pitches:
@@ -303,8 +307,85 @@ func test_the_hover_sound_is_throttled() -> void:
 
 ## Les autres effets n'ont pas d'intervalle : deux coups au même instant sonnent tous les deux.
 func test_other_effects_are_not_throttled() -> void:
+	var volumes: Array[float] = _volumes_of(SoundTable.Sound.HIT_WOUNDS)
 	assert_true(sound.play(SoundTable.Sound.HIT_WOUNDS))
 	assert_true(sound.play(SoundTable.Sound.HIT_WOUNDS))
+	assert_eq(volumes, [0.0, 0.0] as Array[float], "ni l'un ni l'autre ne s'adoucit")
+
+
+# --- La pioche (T28) -------------------------------------------------------------------------------------
+
+
+## Critère T28 : la pioche de départ (cinq cartes par joueur, distribuées une toutes les DEAL_SECONDS) ne
+## lance pas cinq sons de pioche rapprochés à plein volume. Ses sons sont moins nombreux que les cartes
+## d'une main, espacés d'au moins MIN_INTERVALS_MS, et chacun plus doux que le précédent ; aucun n'est à
+## plein volume, le premier compris (la pioche a son volume propre, plus bas).
+func test_the_opening_deal_is_not_a_machine_gun() -> void:
+	var started_at: Array[int] = []
+	sound.sound_started.connect(
+		func(played: SoundTable.Sound, _source: StringName) -> void:
+			if played == SoundTable.Sound.CARD_DRAWN:
+				started_at.append(now_ms)
+	)
+	var volumes: Array[float] = _volumes_of(SoundTable.Sound.CARD_DRAWN)
+	var deal_ms: int = roundi(AnimationSettings.DEAL_SECONDS * MILLISECONDS)
+	for card: int in RulesConfig.STARTING_HAND_SIZE * RulesConfig.PLAYER_COUNT:
+		sound.play_moment(_moment(AnimationMoment.CARD_DRAWN, card % RulesConfig.PLAYER_COUNT))
+		now_ms += deal_ms
+	assert_between(volumes.size(), 2, RulesConfig.STARTING_HAND_SIZE - 1, "quelques sons, pas un par carte : %s" % [volumes])
+	for index: int in range(1, started_at.size()):
+		assert_gte(started_at[index] - started_at[index - 1], AudioSettings.MIN_INTERVALS_MS[SoundTable.Sound.CARD_DRAWN], "espacés")
+	assert_eq(volumes[0], AudioSettings.sound_volume_db(SoundTable.Sound.CARD_DRAWN))
+	assert_lt(volumes[0], 0.0, "la pioche est plus basse que les autres effets")
+	for index: int in range(1, volumes.size()):
+		assert_lt(volumes[index], volumes[index - 1], "chaque son de la donne est plus doux : %s" % [volumes])
+
+
+## La pioche d'un tour sonne à chaque carte, même deux d'affilée (une carte toutes les DRAW_SECONDS) : la
+## seconde, dans la rafale de la première, un peu plus douce. Après un silence, la pioche suivante
+## retrouve son volume propre.
+func test_each_card_of_a_turn_draw_sounds() -> void:
+	var draw_ms: int = roundi(AnimationSettings.DRAW_SECONDS * MILLISECONDS)
+	assert_gte(draw_ms, AudioSettings.MIN_INTERVALS_MS[SoundTable.Sound.CARD_DRAWN], "une pioche d'un tour n'est jamais trop tôt")
+	var own: float = AudioSettings.sound_volume_db(SoundTable.Sound.CARD_DRAWN)
+	var step: float = AudioSettings.BURST_SOFTENING_DB[SoundTable.Sound.CARD_DRAWN]
+	var volumes: Array[float] = _volumes_of(SoundTable.Sound.CARD_DRAWN)
+	assert_true(sound.play(SoundTable.Sound.CARD_DRAWN))
+	now_ms += draw_ms
+	assert_true(sound.play(SoundTable.Sound.CARD_DRAWN))
+	now_ms += AudioSettings.BURST_GAP_MS[SoundTable.Sound.CARD_DRAWN] + 1
+	assert_true(sound.play(SoundTable.Sound.CARD_DRAWN))
+	assert_eq(volumes, [own, own - step, own] as Array[float])
+	assert_eq(sound.last_volume_db(SoundTable.Sound.CARD_DRAWN), own)
+
+
+## Une rafale s'adoucit jusqu'à un plancher : BURST_MAX_SOFTENING_DB sous le volume propre, jamais plus.
+## Une demande trop tôt ne part pas, mais prolonge la rafale.
+func test_a_long_burst_stops_softening_at_its_floor() -> void:
+	var interval: int = AudioSettings.MIN_INTERVALS_MS[SoundTable.Sound.CARD_DRAWN]
+	var half: int = roundi(interval / 2.0)
+	var volumes: Array[float] = _volumes_of(SoundTable.Sound.CARD_DRAWN)
+	for _draw: int in 10:
+		sound.play(SoundTable.Sound.CARD_DRAWN)
+		now_ms += half
+		assert_false(sound.play(SoundTable.Sound.CARD_DRAWN), "trop tôt")
+		now_ms += interval - half
+	assert_eq(volumes.size(), 10)
+	var floor_db: float = AudioSettings.sound_volume_db(SoundTable.Sound.CARD_DRAWN) - AudioSettings.BURST_MAX_SOFTENING_DB
+	assert_eq(volumes.min(), floor_db)
+	assert_eq(volumes[-1], floor_db, "toujours la même rafale")
+
+
+## Les réglages de la rafale : un son qui s'y adoucit a son intervalle et son écart, et la rafale tient
+## la donne entière (une carte toutes les DEAL_SECONDS).
+func test_the_burst_settings_hold_the_whole_deal() -> void:
+	var deal_ms: int = roundi(AnimationSettings.DEAL_SECONDS * MILLISECONDS)
+	for each: SoundTable.Sound in AudioSettings.BURST_SOFTENING_DB:
+		assert_true(AudioSettings.softens_in_bursts(each), SoundTable.file_name(each))
+		assert_gt(AudioSettings.BURST_GAP_MS[each], deal_ms, "une donne est une seule rafale")
+		assert_between(AudioSettings.BURST_SOFTENING_DB[each], 0.0, AudioSettings.BURST_MAX_SOFTENING_DB)
+	assert_false(AudioSettings.softens_in_bursts(SoundTable.Sound.HIT_WOUNDS))
+	assert_eq(AudioSettings.burst_volume_db(SoundTable.Sound.HIT_WOUNDS, 3), 0.0, "un coup ne s'adoucit pas")
 
 
 ## La trace de débogage est éteinte sans son argument.
@@ -433,6 +514,18 @@ func _playing_music() -> int:
 		if player != null and player.playing and player.bus == SoundPlayer.BUS_NAMES[SoundPlayer.Bus.MUSIC]:
 			playing += 1
 	return playing
+
+
+## Les volumes de départ de ce son à partir de maintenant, dans l'ordre où il part : le tableau se
+## remplit à chaque départ.
+func _volumes_of(played_sound: SoundTable.Sound) -> Array[float]:
+	var volumes: Array[float] = []
+	sound.sound_started.connect(
+		func(played: SoundTable.Sound, _source: StringName) -> void:
+			if played == played_sound:
+				volumes.append(sound.last_volume_db(played))
+	)
+	return volumes
 
 
 ## Le dernier lecteur à avoir lancé ce son.

@@ -22,6 +22,8 @@ const SAME_INSTANT_SECONDS: float = 0.002
 const WAIT_STEP_SECONDS: float = 0.01
 const MAX_WAIT_SECONDS: float = 10.0
 const MICROSECONDS: float = 1000000.0
+## Une minute plus tard.
+const LATER_MS: int = 60000
 
 var screen: MatchScreen
 var sound: SoundPlayer
@@ -37,7 +39,9 @@ func before_each() -> void:
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	sound = screen.sound_player()
-	now_ms = 1000
+	# L'horloge des tests part bien après la donne du match lancé ci-dessus (à l'horloge réelle) : la
+	# pioche d'une nouvelle partie n'est ni trop tôt, ni dans sa rafale (T28).
+	now_ms = Time.get_ticks_msec() + LATER_MS
 	sound.clock = func() -> int: return now_ms
 	sound.played.clear()
 
@@ -162,6 +166,48 @@ func test_the_hit_sound_fires_at_the_impact_not_when_the_attacker_leaves() -> vo
 	assert_gt(hit - lunge, lunge_seconds - FRAME_TOLERANCE_SECONDS, "le son attend la fin du bond")
 	assert_lt(hit - lunge, lunge_seconds + FRAME_TOLERANCE_SECONDS, "et pas davantage")
 	assert_gt(sound_times[SoundTable.Sound.CREATURE_KILLED], hit, "la mort sonne après le coup")
+
+
+## Critère T28 : la pioche de départ, jouée à la vitesse du jeu (dix cartes distribuées, une toutes les
+## DEAL_SECONDS), ne lance pas cinq sons de pioche rapprochés à plein volume : quelques sons, espacés d'au
+## moins l'intervalle de la pioche, chacun plus doux que le précédent, le premier au volume propre de la
+## pioche (sous les autres effets).
+func test_the_opening_deal_does_not_sound_like_a_machine_gun() -> void:
+	# L'horloge réelle, avancée : la donne de before_each est bien finie, sa rafale aussi.
+	sound.clock = func() -> int: return Time.get_ticks_msec() + LATER_MS
+	screen.animation_queue().time_scale = REAL_TIME_SCALE
+	# La donne : les cartes piochées avant le premier tour.
+	var dealing: Array[bool] = [false]
+	screen.animation_queue().step_started.connect(
+		func(step: AnimationStep) -> void:
+			if step.frame != null:
+				dealing[0] = step.frame.state.phase == MatchState.Phase.NOT_STARTED
+	)
+	var dealt: Array[int] = [0]
+	screen.animation_queue().moment_reached.connect(
+		func(moment: AnimationMoment) -> void:
+			if moment.name == AnimationMoment.CARD_DRAWN and dealing[0]:
+				dealt[0] += 1
+	)
+	var started_at: Array[int] = []
+	var volumes: Array[float] = []
+	sound.sound_started.connect(
+		func(played: SoundTable.Sound, _source: StringName) -> void:
+			if played == SoundTable.Sound.CARD_DRAWN and dealing[0]:
+				started_at.append(Time.get_ticks_msec())
+				volumes.append(sound.last_volume_db(played))
+	)
+	screen.start_new_match(SEED + 1)
+	await _until_idle()
+	assert_eq(dealt[0], RulesConfig.STARTING_HAND_SIZE * RulesConfig.PLAYER_COUNT, "toute la donne s'est jouée")
+	assert_between(volumes.size(), 1, RulesConfig.STARTING_HAND_SIZE - 1, "quelques sons, pas un par carte : %s" % [volumes])
+	if volumes.is_empty():
+		return
+	assert_eq(volumes[0], AudioSettings.sound_volume_db(SoundTable.Sound.CARD_DRAWN))
+	assert_lt(volumes[0], 0.0, "la pioche sonne sous les autres effets")
+	for index: int in range(1, volumes.size()):
+		assert_gte(started_at[index] - started_at[index - 1], AudioSettings.MIN_INTERVALS_MS[SoundTable.Sound.CARD_DRAWN], "espacés")
+		assert_lt(volumes[index], volumes[index - 1], "de plus en plus doux : %s" % [volumes])
 
 
 ## Le menu règle les volumes de la musique et des effets, juste avant « Quitter le jeu ».

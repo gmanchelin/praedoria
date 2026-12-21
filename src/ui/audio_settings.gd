@@ -27,13 +27,16 @@ const DEFAULT_EFFECTS_LEVEL: int = 10
 ## écouter, sur la mesure des fichiers (intensité intégrée, crête) : les deux musiques sont fabriquées
 ## à la même intensité (−18 LUFS, tools/audio/), sans correction. Les jingles (−17,4 et −19,1 LUFS)
 ## sont remontés de 3 dB : la fin du match ne paraît pas plus faible que le combat (crêtes encore sous
-## −5 dBFS). Les effets ont été harmonisés à leur fabrication.
+## −5 dBFS). Les effets ont été harmonisés à leur fabrication. T28 : la pioche, un clic de 0,08 s presque
+## aussi intense qu'un coup (−19,9 dBFS RMS), était bien trop forte pour un geste de chaque tour : 9 dB
+## de moins la placent entre le survol et le bouton.
 const SOUND_VOLUME_DB: Dictionary[SoundTable.Sound, float] = {
 	SoundTable.Sound.VICTORY: 3.0,
 	SoundTable.Sound.DEFEAT: 3.0,
+	SoundTable.Sound.CARD_DRAWN: -9.0,
 }
-## La hauteur d'un effet varie au hasard de ± cette part à chaque fois : la même carte piochée cinq
-## fois de suite (la main de départ, une carte toutes les 0,07 s) ne sonne pas comme une mitraillette.
+## La hauteur d'un effet varie au hasard de ± cette part à chaque fois : la même carte piochée deux
+## fois de suite ne sonne pas deux fois pareil.
 const PITCH_VARIATION: Dictionary[SoundTable.Sound, float] = {
 	SoundTable.Sound.CARD_DRAWN: 0.08,
 	SoundTable.Sound.CARD_PLAYED: 0.05,
@@ -51,10 +54,27 @@ const EFFECT_VOICES: int = 8
 ## le nouveau : une rafale ne couvre pas tout le reste.
 const MAX_VOICES_PER_SOUND: int = 2
 ## Le temps minimal entre deux départs d'un même effet, en millisecondes : balayer la main à la souris
-## ne mitraille pas.
+## ne mitraille pas ; la main de départ non plus (T28 : dix cartes distribuées en 0,7 s, une toutes les
+## 0,07 s, faisaient dix clics, une rafale de mitraillette). Entre-temps, la carte vole sans son. La
+## pioche d'un tour (une carte toutes les 0,2 s, AnimationSettings.DRAW_SECONDS) sonne à chaque carte.
 const MIN_INTERVALS_MS: Dictionary[SoundTable.Sound, int] = {
 	SoundTable.Sound.HOVER: 90,
+	SoundTable.Sound.CARD_DRAWN: 180,
 }
+## Une rafale d'un même effet (T28) : ses demandes se suivent à BURST_GAP_MS au plus les unes des autres.
+## Chaque son qui part dans la rafale est plus doux que le précédent de BURST_SOFTENING_DB, au plus de
+## BURST_MAX_SOFTENING_DB : la main de départ fait quatre sons espacés qui s'éteignent (−9, −12, −15,
+## −18 dB), comme une donne, au lieu de dix clics à pleine force. Deux cartes piochées par un effet (à
+## 0,2 s d'intervalle) font une rafale : la seconde un peu plus douce. Un silence plus long (le bandeau de
+## phase qui glisse entre la donne et la pioche du premier tour), et la rafale suivante repart au volume
+## propre du son.
+const BURST_GAP_MS: Dictionary[SoundTable.Sound, int] = {
+	SoundTable.Sound.CARD_DRAWN: 250,
+}
+const BURST_SOFTENING_DB: Dictionary[SoundTable.Sound, float] = {
+	SoundTable.Sound.CARD_DRAWN: 3.0,
+}
+const BURST_MAX_SOFTENING_DB: float = 9.0
 
 # --- Trace de débogage ----------------------------------------------------------------------------------
 
@@ -87,6 +107,18 @@ static func level_to_db(level: int) -> float:
 ## Le volume propre de ce son, en dB.
 static func sound_volume_db(sound: SoundTable.Sound) -> float:
 	return SOUND_VOLUME_DB.get(sound, 0.0)
+
+
+## Le volume de ce son quand il part le `rank`-ième (à partir de 0) dans une rafale : son volume propre,
+## adouci de BURST_SOFTENING_DB par son déjà parti dans la rafale, au plus de BURST_MAX_SOFTENING_DB.
+static func burst_volume_db(sound: SoundTable.Sound, rank: int) -> float:
+	var step: float = BURST_SOFTENING_DB.get(sound, 0.0)
+	return sound_volume_db(sound) - minf(rank * step, BURST_MAX_SOFTENING_DB)
+
+
+## Ce son s'adoucit quand il part en rafale.
+static func softens_in_bursts(sound: SoundTable.Sound) -> bool:
+	return BURST_SOFTENING_DB.has(sound) and BURST_GAP_MS.has(sound)
 
 
 ## La variation de hauteur de ce son (± cette part), 0 s'il n'en a pas.
