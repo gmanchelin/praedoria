@@ -8,7 +8,8 @@ extends SceneTree
 ## partie entière contre l'IA, à la vitesse du jeu, plusieurs minutes) ne se joue que si on la demande.
 ## Les scènes de T19 prennent des séries d'images : les bulles du poison (`poison_bulles_00`…), les plumes
 ## d'un Oiseau touché puis tué (`plumes_…`), l'ambiance du Marécage sur quelques secondes (`ambiance_…`) et
-## chaque transition entre les écrans (`transition_combat_…`, `transition_fin_…`, `transition_nouvelle_…`).
+## chaque transition entre les écrans (`transition_combat_…`, `transition_fin_…`, `transition_nouvelle_…` ;
+## T31 : `transition_titre_…`, l'écran titre qui se défait sur l'avant-combat).
 ## T20 : la scène « couchee » joue une attaque dont l'attaquant s'engage et dont la cible est déjà engagée
 ## (les deux cartes couchées pendant le bond, le coup et la mort) ; le Faucon empoisonné de
 ## « poison_bulles » est engagé, ses bulles montent de sa carte couchée.
@@ -73,6 +74,7 @@ const SCENES: Array[Array] = [
 	["plumes", "_scene_feathers"],
 	["ambiance", "_scene_ambience"],
 	["transitions", "_scene_transitions"],
+	["transition_titre", "_scene_title_transition"],
 	["pivot_attaque", "_scene_pivot_attack"],
 	["pivot_debout", "_scene_pivot_untap"],
 	["pivot_ia", "_scene_pivot_ai"],
@@ -455,6 +457,18 @@ func _scene_transitions() -> void:
 	_screen.call("_on_new_match_pressed")
 	await _film_frames("transition_nouvelle", TRANSITION_FILM_SECONDS, TRANSITION_EVERY_FRAMES)
 	_note("transition vers une nouvelle partie", began)
+
+
+## T31 : l'écran titre, son ambiance lancée, puis « Nouvelle partie » : il se défait sur l'avant-combat
+## (`transition_titre_…`).
+func _scene_title_transition() -> void:
+	await _new_screen(BIRDS)
+	_screen.open_title()
+	await create_timer(AMBIENCE_EVERY_SECONDS).timeout
+	var began: int = Time.get_ticks_msec()
+	_screen.title_screen().buttons()[0].pressed.emit()
+	await _film_frames("transition_titre", TRANSITION_FILM_SECONDS, TRANSITION_EVERY_FRAMES)
+	_note("transition de l'écran titre vers l'avant-combat", began)
 
 
 ## T23 : à deux, une Buse Chasseresse attaque une Grenouille Sentinelle blessée : elle se couche pendant

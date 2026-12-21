@@ -267,6 +267,15 @@ const DECK_ORDER_BUTTON: Rect2i = Rect2i(190, 269, 100, 20)
 const DIALOG_TEXT_WIDTH: int = 260
 const DIALOG_BUTTON_SIZE: Vector2i = Vector2i(100, 20)
 
+# --- Écran titre (T31) -----------------------------------------------------------------------------
+
+## La fenêtre de l'écran titre (le titre, puis ses quatre boutons), centrée sur la dalle du plateau
+## (BOARD), où l'ambiance du terrain ne dessine jamais. Ses boutons ont la taille de ceux du menu Échap
+## (le plus long : « Plein écran ou fenêtre (F11) », dans ses réglages), à cet écart.
+const TITLE_WINDOW: Rect2i = Rect2i(176, 76, 184, 168)
+const TITLE_BUTTON_SIZE: Vector2i = Vector2i(150, 18)
+const TITLE_BUTTON_GAP: int = 6
+
 
 ## Le rectangle de l'emplacement (44×60) d'une ligne du plateau, `row` de 0 (en haut) à 3, `column`
 ## de 0 (le commandant) à 4 (la pile).

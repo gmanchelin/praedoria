@@ -205,7 +205,9 @@ const TRANSITION_BLOCK: int = 8
 const TRANSITION_STEPS: int = 8
 ## L'ordre des blocs : cette part vient de la diagonale, le reste de la trame de Bayer (MIST_BAYER).
 const TRANSITION_SWEEP_PART: float = 0.6
-## Avant-combat -> match ; match -> fenêtre de fin ; nouvelle partie.
+## Avant-combat -> match ; match -> fenêtre de fin ; nouvelle partie ; l'écran titre (T31) vers une
+## partie, et le menu vers l'écran titre.
 const LAUNCH_TRANSITION_SECONDS: float = 0.45
 const END_TRANSITION_SECONDS: float = 0.35
 const NEW_MATCH_TRANSITION_SECONDS: float = 0.45
+const TITLE_TRANSITION_SECONDS: float = 0.45
