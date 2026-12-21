@@ -12,9 +12,10 @@ const PEOPLE_COLORS: Dictionary[String, Array] = {
 		Color8(14, 12, 22), Color8(36, 46, 36), Color8(62, 76, 58), Color8(90, 106, 82),
 		Color8(150, 164, 130), Color8(86, 124, 134),
 	],
+	# T25 : l'acier, le blanc et le rouge des Oiseaux (Acier 1, 2, 3, 5, 7, Rouge 2), plus de brun-roux.
 	ImageLibrary.BIRDS: [
-		Color8(42, 20, 24), Color8(78, 32, 24), Color8(124, 52, 24), Color8(168, 82, 30),
-		Color8(232, 168, 90), Color8(100, 114, 126),
+		Color8(24, 28, 38), Color8(42, 50, 64), Color8(68, 80, 94), Color8(138, 150, 160),
+		Color8(220, 226, 228), Color8(166, 40, 44),
 	],
 	ImageLibrary.NEUTRAL: [
 		Color8(20, 20, 26), Color8(54, 58, 58), Color8(80, 84, 80), Color8(108, 112, 104),

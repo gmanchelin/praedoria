@@ -274,8 +274,13 @@ laçages). C'est ce que le pixel art fait le mieux.
 **Le reste de l'interface** :
 
 - **Un cadre de carte par peuple** : bois et ocre avec un liseré sauge pour les Batraciens ; pour les
-  Oiseaux, acier clair liseré de rouge (proposition). Le cadre brun-roux actuel des Oiseaux déplaît à
-  Gabriel : il est à refaire (T25).
+  Oiseaux (T25, proposition : le cadre brun-roux d'avant déplaisait à Gabriel), l'acier clair et poli,
+  un liseré rouge, le noir et le blanc : contour noir, liseré rouge (Rouge 1 et 2) autour de la carte et
+  de l'illustration, plaque d'acier clair (Acier 3 à 7, reflet blanc), bandeau du type noir, cartouches
+  noirs aux rivets rouges, émail rouge des coins et plume rouge au bas du cadre ; le sort, l'écu rouge à
+  l'aigle blanc ; l'emblème, une tête d'aigle blanche cernée de noir au bec d'or ; le fond des portraits,
+  une bannière rouge. Le sort et le commandant gardent leur liseré d'or. Aucun brun-roux sur les cartes
+  des Oiseaux, sauf le code couleur des cases de stats, commun aux deux peuples (le coût orange clair).
 - **Un seul dos de carte**, le même pour toutes les cartes des deux peuples (décidé par Gabriel).
 - **Les icônes 8×8** (décidé par Gabriel) : une épée (attaque), un bouclier (défense), un cœur (PV), un
   œil (portée). La ressource est un rond orange clair, de la même couleur et de la même forme que la
@@ -310,7 +315,7 @@ les deux cartes.
   et, sur la carte zoomée, l'emblème du peuple entre deux couronnes ; ni coût, ni PV, ni stats. Le jeton
   n'a pas de coût : son nom part du bord gauche. Le sort n'a ni PV ni stats : son nom va jusqu'au bord
   droit et sa plaque du bas porte l'emblème du peuple (l'étang et son nénuphar pour les Batraciens,
-  l'écu à l'aigle pour les Oiseaux).
+  l'écu rouge à l'aigle blanc pour les Oiseaux).
 - **Mini-carte 40×56** : le coût en haut à gauche (1, 1) et les PV en haut à droite (29, 1), deux cases
   10×10 posées sur les coins de la vignette 36×36 (2, 2) ; le bandeau du bas (2, 40, 36×14) tient
   l'Attaque (3, 42), la Défense (15, 42) et la Portée (27, 42). Un artéfact n'y a que sa Défense, au

@@ -62,6 +62,9 @@ const ZOOM_BADGES: Array[String] = ["attaque", "defense", "portee"]
 const FRAME_KINDS: Dictionary[String, ScreenLayout.CardKind] = {
 	"": ScreenLayout.CardKind.CARD, "_sort": ScreenLayout.CardKind.SPELL, "_commandant": ScreenLayout.CardKind.COMMANDER,
 }
+## Les groupes brun-roux de la palette (un morceau du titre de leur ligne « # Groupe : ») : le roux, le bois
+## et le cuir, les peaux brune et orange des crapauds. Aucun ne va sur les cartes des Oiseaux (T25).
+const RUSSET_GROUPS: Array[String] = ["Roux", "bois et cuir", "peau brune", "peau orange"]
 
 
 func before_each() -> void:
@@ -152,6 +155,28 @@ func test_both_peoples_share_the_same_card_back() -> void:
 	assert_false(ImageLibrary.is_placeholder(back))
 	var image: Image = _load_png("interface/carte_dos.png")
 	assert_eq(image.get_size(), ScreenLayout.CARD_SIZE)
+
+
+## T25 : les cartes des Oiseaux sont d'acier clair liseré de rouge, en noir et blanc (bible, sections 1 et 6),
+## sans aucun brun-roux : ni leurs cadres, ni leurs cartouches, ni leur emblème, ni leur fond de portrait, ni
+## leurs images provisoires. Les cases des stats suivent le code couleur commun aux deux peuples (le coût
+## orange clair, l'éclat de l'attaque) : elles ne comptent pas.
+func test_the_birds_cards_have_no_russet() -> void:
+	var russet: Dictionary[int, bool] = _palette_groups(RUSSET_GROUPS)
+	assert_gt(russet.size(), 0, "les couleurs brun-roux de la palette")
+	var checked: int = 0
+	for relative_path: String in _png_files("interface"):
+		var file: String = relative_path.get_file()
+		if not file.contains("_" + ImageLibrary.BIRDS):
+			continue
+		if relative_path.begins_with("interface/cellules/") and not file.begins_with("cartouche_"):
+			continue
+		assert_eq(_colors_among(_load_png(relative_path), russet), 0, "%s : du brun-roux" % relative_path)
+		checked += 1
+	assert_eq(checked, 13, "les 9 cadres (3 mini-cartes, 6 zoomés), les 2 cartouches, l'emblème et le fond de portrait")
+	var art: Image = PlaceholderArt.illustration(ScreenLayout.ART_SIZE, ImageLibrary.BIRDS, CardData.CardType.CREATURE, "")
+	assert_eq(_colors_among(art, russet), 0, "l'illustration provisoire d'un Oiseau")
+	assert_eq(_colors_among(PlaceholderArt.portrait(ImageLibrary.BIRDS), russet), 0, "le portrait provisoire d'un Oiseau")
 
 
 ## Les marqueurs de statut animés : chaque image de leur planche a des pixels opaques, deux images qui se
@@ -379,6 +404,33 @@ static func _palette() -> Dictionary[int, bool]:
 			continue
 		colors[(fields[0].to_int() << 16) | (fields[1].to_int() << 8) | fields[2].to_int()] = true
 	return colors
+
+
+## Les couleurs des groupes de la palette dont le titre contient l'un de ces morceaux, en entiers 0xRRGGBB.
+static func _palette_groups(title_parts: Array[String]) -> Dictionary[int, bool]:
+	var colors: Dictionary[int, bool] = {}
+	var inside: bool = false
+	for line: String in FileAccess.get_file_as_string(PALETTE_PATH).split("\n"):
+		if line.begins_with("#"):
+			if line.contains("Groupe :"):
+				inside = title_parts.any(func(part: String) -> bool: return line.contains(part))
+			continue
+		var fields: PackedStringArray = line.replace("\t", " ").strip_edges().split(" ", false)
+		if inside and fields.size() >= 3 and fields[0].is_valid_int() and fields[1].is_valid_int() and fields[2].is_valid_int():
+			colors[(fields[0].to_int() << 16) | (fields[1].to_int() << 8) | fields[2].to_int()] = true
+	return colors
+
+
+## Le nombre de pixels opaques de cette image qui ont l'une de ces couleurs (entiers 0xRRGGBB).
+static func _colors_among(image: Image, colors: Dictionary[int, bool]) -> int:
+	var rgba: Image = image.duplicate() as Image
+	rgba.convert(Image.FORMAT_RGBA8)
+	var data: PackedByteArray = rgba.get_data()
+	var found: int = 0
+	for index: int in range(0, data.size(), 4):
+		if data[index + 3] == 255 and colors.has((data[index] << 16) | (data[index + 1] << 8) | data[index + 2]):
+			found += 1
+	return found
 
 
 ## Les PNG d'un dossier de data/images/ et de ses sous-dossiers, en chemins relatifs à data/images/.

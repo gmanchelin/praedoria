@@ -105,7 +105,7 @@ def sconce(c: Canvas, x: int, y: int, people: str) -> None:
             "..oso..",
             "..oso..",
             "...o...",
-        ], {"a": "roux_5", "b": "or_3", "c": "or_5", "d": "or_6", "o": "acier_1", "l": "acier_5",
+        ], {"a": "rouge_3", "b": "or_3", "c": "or_5", "d": "or_6", "o": "acier_1", "l": "acier_5",
             "s": "acier_3"})
 
 
@@ -115,7 +115,8 @@ def banner(c: Canvas, people: str) -> None:
         cloth = ("vase_2", "vase_3", "gris_3", "portee_1")
         rod = ("peau_grise_1", "peau_grise_3", "sauge_5")
     else:
-        cloth = ("roux_2", "roux_3", "roux_4", "roux_5")
+        # T25 : l'étoffe rouge des Oiseaux, l'ombre tirant vers le bordeaux (plus de roux)
+        cloth = ("bordeaux_1", "rouge_1", "rouge_2", "rouge_3")
         rod = ("acier_2", "acier_4", "acier_6")
     # tringle
     for x in range(x0 - 6, x1 + 7):
@@ -171,4 +172,4 @@ def banner(c: Canvas, people: str) -> None:
             "......ooLLRRRo..",
             "........oRRRo...",
             ".........ooo....",
-        ], {"o": "roux_1", "L": "acier_7", "R": "acier_5", "G": "or_5", "W": "or_5", "k": "contour_1"})
+        ], {"o": "contour_1", "L": "gris_10", "R": "acier_5", "G": "or_5", "W": "or_5", "k": "contour_1"})

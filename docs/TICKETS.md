@@ -738,7 +738,7 @@ couleurs des Oiseaux de la bible : acier clair, liseré rouge, noir et blanc.
   `tools/art/interface/`), et les fonds de portrait des Oiseaux s'il le faut.
 
 **Critères d'acceptation**
-- [ ] Plus aucun brun-roux sur les cartes des Oiseaux.
+- [x] Plus aucun brun-roux sur les cartes des Oiseaux (test : `test_the_birds_cards_have_no_russet`).
 - [ ] Les deux camps se distinguent toujours d'un coup d'œil sur le plateau (contrôle par Gabriel).
 
 ---
