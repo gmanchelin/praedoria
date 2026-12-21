@@ -169,12 +169,17 @@ func test_the_hit_sound_fires_at_the_impact_not_when_the_attacker_leaves() -> vo
 
 
 ## Critère T28 : la pioche de départ, jouée à la vitesse du jeu (dix cartes distribuées, une toutes les
-## DEAL_SECONDS), ne lance pas cinq sons de pioche rapprochés à plein volume : quelques sons, espacés d'au
-## moins l'intervalle de la pioche, chacun plus doux que le précédent, le premier au volume propre de la
-## pioche (sous les autres effets).
+## DEAL_SECONDS), ne lance pas cinq sons de pioche rapprochés à plein volume : moins de sons que de cartes,
+## espacés d'au moins l'intervalle de la pioche, aucun plus fort que le volume propre de la pioche (sous
+## les autres effets), et de plus en plus doux tant que la rafale dure. Les comptes et les volumes exacts
+## sont dans test_sound_player.gd, à l'horloge des tests : ici, une machine chargée étire la donne.
 func test_the_opening_deal_does_not_sound_like_a_machine_gun() -> void:
-	# L'horloge réelle, avancée : la donne de before_each est bien finie, sa rafale aussi.
-	sound.clock = func() -> int: return Time.get_ticks_msec() + LATER_MS
+	# L'horloge réelle, avancée : la donne de before_each est bien finie, sa rafale aussi. Elle garde
+	# l'heure qu'elle vient de donner au lecteur : celle du départ d'un son.
+	var asked_at: Array[int] = [0]
+	sound.clock = func() -> int:
+		asked_at[0] = Time.get_ticks_msec() + LATER_MS
+		return asked_at[0]
 	screen.animation_queue().time_scale = REAL_TIME_SCALE
 	# La donne : les cartes piochées avant le premier tour.
 	var dealing: Array[bool] = [false]
@@ -194,20 +199,24 @@ func test_the_opening_deal_does_not_sound_like_a_machine_gun() -> void:
 	sound.sound_started.connect(
 		func(played: SoundTable.Sound, _source: StringName) -> void:
 			if played == SoundTable.Sound.CARD_DRAWN and dealing[0]:
-				started_at.append(Time.get_ticks_msec())
+				started_at.append(asked_at[0])
 				volumes.append(sound.last_volume_db(played))
 	)
 	screen.start_new_match(SEED + 1)
 	await _until_idle()
 	assert_eq(dealt[0], RulesConfig.STARTING_HAND_SIZE * RulesConfig.PLAYER_COUNT, "toute la donne s'est jouée")
-	assert_between(volumes.size(), 1, RulesConfig.STARTING_HAND_SIZE - 1, "quelques sons, pas un par carte : %s" % [volumes])
+	assert_between(volumes.size(), 1, dealt[0] - 1, "quelques sons, pas un par carte : %s" % [volumes])
 	if volumes.is_empty():
 		return
 	assert_eq(volumes[0], AudioSettings.sound_volume_db(SoundTable.Sound.CARD_DRAWN))
 	assert_lt(volumes[0], 0.0, "la pioche sonne sous les autres effets")
 	for index: int in range(1, volumes.size()):
-		assert_gte(started_at[index] - started_at[index - 1], AudioSettings.MIN_INTERVALS_MS[SoundTable.Sound.CARD_DRAWN], "espacés")
-		assert_lt(volumes[index], volumes[index - 1], "de plus en plus doux : %s" % [volumes])
+		var gap_ms: int = started_at[index] - started_at[index - 1]
+		assert_gte(gap_ms, AudioSettings.MIN_INTERVALS_MS[SoundTable.Sound.CARD_DRAWN], "espacés")
+		assert_lte(volumes[index], volumes[0], "jamais plus fort que le premier : %s" % [volumes])
+		# Deux sons à moins d'un écart de rafale : la même rafale, qui s'adoucit jusqu'à son plancher.
+		if gap_ms <= AudioSettings.BURST_GAP_MS[SoundTable.Sound.CARD_DRAWN]:
+			assert_lte(volumes[index], volumes[index - 1], "de plus en plus doux : %s" % [volumes])
 
 
 ## Le menu règle les volumes de la musique et des effets, juste avant « Quitter le jeu ».

@@ -14,7 +14,7 @@ extends SceneTree
 ## (les deux cartes couchées pendant le bond, le coup et la mort) ; le Faucon empoisonné de
 ## « poison_bulles » est engagé, ses bulles montent de sa carte couchée.
 ## T21 : la scène « statuts_animes » filme la carte zoomée d'une créature empoisonnée et en hémorragie
-## (`statuts_animes_00`…) : les bulles violettes du crâne et le sang qui goutte, image par image.
+## (`statuts_animes_00`…) : les bulles vertes du crâne et le sang qui goutte, image par image.
 ## T23 : le pivot des cartes qui s'engagent et se dégagent, filmé image par image dès qu'il commence :
 ## « pivot_attaque » (l'attaquant se couche pendant la flèche, puis bondit), « pivot_debout » (au début du
 ## tour, des créatures et un commandant se redressent ensemble), « pivot_ia » (une attaque de l'IA),
