@@ -41,7 +41,7 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 |---|---|
 | `px.py` | La boîte à outils : palette, toile, formes, lumière, contour, nettoyage, export strict |
 | `kit.py` | Les briques communes : fonds (marais, ciel), yeux, acier, épaulière, ailes d'oiseau |
-| `estampe.py` | Les briques des objets et des scènes (T33), dans le style du décor : bandes tramées, trois tons d'un objet rond, ronds dans l'eau, reflets, roseaux, lisières |
+| `estampe.py` | Les briques des objets et des scènes (T33), dans le style du décor : bandes tramées, trois tons d'un objet rond, ronds dans l'eau, reflets, roseaux, lisières ; et, pour les Oiseaux, ciel en bandes (`sky()`), nuages, chaînes de pics en clair-obscur (`Range`), ombrage en aplats d'après la silhouette (`flat()`), `View` (un dessin, deux échelles) |
 | `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement (le portrait d'un commandant, sur le vrai fond de portrait du peuple) |
 | `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
@@ -108,6 +108,15 @@ Marécage (`interface/decor_marecage.py`) que Gabriel aime. Les cinq des Batraci
   tramé sur une grande surface (du bruit) ; un emblème en croix sur une bannière (la Croix-Rouge) ; des
   pieux verts (des crayons). Un contour sur une tige de 2 pixels la noircit entière : contourer le sujet
   sans les tiges (`outline(mask=...)`).
+
+**Les cinq des Oiseaux** (T33b : `cartes/nid_de_guet.py`, `autel_des_serres_lacerantes.py`,
+`cri_de_chasse.py`, `serres_lacerantes.py`, `curee.py`), dans le même style : de grands aplats, 2 à 3 tons par matière posés d'après la silhouette (`flat()`),
+un contour franc, la lumière en haut à gauche, aucun ombrage calculé pixel par pixel. Pas de personnage
+en pied : une serre, un bec, des silhouettes lointaines au plus. Les fonds des Oiseaux : des pics
+escarpés aux faces éclairées franches et aux faces d'ombre presque noires (`estampe.Range`), un ciel en
+aplats, des nuages en bandes (`cloud_band()`) ; pas de tramage en bandes horizontales (il fait des
+lignes de pointillés). Le sujet (un objet clair, cerné de sombre) se pose là où le fond est sombre, ou
+devant une trouée claire s'il est sombre. Modèles : `cartes/serres_lacerantes.py`, `cartes/curee.py`.
 
 ## Reprendre une image générée (PixelLab, T27)
 
