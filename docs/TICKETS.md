@@ -946,6 +946,36 @@ pour les Oiseaux une fois en jeu. Il veut des cartes plus marquantes, même à f
 
 ---
 
+## T36 — La Grenouille Sentinelle, reprise de PixelLab
+
+**Objectif** : Gabriel a généré la Grenouille Sentinelle (`grenouille_sentinelle`) sur PixelLab, avec
+son prompt de `docs/art/prompts_pixellab.md` (une jeune grenouille de guet vert tendre, en armure de
+fantassin de laque rouge, un jingasa sur la tête, une lance yari, une tour de guet dans les roseaux), et
+a choisi la variante en bas à gauche de la planche de quatre. Claude la reprend comme Torita (T27) et
+remplace la Sentinelle dessinée par script de la nuit du 20 décembre.
+
+**Périmètre**
+- `docs/art/sources/` : la variante choisie (128×128 avec son cadre) et la planche des quatre
+  variantes, gardées telles quelles.
+- `tools/art/cartes/grenouille_sentinelle.py` : un script de reprise sur le modèle de
+  `portraits/general_batracien.py`, l'illustration 112×96 et la vignette 36×36, deux cadrages de l'image
+  d'origine (124×124 utiles), jamais réduite. Sur la mini-carte, le coût et les PV couvrent les 9
+  premiers pixels des coins du haut : le visage et le jingasa restent lisibles entre eux.
+- `tools/art/reprise.py` : le détourage par le contour (`outlined_mask`), pour un sujet qui a les
+  couleurs de son fond (une grenouille verte dans un marais vert).
+- La palette gagne Laque rouge (4) et Vert tendre (1), les couleurs qui font l'identité de l'image ;
+  `docs/art/palette.png` redessinée, `docs/ART.md` section 3.
+- `data/images/CREDITS.md`, `tools/art/README.md`.
+
+**Critères d'acceptation**
+- [x] Les images de la Sentinelle respectent les règles de livraison (`python tools/art/check.py`), et
+  aucune autre image ne change (`python tools/art/build.py`, puis `git status`).
+- [x] Sur la mini-carte, la pointe du jingasa, les yeux et la bouche se lisent entre les cases du coût
+  et des PV (captures `planche_cartes` et `debut`).
+- [ ] La Sentinelle, dans le jeu, est fidèle à l'image choisie sur PixelLab (contrôle par Gabriel).
+
+---
+
 ## Ensuite, non découpé
 
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de

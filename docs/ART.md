@@ -181,6 +181,14 @@ palette (écart perçu de 3,5 à 6) et qui font l'identité de l'image.
 | Dorure (3) | Or des cornes du kabuto et des bordures d'armure |
 | Matin (4) | Ciel gris clair et brume turquoise d'un matin au marais |
 
+**Ajoutés pour la Grenouille Sentinelle (T36)**, reprise de son image PixelLab : sans eux, son armure
+virait à l'orange ou au mauve (écart perçu de 5,5 à 7,5) et sa peau au vert gris (5,1).
+
+| Groupe | Usage |
+|---|---|
+| Laque rouge (4) | Laque rouge passée, rose saumon, des armures de fantassin, de l'ombre au reflet |
+| Vert tendre (1) | Peau vert tendre de la Sentinelle, entre Jade et Sauge |
+
 Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
 bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
 utilisent la seconde couleur de chaque paire) ou les garder. C'est à Gabriel de décider.
@@ -376,7 +384,8 @@ les deux cartes.
   calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
   l'image sur PixelLab à partir d'un prompt (pixel art, la pose, la tenue, le fond) et choisit une
   variante ; Claude la reprend (section 10) et en tire les images de la carte. Le premier : Torita
-  (T27). Les prompts des créatures : `docs/art/prompts_pixellab.md`.
+  (T27) ; la première créature : la Grenouille Sentinelle (T36). Les prompts des créatures :
+  `docs/art/prompts_pixellab.md`.
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
 - **Les commandants (T26)** : trois images. L'illustration en scène, 112×96, opaque, celle de la carte
