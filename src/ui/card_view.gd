@@ -24,6 +24,9 @@ extends Control
 ## d'un quart de tour, image par image, jusqu'à l'orientation de son état. Le pivot continue quand l'écran
 ## lui redonne la même carte (une autre image du match) ; une autre carte, ou une place vide, l'arrête.
 ## Pendant le pivot, son rectangle (survol, clic, flèche, particules) est déjà celui de son état.
+##
+## T29 : la carte (ou le commandant) que l'écran a verrouillée dans le panneau de droite a un liseré clair
+## d'un pixel juste autour d'elle, par-dessus sa surbrillance (set_locked).
 
 signal clicked(view: CardView)
 signal hovered(view: CardView)
@@ -54,6 +57,8 @@ const MINI_CELLS: Dictionary[CardFace.Stat, Rect2i] = {
 }
 ## Le numéro de l'ordre choisi (cartes remises sur le deck) : une pastille en haut à gauche.
 const BADGE_RECT: Rect2i = Rect2i(0, 0, 12, 12)
+## Le liseré du verrou (T29) : à tant de pixels autour de la carte, dans la marge de la surbrillance.
+const LOCK_OUTLINE_GROW: int = 1
 
 ## La clé de l'élément (ActionKeys), vide s'il ne désigne rien.
 var key: String = ""
@@ -81,6 +86,8 @@ var _people: String = ImageLibrary.NEUTRAL
 var _highlight: Highlight = Highlight.NONE
 var _badge: String = ""
 var _hover: bool = false
+## La carte est verrouillée dans le panneau de droite (T29) : son liseré se dessine.
+var _locked: bool = false
 var _count_box: StyleBoxTexture = PixelTheme.text_panel_box(0)
 ## Au survol, la carte se soulève (une carte de la main, T15) : son dessin seul monte, sa zone de clic
 ## ne bouge pas (sinon la souris en sortirait par le bas).
@@ -172,6 +179,19 @@ func set_highlight(highlight: Highlight) -> void:
 
 func highlight() -> Highlight:
 	return _highlight
+
+
+## T29 : la carte est verrouillée dans le panneau de droite (le liseré clair), ou ne l'est plus.
+func set_locked(locked: bool) -> void:
+	if locked != _locked:
+		_locked = locked
+		queue_redraw()
+
+
+## Le liseré du verrou se dessine : la vue est verrouillée et montre une carte ou un commandant (pas la
+## place vide que laisse un instant une carte qui bondit).
+func shows_lock() -> bool:
+	return _locked and mode in [Mode.CARD, Mode.COMMANDER]
 
 
 func set_dimmed(dimmed: bool) -> void:
@@ -358,6 +378,7 @@ func _draw() -> void:
 		Mode.PILE:
 			_draw_pile(origin)
 	_draw_highlight()
+	_draw_lock()
 	if _badge != "":
 		var rect := Rect2(origin + Vector2(BADGE_RECT.position), Vector2(BADGE_RECT.size))
 		draw_rect(rect, PixelTheme.SELECTED)
@@ -439,6 +460,14 @@ func _draw_highlight() -> void:
 			draw_rect(card_rect.grow(step + 1), HIGHLIGHT_COLORS[_highlight], false, 1.0)
 	elif _hover and mode in [Mode.CARD, Mode.COMMANDER, Mode.PILE]:
 		draw_rect(card_rect.grow(1), PixelTheme.TEXT_MUTED, false, 1.0)
+
+
+## Le liseré du verrou (T29) : un pixel clair juste autour de la carte, par-dessus la surbrillance.
+func _draw_lock() -> void:
+	if not shows_lock():
+		return
+	var card_rect := Rect2(Vector2(ScreenLayout.CARD_IN_SLOT), Vector2(ScreenLayout.CARD_SIZE))
+	draw_rect(card_rect.grow(LOCK_OUTLINE_GROW), PixelTheme.LOCKED, false, 1.0)
 
 
 ## Un chiffre centré dans sa case ; un nombre à deux chiffres, plus large que la case, déborde sans que

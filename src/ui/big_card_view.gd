@@ -15,6 +15,9 @@ extends Control
 ## près) au rythme de AnimationSettings.STATUS_CYCLES, à l'échelle de temps de la file d'animations : à
 ## l'échelle 0, ils restent sur leur première image. La carte ne se redessine que quand une image change,
 ## et ne compte le temps que quand elle montre un statut animé.
+##
+## T29 : une carte de la fenêtre du Grand-Duc verrouillée dans le panneau de droite a un liseré clair d'un
+## pixel autour d'elle, au-delà de sa surbrillance (set_locked).
 
 signal clicked(view: BigCardView)
 signal hovered(view: BigCardView)
@@ -30,6 +33,8 @@ const EMPTY_COLOR: Color = PixelTheme.PANEL_LIGHT
 ## Un artéfact n'a que sa Défense, dans un cartouche simple à gauche.
 const DOUBLE_STATS: Array[CardFace.Stat] = [CardFace.Stat.ATTACK, CardFace.Stat.DEFENSE]
 const RIGHT_STATS: Array[CardFace.Stat] = [CardFace.Stat.RANGE]
+## Le liseré du verrou (T29) : à tant de pixels autour de la carte, au-delà de sa surbrillance (2 px).
+const LOCK_OUTLINE_GROW: int = 3
 
 var key: String = ""
 var card: CardInstance = null
@@ -48,6 +53,7 @@ var _name_line: ScrollingLine
 var _type_lines: Array[ScrollingLine] = []
 var _highlight: CardView.Highlight = CardView.Highlight.NONE
 var _badge: String = ""
+var _locked: bool = false
 ## Le temps des marqueurs animés : le pas en cours, et le temps passé dans ce pas.
 var _status_tick: int = 0
 var _status_clock: float = 0.0
@@ -116,6 +122,18 @@ func set_highlight(highlight: CardView.Highlight) -> void:
 func set_badge(text: String) -> void:
 	_badge = text
 	queue_redraw()
+
+
+## T29 : la carte est verrouillée dans le panneau de droite (le liseré clair), ou ne l'est plus.
+func set_locked(locked: bool) -> void:
+	if locked != _locked:
+		_locked = locked
+		queue_redraw()
+
+
+## Le liseré du verrou se dessine : la vue est verrouillée et montre une carte.
+func shows_lock() -> bool:
+	return _locked and mode != Mode.EMPTY
 
 
 func badge() -> String:
@@ -287,6 +305,8 @@ func _draw() -> void:
 	var width: int = CardView.HIGHLIGHT_WIDTHS[_highlight]
 	for step: int in width:
 		draw_rect(Rect2(Vector2.ZERO, size).grow(step + 1), CardView.HIGHLIGHT_COLORS[_highlight], false, 1.0)
+	if shows_lock():
+		draw_rect(Rect2(Vector2.ZERO, size).grow(LOCK_OUTLINE_GROW), PixelTheme.LOCKED, false, 1.0)
 	if _badge != "":
 		var rect := Rect2(Vector2(ScreenLayout.BIG_COST.position), Vector2(ScreenLayout.BIG_COST.size))
 		draw_rect(rect, PixelTheme.SELECTED)

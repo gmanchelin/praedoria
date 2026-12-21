@@ -2,10 +2,12 @@ class_name ResolutionZone
 extends Control
 ## La zone de résolution : un emplacement à gauche du plateau, à mi-hauteur entre les deux camps (T20),
 ## où le sort lancé attend sa résolution, et la réponse par-dessus, décalée. Chaque carte a le cadre du
-## peuple de son lanceur ; le survol l'envoie au panneau de droite.
+## peuple de son lanceur ; le survol l'envoie au panneau de droite, le clic l'y verrouille (T29).
 
 ## Une carte de la zone est survolée.
 signal card_hovered(view: CardView)
+## Une carte de la zone est cliquée.
+signal card_clicked(view: CardView)
 
 const TITLE: String = "Résolution"
 ## Une réponse se pose par-dessus le sort, décalée d'autant vers la droite.
@@ -44,6 +46,7 @@ func show_cards(game: Match, cards: Array[CardInstance], casters: Dictionary[Car
 		view.show_card(game, cards[index], casters.get(cards[index], -1), false)
 		view.position = Vector2(card_position(index))
 		view.hovered.connect(card_hovered.emit)
+		view.clicked.connect(card_clicked.emit)
 		add_child(view)
 		_views.append(view)
 

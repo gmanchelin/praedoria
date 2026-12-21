@@ -12,7 +12,11 @@ extends Control
 ## - il le souligne d'un pixel net, sur la grille : la dernière rangée de sa ligne de 11 px, un pixel
 ##   sous le pied des lettres ;
 ## - il dit quel lien est sous la souris (hovered, left), et réécrit ce nom plus clair par-dessus le
-##   texte, au pixel près.
+##   texte, au pixel près ;
+## - il dit quel lien est cliqué (clicked, T29) : la fenêtre de ce nom reste ouverte jusqu'au prochain clic
+##   ailleurs. Celui qu'on lui dit épinglé (set_pinned) reste clair comme sous la souris, et il dit où il
+##   se trouve (anchor_of) chaque fois que les liens ont pu bouger (pieces_moved : un autre texte, le
+##   défilement).
 ## Un lien caché par le défilement n'est ni souligné ni survolable. Le calque ne prend ni les clics, ni la
 ## molette : la souris va au texte, qui la lui passe.
 
@@ -23,6 +27,10 @@ extends Control
 signal hovered(link: String, shown_name: String, anchor: Rect2, mouse: Vector2)
 ## La souris a quitté le lien survolé.
 signal left
+## Un lien est cliqué (le bouton gauche), avec les mêmes arguments que hovered (T29).
+signal clicked(link: String, shown_name: String, anchor: Rect2, mouse: Vector2)
+## Les liens ont pu bouger : le texte a changé, ou sa taille, ou il a défilé.
+signal pieces_moved
 
 ## Le trait de soulignement, sur la dernière rangée d'une ligne : la ligne de base est en rangée 9.
 const UNDERLINE_ROW: int = PixelTheme.LINE_HEIGHT - 1
@@ -68,6 +76,8 @@ var _pieces: Array[Piece] = []
 var _hovered_index: int = -1
 var _hovered_piece: Piece = null
 var _mouse: Vector2 = NO_MOUSE
+## Le lien épinglé (T29) : sa fenêtre reste ouverte, son nom reste clair ; "" s'il n'y en a pas.
+var _pinned_link: String = ""
 
 
 func _init(text: RichTextLabel) -> void:
@@ -78,7 +88,7 @@ func _init(text: RichTextLabel) -> void:
 	_text.mouse_exited.connect(forget_mouse)
 	_text.visibility_changed.connect(forget_mouse)
 	_text.resized.connect(refresh)
-	_text.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _update_hover())
+	_text.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 
 
 ## Le texte à montrer (BBCode), avec ses liens : le RichTextLabel le reçoit sans leurs balises. Les liens
@@ -105,6 +115,7 @@ static func without_links(bbcode: String) -> String:
 func refresh() -> void:
 	_pieces = _find_pieces()
 	_update_hover()
+	pieces_moved.emit()
 
 
 ## Tous les morceaux de liens du texte, même ceux que le défilement cache.
@@ -140,14 +151,48 @@ func forget_mouse() -> void:
 	_update_hover()
 
 
-## La couleur du trait sous ce morceau : plus clair quand son lien est survolé.
+## Redit le lien sous la souris (hovered), s'il y en a un : sa fenêtre, fermée par autre chose que la
+## souris, se rouvre.
+func repeat_hover() -> void:
+	var piece: Piece = _hovered_piece
+	if piece != null:
+		hovered.emit(piece.link, piece.shown_name, _anchor(piece), _text.get_global_rect().position + _mouse)
+
+
+## T29 : ce lien (la valeur de `[url=...]`) est épinglé, sa fenêtre reste ouverte ; "" : aucun.
+func set_pinned(link: String) -> void:
+	_pinned_link = link
+	queue_redraw()
+
+
+func pinned_link() -> String:
+	return _pinned_link
+
+
+## Où se voit ce lien (la valeur de `[url=...]` et le nom montré) : comme `anchor` de hovered, son premier
+## morceau qui se voit, haut de sa ligne du type au-dessus de lui, dans le repère de l'écran. Un rectangle
+## vide s'il ne se voit pas (absent du texte, ou caché par le défilement).
+func anchor_of(link: String, shown_name: String) -> Rect2:
+	for piece: Piece in _pieces:
+		if piece.link == link and piece.shown_name == shown_name and is_shown(piece):
+			return _anchor(piece)
+	return Rect2()
+
+
+## Le lien de ce morceau est sous la souris, ou épinglé : son nom et son trait sont plus clairs.
+func is_lit(piece: Piece) -> bool:
+	return piece.index == _hovered_index or (_pinned_link != "" and piece.link == _pinned_link)
+
+
+## La couleur du trait sous ce morceau : plus clair quand son lien est survolé ou épinglé.
 func underline_color(piece: Piece) -> Color:
-	return PixelTheme.LINK_UNDERLINE_HOVER if piece.index == _hovered_index else PixelTheme.LINK_UNDERLINE
+	return PixelTheme.LINK_UNDERLINE_HOVER if is_lit(piece) else PixelTheme.LINK_UNDERLINE
 
 
-## La couleur des lettres de ce morceau : celle du texte au repos, plus claire quand son lien est survolé.
+## La couleur des lettres de ce morceau : celle du texte au repos, plus claire quand son lien est survolé
+## ou épinglé.
 func text_color(piece: Piece) -> Color:
-	return PixelTheme.LINK_HOVER if piece.index == _hovered_index else PixelTheme.LINK
+	return PixelTheme.LINK_HOVER if is_lit(piece) else PixelTheme.LINK
 
 
 ## Le trait sous ce morceau, dans le repère du texte : un pixel de haut, de la première lettre à la
@@ -165,7 +210,7 @@ func _draw() -> void:
 		if not is_shown(piece):
 			continue
 		# Le nom d'abord, le trait ensuite : sur le trait, la queue du « p » reste couverte, comme au repos.
-		if piece.index == _hovered_index:
+		if is_lit(piece):
 			var baseline := Vector2(shown_rect(piece).position) + Vector2(0, ascent)
 			draw_string(font, baseline, piece.text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelTheme.BODY_FONT_SIZE, text_color(piece))
 		draw_rect(Rect2(underline_rect(piece)), underline_color(piece))
@@ -175,16 +220,37 @@ func _on_text_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		hover_at(motion.position)
+		return
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		click_at(click.position)
+
+
+## Un clic à ce point du texte (dans son repère) : le lien dessous, s'il se voit, est cliqué (clicked).
+func click_at(point: Vector2) -> void:
+	var piece: Piece = _shown_piece_at(point)
+	if piece != null:
+		clicked.emit(piece.link, piece.shown_name, _anchor(piece), _text.get_global_rect().position + point)
+
+
+func _on_scrolled(_value: float) -> void:
+	_update_hover()
+	pieces_moved.emit()
+
+
+## Le morceau qui se voit à ce point du texte (dans son repère), ou null.
+func _shown_piece_at(point: Vector2) -> Piece:
+	if point == NO_MOUSE:
+		return null
+	for piece: Piece in _pieces:
+		if is_shown(piece) and Rect2(shown_rect(piece)).has_point(point):
+			return piece
+	return null
 
 
 ## Le morceau sous la souris, parmi ceux qui se voient, devient le survolé ; le dit s'il a changé.
 func _update_hover() -> void:
-	var found: Piece = null
-	if _mouse != NO_MOUSE:
-		for piece: Piece in _pieces:
-			if is_shown(piece) and Rect2(shown_rect(piece)).has_point(_mouse):
-				found = piece
-				break
+	var found: Piece = _shown_piece_at(_mouse)
 	var before: Piece = _hovered_piece
 	_hovered_piece = found
 	_hovered_index = found.index if found != null else -1
@@ -195,11 +261,16 @@ func _update_hover() -> void:
 		return
 	if before != null and before.index == found.index and before.rect == found.rect and before.text == found.text:
 		return
+	hovered.emit(found.link, found.shown_name, _anchor(found), _text.get_global_rect().position + _mouse)
+
+
+## Le morceau, haut de toute sa ligne du type au-dessus de lui (de la première ligne de son paragraphe
+## qui se voit jusqu'à la sienne), dans le repère de l'écran : une fenêtre posée au-dessus ne la cache pas.
+func _anchor(piece: Piece) -> Rect2:
 	var origin: Vector2 = _text.get_global_rect().position
-	var line: Rect2i = shown_rect(found)
-	var top: int = clampi(found.paragraph_top - _scroll(), 0, line.position.y)
-	var anchor := Rect2(origin + Vector2(line.position.x, top), Vector2(line.size.x, line.end.y - top))
-	hovered.emit(found.link, found.shown_name, anchor, origin + _mouse)
+	var line: Rect2i = shown_rect(piece)
+	var top: int = clampi(piece.paragraph_top - _scroll(), 0, line.position.y)
+	return Rect2(origin + Vector2(line.position.x, top), Vector2(line.size.x, line.end.y - top))
 
 
 ## Les morceaux de chaque lien du texte : ses lettres, ligne par ligne, telles que le texte les a mises

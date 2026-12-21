@@ -60,6 +60,9 @@ const STAT_DAMAGED: Color = RED
 ## La surbrillance d'un élément cliquable, et d'un élément choisi.
 const CLICKABLE: Color = GOLD
 const SELECTED: Color = WATER
+## Le liseré de la carte verrouillée dans le panneau de droite (T29) : le blanc du texte, plus clair que
+## le gris du survol.
+const LOCKED: Color = TEXT
 ## Le message d'un clic qui ne mène à rien.
 const NOTICE: Color = RED
 ## Un nom à survoler dans un texte (la race, l'allégeance : T22) : bleu, la seule couleur que les textes

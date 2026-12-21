@@ -148,6 +148,18 @@ ICONS: dict[str, tuple[list[str], dict[str, str]]] = {
         ".MSSSSS.",
         "..S..S..",
     ], {"o": "contour_1", "L": "acier_6", "S": "acier_4", "M": "acier_5"}),
+    # verrou (T29) : un cadenas, l'anse d'acier sur un corps de laiton percé de sa serrure ; à côté de la
+    # carte zoomée, il dit qu'elle est verrouillée dans le panneau de droite
+    "verrou": ([
+        "..oooo..",
+        ".oLLLSo.",
+        ".oLooSo.",
+        "oooooooo",
+        "oGGGGGDo",
+        "oGGkGGDo",
+        "oGGGGDDo",
+        ".oooooo.",
+    ], {"o": "contour_1", "L": "acier_6", "S": "acier_4", "G": "or_5", "D": "or_3", "k": "contour_1"}),
 }
 
 

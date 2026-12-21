@@ -124,6 +124,15 @@ func discard_view() -> CardView:
 	return _discard_view
 
 
+## Toutes ses vues : les emplacements, les commandants, le deck et la défausse.
+func views() -> Array[CardView]:
+	var all: Array[CardView] = []
+	all.append_array(_slot_views.values())
+	all.append_array(_commander_views.values())
+	all.append_array([_deck_view, _discard_view])
+	return all
+
+
 ## Les emplacements et les commandants qui ont une clé, tels que les a montrés le dernier show_player.
 func keyed_views() -> Array[CardView]:
 	return _keyed_views.duplicate()

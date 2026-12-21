@@ -843,7 +843,7 @@ maintenir.
   garde ouverte jusqu'au prochain clic ailleurs ; le survol continue de l'ouvrir.
 
 **Critères d'acceptation**
-- [ ] Tests : verrou par un clic, survol sans effet pendant le verrou, verrou enlevé par un clic ailleurs
+- [x] Tests : verrou par un clic, survol sans effet pendant le verrou, verrou enlevé par un clic ailleurs
   et par Échap, l'action du clic inchangée, infobulle gardée ouverte par un clic.
 - [ ] Le confort de lecture sur PC (contrôle par Gabriel).
 

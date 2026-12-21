@@ -12,7 +12,13 @@ extends Control
 ## coupé en silence.
 ##
 ## Dans le texte d'une carte, la race et l'allégeance de la ligne du type se survolent : une petite
-## fenêtre montre les traits de la race ou le lore de l'allégeance (T22, GlossaryPopup).
+## fenêtre montre les traits de la race ou le lore de l'allégeance (T22, GlossaryPopup). Un clic sur l'un
+## de ces noms épingle sa fenêtre (T29) : elle reste ouverte quand la souris s'en va, suit le nom quand le
+## texte défile, jusqu'à ce que l'écran la relâche (release_glossary_popup : le prochain clic ailleurs,
+## Échap). Tant qu'elle est épinglée, le survol de l'autre nom ne la change pas ; un clic, si.
+##
+## Quand l'écran verrouille la carte montrée (T29), un petit cadenas s'allume à droite de la carte zoomée
+## (show_lock).
 ##
 ## Il affiche ce que lui donne l'écran. Une action choisie dans la liste remonte à l'écran
 ## (action_chosen).
@@ -21,7 +27,11 @@ extends Control
 signal action_chosen(action: MatchAction)
 
 ## Avant tout survol, la boîte du texte dit à quoi elle sert.
-const WELCOME_TEXT: String = "Survolez une carte pour la voir en grand et lire son texte."
+const WELCOME_TEXT: String = (
+	"Survolez une carte pour la voir ici en grand et lire son texte ; cliquez-la pour l'y garder."
+)
+## Le cadenas de la carte verrouillée (T29), une icône 8×8.
+const LOCK_ICON: String = "verrou"
 ## Les boutons des actions : leur marge, et l'espace entre deux.
 const CHOICE_SEPARATION: int = 1
 const CHOICE_TEXT_MARGIN: int = 8
@@ -41,6 +51,13 @@ var _choices: VBoxContainer
 var _log_gap: Control
 var _log: RichTextLabel
 var _choice_texts: Array[String] = []
+var _lock_icon: TextureRect
+## La fenêtre épinglée d'un nom (T29) : son lien, le nom, son texte et la souris au moment du clic ; un
+## lien vide si aucune ne l'est.
+var _pinned_link: String = ""
+var _pinned_name: String = ""
+var _pinned_text: String = ""
+var _pinned_mouse: Vector2 = Vector2.ZERO
 
 
 func _init(glossary: CardGlossary) -> void:
@@ -58,6 +75,13 @@ func _init(glossary: CardGlossary) -> void:
 	_zoom.position = _local(ScreenLayout.ZOOM_CARD.position)
 	_zoom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zoom)
+	_lock_icon = TextureRect.new()
+	_lock_icon.texture = ImageLibrary.icon(LOCK_ICON)
+	_lock_icon.position = _local(ScreenLayout.ZOOM_LOCK_ICON.position)
+	_lock_icon.size = Vector2(ScreenLayout.ZOOM_LOCK_ICON.size)
+	_lock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lock_icon.visible = false
+	add_child(_lock_icon)
 	_text_box = TextBox.new(BOX_MARGIN)
 	_text_box.position = _local(ScreenLayout.CARD_TEXT_BOX.position)
 	_text_box.size = Vector2(ScreenLayout.CARD_TEXT_BOX.size)
@@ -91,12 +115,17 @@ func _init(glossary: CardGlossary) -> void:
 	_glossary_popup = GlossaryPopup.new()
 	add_child(_glossary_popup)
 	_text_box.links().hovered.connect(_on_link_hovered)
-	_text_box.links().left.connect(_glossary_popup.close)
+	_text_box.links().left.connect(_on_link_left)
+	_text_box.links().clicked.connect(_on_link_clicked)
+	_text_box.links().pieces_moved.connect(_follow_pinned_link)
 	_layout()
 
 
-## Un nouveau match : plus de carte survolée, plus d'actions, un journal vide.
+## Un nouveau match : plus de carte survolée ni verrouillée, plus de fenêtre épinglée, plus d'actions, un
+## journal vide.
 func reset() -> void:
+	release_glossary_popup()
+	show_lock(false)
 	_zoom.clear()
 	_text_box.set_text(_muted(WELCOME_TEXT))
 	clear_choices()
@@ -157,14 +186,74 @@ func glossary_popup() -> GlossaryPopup:
 	return _glossary_popup
 
 
+## T29 : la carte montrée est verrouillée (le cadenas s'allume), ou ne l'est plus.
+func show_lock(locked: bool) -> void:
+	_lock_icon.visible = locked
+
+
+func is_lock_shown() -> bool:
+	return _lock_icon.visible
+
+
+## Le cadenas, à droite de la carte zoomée.
+func lock_icon() -> TextureRect:
+	return _lock_icon
+
+
+## La fenêtre d'un nom est épinglée par un clic (T29).
+func is_glossary_popup_pinned() -> bool:
+	return _pinned_link != ""
+
+
+## Le prochain clic ailleurs, ou Échap : la fenêtre épinglée se ferme. Si la souris est encore sur un nom,
+## sa fenêtre se rouvre, comme à son survol.
+func release_glossary_popup() -> void:
+	if _pinned_link == "":
+		return
+	_pinned_link = ""
+	_text_box.links().set_pinned("")
+	_glossary_popup.close()
+	_text_box.links().repeat_hover()
+
+
 ## Fait défiler le texte (la molette au-dessus du plateau) : `steps` positif vers le bas.
 func scroll_details(steps: int) -> void:
 	_text_box.scroll_lines(steps * TextBox.SCROLL_LINES)
 
 
-## La race ou l'allégeance survolée dans le texte : ses traits ou son lore, près de la souris.
+## La race ou l'allégeance survolée dans le texte : ses traits ou son lore, près de la souris. Une fenêtre
+## épinglée ne change pas au survol.
 func _on_link_hovered(link: String, shown_name: String, anchor: Rect2, mouse: Vector2) -> void:
-	_glossary_popup.open(CardText.of_link(link, shown_name, _glossary), anchor, mouse)
+	if _pinned_link == "":
+		_glossary_popup.open(CardText.of_link(link, shown_name, _glossary), anchor, mouse)
+
+
+## La souris a quitté le nom : sa fenêtre se ferme, sauf si elle est épinglée.
+func _on_link_left() -> void:
+	if _pinned_link == "":
+		_glossary_popup.close()
+
+
+## T29 : un clic sur un nom épingle sa fenêtre, près de lui.
+func _on_link_clicked(link: String, shown_name: String, anchor: Rect2, mouse: Vector2) -> void:
+	_pinned_link = link
+	_pinned_name = shown_name
+	_pinned_text = CardText.of_link(link, shown_name, _glossary)
+	_pinned_mouse = mouse
+	_text_box.links().set_pinned(link)
+	_glossary_popup.open(_pinned_text, anchor, mouse)
+
+
+## Les noms du texte ont pu bouger (le texte a défilé, ou changé) : la fenêtre épinglée suit son nom ; il
+## ne se voit plus (caché par le défilement, ou absent d'un autre texte), elle se ferme.
+func _follow_pinned_link() -> void:
+	if _pinned_link == "":
+		return
+	var anchor: Rect2 = _text_box.links().anchor_of(_pinned_link, _pinned_name)
+	if not anchor.has_area():
+		release_glossary_popup()
+		return
+	_glossary_popup.open(_pinned_text, anchor, _pinned_mouse)
 
 
 # --- Actions et journal -------------------------------------------------------------------------------
