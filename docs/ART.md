@@ -37,9 +37,12 @@ médiéval.
 
 **Les Oiseaux** (Peuple des Prédateurs Aériens, décidé par Gabriel) : un style divin et majestueux.
 
-- **Ce qui ne varie jamais** : des armures très fines, ciselées, de métal gris clair ; un plumage noir
-  et blanc ; des tissus rouges qui drapent finement leurs armures. C'est ce qui les fait reconnaître de
-  loin. La plupart ont le visage en partie caché par un casque ou un tissu.
+- **Ce qui ne varie jamais** : des armures très fines, ciselées, de métal gris clair ; des tissus rouges
+  qui drapent finement leurs armures. C'est ce qui les fait reconnaître de loin. Les gros Oiseaux (coût 4
+  et plus) ont un plumage noir et blanc ; les petits (coût 1 à 3) gardent le plumage de leur espèce, et
+  chacun a sa silhouette, sa pose, sa scène et sa lumière (décidé par Gabriel le 21 décembre : en noir et
+  blanc, perchés sur des montagnes grises, ils se ressemblaient trop). La plupart ont le visage en
+  partie caché par un casque ou un tissu.
 - **Ce qui varie, c'est l'anatomie** : certains sont humanoïdes, d'autres ressemblent à de vrais
   oiseaux (comme l'archétype des Ailes Noires de Yu-Gi-Oh!). Les plus grosses créatures (coût et stats
   élevés) sont humanoïdes ; armées, elles tiennent leurs armes dans leurs mains. Les autres sont de
@@ -199,7 +202,8 @@ utilisent la seconde couleur de chaque paire) ou les garder. C'est à Gabriel de
   des tatouages qui tranchent sur la peau (Tatouage, ou une couleur vive complémentaire) ; des armures
   de laque vermillon et noire aux laçages vifs ; l'or en petites touches. Les fonds restent verdâtres,
   bleutés, gris, sourds, ceux du marécage : le personnage vif ressort sur le fond sourd.
-- **Oiseaux** (décidé par Gabriel) : un plumage noir et blanc ; le métal gris clair des armures ; l'or et
+- **Oiseaux** (décidé par Gabriel) : un plumage noir et blanc (celui de leur espèce pour les petits
+  Oiseaux, section 1) ; le métal gris clair des armures ; l'or et
   l'ocre pour les becs et les serres ; des tissus rouges qui drapent finement les armures et les armes.
 - **Marécage (proposition)** : l'eau et la vase, les roseaux et la mousse, la brume.
 - Sur le plateau, les couleurs vives des Batraciens d'un côté, le noir, le blanc, l'acier et le rouge
