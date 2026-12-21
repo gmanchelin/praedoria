@@ -18,7 +18,8 @@ from reprise import Box, Source, limit_colors
 
 PEUPLE = "batraciens"
 
-SOURCE = Source("torita_pixellab.png", content=(2, 4, 122, 122))   # sans le cadre sombre de PixelLab
+FRAME = (49, 44, 49)                    # le cadre sombre de PixelLab, plus épais en haut à droite
+SOURCE = Source("torita_pixellab.png", content=(2, 4, 122, 122), frame=FRAME)
 
 ILLUSTRATION: Box = (10, 8, 112, 96)    # le kabuto entier et le sabre jusqu'à sa pointe ; les pieds sortent
 PORTRAIT: Box = (26, 12, 64, 64)        # le kabuto, le visage, le roseau et le haut de la cuirasse

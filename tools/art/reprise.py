@@ -4,12 +4,14 @@ Une image générée est déjà du pixel art, mais elle a ses propres couleurs, 
 rouges qui ne diffèrent que d'une unité), et parfois un cadre. La reprise :
 
 1. lit l'image d'origine, gardée dans docs/art/sources/ (jamais modifiée), et n'en garde que la zone
-   utile (sans le cadre) ;
+   utile ; un cadre irrégulier qui mord sur cette zone est retrouvé depuis le bord de l'image et
+   repeint avec ses voisins de l'intérieur ;
 2. fond les couleurs presque identiques (`TWIN_TOLERANCE`) dans la plus fréquente ;
 3. donne à chaque couleur la plus proche de la palette (distance perçue, OKLab) ;
 4. recadre à la taille voulue, sans jamais réduire : une illustration, un portrait ou une vignette est
    un morceau de l'image à son échelle d'origine ;
-5. si l'image a encore trop de couleurs, fond les plus rares dans leur plus proche voisine.
+5. si l'image a encore trop de couleurs, fond d'abord les plus proches : aucune couleur d'origine ne
+   finit loin de la sienne (un roseau vert ne vire pas à l'orange).
 
 Le script de la carte (tools/art/cartes/<id>.py ou portraits/<id>.py) choisit ses cadrages et peut
 retoucher des pixels à la main après la reprise. Mode d'emploi : tools/art/README.md.
@@ -17,6 +19,8 @@ retoucher des pixels à la main après la reprise. Mode d'emploi : tools/art/REA
 from __future__ import annotations
 
 from collections import Counter
+from itertools import permutations
+
 from PIL import Image
 
 from px import PAL, ROOT, Canvas, Mask, N4
@@ -24,6 +28,7 @@ from px import PAL, ROOT, Canvas, Mask, N4
 SOURCES = ROOT / "docs" / "art" / "sources"
 TWIN_TOLERANCE = 2                     # écart maximal par canal entre deux couleurs « jumelles »
 DISTINCT_LIMIT = 5.0                   # écart perçu accepté pour garder deux couleurs d'origine distinctes
+FRAME_DEPTH = 8                        # épaisseur maximale d'un cadre, depuis le bord de l'image
 
 RGB = tuple[int, int, int]
 Box = tuple[int, int, int, int]        # x, y, largeur, hauteur
@@ -64,13 +69,17 @@ def nearest(rgb: RGB, names: list[str] | None = None) -> str:
 class Source:
     """Une image générée, sans son cadre, ses couleurs jumelles fondues, ramenée à la palette."""
 
-    def __init__(self, file_name: str, content: Box) -> None:
-        """`content` : la zone utile de l'image (sans le cadre), x, y, largeur, hauteur."""
+    def __init__(self, file_name: str, content: Box, frame: RGB | None = None) -> None:
+        """`content` : la zone utile de l'image, x, y, largeur, hauteur. `frame` : la couleur de son
+        cadre, si le cadre mord par endroits sur la zone utile."""
         image = Image.open(SOURCES / file_name).convert("RGB")
         x0, y0, w, h = content
         self.w, self.h = w, h
         pixels = image.load()
-        raw = [[pixels[x0 + x, y0 + y] for x in range(w)] for y in range(h)]
+        full = [[pixels[x, y] for x in range(image.width)] for y in range(image.height)]
+        if frame is not None:
+            _erase_frame(full, frame)
+        raw = [[full[y0 + y][x0 + x] for x in range(w)] for y in range(h)]
         self.rgb = self._merge_twins(raw)
         self.names = self._assign(self.colors())
 
@@ -153,17 +162,58 @@ class Source:
 
 # ============================================================================ après la reprise
 
-def limit_colors(canvas: Canvas, max_colors: int, keep: tuple[str, ...] = ()) -> None:
-    """Fond la couleur la plus rare dans sa plus proche voisine, jusqu'à `max_colors` couleurs.
-    Les couleurs de `keep` ne disparaissent jamais (un contour, l'or d'un détail)."""
-    while True:
-        counts = Counter(canvas.get(x, y) for y in range(canvas.h) for x in range(canvas.w))
-        counts.pop(None, None)
-        if len(counts) <= max_colors:
-            return
-        rare = min((c for c in counts if c not in keep), key=lambda c: counts[c])
-        target = nearest(PAL[rare], [c for c in counts if c != rare])
-        for y in range(canvas.h):
-            for x in range(canvas.w):
-                if canvas.get(x, y) == rare:
-                    canvas.put(x, y, target)
+def limit_colors(canvas: Canvas, max_colors: int, keep: tuple[str, ...] = ()) -> float:
+    """Ramène l'image à `max_colors` couleurs en fondant, à chaque pas, la couleur qui change le moins :
+    le coût d'une fusion est le plus grand écart entre une couleur d'origine du groupe fondu et la
+    couleur qui le remplace. Chaque couleur d'origine va donc droit à sa couleur finale, sans dériver de
+    fusion en fusion. Les couleurs de `keep` restent. Rend le plus grand écart subi (OKLab ×100)."""
+    counts = Counter(canvas.get(x, y) for y in range(canvas.h) for x in range(canvas.w))
+    counts.pop(None, None)
+    members: dict[str, list[str]] = {c: [c] for c in counts}
+    worst = 0.0
+    while len(members) > max_colors:
+        def cost(pair: tuple[str, str]) -> tuple[float, int]:
+            lost, kept = pair
+            return max(distance(PAL[m], PAL[kept]) for m in members[lost]), counts[lost]
+        lost, kept = min((p for p in permutations(members, 2) if p[0] not in keep), key=cost)
+        worst = max(worst, cost((lost, kept))[0])
+        members[kept] += members.pop(lost)
+        counts[kept] += counts.pop(lost)
+    final = {m: kept for kept, group in members.items() for m in group}
+    for y in range(canvas.h):
+        for x in range(canvas.w):
+            color = canvas.get(x, y)
+            if color is not None:
+                canvas.put(x, y, final[color])
+    return worst
+
+
+def _erase_frame(pixels: list[list[RGB]], frame: RGB) -> None:
+    """Repeint le cadre : les pixels de sa couleur reliés au bord de l'image, à `FRAME_DEPTH` pixels
+    du bord au plus (une ombre de la même couleur, plus loin, appartient à l'image), prennent la couleur
+    du premier pixel hors du cadre, sur la même ligne, vers le milieu de l'image."""
+    h, w = len(pixels), len(pixels[0])
+
+    def is_frame(x: int, y: int) -> bool:
+        near_edge = min(x, y, w - 1 - x, h - 1 - y) < FRAME_DEPTH
+        return near_edge and max(abs(a - b) for a, b in zip(pixels[y][x], frame)) <= TWIN_TOLERANCE
+
+    edges = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    found: Mask = set()
+    todo = [p for p in edges if is_frame(*p)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in found:
+            continue
+        found.add((x, y))
+        for dx, dy in N4:
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in found and is_frame(nx, ny):
+                todo.append((nx, ny))
+    for (x, y) in found:
+        step = 1 if x < w // 2 else -1
+        nx = x
+        while 0 <= nx < w and (nx, y) in found:
+            nx += step
+        if 0 <= nx < w:
+            pixels[y][x] = pixels[y][nx]
