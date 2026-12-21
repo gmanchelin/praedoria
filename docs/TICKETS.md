@@ -766,7 +766,38 @@ teintes du marécage, un temple japonais au loin. Les commandants ont désormais
 - [x] Les images de Tritus respectent les règles de livraison (`python tools/art/check.py`).
 - [x] Un test : l'illustration d'un commandant est facultative, retrouvée par son nom, gardée en cache.
 - [ ] Tritus a une pose et une personnalité, et sa scène est à la hauteur du reste de l'écran (contrôle
-  par Gabriel) ; sinon, on le reprend avant de refaire Litoria.
+  par Gabriel) ; sinon, on le reprend avant de refaire Litoria. **Refusé** par Gabriel (« très mal
+  dessiné ») : remplacé par T27.
+
+---
+
+## T27 — Torita, Shogun Kaeru, repris de PixelLab
+
+**Objectif** : dessiner un personnage par le calcul a échoué trois fois. Gabriel a généré son commandant
+sur PixelLab, à partir de son prompt (un crapaud à la peau orange, en armure de shogun rouge, kabuto
+rouge et or, un roseau dans la bouche, la main sur son katana, un matin de brume au marais et un temple
+au loin), et l'a renommé : Tritus, Général Batracien devient **Torita, Shogun Kaeru** (l'id
+`general_batracien` ne change pas). Claude reprend l'image pour en tirer les trois images du commandant.
+
+**Périmètre**
+- `docs/art/sources/` : l'image d'origine (la variante choisie, 128×128 avec son cadre) et la planche des
+  quatre variantes, gardées telles quelles, hors de Godot.
+- `tools/art/reprise.py` : reprendre une image générée (zone utile sans le cadre, couleurs jumelles
+  fondues, couleur de palette la plus proche en OKLab sans fondre deux tons d'un dégradé, recadrage à
+  l'échelle d'origine, détourage par les couleurs du fond, limite du nombre de couleurs).
+- `tools/art/portraits/general_batracien.py` : l'illustration 112×96, le portrait 64×64 détouré et la
+  vignette 36×36, trois cadrages de l'image d'origine (122×122 utiles), jamais réduite.
+- La palette gagne Orange (3), Dorure (3) et Matin (4), les couleurs qui font l'identité de l'image.
+- Le nom, dans `data/commanders.csv`, le GDD, les commentaires et les tests.
+- `docs/ART.md`, `tools/art/README.md`, `data/images/CREDITS.md` : les personnages viennent de PixelLab,
+  la méthode de reprise, les crédits et la licence.
+
+**Critères d'acceptation**
+- [x] Les images de Torita respectent les règles de livraison (`python tools/art/check.py`), et aucune
+  autre image ne change.
+- [x] La carte et l'écran d'avant-combat affichent « Torita, Shogun Kaeru » (tests du chargement des
+  commandants et de l'écran d'avant-combat).
+- [ ] Torita, dans le jeu, est fidèle à l'image choisie sur PixelLab (contrôle par Gabriel).
 
 ---
 

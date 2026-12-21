@@ -46,11 +46,14 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
 | `cartes/<id>.py` | Une carte : `illustration()` 112×96 et `vignette()` 36×36 |
 | `portraits/<id>.py` | Un commandant : `portrait()` 64×64, `vignette()` 36×36 et, depuis T26, `illustration()` 112×96, sa scène |
+| `reprise.py` | Reprendre une image générée (PixelLab, T27) : cadre retiré, couleurs ramenées à la palette, recadrages, détourage |
 
-La référence de la direction japonaise : `portraits/general_batracien.py` (Tritus en scène, T26), dessiné
-en estampe : aplats, contour franc, une lumière courbe, un œil calculé, des motifs posés au pixel. Les autres scripts
-(`cartes/crapaud_buffle.py`, `cartes/faucon_pelerin.py`…) suivent l'ancienne direction et un ombrage
-calculé à six tons : leurs outils restent valables, leur style non.
+**Depuis T27, les personnages viennent de PixelLab** (voir plus bas, « Reprendre une image générée »).
+Dessiner un personnage par le calcul a échoué trois fois (la nuit du 20 décembre, les deux Tritus de T24
+et T26) : des marionnettes raides. Le premier repris : `portraits/general_batracien.py` (Torita). Les
+scripts dessinés (`cartes/crapaud_buffle.py`, `cartes/faucon_pelerin.py`…) suivent l'ancienne direction
+et un ombrage calculé à six tons : leurs outils restent valables pour un détail ou une retouche, leur
+style non.
 
 ## Les conventions
 
@@ -69,16 +72,44 @@ calculé à six tons : leurs outils restent valables, leur style non.
 - **Lumière** principale en haut à gauche (`px.LIGHT`). Une source locale est permise (`px.PointLight`).
 - **Contour** sombre, jamais noir pur, teinté par la matière : `Sauge 1` autour de la peau, `Bois 1`
   autour du cuir, `Contour 1` ou `Contour 2` autour du métal.
-- **Vignette** : un gros plan **redessiné** sur la tête ou le buste, jamais une réduction. Deux façons :
-  reconstruire les mêmes formes à une autre échelle et reposer les yeux à la main (Tritus, le Hoplite),
-  ou recomposer à l'échelle native une tête déjà grande (le Faucon). Sur la mini-carte, Godot écrit le
-  coût et les PV dans les coins du haut (cases de 10×10 à (1,1) et (29,1)) : rien d'important dans
+- **Vignette** : un gros plan sur la tête ou le buste, jamais une réduction. Trois façons :
+  reconstruire les mêmes formes à une autre échelle et reposer les yeux à la main (le Hoplite),
+  recomposer à l'échelle native une tête déjà grande (le Faucon), ou recadrer une image générée à son
+  échelle (Torita, T27). Sur la mini-carte, Godot écrit le coût et les PV dans les coins du haut (cases de 10×10 à (1,1) et (29,1)) : rien d'important dans
   les 9 premiers pixels des deux coins du haut.
 - **Peuples** (`docs/ART.md`, section 1) : Batraciens = royaume des marais dans un Japon médiéval, peaux
   vives (`Jade`, `Rainette`, `Dendrobate`, `Jaune`), tatouages (`Tatouage`, ou une couleur vive
   complémentaire), armures de laque vermillon et noire (`Rainette`, `Laque`) aux laçages indigo
   (`Dendrobate`), l'or en petites touches, sur des fonds sourds ; Oiseaux = plumage noir et blanc, acier
   gris clair (`Acier`), tissus rouges, or et ocre pour les becs et les serres.
+
+## Reprendre une image générée (PixelLab, T27)
+
+Gabriel génère l'image sur PixelLab (en pixel art, de préférence assez grande pour y découper une
+illustration 112×96 à son échelle : 128×128 convient) et choisit une variante. Ensuite :
+
+1. **Garder l'original** tel quel dans `docs/art/sources/` (un `.gdignore` l'écarte de Godot), et la
+   planche des variantes s'il y en a une. Une image collée dans la conversation peut avoir été agrandie
+   d'un facteur non entier : retrouver sa grille (des colonnes et des lignes en double, régulièrement),
+   ou mieux, demander le fichier exporté.
+2. **Mesurer ses couleurs** : `Source(...).report()` donne, pour chaque couleur d'origine, sa couleur de
+   palette et l'écart perçu (OKLab ×100 : sous 2 on ne le voit pas, au-dessus de 5 si). Ajouter à
+   `docs/art/praedoria.gpl` les couleurs qui s'écartent trop **et** font l'identité de l'image (la peau,
+   l'or, le ciel), dans un groupe nommé, puis `python docs/art/make_palette.py` et la bible (section 3).
+   Le noir pur devient `Contour 1` : la bible n'en veut pas.
+3. **Écrire le script de la carte** (`cartes/<id>.py` ou `portraits/<id>.py`) : la zone utile de
+   l'image (sans le cadre), les cadrages (`Box` : x, y, largeur, hauteur, en pixels de l'image d'origine),
+   les zones de fond pur qui servent au détourage, puis `crop()` et `limit_colors()`. Modèle :
+   `portraits/general_batracien.py`.
+4. **Jamais réduire** : chaque image est un morceau de l'original à son échelle. Une illustration
+   112×96 garde le sujet entier en haut (la carte zoomée rogne par le bas) ; une vignette 36×36 se cadre
+   sur le visage (les yeux et la bouche) ; un portrait 64×64 est détouré.
+5. **Le détourage** (`subject_mask`) : le fond part des bords de l'image et ne traverse que les
+   couleurs vues dans les zones de fond pur. Un élément du sujet aux couleurs du fond (le roseau vert
+   de Torita devant la brume verte) se protège à la main, ligne par ligne (`keep`). Vérifier la
+   silhouette dans les aperçus.
+6. `build.py <id> --apercu …`, `check.py`, l'import Godot, et les crédits
+   (`data/images/CREDITS.md` : généré par PixelLab, le prompt de Gabriel, la reprise de Claude).
 
 ## La structure d'un script de carte
 
@@ -183,7 +214,7 @@ non (trop molles : un ombrage calculé à six tons). Avant de garder une image, 
 `--etats=planche_cartes`) : noter ce qui est plus faible que le reste de l'écran (lecture, couleurs,
 finition, silhouette), corriger, recommencer.
 
-**Ce que les deux Tritus (T24, T26) ont appris**
+**Ce que les deux Tritus dessinés (T24, T26) ont appris** (avant le passage à PixelLab)
 
 - **Un commandant n'est jamais raide** (T26) : le samouraï de face, symétrique, en buste, a été refusé.
   Trois quarts, contre-plongée (on voit le dessous de la mâchoire, la tête est petite au-dessus d'un
@@ -240,7 +271,7 @@ finition, silhouette), corriger, recommencer.
   lisible : mâchoire du haut dans l'ombre, lèvre du bas éclairée).
 - Traits et bords droits en **pentes nettes** (1:1, 2:1, 1:2) : les marches restent régulières.
 - Donner de l'épaisseur aux pièces : une pièce de moins de 5 ou 6 pixels avec un contour intérieur
-  devient une simple rayure (le premier bord du chapel de Tritus).
+  devient une simple rayure (le premier bord du chapel du Tritus de T24).
 - Textures répétées (rivets, mailles, matelassage) à faible contraste : un cran de rampe, jamais des
   points blancs. Sinon on obtient des pois.
 - Rapaces : un faucon a des ailes **pointues**, sans « doigts » (c'est la buse, l'aigle) ; le pèlerin se

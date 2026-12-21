@@ -82,7 +82,7 @@ func draw_card() -> void:
 	game._draw_card(controller)
 
 
-## Détruit l'une des entités du contrôleur, comme un coût (le Têtard du Tritus, Général Batracien).
+## Détruit l'une des entités du contrôleur, comme un coût (le Têtard de Torita, Shogun Kaeru).
 func sacrifice(entity: CardInstance) -> void:
 	game._destroy_entity(controller, entity, MatchEvents.DestructionCause.COST)
 

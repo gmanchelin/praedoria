@@ -319,7 +319,7 @@ func test_the_ai_puts_back_on_top_the_cards_it_can_pay_for_next_turn() -> void:
 # --- Commandants ----------------------------------------------------------------------------------
 
 
-## Le Tritus, Général Batracien en ligne arrière renforce les Batraciens en jeu : avec des Batraciens, les
+## Torita, Shogun Kaeru en ligne arrière renforce les Batraciens en jeu : avec des Batraciens, les
 ## batraciens échangent leurs commandants.
 func test_the_frogs_swap_their_commanders_to_boost_their_batrachians() -> void:
 	_use(MatchFixture.new("", [], true), false)
@@ -332,8 +332,8 @@ func test_the_frogs_swap_their_commanders_to_boost_their_batrachians() -> void:
 
 
 ## Activer ses deux commandants en phase principale les engagerait tous les deux : ils ne pourraient
-## plus échanger leur position en combat. Les batraciens activent le Général, mais gardent la
-## Prêtresse dégagée pour envoyer le Général à l'arrière (T11).
+## plus échanger leur position en combat. Les batraciens activent le Shogun, mais gardent la
+## Prêtresse dégagée pour envoyer le Shogun à l'arrière (T11).
 func test_the_frogs_keep_a_commander_untapped_to_swap_them_in_combat() -> void:
 	_use(MatchFixture.new("", [], true), false)
 	game.start()
@@ -343,7 +343,7 @@ func test_the_frogs_keep_a_commander_untapped_to_swap_them_in_combat() -> void:
 		fixture.put_card(second, "grenouille_sentinelle", FRONT, slot)
 	var activations: int = _play_main_phase(frogs_ai, SECOND_PLAYER)
 	assert_eq(activations, 1, "un seul commandant engagé")
-	assert_true(second.front_commander.tapped, "le Général a créé son Têtard")
+	assert_true(second.front_commander.tapped, "le Shogun a créé son Têtard")
 	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
 	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.SWAP_COMMANDERS)
 

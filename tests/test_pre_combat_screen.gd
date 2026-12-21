@@ -55,7 +55,7 @@ func test_the_player_sees_his_commanders_and_their_effects() -> void:
 	var texts: Array[String] = pre_combat.own_commander_texts()
 	assert_eq(texts.size(), 2)
 	assert_eq(texts[0], "\n".join([
-		"Tritus, Général Batracien",
+		"Torita, Shogun Kaeru",
 		"Ligne de front : Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",
 		"Ligne arrière : Engager : vos Batraciens en jeu gagnent +1/+1 jusqu'à votre prochain tour.",
 	]))
@@ -74,8 +74,8 @@ func test_the_effect_of_the_starting_line_is_white_and_the_other_grey() -> void:
 	assert_eq(_effect_colors(pre_combat.opponent_commander_colors()[0]), [PixelTheme.TEXT, PixelTheme.TEXT_MUTED])
 	assert_eq(_effect_colors(pre_combat.opponent_commander_colors()[1]), [PixelTheme.TEXT_MUTED, PixelTheme.TEXT])
 	pre_combat.swap_commanders()
-	assert_string_starts_with(pre_combat.own_commander_texts()[1], "Tritus")
-	assert_eq(_effect_colors(pre_combat.own_commander_colors()[1]), [PixelTheme.TEXT_MUTED, PixelTheme.TEXT], "Tritus, passé derrière")
+	assert_string_starts_with(pre_combat.own_commander_texts()[1], "Torita")
+	assert_eq(_effect_colors(pre_combat.own_commander_colors()[1]), [PixelTheme.TEXT_MUTED, PixelTheme.TEXT], "Torita, passé derrière")
 
 
 ## GDD : les effets des deux commandants adverses, que l'Oracle ne révèle pas avant cet écran.
@@ -103,7 +103,7 @@ func test_the_player_swaps_his_commanders_before_the_combat() -> void:
 	assert_eq(setup.front_commanders[BIRDS].id, "seigneur_des_serres", "ceux de l'adversaire ne bougent pas")
 	var texts: Array[String] = pre_combat.own_commander_texts()
 	assert_string_starts_with(texts[0], "Litoria, Prêtresse du Grand-Étang\nLigne de front : Engager : piochez une carte")
-	assert_string_starts_with(texts[1], "Tritus, Général Batracien\nLigne de front : Engager : invoquez")
+	assert_string_starts_with(texts[1], "Torita, Shogun Kaeru\nLigne de front : Engager : invoquez")
 
 
 func test_the_launch_button_starts_the_combat() -> void:

@@ -85,7 +85,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 
 ## Activer ce commandant alors que l'autre est déjà engagé les engagerait tous les deux : ils ne
 ## pourraient plus échanger leur position en phase de combat (GDD, Commandants). Ce que l'IA y perd :
-## l'échange, s'il valait d'être fait. C'est ce qui permet au Tritus, Général Batracien de passer en ligne
+## l'échange, s'il valait d'être fait. C'est ce qui permet à Torita, Shogun Kaeru de passer en ligne
 ## arrière (T11).
 static func _swap_given_up(view: AiView, line: Board.Line) -> float:
 	var other_line: Board.Line = Board.Line.BACK if line == Board.Line.FRONT else Board.Line.FRONT

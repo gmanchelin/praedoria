@@ -172,13 +172,13 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
 - L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
-- Exemple, Tritus, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
+- Exemple, Torita, Shogun Kaeru : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
 - Le scénario fixe les commandants de chaque camp et leur ligne de départ ; le joueur peut les échanger sur l’écran d’avant-combat.
 
 **Précisions sur les commandants du POC**
 
-- Tritus, Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
-- Tritus, Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
+- Torita, Shogun Kaeru, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
+- Torita, Shogun Kaeru, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
 - Litoria, Prêtresse du Grand-Étang, front : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
 - Eprex, Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle Royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
 - Bubos, Grand-Duc Stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.

@@ -1,6 +1,6 @@
 class_name ChooseOneEffect
 extends CardEffect
-## « … ou … » : le joueur choisit l'un des effets, et ses cibles (Tritus, Général Batracien, ligne de front :
+## « … ou … » : le joueur choisit l'un des effets, et ses cibles (Torita, Shogun Kaeru, ligne de front :
 ## invoquez un jeton Têtard, ou détruisez un jeton Têtard pour piocher une carte). Le choix est
 ## EffectTargets.mode ; les règles de ciblage sont celles de l'effet choisi (voir TargetRules).
 

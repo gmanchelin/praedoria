@@ -2,7 +2,7 @@ extends GutTest
 ## Match : les commandants, l'effet de leur ligne et leur échange (T07).
 ##
 ## Le premier joueur a les commandants des Prédateurs Aériens (Eprex, Seigneur des Serres devant, Grand-Duc
-## stratège derrière), le second ceux du Grand-Étang (Tritus, Général Batracien devant, Prêtresse du
+## stratège derrière), le second ceux du Grand-Étang (Torita, Shogun Kaeru devant, Prêtresse du
 ## Grand-Étang derrière), comme dans le scénario du POC. Pour essayer l'effet de l'autre ligne, un
 ## test échange les commandants avant le premier tour, comme sur l'écran d'avant-combat.
 
@@ -245,12 +245,12 @@ func test_after_a_swap_each_commander_produces_the_effect_of_its_new_line() -> v
 	assert_eq(second.hand.size(), hand_size + 1)
 	assert_true(game.discard_for_effect(SECOND_PLAYER, second.hand.back()).ok, "puis défausser")
 	fixture.pass_all()
-	assert_true(game.activate_commander(SECOND_PLAYER, BACK).ok, "le Général, derrière, renforce les Batraciens")
+	assert_true(game.activate_commander(SECOND_PLAYER, BACK).ok, "le Shogun, derrière, renforce les Batraciens")
 	assert_eq(game.attack_of(salamander), 3)
 	assert_eq(game.defense_of(salamander), 4)
 
 
-# --- Tritus, Général Batracien ----------------------------------------------------------------------------
+# --- Torita, Shogun Kaeru ---------------------------------------------------------------------------------
 
 
 func test_the_general_at_the_front_summons_a_tadpole() -> void:
