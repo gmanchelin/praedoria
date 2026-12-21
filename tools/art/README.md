@@ -86,7 +86,8 @@ style non.
 ## Reprendre une image générée (PixelLab, T27)
 
 Gabriel génère l'image sur PixelLab (en pixel art, de préférence assez grande pour y découper une
-illustration 112×96 à son échelle : 128×128 convient) et choisit une variante. Ensuite :
+illustration 112×96 à son échelle : 128×128 convient) et choisit une variante. Les prompts des 20
+créatures, en français et en anglais : `docs/art/prompts_pixellab.md`. Ensuite :
 
 1. **Garder l'original** tel quel dans `docs/art/sources/` (un `.gdignore` l'écarte de Godot), et la
    planche des variantes s'il y en a une. Une image collée dans la conversation peut avoir été agrandie
