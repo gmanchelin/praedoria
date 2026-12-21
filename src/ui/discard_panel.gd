@@ -3,7 +3,7 @@ extends ModalPanel
 ## La fenêtre de la défausse d'un joueur (gabarit fenetre_defausse) : ses cartes en mini-cartes, 8 par
 ## rangée, 3 rangées visibles ; au-delà, un ascenseur (et la molette) fait défiler les rangées. Une carte
 ## qu'une action désigne est en surbrillance, et se clique ; le survol l'envoie au panneau de droite. Au
-## doigt (T30), la défausse défile quand il glisse dessus (l'ascenseur de Godot écoute la zone des cartes).
+## doigt (T30), la défausse défile quand il glisse sur ses cartes, en le suivant (_scroll_with_finger).
 
 signal card_clicked(view: CardView)
 signal card_hovered(view: CardView)
@@ -16,6 +16,8 @@ var _glossary: CardGlossary
 var _clip: Control
 var _grid: Control
 var _scrollbar: VScrollBar
+## Au doigt (T30) : la fraction de pixel glissée qui n'a pas encore fait défiler la défausse.
+var _drag_rest: float = 0.0
 var _views: Array[CardView] = []
 
 
@@ -88,8 +90,16 @@ func card_views() -> Array[CardView]:
 	return _views.duplicate()
 
 
-## La molette fait défiler la défausse d'une rangée.
+## La molette fait défiler la défausse d'une rangée ; le doigt qui glisse (T30), au pixel entier près, comme
+## la poignée de l'ascenseur.
 func _on_clip_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_drag_rest = 0.0
+		return
+	var drag: InputEventScreenDrag = event as InputEventScreenDrag
+	if drag != null:
+		_scroll_with_finger(drag)
+		return
 	var wheel: InputEventMouseButton = event as InputEventMouseButton
 	if wheel == null or not wheel.pressed:
 		return
@@ -99,3 +109,12 @@ func _on_clip_input(event: InputEvent) -> void:
 	elif wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		_scrollbar.value += ScreenLayout.SLOT_SIZE.y
 		_clip.accept_event()
+
+
+## Les cartes suivent le doigt, par pixels entiers ; ce qui reste d'un pixel attend le glisser suivant.
+func _scroll_with_finger(drag: InputEventScreenDrag) -> void:
+	_drag_rest -= drag.relative.y
+	var pixels: float = roundf(_drag_rest)
+	_drag_rest -= pixels
+	_scrollbar.value += pixels
+	_clip.accept_event()

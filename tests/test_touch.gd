@@ -174,6 +174,53 @@ func test_a_long_press_in_the_discard_keeps_it_open() -> void:
 	assert_false(screen.discard_panel().visible, "le toucher la ferme")
 
 
+## Une défausse de plus de trois rangées défile quand le doigt glisse sur ses cartes, en suivant le doigt, et
+## ce glisser ne clique aucune carte : la fenêtre reste ouverte.
+func test_dragging_the_discard_scrolls_it() -> void:
+	var discard: Array[CardInstance] = screen.game.state.players[BIRDS].discard
+	for index: int in 4 * ScreenLayout.DISCARD_COLUMNS:
+		discard.append(CardInstance.new(_card(BIRDS_DECK, "faucon_pelerin")))
+	screen.open_discard(BIRDS)
+	var view: CardView = screen.discard_panel().card_views()[ScreenLayout.DISCARD_COLUMNS]
+	var before: Vector2 = view.get_global_rect().position
+	var start: Vector2 = _center_of(view)
+	_finger_down(start)
+	_finger_move(start + Vector2(0, -10))
+	_finger_move(start + Vector2(0, -25))
+	assert_eq(view.get_global_rect().position, before + Vector2(0, -25), "les cartes suivent le doigt")
+	_finger_move(start + Vector2(0, -5))
+	assert_eq(view.get_global_rect().position, before + Vector2(0, -5))
+	_finger_up()
+	assert_true(screen.discard_panel().visible, "le glisser ne clique pas la carte")
+	assert_false(screen.is_locked())
+
+
+## Un doigt levé sur une carte qui ne se voit plus (sa fenêtre s'est fermée entre-temps) ne joue rien.
+func test_a_finger_lifted_on_a_hidden_card_does_nothing() -> void:
+	var falcon := CardInstance.new(_card(BIRDS_DECK, "faucon_pelerin"))
+	screen.game.state.players[BIRDS].discard.append(falcon)
+	screen.open_discard(BIRDS)
+	var view: CardView = screen.discard_panel().card_views()[0]
+	_finger_down(_center_of(view))
+	screen.discard_panel().close()
+	_finger_up()
+	assert_false(screen.is_locked(), "pas de toucher sur une carte cachée")
+
+
+## Le doigt qui fait défiler le texte d'une carte verrouillée ne la déverrouille pas.
+func test_dragging_the_text_of_a_locked_card_keeps_the_lock() -> void:
+	screen.refuse_token()
+	_place(BATRACHIANS, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	var view: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0)
+	await _long_press(_center_of(view))
+	assert_same(screen.locked_view(), view)
+	var start: Vector2 = screen.side_panel().text_box().label.get_global_rect().get_center()
+	_finger_down(start)
+	_finger_move(start + Vector2(0, -2 * PixelTheme.LINE_HEIGHT))
+	_finger_up()
+	assert_same(screen.locked_view(), view)
+
+
 # --- Le texte du panneau --------------------------------------------------------------------------------
 
 

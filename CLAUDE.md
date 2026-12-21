@@ -283,9 +283,10 @@ dans `touch_settings.gd` (`TouchSettings` : appui long 0,5 s, 6 pixels natifs de
 - **Le texte glissé au doigt** (`touch_scroll.gd`, `TouchScroll`, posé sur chaque `TextBox` et sur
   le journal du panneau de droite) : il défile par lignes entières, sans inertie. Il débranche le
   défilement natif au doigt du RichTextLabel (par pixels, avec inertie), que la barre de défilement
-  branche sur le `gui_input` du texte en entrant dans l'arbre. La défausse garde le défilement natif de
-  son ascenseur (`VScrollBar`), qui écoute la zone des cartes : `CardView` n'accepte donc pas les
-  événements tactiles, ils doivent remonter.
+  branche sur le `gui_input` du texte en entrant dans l'arbre. La défausse suit le doigt qui glisse
+  sur ses cartes, au pixel entier, comme la poignée de son ascenseur (`DiscardPanel._scroll_with_finger`,
+  qui écoute la zone des cartes) : `CardView` n'accepte donc pas les événements tactiles, ils doivent
+  remonter.
 - Les tests (`tests/test_touch.gd`) poussent le clic émulé puis l'événement tactile par
   `Viewport.push_input`, comme Godot les envoie.
 

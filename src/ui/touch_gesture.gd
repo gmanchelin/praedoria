@@ -85,10 +85,11 @@ func _press(touch: InputEventScreenTouch) -> void:
 		timer.timeout.connect(_on_long_press_due.bind(_press_count))
 
 
-## Le doigt se lève : un toucher s'il n'a pas glissé, ni fait d'appui long, et si le système ne l'a pas
-## annulé (une notification, l'appli mise de côté).
+## Le doigt se lève : un toucher s'il n'a pas glissé, ni fait d'appui long, si le système ne l'a pas
+## annulé (une notification, l'appli mise de côté), et si la vue se voit encore (sa fenêtre a pu se fermer
+## sous le doigt).
 func _release(touch: InputEventScreenTouch) -> void:
-	var tap: bool = not _spent and not touch.canceled
+	var tap: bool = not _spent and not touch.canceled and _view.is_visible_in_tree()
 	_finger = NO_FINGER
 	if tap:
 		tapped.emit(_start)
