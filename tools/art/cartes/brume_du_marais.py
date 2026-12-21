@@ -19,7 +19,6 @@ HORIZON = 62
 
 NIGHT = ("Vase 2", "Vase 3", "Vase 4")
 WATER = ("Vase 2", "Vase 1")
-WATER_UP = {"Vase 1": "Vase 2", "Vase 2": "Vase 3", "Vase 3": "Vase 4"}
 MOON = ("Brume 1", "Brume 2", "Gris 11")
 MIST = ("Matin 2", "Matin 3", "Matin 4")            # ombre, ton propre, bord éclairé du ruban
 SPELL = ("Tatouage 2", "Tatouage 3")

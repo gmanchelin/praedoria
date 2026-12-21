@@ -24,7 +24,6 @@ FAR, NEAR = "Matin 2", "Matin 1"
 WATER = ("Matin 1", "Vase 4", "Vase 3")
 WATER_UP = {"Matin 1": "Matin 2", "Vase 4": "Matin 1", "Vase 3": "Vase 4", "Brume 1": "Matin 3",
             "Matin 2": "Brume 1"}
-WATER_DOWN = {"Matin 1": "Vase 4", "Vase 4": "Vase 3", "Vase 3": "Vase 2", "Matin 2": "Matin 1"}
 JELLY = ("Jade 3", "Jade 4", "Jade 5")        # ombre, ton propre, lumière de la gelée
 JELLY_HI, JELLY_RIM = "Jade 6", "Jade 1"
 EMBRYO = "Laque 1"

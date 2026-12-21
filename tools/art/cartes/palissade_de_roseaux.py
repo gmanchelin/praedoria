@@ -22,7 +22,6 @@ WATER_DOWN = {"Brume 1": "Matin 2", "Matin 2": "Matin 1", "Matin 1": "Vase 4", "
               "Brume 2": "Brume 1"}
 STAKE = ("Bois 3", "Brun 5", "Brun 6", "Matin 4")          # ombre, ton propre, lumière, éclat de la coupe
 STAKE_LINE = "Brun 4"                                         # les brins de la gerbe
-STAKE_RIM = "Bois 2"
 ROPE = ("Dendrobate 1", "Dendrobate 2", "Dendrobate 3")
 MUD = ("Bois 2", "Bois 3")
 
