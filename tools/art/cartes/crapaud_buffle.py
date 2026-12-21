@@ -43,7 +43,7 @@ def skin_shade(form: Ellipsoids, thresholds: tuple[float, ...] = (0.08, 0.36, 0.
 
 
 def warts(cv: Canvas, spots: list[tuple[int, int]]) -> None:
-    """Pustules : point clair en haut à gauche, ombre en bas à droite (comme chez Tritus)."""
+    """Pustules : point clair en haut à gauche, ombre en bas à droite."""
     for (x, y) in spots:
         c = cv.get(x, y)
         if c in SKIN_ALL and c != S0:

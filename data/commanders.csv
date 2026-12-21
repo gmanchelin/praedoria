@@ -1,5 +1,5 @@
 id,people,name,front_effect,back_effect
-general_batracien,Peuple du Grand-Étang,"Tritus, Général Batracien","Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",Engager : vos Batraciens en jeu gagnent +1/+1 jusqu'à votre prochain tour.
+general_batracien,Peuple du Grand-Étang,"Torita, Shogun Kaeru","Engager : invoquez un jeton Têtard 0/0 (1 PV), ou détruisez un jeton Têtard pour piocher une carte.",Engager : vos Batraciens en jeu gagnent +1/+1 jusqu'à votre prochain tour.
 pretresse_du_grand_etang,Peuple du Grand-Étang,"Litoria, Prêtresse du Grand-Étang","Engager : piochez une carte, puis défaussez une carte.",Engager : soignez 2 PV à l'une de vos créatures.
 seigneur_des_serres,Peuple des Prédateurs Aériens,"Eprex, Seigneur des Serres","Engager : l'une de vos créatures Oiseau gagne +1/0 jusqu'à la fin du tour.","Engager : ce tour, la première de vos créatures Oiseau qui tue une créature au combat se dégage."
 grand_duc_stratege,Peuple des Prédateurs Aériens,"Bubos, Grand-Duc Stratège","Engager : regardez les 3 cartes du dessus de votre deck et remettez-les dans l'ordre de votre choix.",Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour.

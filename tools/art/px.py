@@ -624,7 +624,7 @@ class Form:
 
 
 class Ellipsoids(Form):
-    """Union d'ellipsoïdes (cx, cy, rx, ry) ou (cx, cy, rx, ry, angle), comme la tête de Tritus. `bulge`
+    """Union d'ellipsoïdes (cx, cy, rx, ry) ou (cx, cy, rx, ry, angle), comme une tête de crapaud. `bulge`
     aplatit le relief : 0 = demi-sphère, plus grand = plus plat (Gabriel utilise 0.15)."""
 
     def __init__(self, ells: Sequence[tuple[float, ...]], bulge: float = 0.15) -> None:

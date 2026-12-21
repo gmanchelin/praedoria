@@ -161,3 +161,16 @@ Columns: 11
  58  14  36	Bordeaux 1
  94  24  52	Bordeaux 2
 132  40  68	Bordeaux 3
+# Groupe : Batraciens : peau orange de crapaud (T27, Torita)
+180  92  65	Orange 1
+183 104  39	Orange 2
+227 127  45	Orange 3
+# Groupe : Batraciens : dorures des armures (T27, Torita)
+163 113  70	Dorure 1
+221 148  83	Dorure 2
+227 188 114	Dorure 3
+# Groupe : Brume du matin (T27, Torita)
+ 97 123 110	Matin 1
+115 162 143	Matin 2
+187 181 171	Matin 3
+225 220 210	Matin 4

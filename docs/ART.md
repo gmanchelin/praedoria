@@ -47,11 +47,11 @@ médiéval.
 
 **Les personnages** :
 
-- **Tritus, Général Batracien** (décidé par Gabriel, T26) : un crapaud à la peau brune, aux traits
-  bordeaux (des rayures sur la nuque et les bras), une petite tige de bambou au coin de la bouche, l'air
-  ferme. En armure de samouraï de laque noire, ceinture bordeaux, la main sur le fourreau, prêt à
-  dégainer son katana. Ses premières tenues (l'uniforme Empire, le fer occidental, le samouraï de face
-  au kabuto de T24) sont abandonnées.
+- **Torita, Shogun Kaeru** (décidé par Gabriel, T27 ; anciennement Tritus, Général Batracien) : un
+  crapaud à la peau orange foncé, en armure de shogun rouge bordée d'or, un kabuto rouge et or aux
+  cornes dorées, un roseau au coin de la bouche, l'air ferme, les mains sur la poignée de son katana.
+  Son image vient de PixelLab, sur le prompt de Gabriel (section 7). Les Tritus dessinés par Claude
+  (le fer occidental, le samouraï de face de T24, la peau brune de T26) sont abandonnés.
 - **Litoria, Prêtresse du Grand-Étang** : à redessiner en prêtresse-moine (tissus fins, collier de
   perles, long bâton). La capuche violette qu'elle tenait de l'Oracle disparaît.
 - **L'Oracle** : il garde son orbe, une boule de cristal qui l'éclaire par en dessous ; la magie est une
@@ -61,8 +61,8 @@ médiéval.
   qu'un meilleur ne le remplace pas.
 - **Le cadrage des commandants** (décidé par Gabriel, T26) : jamais raides ni de face. Une pose
   dynamique, qui dit leur caractère ; de trois quarts ; une contre-plongée pour les chefs ; dans une
-  scène, un décor qui situe le personnage (pour Tritus, un champ dégagé aux teintes du marécage et un
-  temple japonais au loin).
+  scène, un décor qui situe le personnage (pour Torita, un matin de brume au marais et un temple
+  japonais au loin).
 
 **L'esprit des Trois Royaumes** (GDD) : chaque peuple a une identité visuelle forte (tenues, insignes,
 couleurs), reconnaissable de loin, même sur une mini-carte.
@@ -165,12 +165,21 @@ redessine avec `python docs/art/make_palette.py` après chaque modification.
 | Tatouage (3) | Turquoise des tatouages, qui tranche sur la plupart des peaux |
 | Laque (4) | Laque noire des armures, avec son reflet froid |
 
-**Ajoutés pour Tritus (T26)** :
+**Ajoutés pour Tritus (T26)** (le Tritus dessiné par Claude, abandonné ; plus aucune image ne s'en sert) :
 
 | Groupe | Usage |
 |---|---|
-| Brun (6) | Peau brune de crapaud, du contour au reflet (Tritus) |
+| Brun (6) | Peau brune de crapaud, du contour au reflet |
 | Bordeaux (3) | Traits bordeaux de la peau, ceintures et tissus bordeaux |
+
+**Ajoutés pour Torita (T27)**, repris de son image PixelLab : les couleurs qui s'écartaient trop de la
+palette (écart perçu de 3,5 à 6) et qui font l'identité de l'image.
+
+| Groupe | Usage |
+|---|---|
+| Orange (3) | Peau orange de crapaud |
+| Dorure (3) | Or des cornes du kabuto et des bordures d'armure |
+| Matin (4) | Ciel gris clair et brume turquoise d'un matin au marais |
 
 Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
 bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
@@ -350,8 +359,8 @@ les deux cartes.
 ## 7. Illustrations
 
 - **Deux images par carte** : la grande illustration (≈ 112×96) et la vignette (≈ 36×36).
-- **La vignette est redessinée**, jamais réduite automatiquement : réduire du pixel art le détruit. Elle
-  se cadre serré sur la tête ou le buste.
+- **La vignette est redessinée ou recadrée** dans l'image à son échelle d'origine, jamais réduite
+  automatiquement : réduire du pixel art le détruit. Elle se cadre serré sur la tête ou le buste.
 - **Le fond** : une scène simple, aux couleurs du terrain ou du peuple, sur laquelle la créature
   ressort au premier plan. Batraciens (décidé par Gabriel) : un fond marécageux aux couleurs sourdes,
   avec des roches blanches qui ressortent et de la mousse ; Gabriel aime le marécage actuel du plateau.
@@ -362,14 +371,18 @@ les deux cartes.
   (décidé par Gabriel).
 - **Les illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
   direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et sont en dessous de la qualité
-  voulue : elles seront refaites dans la direction de la section 1, en commençant par les commandants
-  (Tritus en scène, T26).
+  voulue : elles seront refaites dans la direction de la section 1, en commençant par les commandants.
+- **Les personnages viennent de PixelLab** (décidé par Gabriel, T27) : dessiner un personnage par le
+  calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
+  l'image sur PixelLab à partir d'un prompt (pixel art, la pose, la tenue, le fond) et choisit une
+  variante ; Claude la reprend (section 10) et en tire les images de la carte. Le premier : Torita
+  (T27).
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
 - **Les commandants (T26)** : trois images. L'illustration en scène, 112×96, opaque, celle de la carte
   zoomée (cadrage de la section 1). Le portrait 64×64, en buste, fond transparent, pour l'écran
   d'avant-combat : recadré dans le personnage de l'illustration (un recadrage, jamais une réduction).
-  La vignette 36×36, redessinée, opaque, pour sa mini-carte. Tant qu'un commandant n'a pas son
+  La vignette 36×36, redessinée ou recadrée, opaque, pour sa mini-carte. Tant qu'un commandant n'a pas son
   illustration, sa carte zoomée pose son portrait, centré et calé en bas, sur le fond de portrait du
   peuple (`data/images/interface/fond_portrait_<peuple>.png`).
 - **Le nommage (fixé en T14)** : `data/images/cartes/<id>.png` pour la grande illustration et
@@ -378,8 +391,8 @@ les deux cartes.
   portrait 64×64, `data/images/portraits/<id>_vignette.png` pour la vignette 36×36 de leur mini-carte
   et `data/images/portraits/<id>_illustration.png` pour l'illustration en scène (T26) ; l'id est celui
   de `data/commanders.csv`.
-- **Les scripts** : les illustrations et les portraits sont dessinés par des scripts Python, un
-  script par image dans `tools/art/` (mode d'emploi :
+- **Les scripts** : les illustrations et les portraits sont dessinés, ou repris d'une image générée,
+  par des scripts Python, un script par carte dans `tools/art/` (mode d'emploi :
   `tools/art/README.md`). On régénère tout avec `python tools/art/build.py` et on vérifie avec
   `python tools/art/check.py`.
 
@@ -451,7 +464,11 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
 - **Dessin** : Aseprite (payant) ou Pixelorama (gratuit, open source). Les deux chargent la palette
   `praedoria.gpl`.
 - **Générateurs d'images** spécialisés en pixel art (PixelLab, Retro Diffusion…) :
-  - leur résultat est toujours repris à la main : remis sur la grille, ramené à la palette, nettoyé ;
+  - leur résultat est toujours repris : remis sur la grille, ramené à la palette, nettoyé. L'image
+    d'origine est gardée telle quelle dans `docs/art/sources/` ; `tools/art/reprise.py` retire son cadre,
+    fond ses couleurs presque identiques, donne à chacune la plus proche de la palette (les couleurs
+    qui s'en écartent trop et font l'identité de l'image sont d'abord ajoutées à la palette), puis le
+    script de la carte la recadre à son échelle d'origine (illustration, portrait détouré, vignette) ;
   - vérifier que la licence permet un usage commercial ;
   - noter quelles images sont générées par IA. Steam demande de le déclarer : à revérifier au moment de
     publier.

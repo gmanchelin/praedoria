@@ -355,7 +355,7 @@ func test_each_match_writes_its_log_to_a_file() -> void:
 		"L'invasion du Grand-Étang — Marécage",
 		"Graine : 7",
 		"IA : Peuple des Prédateurs Aériens",
-		"Peuple du Grand-Étang : Litoria, Prêtresse du Grand-Étang (front), Tritus, Général Batracien (arrière).",
+		"Peuple du Grand-Étang : Litoria, Prêtresse du Grand-Étang (front), Torita, Shogun Kaeru (arrière).",
 		"Peuple des Prédateurs Aériens : Eprex, Seigneur des Serres (front), Bubos, Grand-Duc Stratège (arrière).",
 	])
 	assert_string_starts_with(lines[6], "Partie lancée le ")

@@ -52,7 +52,7 @@ static func draw_value(view: AiView) -> float:
 
 ## Ce que vaut l'effet d'un commandant laissé sur une ligne, pour les tours qui viennent : sert à
 ## décider d'échanger les commandants. Estimé sans cible précise : les créatures en jeu ne comptent que
-## pour un effet qui ne touche qu'elles (Tritus, Général Batracien, ligne arrière) ou qui les soigne.
+## pour un effet qui ne touche qu'elles (Torita, Shogun Kaeru, ligne arrière) ou qui les soigne.
 static func standing_value(view: AiView, effect: CardEffect) -> float:
 	if effect == null:
 		return 0.0

@@ -22,7 +22,7 @@ signal hovered(view: BigCardView)
 enum Mode { EMPTY, CARD, COMMANDER }
 
 ## Le nom d'un commandant tient dans le bandeau du nom ; son titre, après la virgule, va dans celui du
-## type (« Tritus » / « Général Batracien »).
+## type (« Torita » / « Shogun Kaeru »).
 const COMMANDER_NAME_SEPARATOR: String = ", "
 ## Le contour d'une carte zoomée absente : la place reste marquée.
 const EMPTY_COLOR: Color = PixelTheme.PANEL_LIGHT

@@ -39,7 +39,7 @@
 |---|---|---|---|
 | `praedoria-art/portrait_crapaud_oracle.png` (l'Oracle) | Gabriel Manchelin | dessiné par script : `praedoria-art/portrait_crapaud_oracle.py` | propriété du projet |
 | `gabarits/*` (gabarits et planches annotées) | Gabriel Manchelin | `gabarits/make_gabarits.py` | propriété du projet |
-| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png`, `portraits/general_batracien_illustration.png` (Tritus en scène, T26, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/portraits/general_batracien.py` | propriété du projet |
+| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png`, `portraits/general_batracien_illustration.png` (Torita, Shogun Kaeru, T27, 21 décembre 2026) | généré par PixelLab (IA) sur le prompt de Gabriel Manchelin, repris par Claude (IA, Anthropic) | `docs/art/sources/torita_pixellab.png` (la variante choisie, en haut à droite de `torita_pixellab_variantes.png`), repris par `tools/art/portraits/general_batracien.py` | propriété du projet (voir ci-dessous) |
 | `cartes/crapaud_buffle.png`, `cartes/crapaud_buffle_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crapaud_buffle.py` | propriété du projet |
 | `cartes/faucon_pelerin.png`, `cartes/faucon_pelerin_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/faucon_pelerin.py` | propriété du projet |
 | `portraits/pretresse_du_grand_etang.png`, `portraits/pretresse_du_grand_etang_vignette.png` (Litoria) | Claude (IA, Anthropic) | `tools/art/portraits/pretresse_du_grand_etang.py` | propriété du projet |
@@ -53,3 +53,11 @@
 `python tools/art/build.py <id>`. Ce sont des propositions : Gabriel peut les reprendre ou les redessiner
 à la main quand il le souhaite. Steam demande de déclarer le contenu généré par IA : voir `docs/ART.md`,
 section 10.
+
+**Images générées par PixelLab (T27).** Torita a été généré le 21 décembre 2026 sur
+[PixelLab](https://www.pixellab.ai) par Gabriel, puis repris par Claude : cadre retiré, couleurs
+ramenées à la palette, trois recadrages à l'échelle d'origine (`tools/art/reprise.py`). Les conditions
+de PixelLab (version du 23 novembre 2025, section 3.3) laissent à l'utilisateur la propriété de ce qu'il
+crée ; elles interdisent d'entraîner un modèle sur les images générées, et PixelLab peut garder une
+copie des images. L'usage commercial n'y est pas écrit noir sur blanc : à revérifier, avec l'offre du
+compte, avant de publier le jeu.
