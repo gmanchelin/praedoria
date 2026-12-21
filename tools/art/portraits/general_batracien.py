@@ -226,7 +226,7 @@ def warts(cv: Canvas, spots: tuple[tuple[int, int], ...]) -> None:
             cv.put(x + 1, y + 1, SK[SK.index(cv.get(x + 1, y + 1)) - 1], "peau")
 
 
-KUMADORI = [                    # autour de l'œil gauche ; le droit en miroir (r : rouge, d : son ombre)
+KUMADORI = [                    # sous l'œil gauche, tel qu'à l'écran ; le droit en miroir (r : rouge, d : son ombre)
     "rr..........",
     ".rrr........",
     "..drrr......",
@@ -243,8 +243,9 @@ def tattoos(cv: Canvas) -> None:
         lit = side < 0
         keys = {"r": VM[2] if lit else VM[1], "d": VM[1] if lit else VM[0]}
         for (x, y), c in sprite(KUMADORI, keys, 0, 0).items():
-            px, py = (x + 9, 32 - y) if lit else (54 - x, 32 - y)
-            cv.put(px, py, c, "tatouage")
+            px, py = (x + 9, y + 25) if lit else (54 - x, y + 25)
+            if cv.get(px, py) in SK[1:]:                     # sur la peau seulement, jamais sur l'œil
+                cv.put(px, py, c, "tatouage")
 
 
 def eye_bags(cv: Canvas) -> None:
