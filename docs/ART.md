@@ -384,8 +384,8 @@ les deux cartes.
   calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
   l'image sur PixelLab à partir d'un prompt (pixel art, la pose, la tenue, le fond) et choisit une
   variante ; Claude la reprend (section 10) et en tire les images de la carte. Le premier : Torita
-  (T27) ; la première créature : la Grenouille Sentinelle (T36). Les prompts des créatures :
-  `docs/art/prompts_pixellab.md`.
+  (T27) ; la première créature : la Grenouille Sentinelle (T36). Les prompts des créatures et, depuis
+  T32, des sorts, des artéfacts, des commandants et de l'Oracle : `docs/art/prompts_pixellab.md`.
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
 - **Les commandants (T26)** : trois images. L'illustration en scène, 112×96, opaque, celle de la carte

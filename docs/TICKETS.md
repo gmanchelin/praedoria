@@ -897,7 +897,7 @@ survol, on ne voit ni la carte zoomée ni les infobulles.
   scène, de trois quarts, une pose qui dit leur caractère, `docs/ART.md` section 1) et l'Oracle.
 
 **Critères d'acceptation**
-- [ ] 14 prompts complets, en français et en anglais.
+- [x] 14 prompts complets, en français et en anglais.
 
 ---
 
