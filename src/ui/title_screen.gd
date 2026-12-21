@@ -33,6 +33,8 @@ var _ambience: TerrainAmbience
 var _window: PanelContainer
 var _title_label: Label
 var _buttons: Array[Button] = []
+var _settings_button: Button
+var _back_button: Button
 var _settings_panel: ModalPanel
 var _volume_controls: VolumeControls
 
@@ -53,7 +55,7 @@ func _init(sound: SoundPlayer, terrain_ambience: TerrainAmbience) -> void:
 ## Montre l'écran titre, son ambiance repartie du début ; le clavier est sur « Nouvelle partie » (Entrée
 ## la lance).
 func open() -> void:
-	_settings_panel.close()
+	close_settings()
 	_ambience.show_terrain(CardIds.SWAMP_TERRAIN)
 	visible = true
 	if is_inside_tree():
@@ -62,19 +64,30 @@ func open() -> void:
 
 ## Cache l'écran titre ; son ambiance ne vit plus.
 func close() -> void:
-	_settings_panel.close()
+	close_settings()
 	_ambience.show_terrain("")
 	visible = false
 
 
-## La fenêtre des réglages : les volumes à jour, puis ouverte.
+## La fenêtre des réglages : les volumes à jour, puis ouverte à la place de celle du titre. Les boutons
+## du titre, cachés, ne gardent pas le clavier (Entrée lancerait une partie ou quitterait le jeu depuis
+## les réglages) : il passe sur « Retour ».
 func open_settings() -> void:
 	_volume_controls.refresh()
+	_window.visible = false
 	_settings_panel.open()
+	if is_inside_tree():
+		_back_button.grab_focus()
 
 
+## Referme les réglages : la fenêtre du titre revient, le clavier sur « Réglages ».
 func close_settings() -> void:
+	if not _settings_panel.visible:
+		return
 	_settings_panel.close()
+	_window.visible = true
+	if is_inside_tree():
+		_settings_button.grab_focus()
 
 
 func is_settings_open() -> bool:
@@ -154,6 +167,7 @@ func _build(sound: SoundPlayer) -> void:
 	var texts: Array[String] = [NEW_MATCH_TEXT, TWO_PLAYERS_TEXT, SETTINGS_TEXT, QUIT_TEXT]
 	for index: int in texts.size():
 		_buttons.append(_add_button(column, texts[index], actions[index]))
+	_settings_button = _buttons[texts.find(SETTINGS_TEXT)]
 	_build_settings(sound)
 
 
@@ -171,7 +185,7 @@ func _build_settings(sound: SoundPlayer) -> void:
 	_volume_controls = VolumeControls.new(sound)
 	column.add_child(_volume_controls)
 	_settings_panel.add_spacer()
-	_add_button(_settings_panel.content, BACK_TEXT, close_settings)
+	_back_button = _add_button(_settings_panel.content, BACK_TEXT, close_settings)
 	add_child(_settings_panel)
 
 

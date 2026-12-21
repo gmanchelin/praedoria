@@ -200,6 +200,32 @@ func test_the_settings_window_takes_the_place_of_the_title_window() -> void:
 	assert_true(panel.box_rect().encloses(title.volume_controls().get_global_rect()), "les volumes")
 
 
+## Sous les réglages, les boutons du titre sont cachés et n'ont plus le clavier : Entrée n'y lance pas une
+## partie et n'y quitte pas le jeu. Le clavier est sur « Retour », puis revient sur « Réglages ».
+func test_the_title_buttons_are_out_of_reach_under_the_settings() -> void:
+	title.buttons()[2].pressed.emit()
+	for button: Button in title.buttons():
+		assert_false(button.is_visible_in_tree(), "%s caché sous les réglages" % button.text)
+		assert_false(button.has_focus(), button.text)
+	assert_true(title.button(TitleScreen.BACK_TEXT).has_focus(), "le clavier sur Retour")
+	_press_escape()
+	assert_true(title.buttons()[2].is_visible_in_tree(), "les boutons du titre reviennent")
+	assert_true(title.buttons()[2].has_focus(), "le clavier sur Réglages")
+	_press_escape()
+	assert_true(title.buttons()[2].has_focus(), "Échap, réglages fermés, ne déplace pas le clavier")
+
+
+## Rouvert depuis une partie avec ses réglages restés ouverts, l'écran titre montre sa fenêtre, le
+## clavier sur « Nouvelle partie ».
+func test_the_title_reopens_on_its_own_window() -> void:
+	title.open_settings()
+	title.buttons()[0].pressed.emit()
+	screen.open_title()
+	assert_false(title.is_settings_open())
+	assert_true(title.buttons()[0].is_visible_in_tree())
+	assert_true(title.buttons()[0].has_focus())
+
+
 ## Les réglages montrent les volumes du moment, même changés ailleurs (le menu Échap).
 func test_settings_show_the_current_volumes() -> void:
 	sound.step_volume(SoundPlayer.Bus.EFFECTS, -3)
