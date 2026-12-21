@@ -50,6 +50,7 @@ extends Control
 ##   verrouille à son tour, ou ailleurs), Échap ou le clic droit (après les fenêtres et les éléments
 ##   choisis, avant le menu) enlèvent le verrou ; le panneau garde la carte jusqu'au prochain survol. Le
 ##   clic garde son effet habituel (choisir, jouer, cibler, ouvrir la défausse).
+##   La fenêtre du Grand-Duc, dont le clic numérote les cartes, s'ouvre sans verrou : on les lit au survol.
 ## Le verrou suit la carte quand elle change de place à l'écran (la main se décale, la zone de résolution
 ## se redessine) ; une fois les animations finies, si elle n'est plus à l'écran (jouée, morte), il tombe, et
 ## le panneau la garde telle qu'il l'a montrée en dernier jusqu'au prochain survol. Un clic sur la race ou
@@ -1519,7 +1520,8 @@ func _pending_attack_text() -> String:
 
 
 ## Le joueur ordonne les cartes qu'il regarde dans leur fenêtre, ouverte tant que le moteur attend
-## cet ordre ; elle garde les numéros déjà choisis.
+## cet ordre ; elle garde les numéros déjà choisis. Elle s'ouvre sur des cartes à lire, que son clic
+## numérote : le verrou d'avant tombe (T29), le survol les montre dans le panneau de droite.
 func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 	var ordering: bool = (
 		decision == MatchState.Decision.DECK_ORDER and not _ai_thinking and game.awaited_player() == viewer_index
@@ -1527,6 +1529,7 @@ func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 	if not ordering:
 		_deck_order_panel.close()
 	elif not _deck_order_panel.visible:
+		unlock()
 		_deck_order_panel.show_cards(game, game.cards_to_put_back(), viewer_index)
 
 

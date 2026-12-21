@@ -362,6 +362,27 @@ func test_a_card_of_the_deck_order_window_is_numbered_and_locked() -> void:
 	assert_false(views[1].shows_lock())
 
 
+## La fenêtre du Grand-Duc s'ouvre sur des cartes à lire, et son clic les numérote : le verrou d'avant (le
+## commandant cliqué pour l'activer) tombe, le survol de ses cartes les montre sans les numéroter.
+func test_the_deck_order_window_opens_without_the_lock_of_before() -> void:
+	_place(BIRDS, "buse_chasseresse", Board.Line.FRONT, 0)
+	var bird_view: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 0)
+	bird_view.clicked.emit(bird_view)
+	assert_true(screen.is_locked())
+	_birds_look_at_their_deck()
+	assert_false(screen.is_locked(), "le verrou tombe quand la fenêtre s'ouvre")
+	assert_false(bird_view.shows_lock())
+	assert_false(screen.side_panel().is_lock_shown())
+	var views: Array[BigCardView] = screen.deck_order_panel().card_views()
+	views[2].hovered.emit(views[2])
+	assert_same(screen.side_panel().zoom().card, views[2].card, "le survol montre la carte")
+	assert_eq(views[2].badge(), "", "sans la numéroter")
+	# Un verrou pris dans la fenêtre y reste tant qu'elle est ouverte.
+	views[1].clicked.emit(views[1])
+	screen.cancel_selection()
+	assert_same(screen.locked_view(), views[1])
+
+
 ## La carte verrouillée quitte l'écran (morte, jouée) : une fois les animations finies, le verrou tombe ;
 ## le panneau la garde telle quelle jusqu'au prochain survol.
 func test_the_lock_falls_when_the_card_leaves_the_screen() -> void:
