@@ -45,10 +45,10 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 | `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
 | `cartes/<id>.py` | Une carte : `illustration()` 112×96 et `vignette()` 36×36 |
-| `portraits/<id>.py` | Un commandant : `portrait()` 64×64 et `vignette()` 36×36 |
+| `portraits/<id>.py` | Un commandant : `portrait()` 64×64, `vignette()` 36×36 et, depuis T26, `illustration()` 112×96, sa scène |
 
-La référence de la direction japonaise (T24) : `portraits/general_batracien.py` (Tritus en samouraï),
-dessiné en estampe : aplats, contour franc, un œil calculé, des motifs posés au pixel. Les autres scripts
+La référence de la direction japonaise : `portraits/general_batracien.py` (Tritus en scène, T26), dessiné
+en estampe : aplats, contour franc, une lumière courbe, un œil calculé, des motifs posés au pixel. Les autres scripts
 (`cartes/crapaud_buffle.py`, `cartes/faucon_pelerin.py`…) suivent l'ancienne direction et un ombrage
 calculé à six tons : leurs outils restent valables, leur style non.
 
@@ -60,6 +60,7 @@ calculé à six tons : leurs outils restent valables, leur style non.
 | Vignette de carte | 36×36 | opaque | ≤ 16 | `data/images/cartes/<id>_vignette.png` |
 | Portrait de commandant | 64×64 | transparent | ≤ 32 | `data/images/portraits/<id>.png` |
 | Vignette de commandant | 36×36 | opaque | ≤ 16 | `data/images/portraits/<id>_vignette.png` |
+| Illustration de commandant (T26) | 112×96 | opaque | ≤ 32 | `data/images/portraits/<id>_illustration.png` |
 
 - `<id>` : l'id de la carte dans `data/deck_batrachians.csv`, `data/deck_birds.csv`, `data/tokens.csv`,
   ou du commandant dans `data/commanders.csv`.
@@ -120,7 +121,9 @@ def vignette() -> Canvas:
     return compose(bg, fg)
 ```
 
-Un portrait suit le même modèle avec `portrait()` (fond transparent, `cv.subject = cv.opaque()`).
+Un portrait suit le même modèle avec `portrait()` (fond transparent, `cv.subject = cv.opaque()`). Un
+commandant qui a sa scène (T26) dessine son personnage seul dans `figure()`, le pose sur son fond dans
+`illustration()`, et recadre `figure()` en 64×64 pour `portrait()`.
 
 ## La méthode, pas à pas
 
@@ -180,7 +183,20 @@ non (trop molles : un ombrage calculé à six tons). Avant de garder une image, 
 `--etats=planche_cartes`) : noter ce qui est plus faible que le reste de l'écran (lecture, couleurs,
 finition, silhouette), corriger, recommencer.
 
-**Ce que le Tritus samouraï (T24) a appris**
+**Ce que les deux Tritus (T24, T26) ont appris**
+
+- **Un commandant n'est jamais raide** (T26) : le samouraï de face, symétrique, en buste, a été refusé.
+  Trois quarts, contre-plongée (on voit le dessous de la mâchoire, la tête est petite au-dessus d'un
+  corps massif), une attitude (le poing sur la hanche, la main sur le fourreau), un décor qui le situe.
+- **La lumière suit la rondeur** (T26, `lit3()`) : trois tons limités par des ellipses décalées vers la
+  lumière, pas des bandes diagonales (elles aplatissent tout en facettes).
+- **Le regard ferme** : les paupières des deux yeux penchent vers le milieu du visage ; la pupille basse
+  et tournée vers nous, il nous toise d'en haut. Des paupières à plat font un regard endormi.
+- **Les traits sur la peau** se posent là où la peau est sûre (afficher le masque en texte pour choisir
+  le chemin) : un trait qui passe surtout hors de la tête ne laisse qu'une tache, qui se lit comme une
+  blessure. Deux rayures parallèles qui suivent l'arrondi de la nuque se lisent comme des rayures.
+- **Un ciel d'estampe est en aplats** : une transition tramée faisait des lignes de pointillés.
+- **Une seule pièce pour une jupe d'armure** : des pans séparés faisaient des briques.
 
 - **L'estampe** : de grands aplats, 2 à 4 tons par matière, un contour franc. Le volume vient d'une
   grande forme éclairée (une ellipse en haut à gauche) et de quelques traits (crête, poches, bouche),
@@ -216,8 +232,7 @@ finition, silhouette), corriger, recommencer.
 - **Dessiner une fois, à deux échelles** : `kit.View(k, cx, cy, ox, oy)` ; le même code sert au
   portrait (k = 1) et à la vignette (k ≈ 0,6–0,95), les détails fins sautent quand `view.small`.
 
-- Garder les yeux comme point focal : la petite zone la plus claire et la plus saturée de l'image. Le
-  casque est plus sombre que le visage (Tritus) ; ses sourcils blancs passent devant le casque.
+- Garder les yeux comme point focal : la petite zone la plus claire et la plus saturée de l'image.
 - Mettre des matières voisines dans des teintes différentes : le gambison teal du premier Hoplite se
   confondait avec son bouclier teal ; une brigandine de cuir brun les sépare.
 - Union d'ellipsoïdes : le haut de **chaque** ellipsoïde est éclairé. Une bajoue mal placée fait une

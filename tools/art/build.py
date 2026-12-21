@@ -6,7 +6,8 @@ Usage, depuis la racine du projet :
   python tools/art/build.py crapaud_buffle --apercu C:/chemin/hors/du/depot
 
 Chaque script de tools/art/cartes/<id>.py définit PEUPLE, illustration() et vignette() ; chaque script de
-tools/art/portraits/<id>.py définit PEUPLE, portrait() et vignette(). Les images sont vérifiées avant
+tools/art/portraits/<id>.py définit PEUPLE, portrait() et vignette(), et illustration() si le commandant a
+son illustration en scène (T26, <id>_illustration.png). Les images sont vérifiées avant
 d'être écrites (taille, palette, transparence, nombre de couleurs) : une image hors règle est refusée.
 Avec --apercu, les agrandissements, silhouettes et maquettes vont dans ce dossier (jamais dans le dépôt).
 """
@@ -62,15 +63,24 @@ def build_one(card_id: str, kind: str, path: Path, previews: Path | None) -> lis
     else:
         main, main_rule, out_dir = module.portrait(), PORTRAIT, PORTRAITS_OUT
     small = module.vignette()
+    # T26 : un commandant peut avoir son illustration en scène (112×96), que montre sa carte zoomée
+    scene = module.illustration() if kind == "portrait" and hasattr(module, "illustration") else None
     n_main, n_small = len(main.colors()), len(small.colors())
-    print(f"{card_id} : {kind} {n_main} couleurs, vignette {n_small} couleurs")
+    extra = f", illustration {len(scene.colors())} couleurs" if scene is not None else ""
+    print(f"{card_id} : {kind} {n_main} couleurs, vignette {n_small} couleurs{extra}")
     if previews is not None:                  # d'abord les aperçus : on voit même une image refusée
-        before = out_dir / f"{card_id}.png"
+        shown, shown_kind = (scene, "carte") if scene is not None else (main, kind)
+        suffix = "_illustration" if scene is not None else ""
+        before = out_dir / f"{card_id}{suffix}.png"
         old = Image.open(before).convert("RGBA") if before.exists() else None
-        write_previews(card_id, kind, people, main, small, previews, old)
+        write_previews(card_id, shown_kind, people, shown, small, previews, old)
     main.save(out_dir / f"{card_id}.png", *main_rule)
     small.save(out_dir / f"{card_id}_vignette.png", *VIGNETTE)
-    return [(card_id, main), (f"{card_id} (vignette)", small)]
+    built = [(card_id, main), (f"{card_id} (vignette)", small)]
+    if scene is not None:
+        scene.save(out_dir / f"{card_id}_illustration.png", *ILLUSTRATION)
+        built.append((f"{card_id} (illustration)", scene))
+    return built
 
 
 def write_previews(card_id: str, kind: str, people: str, main: Canvas, small: Canvas, folder: Path,

@@ -333,6 +333,10 @@ func _draw_commander() -> void:
 	draw_texture(ImageLibrary.card_frame(_people, ScreenLayout.CardKind.COMMANDER, true, _two_lines), Vector2.ZERO)
 	var window: Rect2 = _rect(art_rect())
 	var tint: Color = illustration_tint()
+	var scene: Texture2D = ImageLibrary.commander_illustration(commander.data.id)
+	if scene != null:                    # T26 : le commandant dans son décor, rogné comme une illustration
+		draw_texture_rect_region(scene, window, _rect(art_source()), tint)
+		return
 	draw_texture_rect_region(ImageLibrary.portrait_backdrop(_people), window, _rect(art_source()), tint)
 	var portrait: Texture2D = ImageLibrary.portrait(commander.data.id, _people)
 	var portrait_size := Vector2(ScreenLayout.PORTRAIT_SIZE)

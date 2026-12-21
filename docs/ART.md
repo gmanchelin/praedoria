@@ -47,9 +47,11 @@ médiéval.
 
 **Les personnages** :
 
-- **Tritus, Général Batracien** : un vieux crapaud général en armure de samouraï, mignon mais sérieux
-  (T24, proposition de Claude). Ses deux premières tenues, l'uniforme Empire puis le fer occidental,
-  sont abandonnées.
+- **Tritus, Général Batracien** (décidé par Gabriel, T26) : un crapaud à la peau brune, aux traits
+  bordeaux (des rayures sur la nuque et les bras), une petite tige de bambou au coin de la bouche, l'air
+  ferme. En armure de samouraï de laque noire, ceinture bordeaux, la main sur le fourreau, prêt à
+  dégainer son katana. Ses premières tenues (l'uniforme Empire, le fer occidental, le samouraï de face
+  au kabuto de T24) sont abandonnées.
 - **Litoria, Prêtresse du Grand-Étang** : à redessiner en prêtresse-moine (tissus fins, collier de
   perles, long bâton). La capuche violette qu'elle tenait de l'Oracle disparaît.
 - **L'Oracle** : il garde son orbe, une boule de cristal qui l'éclaire par en dessous ; la magie est une
@@ -57,7 +59,10 @@ médiéval.
   bouche ; le haut de son crâne est chauve, avec de petits cheveux blancs tout autour, comme un kappa.
   Le portrait de Gabriel (`data/images/praedoria-art/portrait_crapaud_oracle.png`) reste en place tant
   qu'un meilleur ne le remplace pas.
-- **Le cadrage** : en buste, face au joueur.
+- **Le cadrage des commandants** (décidé par Gabriel, T26) : jamais raides ni de face. Une pose
+  dynamique, qui dit leur caractère ; de trois quarts ; une contre-plongée pour les chefs ; dans une
+  scène, un décor qui situe le personnage (pour Tritus, un champ dégagé aux teintes du marécage et un
+  temple japonais au loin).
 
 **L'esprit des Trois Royaumes** (GDD) : chaque peuple a une identité visuelle forte (tenues, insignes,
 couleurs), reconnaissable de loin, même sur une mini-carte.
@@ -77,7 +82,8 @@ qui les agrandit, sans lissage.
 | Vignette de la mini-carte | ≈ 36×36 | Une par carte |
 | Carte zoomée (panneau de droite) | 120×168 | Sorts : pas de bandeau de stats, l'illustration peut descendre |
 | Grande illustration | ≈ 112×96 | Une par carte, sur la carte zoomée |
-| Portrait de commandant | 64×64 | En buste, fond transparent |
+| Illustration de commandant | 112×96 | En scène, opaque, 32 couleurs au plus (T26) |
+| Portrait de commandant | 64×64 | En buste, fond transparent ; recadré de l'illustration quand elle existe |
 | Icônes (stats, ressource, statuts) | 8×8 | |
 | Compteurs d'objectif (Paix, Conquête) | 12×12 | Un état éteint, un état allumé |
 | Cadre de fenêtre | 24×24 | Coins 8×8 jamais étirés ; bords et centre étirés |
@@ -103,7 +109,7 @@ dessine à sa place une image provisoire de la bonne taille.
 | `data/images/interface/compteurs/` | 12×12 : `paix_eteint`, `paix_allume`, `conquete_eteint`, `conquete_allume` (`.png`) |
 | `data/images/decors/` | `<terrain>.png` 640×400 (`marecage.png`), posé en haut à gauche : l'écran en montre les 360 premières lignes |
 | `data/images/cartes/` | `<id>.png` 112×96 et `<id>_vignette.png` 36×36 (section 7) |
-| `data/images/portraits/` | `<id du commandant>.png` 64×64 et `<id>_vignette.png` 36×36 (section 7) |
+| `data/images/portraits/` | `<id du commandant>.png` 64×64, `<id>_vignette.png` 36×36 et, s'il l'a, `<id>_illustration.png` 112×96 (section 7) |
 
 `<peuple>` vaut `batraciens`, `oiseaux` ou `neutre` (les jetons, qui n'ont ni sort ni commandant).
 Les rectangles exacts de l'écran et des cartes sont ceux du gabarit, recopiés dans
@@ -158,6 +164,13 @@ redessine avec `python docs/art/make_palette.py` après chaque modification.
 | Jaune (4) | Peau jaune, ventres et gorges, motifs |
 | Tatouage (3) | Turquoise des tatouages, qui tranche sur la plupart des peaux |
 | Laque (4) | Laque noire des armures, avec son reflet froid |
+
+**Ajoutés pour Tritus (T26)** :
+
+| Groupe | Usage |
+|---|---|
+| Brun (6) | Peau brune de crapaud, du contour au reflet (Tritus) |
+| Bordeaux (3) | Traits bordeaux de la peau, ceintures et tissus bordeaux |
 
 Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
 bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
@@ -318,9 +331,10 @@ les deux cartes.
   emplacement : 56×40, elle déborde de 6 px de chaque côté, sans toucher sa voisine (T20) ; ses cases et
   ses chiffres tournent avec elle, et elle n'a plus l'icône engagée : la carte couchée la dit. Elle se
   couche et se redresse en pivotant (section 8, T23).
-- Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, le fond de portrait du
-  peuple (112×96, rogné comme une illustration) et le portrait 64×64 centré, posé sur le bas de la
-  fenêtre ; leur nom dans le bandeau du nom, leur titre dans celui du type.
+- Les commandants : leur vignette 36×36 sur la mini-carte ; sur la carte zoomée, leur illustration en
+  scène (112×96, rognée comme celle d'une carte) ; un commandant qui ne l'a pas encore montre le fond de
+  portrait du peuple et son portrait 64×64 centré, posé sur le bas de la fenêtre. Leur nom dans le
+  bandeau du nom, leur titre dans celui du type.
 - **Le dos de carte** : un seul, `carte_dos.png`, pour les deux peuples : une rose des vents dorée dans
   un médaillon, sur un fond violet encré, des liserés et des fleurons dorés.
 - Les chiffres sont blancs à la valeur de la carte, dorés au-dessus (un bonus), orangés en dessous (un
@@ -348,19 +362,22 @@ les deux cartes.
   (décidé par Gabriel).
 - **Les illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
   direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et sont en dessous de la qualité
-  voulue : elles seront refaites dans la direction de la section 1, en commençant par le portrait de
-  Tritus (T24).
+  voulue : elles seront refaites dans la direction de la section 1, en commençant par les commandants
+  (Tritus en scène, T26).
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
-- **Les portraits des commandants** : 64×64, en buste, fond transparent. Sur la
-  carte zoomée, le portrait est posé, centré et calé en bas, sur le fond de portrait du peuple (112×96,
-  `data/images/interface/fond_portrait_<peuple>.png`). Chaque commandant a aussi une vignette 36×36
-  redessinée, opaque, pour sa mini-carte.
+- **Les commandants (T26)** : trois images. L'illustration en scène, 112×96, opaque, celle de la carte
+  zoomée (cadrage de la section 1). Le portrait 64×64, en buste, fond transparent, pour l'écran
+  d'avant-combat : recadré dans le personnage de l'illustration (un recadrage, jamais une réduction).
+  La vignette 36×36, redessinée, opaque, pour sa mini-carte. Tant qu'un commandant n'a pas son
+  illustration, sa carte zoomée pose son portrait, centré et calé en bas, sur le fond de portrait du
+  peuple (`data/images/interface/fond_portrait_<peuple>.png`).
 - **Le nommage (fixé en T14)** : `data/images/cartes/<id>.png` pour la grande illustration et
   `data/images/cartes/<id>_vignette.png` pour la vignette ; l'id est celui de la carte dans `data/`
   (colonne `id` des decks et des jetons). Les commandants : `data/images/portraits/<id>.png` pour le
-  portrait 64×64 et `data/images/portraits/<id>_vignette.png` pour la vignette 36×36 de leur
-  mini-carte ; l'id est celui de `data/commanders.csv`.
+  portrait 64×64, `data/images/portraits/<id>_vignette.png` pour la vignette 36×36 de leur mini-carte
+  et `data/images/portraits/<id>_illustration.png` pour l'illustration en scène (T26) ; l'id est celui
+  de `data/commanders.csv`.
 - **Les scripts** : les illustrations et les portraits sont dessinés par des scripts Python, un
   script par image dans `tools/art/` (mode d'emploi :
   `tools/art/README.md`). On régénère tout avec `python tools/art/build.py` et on vérifie avec

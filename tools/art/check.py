@@ -26,6 +26,8 @@ def rule(path: Path) -> tuple[tuple[int, int], bool, int]:
     """(taille, opaque, couleurs au plus) attendus pour ce fichier."""
     if path.stem.endswith("_vignette"):
         return (36, 36), True, 16
+    if path.stem.endswith("_illustration"):            # l'illustration en scène d'un commandant (T26)
+        return (112, 96), True, 32
     if path.parent == PORTRAITS:
         return (64, 64), False, 32
     return (112, 96), True, 32

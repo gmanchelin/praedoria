@@ -40,6 +40,7 @@ const SIZE_RULES: Array[Array] = [
 	["cartes/*_vignette.png", ScreenLayout.THUMBNAIL_SIZE],
 	["cartes/*.png", ScreenLayout.ART_SIZE],
 	["portraits/*_vignette.png", ScreenLayout.THUMBNAIL_SIZE],
+	["portraits/*_illustration.png", ScreenLayout.ART_SIZE],
 	["portraits/*.png", ScreenLayout.PORTRAIT_SIZE],
 	["particules/" + ParticleSettings.FEATHER_SHEET, ParticleSettings.FEATHER_FRAME_SIZE * Vector2i(ParticleSettings.FEATHER_FRAMES, ParticleSettings.FEATHER_PLUMAGES)],
 	["particules/" + ParticleSettings.BUBBLE_SHEET, ParticleSettings.BUBBLE_FRAME_SIZE * Vector2i(ParticleSettings.BUBBLE_FRAMES, 1)],

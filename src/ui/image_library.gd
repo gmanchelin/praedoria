@@ -43,6 +43,8 @@ const MISSING_NOTE: String = (
 static var root: String = DEFAULT_ROOT
 static var _cache: Dictionary[String, Texture2D] = {}
 static var _missing: Array[String] = []
+## Les images facultatives absentes (les illustrations en scène des commandants pas encore redessinés).
+static var _absent: Dictionary[String, bool] = {}
 static var _noted: bool = false
 
 
@@ -194,6 +196,22 @@ static func portrait(commander_id: String, people: String) -> Texture2D:
 	return _texture(path, ScreenLayout.PORTRAIT_SIZE, PlaceholderArt.portrait.bind(people))
 
 
+## L'illustration en scène d'un commandant (112×96, T26), ou null s'il n'en a pas encore : sa carte
+## zoomée montre alors son portrait sur le fond de son peuple. Son absence n'est pas une image manquante.
+static func commander_illustration(commander_id: String) -> Texture2D:
+	var path: String = root.path_join("portraits/%s_illustration.png" % commander_id)
+	if _cache.has(path):
+		return _cache[path]
+	if _absent.has(path):
+		return null
+	var texture: Texture2D = _load_file(path)
+	if texture == null:
+		_absent[path] = true
+	else:
+		_cache[path] = texture
+	return texture
+
+
 ## La vignette d'un commandant (36×36), sur sa mini-carte.
 static func portrait_thumbnail(commander_id: String, people: String) -> Texture2D:
 	var size: Vector2i = ScreenLayout.THUMBNAIL_SIZE
@@ -261,6 +279,7 @@ static func _in_folder(paths: Array[String], folder: String) -> Array[String]:
 ## Oublie les images chargées : un fichier déposé depuis sera lu au prochain appel.
 static func clear_cache() -> void:
 	_cache.clear()
+	_absent.clear()
 	_missing.clear()
 
 
