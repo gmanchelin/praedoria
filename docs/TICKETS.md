@@ -801,6 +801,151 @@ au loin), et l'a renommé : Tritus, Général Batracien devient **Torita, Shogun
 
 ---
 
+## T28 — Finitions : le poison vert, la victoire, le son de la pioche
+
+**Objectif** : les retours de Gabriel du 21 décembre.
+
+**Périmètre**
+- **Le poison est vert partout**, comme son icône et ses bulles de particules : plus aucun violet dans
+  ses marqueurs de statut (mini-carte, carte zoomée, marqueurs animés de `interface/statuts/`).
+- **La phrase de fin** « Victoire de Peuple… » se reformule (par exemple « Victoire du Peuple du
+  Grand-Étang ! »), partout où elle s'affiche : fenêtre de fin, journal, à un et à deux joueurs.
+- **Le son de la pioche** est trop fort, et la pioche de départ (5 cartes) sonne comme une rafale de
+  mitraillette. Baisser son volume propre ; quand plusieurs cartes sont piochées d'un coup, un seul son,
+  ou des sons espacés et adoucis (`AudioSettings`, `SoundPlayer`, `SoundTable`).
+- Les autres points ouverts de la nuit du 20 (noms qui défilent sur la carte zoomée, chiffres des cartes
+  couchées, fenêtres sur le bandeau de phase, fenêtre d'illustration des sorts) restent tels quels
+  (décidé par Gabriel).
+
+**Critères d'acceptation**
+- [ ] Plus aucun violet pour le poison (test sur les couleurs ou les images, et capture).
+- [ ] Un test : la pioche de départ ne lance pas 5 sons de pioche rapprochés à plein volume.
+- [ ] La phrase de fin est correcte dans les deux modes (test).
+- [ ] Le son de la pioche est agréable (contrôle par Gabriel).
+
+---
+
+## T29 — La carte zoomée à deux modes et les infobulles qui restent
+
+**Objectif** : sur PC, Gabriel perd la carte zoomée quand son curseur, en allant faire défiler le texte
+du panneau de droite, passe sur une autre carte. Sur mobile, son doigt masque l'infobulle qu'il doit
+maintenir.
+
+**Périmètre**
+- **Le survol**, comme aujourd'hui : la carte sous le curseur s'affiche dans le panneau de droite.
+- **Le verrou** : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse) la
+  verrouille dans le panneau. Tant qu'elle est verrouillée, survoler d'autres cartes ne change pas la
+  vue. Un clic ailleurs (sur une autre carte, qui se verrouille à son tour, ou hors des cartes) ou Échap
+  enlève le verrou. Le clic garde son action habituelle (sélectionner, jouer, cibler). Un signe discret
+  montre le verrou (proposition : un liseré sur la carte verrouillée et un petit cadenas dans le panneau).
+- **Le texte du panneau** défile à la molette et au glisser sans perdre la carte.
+- **Les infobulles** des races et des allégeances : un clic sur le nom souligné ouvre l'infobulle et la
+  garde ouverte jusqu'au prochain clic ailleurs ; le survol continue de l'ouvrir.
+
+**Critères d'acceptation**
+- [ ] Tests : verrou par un clic, survol sans effet pendant le verrou, verrou enlevé par un clic ailleurs
+  et par Échap, l'action du clic inchangée, infobulle gardée ouverte par un clic.
+- [ ] Le confort de lecture sur PC (contrôle par Gabriel).
+
+---
+
+## T30 — Jouer au doigt (Android)
+
+**Objectif** : l'export Android existe depuis le 21 décembre, mais le jeu suppose une souris : sans
+survol, on ne voit ni la carte zoomée ni les infobulles.
+
+**Périmètre**
+- **Sans survol** : toucher une carte fait ce que fait un clic (son action et le verrou de T29). Un
+  appui long la verrouille dans le panneau sans rien jouer : de quoi lire une carte adverse sans
+  l'attaquer.
+- **Les infobulles** s'ouvrent d'un appui et restent ouvertes (T29).
+- **Le texte du panneau** défile au glisser du doigt.
+- **Les zones à toucher** : les petits boutons (16×16 natifs) gagnent une zone de toucher plus large,
+  sans changer leur dessin.
+- Ne pas toucher aux réglages d'export Android de `project.godot` ni à `export_presets.cfg` (locaux à
+  Gabriel).
+
+**Critères d'acceptation**
+- [ ] Tests avec des événements tactiles : appui, appui long, glisser.
+- [ ] Une partie jouée au doigt sur le téléphone de Gabriel (contrôle par Gabriel).
+
+---
+
+## T31 — L'écran titre
+
+**Objectif** : le jeu s'ouvre directement sur l'avant-combat ; il lui faut une entrée.
+
+**Périmètre**
+- Au lancement, un écran titre sur le décor du Marécage (640×400, avec son ambiance) : le titre
+  « Praedoria » (Jacquard 12), puis Nouvelle partie (l'avant-combat), À deux joueurs, Réglages (volumes,
+  plein écran : ceux du menu Échap) et Quitter.
+- Les transitions de T19 entre l'écran titre et l'avant-combat ; la musique d'avant-combat.
+- Les options de la ligne de commande (`--deux-joueurs`, `--seed=`) et les outils de capture gardent leur
+  effet (proposition : elles sautent l'écran titre). L'outil de capture gagne l'état `titre`.
+
+**Critères d'acceptation**
+- [ ] Tests : chaque bouton mène où il faut ; les options de la ligne de commande sautent l'écran titre.
+- [ ] L'écran titre (contrôle par Gabriel).
+
+---
+
+## T32 — Prompts PixelLab des sorts, des artéfacts et des commandants
+
+**Périmètre**
+- `docs/art/prompts_pixellab.md` gagne, en français et en anglais, sur le même modèle : les 10 sorts et
+  artéfacts (des scènes et des objets, 128×128), les 3 commandants à refaire (Litoria, Eprex, Bubos : en
+  scène, de trois quarts, une pose qui dit leur caractère, `docs/ART.md` section 1) et l'Oracle.
+
+**Critères d'acceptation**
+- [ ] 14 prompts complets, en français et en anglais.
+
+---
+
+## T33 — Les sorts et les artéfacts dessinés par Claude
+
+**Objectif** : les sorts et les artéfacts sont des objets et des scènes, plus proches du décor (que
+Gabriel aime) que les personnages. Claude les dessine ; Gabriel comparera avec PixelLab (T32).
+
+**Périmètre**
+- 10 cartes, chacune une illustration 112×96 et une vignette 36×36, un script par carte dans
+  `tools/art/cartes/` : Grappe d'Œufs du Grand-Étang, Palissade de Roseaux, Brume du Marais, Repli dans
+  le Grand-Étang, Éclosion (Batraciens) ; Nid de Guet, Autel des Serres Lacérantes, Cri de Chasse,
+  Serres Lacérantes, Curée (Oiseaux).
+- Le style du décor du Marécage (`tools/art/interface/decor_marecage.py`) : aplats, trames, lumière en
+  haut à gauche. Pas de personnage en pied ; une serre ou une silhouette lointaine au plus.
+- Les couleurs de la palette existante seulement.
+
+**Critères d'acceptation**
+- [ ] `python tools/art/check.py` sans défaut ; les images vues dans le jeu (`planche_cartes`).
+- [ ] À la hauteur du décor (contrôle par Gabriel), sinon PixelLab.
+
+---
+
+## T34 — Des cartes plus vivantes (proposition à valider)
+
+**Objectif** : Gabriel trouve Éclosion et Curée peu jouées et difficiles à utiliser, trop de cartes sans
+effet, et le Hoplite Crapaud-Buffle avec le Soldat Salamandre Ancestrale rend la partie quasi ingagnable
+pour les Oiseaux une fois en jeu. Il veut des cartes plus marquantes, même à faible coût, des deux côtés.
+
+**Périmètre**
+- **Éclosion** (proposé par Gabriel) : coût 1, invoquez un jeton Têtard, puis piochez une carte.
+- **Curée** (proposé par Gabriel) : jusqu'à la fin du tour, vos Oiseaux en jeu infligent 1 dégât de plus
+  quand leur attaque inflige des dégâts. Son coût se règle par la simulation.
+- **Un effet ou un trait** pour la plupart des créatures qui n'en ont pas, des deux côtés ; des cartes à
+  faible coût plus marquantes.
+- **Le verrou du Hoplite et de la Salamandre Ancestrale** : le casser.
+- Une proposition écrite (`docs/propositions/T34_cartes.md` : chaque changement, sa raison, les
+  chiffres), puis le code (cartes, effets, IA, textes, tests, GDD sur la branche), puis la simulation :
+  sans terrain ≈ 50 %, Batraciens 70–75 % sur le Marécage, aucun nul.
+- **Rien n'est mergé** : la pull request attend la validation de Gabriel.
+
+**Critères d'acceptation**
+- [ ] La proposition, avec les taux de victoire mesurés (1 000 parties avec et sans terrain).
+- [ ] L'IA joue les cartes changées (mesuré dans la simulation).
+- [ ] Validation par Gabriel avant tout merge.
+
+---
+
 ## Ensuite, non découpé
 
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de
