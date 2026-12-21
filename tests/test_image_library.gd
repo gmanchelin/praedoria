@@ -88,6 +88,22 @@ func test_an_image_whose_import_is_missing_is_read_from_its_file() -> void:
 	assert_eq(texture.get_image().get_pixel(0, 0), DROPPED_COLOR)
 
 
+## T26 : l'illustration en scène d'un commandant (112×96) est facultative. Absente, la fonction rend null
+## sans la compter parmi les images manquantes (la carte garde alors le portrait sur le fond du peuple) ;
+## déposée, elle est lue par son nom.
+func test_a_commander_scene_illustration_is_optional_and_found_by_its_name() -> void:
+	assert_null(ImageLibrary.commander_illustration("general_batracien"), "pas encore dessinée : null")
+	assert_eq(ImageLibrary.missing_paths().size(), 0, "son absence n'est pas une image manquante")
+	_drop_png("portraits/general_batracien_illustration.png", ScreenLayout.ART_SIZE)
+	assert_null(ImageLibrary.commander_illustration("general_batracien"), "son absence est retenue jusqu'au clear_cache")
+	ImageLibrary.clear_cache()
+	var texture: Texture2D = ImageLibrary.commander_illustration("general_batracien")
+	assert_not_null(texture, "l'illustration déposée est lue")
+	assert_eq(Vector2i(texture.get_size()), ScreenLayout.ART_SIZE)
+	assert_eq(texture.get_image().get_pixel(0, 0), DROPPED_COLOR)
+	assert_same(ImageLibrary.commander_illustration("general_batracien"), texture, "lue une seule fois")
+
+
 ## Une image se lit une fois ; un fichier déposé ensuite est lu après clear_cache.
 func test_images_are_read_once_until_the_cache_is_cleared() -> void:
 	var first: Texture2D = ImageLibrary.slot()

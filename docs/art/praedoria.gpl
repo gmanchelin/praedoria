@@ -150,3 +150,14 @@ Columns: 11
  42  34  50	Laque 2
  64  52  74	Laque 3
 106  90 120	Laque 4
+# Groupe : Batraciens : peau brune de crapaud (T26)
+ 40  24  28	Brun 1
+ 72  42  38	Brun 2
+108  68  48	Brun 3
+146  98  62	Brun 4
+182 134  86	Brun 5
+214 174 122	Brun 6
+# Groupe : Batraciens : bordeaux des tatouages (T26)
+ 58  14  36	Bordeaux 1
+ 94  24  52	Bordeaux 2
+132  40  68	Bordeaux 3

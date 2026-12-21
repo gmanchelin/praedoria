@@ -39,7 +39,7 @@
 |---|---|---|---|
 | `praedoria-art/portrait_crapaud_oracle.png` (l'Oracle) | Gabriel Manchelin | dessiné par script : `praedoria-art/portrait_crapaud_oracle.py` | propriété du projet |
 | `gabarits/*` (gabarits et planches annotées) | Gabriel Manchelin | `gabarits/make_gabarits.py` | propriété du projet |
-| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png` (Tritus en samouraï, T24, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/portraits/general_batracien.py` | propriété du projet |
+| `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png`, `portraits/general_batracien_illustration.png` (Tritus en scène, T26, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/portraits/general_batracien.py` | propriété du projet |
 | `cartes/crapaud_buffle.png`, `cartes/crapaud_buffle_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crapaud_buffle.py` | propriété du projet |
 | `cartes/faucon_pelerin.png`, `cartes/faucon_pelerin_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/faucon_pelerin.py` | propriété du projet |
 | `portraits/pretresse_du_grand_etang.png`, `portraits/pretresse_du_grand_etang_vignette.png` (Litoria) | Claude (IA, Anthropic) | `tools/art/portraits/pretresse_du_grand_etang.py` | propriété du projet |

@@ -724,7 +724,7 @@ médiéval, références d'ambiance), et un premier portrait la met à l'épreuv
   Batraciens et les Oiseaux.
 - [ ] Le portrait et la vignette de Tritus respectent les règles de livraison (`python tools/art/check.py`).
 - [ ] Le portrait de Tritus est à la hauteur du reste de l'écran (contrôle par Gabriel) ; sinon, on le
-  reprend avant de refaire les autres.
+  reprend avant de refaire les autres. Refusé le 21 décembre (trop raide, de face) : repris en T26.
 
 ---
 
@@ -740,6 +740,33 @@ couleurs des Oiseaux de la bible : acier clair, liseré rouge, noir et blanc.
 **Critères d'acceptation**
 - [ ] Plus aucun brun-roux sur les cartes des Oiseaux.
 - [ ] Les deux camps se distinguent toujours d'un coup d'œil sur le plateau (contrôle par Gabriel).
+
+---
+
+## T26 — Tritus en scène
+
+**Objectif** : Gabriel refuse le samouraï de face de T24 (« trop rigide ») et décrit le sien : peau
+marron aux traits bordeaux, une petite tige de bambou dans la bouche, une expression ferme, de trois
+quarts, en contre-plongée, la main sur le fourreau, prêt à dégainer son katana, dans un champ dégagé aux
+teintes du marécage, un temple japonais au loin. Les commandants ont désormais une illustration en scène.
+
+**Périmètre**
+- `tools/art/portraits/general_batracien.py` : l'illustration 112×96 (`illustration()`, le personnage
+  seul dans `figure()`), le portrait 64×64 recadré du personnage, la vignette 36×36 redessinée.
+- La palette gagne Brun (6) et Bordeaux (3).
+- `ImageLibrary.commander_illustration(id)` : `portraits/<id>_illustration.png`, facultative (son absence
+  n'est pas une image manquante). La carte zoomée d'un commandant la montre quand elle existe ; sinon,
+  comme avant, le fond de portrait du peuple et le portrait 64×64.
+- `tools/art/build.py` et `check.py` : la règle de l'illustration de commandant (112×96, opaque,
+  32 couleurs).
+- `docs/ART.md` : le cadrage des commandants (pose dynamique, trois quarts, en scène), le nouveau Tritus,
+  les trois images d'un commandant.
+
+**Critères d'acceptation**
+- [x] Les images de Tritus respectent les règles de livraison (`python tools/art/check.py`).
+- [x] Un test : l'illustration d'un commandant est facultative, retrouvée par son nom, gardée en cache.
+- [ ] Tritus a une pose et une personnalité, et sa scène est à la hauteur du reste de l'écran (contrôle
+  par Gabriel) ; sinon, on le reprend avant de refaire Litoria.
 
 ---
 
