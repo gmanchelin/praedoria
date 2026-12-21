@@ -29,6 +29,7 @@ SOURCES = ROOT / "docs" / "art" / "sources"
 TWIN_TOLERANCE = 2                     # écart maximal par canal entre deux couleurs « jumelles »
 DISTINCT_LIMIT = 5.0                   # écart perçu accepté pour garder deux couleurs d'origine distinctes
 FRAME_DEPTH = 8                        # épaisseur maximale d'un cadre, depuis le bord de l'image
+OUTLINE_LIGHTNESS = 0.32               # clarté OKLab sous laquelle un pixel compte comme contour (T36)
 
 RGB = tuple[int, int, int]
 Box = tuple[int, int, int, int]        # x, y, largeur, hauteur
@@ -139,6 +140,32 @@ class Source:
                         and (nx, ny) not in keep and self.rgb[ny][nx] in passable):
                     todo.append((nx, ny))
         return {(x, y) for y in range(self.h) for x in range(self.w)} - reached
+
+    def outlined_mask(self, box: Box, outline_lightness: float = OUTLINE_LIGHTNESS) -> Mask:
+        """Le sujet cerné par son contour (T36), quand le fond a les couleurs du sujet (une grenouille
+        verte dans un marais vert) : dans la zone `box`, le fond part des bords de la zone et passe par
+        tout pixel plus clair que le contour (clarté OKLab sous `outline_lightness`) ; le sujet est ce
+        qu'il n'atteint pas. Un trou d'un pixel dans le contour laisse fuir le fond : vérifier la
+        silhouette dans les aperçus."""
+        bx, by, bw, bh = box
+        if bx < 0 or by < 0 or bx + bw > self.w or by + bh > self.h:
+            raise ValueError(f"zone {box} hors de l'image ({self.w}×{self.h})")
+        dark = {c for c in self.colors() if oklab(c)[0] < outline_lightness}
+        inside = {(x, y) for y in range(by, by + bh) for x in range(bx, bx + bw)}
+        edges = ([(x, y) for x in range(bx, bx + bw) for y in (by, by + bh - 1)]
+                 + [(x, y) for y in range(by, by + bh) for x in (bx, bx + bw - 1)])
+        reached: Mask = set()
+        todo = [p for p in edges if self.rgb[p[1]][p[0]] not in dark]
+        while todo:
+            x, y = todo.pop()
+            if (x, y) in reached:
+                continue
+            reached.add((x, y))
+            for dx, dy in N4:
+                n = (x + dx, y + dy)
+                if n in inside and n not in reached and self.rgb[n[1]][n[0]] not in dark:
+                    todo.append(n)
+        return inside - reached
 
     def crop(self, box: Box, subject: Mask = frozenset(), cut_out: bool = False) -> Canvas:
         """Un morceau de l'image, à son échelle, en couleurs de la palette. `subject` (en coordonnées de

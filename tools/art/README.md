@@ -50,7 +50,8 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 
 **Depuis T27, les personnages viennent de PixelLab** (voir plus bas, « Reprendre une image générée »).
 Dessiner un personnage par le calcul a échoué trois fois (la nuit du 20 décembre, les deux Tritus de T24
-et T26) : des marionnettes raides. Le premier repris : `portraits/general_batracien.py` (Torita). Les
+et T26) : des marionnettes raides. Le premier repris : `portraits/general_batracien.py` (Torita) ; la
+première créature : `cartes/grenouille_sentinelle.py` (T36). Les
 scripts dessinés (`cartes/crapaud_buffle.py`, `cartes/faucon_pelerin.py`…) suivent l'ancienne direction
 et un ombrage calculé à six tons : leurs outils restent valables pour un détail ou une retouche, leur
 style non.
@@ -107,8 +108,11 @@ créatures, en français et en anglais : `docs/art/prompts_pixellab.md`. Ensuite
    sur le visage (les yeux et la bouche) ; un portrait 64×64 est détouré.
 5. **Le détourage** (`subject_mask`) : le fond part des bords de l'image et ne traverse que les
    couleurs vues dans les zones de fond pur. Un élément du sujet aux couleurs du fond (le roseau vert
-   de Torita devant la brume verte) se protège à la main, ligne par ligne (`keep`). Vérifier la
-   silhouette dans les aperçus.
+   de Torita devant la brume verte) se protège à la main, ligne par ligne (`keep`). Quand le fond a
+   partout les couleurs du sujet (la Sentinelle verte dans le marais vert, T36), `outlined_mask(zone)`
+   prend plutôt ce que le contour sombre du sujet enferme dans une zone autour de lui. Vérifier la
+   silhouette dans les aperçus. À 16 couleurs, `limit_colors` peut fondre une couleur rare mais
+   importante dans une autre (la gorge claire de la Sentinelle dans le ciel) : la garder avec `keep`.
 6. `build.py <id> --apercu …`, `check.py`, l'import Godot, et les crédits
    (`data/images/CREDITS.md` : généré par PixelLab, le prompt de Gabriel, la reprise de Claude).
 
@@ -255,7 +259,7 @@ finition, silhouette), corriger, recommencer.
 - **Des poses simples** : debout, perché, en buste. Pas de vol ni de piqué (le Faucon illisible). Une
   silhouette tête-épaules-aile claire, une seule arme lisible.
 - **Montrer l'anatomie** : tête, buste, bras, cuisses et pieds séparés par la valeur et le contour (la
-  Sentinelle). Le Hoplite derrière son bouclier n'était qu'une masse.
+  Sentinelle dessinée de la nuit du 20 décembre). Le Hoplite derrière son bouclier n'était qu'une masse.
 - **Éclairer une seule grande forme** : l'union de petits ellipsoïdes fait des taches claires partout.
   Masque = l'union ; lumière = un grand ellipsoïde (plus les bosses des yeux). Voir Litoria, `head()`.
 - **Casser la silhouette** : les bosses des yeux d'une grenouille au-dessus du crâne (le voile passe
@@ -290,7 +294,7 @@ finition, silhouette), corriger, recommencer.
 - Le noir pur, la semi-transparence, le texte, les chiffres, les couleurs hors palette (`save()` les
   refuse de toute façon).
 - Laisser un fichier temporaire dans le dépôt : les aperçus vont dans un dossier extérieur.
-- Un objet pendu qui se lit comme autre chose (le cor de la Sentinelle ressemblait à une queue) : le
+- Un objet pendu qui se lit comme autre chose (le cor de l'ancienne Sentinelle ressemblait à une queue) : le
   retirer plutôt que l'expliquer.
 
 ## La palette
