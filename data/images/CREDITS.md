@@ -47,9 +47,14 @@
 | `portraits/grand_duc_stratege.png`, `portraits/grand_duc_stratege_vignette.png` (Bubos) | Claude (IA, Anthropic) | `tools/art/portraits/grand_duc_stratege.py` | propriété du projet |
 | `cartes/grenouille_sentinelle.png`, `cartes/grenouille_sentinelle_vignette.png` (T36, 21 décembre 2026) | généré par PixelLab (IA) sur le prompt de Gabriel Manchelin (`docs/art/prompts_pixellab.md`), repris par Claude (IA, Anthropic) | `docs/art/sources/grenouille_sentinelle_pixellab.png` (la variante choisie, en bas à gauche de `grenouille_sentinelle_pixellab_variantes.png`), repris par `tools/art/cartes/grenouille_sentinelle.py` | propriété du projet (voir ci-dessous) |
 | `cartes/crecerelle_eclaireuse.png`, `cartes/crecerelle_eclaireuse_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crecerelle_eclaireuse.py` | propriété du projet |
+| `cartes/grappe_d_oeufs_du_grand_etang.png`, `cartes/grappe_d_oeufs_du_grand_etang_vignette.png` (Grappe d'Œufs du Grand-Étang, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/grappe_d_oeufs_du_grand_etang.py` (briques : `tools/art/estampe.py`) | propriété du projet |
+| `cartes/palissade_de_roseaux.png`, `cartes/palissade_de_roseaux_vignette.png` (Palissade de Roseaux, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/palissade_de_roseaux.py` (briques : `tools/art/estampe.py`) | propriété du projet |
+| `cartes/brume_du_marais.png`, `cartes/brume_du_marais_vignette.png` (Brume du Marais, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/brume_du_marais.py` (briques : `tools/art/estampe.py`) | propriété du projet |
+| `cartes/repli_dans_le_grand_etang.png`, `cartes/repli_dans_le_grand_etang_vignette.png` (Repli dans le Grand-Étang, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/repli_dans_le_grand_etang.py` (briques : `tools/art/estampe.py`) | propriété du projet |
+| `cartes/eclosion.png`, `cartes/eclosion_vignette.png` (Éclosion, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/eclosion.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 
-**Images générées par IA.** Les images signées Claude ont été produites le 20 décembre 2026 par Claude
-(IA), qui a écrit les scripts Python de `tools/art/` ; chaque image se régénère à l'identique avec
+**Images générées par IA.** Les images signées Claude ont été produites les 20 et 21 décembre 2026 par
+Claude (IA), qui a écrit les scripts Python de `tools/art/` ; chaque image se régénère à l'identique avec
 `python tools/art/build.py <id>`. Ce sont des propositions : Gabriel peut les reprendre ou les redessiner
 à la main quand il le souhaite. Steam demande de déclarer le contenu généré par IA : voir `docs/ART.md`,
 section 10.
