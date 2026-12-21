@@ -41,6 +41,7 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 |---|---|
 | `px.py` | La boîte à outils : palette, toile, formes, lumière, contour, nettoyage, export strict |
 | `kit.py` | Les briques communes : fonds (marais, ciel), yeux, acier, épaulière, ailes d'oiseau |
+| `estampe.py` | Les briques des objets et des scènes (T33), dans le style du décor : bandes tramées, trois tons d'un objet rond, ronds dans l'eau, reflets, roseaux, lisières |
 | `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement (le portrait d'un commandant, sur le vrai fond de portrait du peuple) |
 | `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
@@ -83,6 +84,29 @@ style non.
   complémentaire), armures de laque vermillon et noire (`Rainette`, `Laque`) aux laçages indigo
   (`Dendrobate`), l'or en petites touches, sur des fonds sourds ; Oiseaux = plumage noir et blanc, acier
   gris clair (`Acier`), tissus rouges, or et ocre pour les becs et les serres.
+
+## Les sorts et les artéfacts (T33)
+
+Des objets et des scènes, pas des personnages : Claude les dessine par script, dans le style du décor du
+Marécage (`interface/decor_marecage.py`) que Gabriel aime. Les cinq des Batraciens : `cartes/grappe_d_oeufs_du_grand_etang.py`,
+`palissade_de_roseaux.py`, `brume_du_marais.py`, `repli_dans_le_grand_etang.py`, `eclosion.py`.
+
+- **Une idée par carte, lisible d'un coup d'œil, qui dit l'effet** : la Palissade a tenu (des griffures de
+  serres, une plume prise entre les pieux) ; la Brume ligote un rapace dans ses rubans ; le Repli, c'est
+  une serre qui arrive trop tard sur une gerbe d'où ne dépassent plus que deux palmes.
+- **Pas de personnage en pied** : une serre, deux pattes qui plongent, une silhouette d'oiseau, des
+  têtards minuscules.
+- **Les aplats d'abord** (`estampe.py`) : un objet rond a trois tons (`round_tones` : l'ombre en croissant
+  en bas à droite, le ton propre, le reflet en haut à gauche) ; une surface plane en a un ou deux. Le
+  tramage de Bayer ne sert qu'aux frontières des grands fonds (`bands`, `dither=2` : quatre lignes de
+  passage ; plus large, il fait des bandes de damier visibles).
+- **Des ambiances différentes, une même famille** : la brume du matin (les tons `Matin` de Torita, les
+  `Brume`), la nuit (`Vase`), sous l'eau (des rayons tramés). Les verts vifs (`Jade`) et le turquoise
+  des tatouages (`Tatouage`) signent les Batraciens.
+- **Ce qui n'a pas marché** : des bandes de brume ombrées comme des cylindres (des tuyaux) ; un halo
+  tramé sur une grande surface (du bruit) ; un emblème en croix sur une bannière (la Croix-Rouge) ; des
+  pieux verts (des crayons). Un contour sur une tige de 2 pixels la noircit entière : contourer le sujet
+  sans les tiges (`outline(mask=...)`).
 
 ## Reprendre une image générée (PixelLab, T27)
 
