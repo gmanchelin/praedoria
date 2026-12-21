@@ -18,9 +18,14 @@ extends Control
 ##
 ## T29 : une carte de la fenêtre du Grand-Duc verrouillée dans le panneau de droite a un liseré clair d'un
 ## pixel autour d'elle, au-delà de sa surbrillance (set_locked).
+##
+## T30, au doigt (TouchGesture), comme une mini-carte : un toucher est un clic (quand le doigt se lève), un
+## appui long n'est qu'un appui long (long_pressed) ; le clic de la souris imitée par le doigt est ignoré.
 
 signal clicked(view: BigCardView)
 signal hovered(view: BigCardView)
+## Un doigt est resté posé sur la carte sans glisser (T30).
+signal long_pressed(view: BigCardView)
 
 enum Mode { EMPTY, CARD, COMMANDER }
 
@@ -57,6 +62,8 @@ var _locked: bool = false
 ## Le temps des marqueurs animés : le pas en cours, et le temps passé dans ce pas.
 var _status_tick: int = 0
 var _status_clock: float = 0.0
+## Le doigt posé sur la carte (T30).
+var _touch: TouchGesture
 
 
 func _init(glossary: CardGlossary) -> void:
@@ -68,6 +75,9 @@ func _init(glossary: CardGlossary) -> void:
 	for index: int in 2:
 		_type_lines.append(_band(ScreenLayout.big_type_line(index, true), true))
 	set_process(false)
+	_touch = TouchGesture.new(self)
+	_touch.tapped.connect(func(_where: Vector2) -> void: clicked.emit(self))
+	_touch.long_pressed.connect(func(_where: Vector2) -> void: long_pressed.emit(self))
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(func() -> void: hovered.emit(self))
 
@@ -429,7 +439,10 @@ func _shown_frames() -> Array[int]:
 	return frames
 
 
+## Le clic de la souris part à l'appui ; celui du doigt, quand il se lève (T30).
 func _on_gui_input(event: InputEvent) -> void:
+	if _touch.handle(event) or TouchGesture.is_emulated(event):
+		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		clicked.emit(self)

@@ -19,6 +19,11 @@ extends Control
 ##   défilement).
 ## Un lien caché par le défilement n'est ni souligné ni survolable. Le calque ne prend ni les clics, ni la
 ## molette : la souris va au texte, qui la lui passe.
+##
+## Au doigt (T30), rien ne se survole : un toucher sur un lien, ou un appui long, le clique (TouchGesture),
+## et sa fenêtre reste ouverte ; un doigt qui glisse fait défiler le texte sans rien ouvrir. La souris que
+## Godot imite avec le doigt est ignorée : son clic partirait dès l'appui, et son passage ouvrirait les
+## fenêtres des noms que le texte fait défiler sous le doigt.
 
 ## La souris passe sur un lien : `link` (la valeur de `[url=...]`), le nom survolé, `anchor` et la souris,
 ## dans le repère de l'écran. `anchor` : le morceau survolé, haut de toute sa ligne du type au-dessus de
@@ -78,12 +83,17 @@ var _hovered_piece: Piece = null
 var _mouse: Vector2 = NO_MOUSE
 ## Le lien épinglé (T29) : sa fenêtre reste ouverte, son nom reste clair ; "" s'il n'y en a pas.
 var _pinned_link: String = ""
+## Le doigt sur le texte (T30).
+var _touch: TouchGesture
 
 
 func _init(text: RichTextLabel) -> void:
 	_text = text
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_touch = TouchGesture.new(_text)
+	_touch.tapped.connect(click_at)
+	_touch.long_pressed.connect(click_at)
 	_text.gui_input.connect(_on_text_input)
 	_text.mouse_exited.connect(forget_mouse)
 	_text.visibility_changed.connect(forget_mouse)
@@ -217,6 +227,8 @@ func _draw() -> void:
 
 
 func _on_text_input(event: InputEvent) -> void:
+	if _touch.handle(event) or TouchGesture.is_emulated(event):
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		hover_at(motion.position)

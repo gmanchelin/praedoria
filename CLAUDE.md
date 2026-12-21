@@ -58,7 +58,9 @@ option par défaut, et attendre la validation avant de coder la règle.
   depuis T20 : `tetard`, la fenêtre du Têtard, `echange`, le bouton Échanger, `couchees`, des cartes
   engagées côte à côte, `journal`, la fenêtre du journal ; depuis T21 : `planche_cartes`, chaque genre
   de carte des deux peuples, mini et zoomée, debout et couchée, avec ses statuts, sur une planche de
-  1000×508) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
+  1000×508 ; depuis T30 : `t30_accueil_tactile`, le texte d'accueil d'un écran tactile,
+  `t30_zones_tactiles`, les zones de toucher du journal et du menu tracées en magenta, `t30_appui_long`,
+  un appui long au doigt sur un ennemi pendant un combat) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
   s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
@@ -262,6 +264,31 @@ tous leurs nombres, durées, couleurs et zones dans un seul fichier, `particle_s
 - À l'échelle de temps 0 (les tests de l'écran), rien de tout cela ne naît ni ne se dessine ; en
   headless, l'écran ne se capture pas : pas de transition (les tests donnent eux-mêmes la capture,
   `snapshot_source`).
+
+Le jeu au doigt (T30), sans rien changer à la souris. Godot émule la souris (réglage par défaut) : un
+doigt posé envoie d'abord un clic émulé (`device` = `InputEvent.DEVICE_ID_EMULATION`), qui suffit aux
+boutons, au survol et au déverrouillage, puis l'`InputEventScreenTouch`. Les durées et distances sont
+dans `touch_settings.gd` (`TouchSettings` : appui long 0,5 s, 6 pixels natifs de tremblement admis).
+
+- **Le geste** (`touch_gesture.gd`, `TouchGesture`) : une vue le nourrit de ses événements tactiles
+  (`handle`) ; il émet `tapped` au lever du doigt (un toucher fait ce que fait un clic, au lever) et
+  `long_pressed` quand le doigt reste posé, rien quand il glisse. Les cartes (`CardView`,
+  `BigCardView`) et les liens (`TextLinks`) ignorent le clic émulé et répondent au geste ; leur
+  `long_pressed` remonte jusqu'à `MatchScreen._on_view_long_pressed`, qui verrouille la carte (T29)
+  sans aucune action. Les compteurs donnent leur détail au toucher. `TouchGesture.note`, appelé par
+  `MatchScreen._input`, retient si le dernier pointeur était un doigt (`finger_active`).
+- **Les boutons de 16×16** (`touch_button.gd`, `TouchButton`) : le journal et le menu de l'en-tête
+  gardent leur dessin, mais au doigt leur zone de toucher grandit (`ScreenLayout.LOG_BUTTON_TOUCH`,
+  `MENU_BUTTON_TOUCH`, 26×30).
+- **Le texte glissé au doigt** (`touch_scroll.gd`, `TouchScroll`, posé sur chaque `TextBox` et sur
+  le journal du panneau de droite) : il défile par lignes entières, sans inertie. Il débranche le
+  défilement natif au doigt du RichTextLabel (par pixels, avec inertie), que la barre de défilement
+  branche sur le `gui_input` du texte en entrant dans l'arbre. La défausse suit le doigt qui glisse
+  sur ses cartes, au pixel entier, comme la poignée de son ascenseur (`DiscardPanel._scroll_with_finger`,
+  qui écoute la zone des cartes) : `CardView` n'accepte donc pas les événements tactiles, ils doivent
+  remonter.
+- Les tests (`tests/test_touch.gd`) poussent le clic émulé puis l'événement tactile par
+  `Viewport.push_input`, comme Godot les envoie.
 
 ## Conventions
 

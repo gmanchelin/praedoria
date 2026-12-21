@@ -3,7 +3,10 @@ extends Control
 ## Les ressources et le compteur d'objectif d'un joueur, en icônes, dans le coin de sa moitié de l'écran
 ## (gabarit) : une icône de ressource pleine par ressource disponible, vide jusqu'à son maximum ; une
 ## icône du compteur d'objectif (Paix, Conquête) par compteur à gagner, allumée par compteur gagné.
-## Le survol donne le détail dans le panneau de droite : les nombres, l'objectif, les cartes du joueur.
+## Le survol donne le détail dans le panneau de droite : les nombres, l'objectif, les cartes du joueur. Au
+## doigt (T30), un toucher ou un appui long le donne aussi (TouchGesture) : le doigt entre sur les
+## compteurs à l'instant de l'appui, souvent pendant un verrou (T29) que cet appui enlève (MatchScreen) ;
+## ce survol, arrivé avant la fin du verrou, n'a rien montré.
 
 ## Les compteurs sont survolés : le panneau de droite donne leur détail.
 signal hovered(counters: PlayerCounters)
@@ -26,6 +29,8 @@ var counter: int = 0
 var threshold: int = 0
 var _details: String = ""
 var _top_origin: Vector2i
+## Le doigt posé sur les compteurs (T30).
+var _touch: TouchGesture
 
 
 ## `at_top` : les compteurs du joueur du haut de l'écran.
@@ -35,6 +40,10 @@ func _init(at_top: bool) -> void:
 	size = Vector2(ScreenLayout.COUNTERS_SIZE)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_entered.connect(func() -> void: hovered.emit(self))
+	_touch = TouchGesture.new(self)
+	_touch.tapped.connect(func(_where: Vector2) -> void: hovered.emit(self))
+	_touch.long_pressed.connect(func(_where: Vector2) -> void: hovered.emit(self))
+	gui_input.connect(func(event: InputEvent) -> void: _touch.handle(event))
 
 
 ## Les ressources et le compteur de ce joueur, nommé `player_name` ; `objective_text` décrit son

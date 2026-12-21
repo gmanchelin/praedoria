@@ -6,6 +6,7 @@ extends PanelContainer
 ## entières (ScreenLayout : une ligne fait PixelTheme.LINE_HEIGHT px), et défile d'une ligne entière.
 ## Les liens du texte (`[url=...]`) sont soulignés d'un pixel et disent quand la souris les survole
 ## (links(), TextLinks) ; pour Godot, ce ne sont pas des liens : rien à cliquer, pas de main au pointeur.
+## Au doigt (T30), le texte défile de lignes entières en suivant le glisser (touch_scroll(), TouchScroll).
 
 ## La molette fait défiler le texte de tant de lignes.
 const SCROLL_LINES: int = 2
@@ -16,6 +17,7 @@ var label: RichTextLabel
 ## Le journal suit sa dernière ligne ; une autre boîte revient en haut à chaque nouveau texte.
 var follow_end: bool = false
 var _links: TextLinks
+var _touch_scroll: TouchScroll
 
 
 func _init(margin: int = 3) -> void:
@@ -34,6 +36,7 @@ func _init(margin: int = 3) -> void:
 	label.resized.connect(queue_redraw)
 	label.finished.connect(queue_redraw)
 	label.gui_input.connect(scroll_on_wheel.bind(label))
+	_touch_scroll = TouchScroll.new(label)
 	_links = TextLinks.new(label)
 	label.add_child(_links)
 	sort_children.connect(_show_whole_lines)
@@ -68,6 +71,11 @@ func clear() -> void:
 ## Les liens du texte : leurs morceaux, celui que survole la souris.
 func links() -> TextLinks:
 	return _links
+
+
+## Le défilement du texte au glisser du doigt (T30).
+func touch_scroll() -> TouchScroll:
+	return _touch_scroll
 
 
 ## Le texte tel que le lit le joueur.

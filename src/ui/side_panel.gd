@@ -20,6 +20,10 @@ extends Control
 ## Quand l'écran verrouille la carte montrée (T29), un petit cadenas s'allume à droite de la carte zoomée
 ## (show_lock).
 ##
+## Au doigt (T30) : toucher un nom souligné épingle sa fenêtre (le doigt ne survole rien) ; le texte de la
+## carte et le journal défilent de lignes entières au glisser du doigt (TouchScroll). Sur un écran tactile,
+## la boîte du texte le dit avant tout toucher (welcome_text).
+##
 ## Il affiche ce que lui donne l'écran. Une action choisie dans la liste remonte à l'écran
 ## (action_chosen).
 
@@ -29,6 +33,10 @@ signal action_chosen(action: MatchAction)
 ## Avant tout survol, la boîte du texte dit à quoi elle sert.
 const WELCOME_TEXT: String = (
 	"Survolez une carte pour la voir ici en grand et lire son texte ; cliquez-la pour l'y garder."
+)
+## Sur un écran tactile (T30), où rien ne se survole.
+const TOUCH_WELCOME_TEXT: String = (
+	"Touchez une carte pour la voir ici en grand et lire son texte ; un appui long l'y garde sans la jouer."
 )
 ## Le cadenas de la carte verrouillée (T29), une icône 8×8.
 const LOCK_ICON: String = "verrou"
@@ -50,6 +58,8 @@ var _choices_scroll: ScrollContainer
 var _choices: VBoxContainer
 var _log_gap: Control
 var _log: RichTextLabel
+## Le journal défile au doigt de lignes entières, comme le texte de la carte (T30).
+var _log_scroll: TouchScroll
 var _choice_texts: Array[String] = []
 var _lock_icon: TextureRect
 ## La fenêtre épinglée d'un nom (T29) : son lien, le nom, son texte et la souris au moment du clic ; un
@@ -110,8 +120,9 @@ func _init(glossary: CardGlossary) -> void:
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_log.add_theme_color_override("default_color", PixelTheme.TEXT_MUTED)
 	_log.gui_input.connect(TextBox.scroll_on_wheel.bind(_log))
+	_log_scroll = TouchScroll.new(_log)
 	stack.add_child(_log)
-	_text_box.set_text(_muted(WELCOME_TEXT))
+	show_welcome(DisplayServer.is_touchscreen_available())
 	_glossary_popup = GlossaryPopup.new()
 	add_child(_glossary_popup)
 	_text_box.links().hovered.connect(_on_link_hovered)
@@ -127,9 +138,19 @@ func reset() -> void:
 	release_glossary_popup()
 	show_lock(false)
 	_zoom.clear()
-	_text_box.set_text(_muted(WELCOME_TEXT))
+	show_welcome(DisplayServer.is_touchscreen_available())
 	clear_choices()
 	clear_log()
+
+
+## La boîte du texte dit à quoi elle sert, sur un écran tactile (T30) ou non.
+func show_welcome(touchscreen: bool) -> void:
+	_text_box.set_text(_muted(welcome_text(touchscreen)))
+
+
+## Ce que dit la boîte du texte avant tout survol : à la souris, ou sur un écran tactile (T30).
+static func welcome_text(touchscreen: bool) -> String:
+	return TOUCH_WELCOME_TEXT if touchscreen else WELCOME_TEXT
 
 
 # --- La carte survolée --------------------------------------------------------------------------------

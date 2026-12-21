@@ -3,7 +3,8 @@ extends ModalPanel
 ## La fenêtre où le joueur remet sur son deck, dans l'ordre de son choix, les cartes qu'il regarde
 ## (Bubos, Grand-Duc Stratège). Il clique les cartes dans l'ordre : chacune prend son numéro, 1 sur le
 ## dessus du deck, la prochaine piochée. Recliquer une carte la retire, et les suivantes remontent d'un
-## numéro. « Confirmer » s'active quand toutes sont numérotées.
+## numéro. « Confirmer » s'active quand toutes sont numérotées. Au doigt (T30), un appui long sur une
+## carte la montre dans le panneau de droite sans la numéroter.
 ##
 ## La fenêtre suit le gabarit (fenetre_grand_duc) : les cartes en grand format, côte à côte, sous le
 ## titre. Elle ne connaît aucune règle : elle émet l'ordre choisi, et l'écran joue l'action du moteur
@@ -15,6 +16,8 @@ signal card_hovered(view: BigCardView)
 ## Une carte de la fenêtre est cliquée (après avoir pris ou perdu son numéro) : l'écran la verrouille dans
 ## le panneau de droite (T29).
 signal card_clicked(view: BigCardView)
+## Un doigt est resté posé sur une carte (T30) : l'écran la verrouille, sans la numéroter.
+signal card_long_pressed(view: BigCardView)
 
 const TITLE: String = "Cliquez les cartes dans l'ordre de pioche : la 1 va sur le dessus."
 const CONFIRM_TEXT: String = "Confirmer"
@@ -58,6 +61,7 @@ func show_cards(game: Match, cards: Array[CardInstance], owner_index: int) -> vo
 		view.position = Vector2(left + index * ScreenLayout.DECK_ORDER_STEP, 0)
 		view.clicked.connect(_on_card_clicked)
 		view.hovered.connect(card_hovered.emit)
+		view.long_pressed.connect(card_long_pressed.emit)
 		_row.add_child(view)
 		_views.append(view)
 	_update()

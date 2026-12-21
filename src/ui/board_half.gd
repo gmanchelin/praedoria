@@ -6,12 +6,14 @@ extends Control
 ## qu'au joueur affiché, pendant sa phase de combat (T20).
 ##
 ## Elle affiche le plateau du joueur tel que le moteur le donne, sans aucune règle. Un clic ou un survol
-## de l'un de ses éléments remonte à l'écran, qui décide quoi en faire.
+## de l'un de ses éléments remonte à l'écran, qui décide quoi en faire ; un appui long du doigt aussi (T30).
 
 ## Un élément de cette moitié est cliqué : un emplacement, un commandant, le deck ou la défausse.
 signal view_clicked(view: CardView)
 ## Un élément de cette moitié est survolé.
 signal view_hovered(view: CardView)
+## Un doigt est resté posé sur un élément de cette moitié (T30).
+signal view_long_pressed(view: CardView)
 ## Le bouton qui échange les commandants est cliqué.
 signal swap_clicked
 
@@ -143,6 +145,7 @@ func _board_view(rect: Rect2i) -> CardView:
 	view.position = Vector2(rect.position)
 	view.clicked.connect(view_clicked.emit)
 	view.hovered.connect(view_hovered.emit)
+	view.long_pressed.connect(view_long_pressed.emit)
 	add_child(view)
 	return view
 

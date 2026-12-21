@@ -866,7 +866,7 @@ survol, on ne voit ni la carte zoomée ni les infobulles.
   Gabriel).
 
 **Critères d'acceptation**
-- [ ] Tests avec des événements tactiles : appui, appui long, glisser.
+- [x] Tests avec des événements tactiles : appui, appui long, glisser.
 - [ ] Une partie jouée au doigt sur le téléphone de Gabriel (contrôle par Gabriel).
 
 ---
