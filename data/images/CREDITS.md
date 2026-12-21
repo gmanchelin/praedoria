@@ -45,7 +45,7 @@
 | `portraits/pretresse_du_grand_etang.png`, `portraits/pretresse_du_grand_etang_vignette.png` (Litoria) | Claude (IA, Anthropic) | `tools/art/portraits/pretresse_du_grand_etang.py` | propriété du projet |
 | `portraits/seigneur_des_serres.png`, `portraits/seigneur_des_serres_vignette.png` (Eprex) | Claude (IA, Anthropic) | `tools/art/portraits/seigneur_des_serres.py` | propriété du projet |
 | `portraits/grand_duc_stratege.png`, `portraits/grand_duc_stratege_vignette.png` (Bubos) | Claude (IA, Anthropic) | `tools/art/portraits/grand_duc_stratege.py` | propriété du projet |
-| `cartes/grenouille_sentinelle.png`, `cartes/grenouille_sentinelle_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/grenouille_sentinelle.py` | propriété du projet |
+| `cartes/grenouille_sentinelle.png`, `cartes/grenouille_sentinelle_vignette.png` (T36, 21 décembre 2026) | généré par PixelLab (IA) sur le prompt de Gabriel Manchelin (`docs/art/prompts_pixellab.md`), repris par Claude (IA, Anthropic) | `docs/art/sources/grenouille_sentinelle_pixellab.png` (la variante choisie, en bas à gauche de `grenouille_sentinelle_pixellab_variantes.png`), repris par `tools/art/cartes/grenouille_sentinelle.py` | propriété du projet (voir ci-dessous) |
 | `cartes/crecerelle_eclaireuse.png`, `cartes/crecerelle_eclaireuse_vignette.png` | Claude (IA, Anthropic) | `tools/art/cartes/crecerelle_eclaireuse.py` | propriété du projet |
 
 **Images générées par IA.** Les images signées Claude ont été produites le 20 décembre 2026 par Claude
@@ -54,9 +54,9 @@
 à la main quand il le souhaite. Steam demande de déclarer le contenu généré par IA : voir `docs/ART.md`,
 section 10.
 
-**Images générées par PixelLab (T27).** Torita a été généré le 21 décembre 2026 sur
-[PixelLab](https://www.pixellab.ai) par Gabriel, puis repris par Claude : cadre retiré, couleurs
-ramenées à la palette, trois recadrages à l'échelle d'origine (`tools/art/reprise.py`). Les conditions
+**Images générées par PixelLab (T27, T36).** Torita et la Grenouille Sentinelle ont été générés le
+21 décembre 2026 sur [PixelLab](https://www.pixellab.ai) par Gabriel, puis repris par Claude : cadre
+retiré, couleurs ramenées à la palette, recadrages à l'échelle d'origine (`tools/art/reprise.py`). Les conditions
 de PixelLab (version du 23 novembre 2025, section 3.3) laissent à l'utilisateur la propriété de ce qu'il
 crée ; elles interdisent d'entraîner un modèle sur les images générées, et PixelLab peut garder une
 copie des images. L'usage commercial n'y est pas écrit noir sur blanc : à revérifier, avec l'offre du
