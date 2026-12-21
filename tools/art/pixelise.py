@@ -51,6 +51,9 @@ PERIOD_STEP = 0.01          # pas de la recherche de la taille des cases
 PERIOD_FINE_STEP = 0.001    # pas de l'affinage, sur une grille régulière
 REFINE_SPAN = 0.03          # l'affinage cherche à ±3 % de la première mesure
 REGULAR_GRID = 0.4          # au-dessus, la grille est régulière (mesuré : 0,5 à 0,8 régulière, sous 0,3 irrégulière)
+NO_GRID = 0.15              # en dessous, l'image n'a pas de grille du tout (mesuré : 0,04 à 0,11 sur quatre
+                            # images de perchance.org, sans vrais faux pixels ; 0,23 et plus sur les grilles
+                            # irrégulières de l'essai) : le compte ne vaut rien
 PEAK_RADIUS = 2             # deux bords nets sont à plus de 2 pixels l'un de l'autre (le flou, le JPEG)
 PEAK_FLOOR = 0.1            # un bord net dépasse le dixième des bords forts
 COUNT_SEARCH = 0.06         # le nombre de cases se cherche à ±6 % de celui que donne la taille mesurée
@@ -246,27 +249,36 @@ class Grid:
     rows: list[int]
     period: tuple[float, float]
     regularity: tuple[float, float]
+    counted: bool = False       # vrai si le nombre de cases a été compté sur un axe au moins, et non donné
 
     @property
     def size(self) -> tuple[int, int]:
         return len(self.columns) - 1, len(self.rows) - 1
 
+    @property
+    def found(self) -> bool:
+        """Faux si le nombre de cases a été compté sur une image sans grille : il ne vaut alors rien."""
+        return not self.counted or min(self.regularity) >= NO_GRID
+
 
 def find_grid(image: np.ndarray, width: int | None = None, height: int | None = None) -> Grid:
     """La grille des faux pixels, qui couvre toute l'image. `width`, `height` : le nombre de cases voulu
-    dans la largeur et la hauteur. Si seule la largeur est donnée, les cases sont carrées. Sinon, la
+    dans la largeur et la hauteur. Si un seul des deux est donné, les cases sont carrées. Sinon, la
     taille des cases est mesurée, puis le nombre de cases choisi autour."""
     h, w = image.shape[:2]
     col_profile, row_profile = edge_profile(image, 1), edge_profile(image, 0)
     regularity = [1.0, 1.0]
+    counted = width is None and height is None
     if height is None and width is not None:
         height = max(1, round(h * width / w))
+    if width is None and height is not None:
+        width = max(1, round(w * height / h))
     if height is None:
         height, regularity[1] = count_cells(row_profile)
     if width is None:
         width, regularity[0] = count_cells(col_profile)
     columns, rows = snap_lines(col_profile, width), snap_lines(row_profile, height)
-    return Grid(columns, rows, (w / width, h / height), (regularity[0], regularity[1]))
+    return Grid(columns, rows, (w / width, h / height), (regularity[0], regularity[1]), counted)
 
 
 # ============================================================================ la lecture des cases
@@ -531,6 +543,13 @@ def write_references(folder: Path) -> None:
 
 # ============================================================================ la ligne de commande
 
+def _positive(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError("nombre attendu : 1 ou plus")
+    return value
+
+
 def _box(text: str) -> Box:
     parts = [int(v) for v in text.split(",")]
     if len(parts) != 4:
@@ -542,15 +561,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Pixeliser une image d'un générateur gratuit (T35).")
     parser.add_argument("image", nargs="?", type=Path, help="l'image du générateur (PNG de préférence)")
     parser.add_argument("--nom", help="écrit docs/art/sources/<nom>_natif.png (l'id de la carte)")
-    parser.add_argument("--largeur", type=int, help="le nombre de pixels voulus dans la largeur "
+    parser.add_argument("--largeur", type=_positive, help="le nombre de pixels voulus dans la largeur "
                         "(par exemple 128) ; sinon la taille des faux pixels est mesurée")
-    parser.add_argument("--hauteur", type=int, help="le nombre de pixels voulus dans la hauteur "
-                        "(par défaut, des pixels carrés)")
+    parser.add_argument("--hauteur", type=_positive, help="le nombre de pixels voulus dans la hauteur "
+                        "(par défaut, des pixels carrés ; seule, elle fixe aussi la largeur)")
     parser.add_argument("--zone", type=_box, help="x,y,largeur,hauteur : la partie de l'image en pixel "
                         "art, sans marge ni cadre ajouté par le générateur")
     parser.add_argument("--fusion", type=float, default=MERGE_DISTANCE,
                         help=f"écart perçu sous lequel deux couleurs se fondent (défaut {MERGE_DISTANCE})")
-    parser.add_argument("--couleurs", type=int, help="nombre de couleurs au plus")
+    parser.add_argument("--couleurs", type=_positive, help="nombre de couleurs au plus")
     parser.add_argument("--palette", action="store_true", help="ramène chaque couleur à la palette "
                         "(sinon reprise.py s'en charge, et peut mesurer l'écart de chaque couleur)")
     parser.add_argument("--apercu", type=Path, help="dossier des aperçus, HORS du dépôt")
@@ -566,14 +585,25 @@ def main() -> int:
         return 0 if essai(args.apercu) else 1
     if args.image is None or args.nom is None:
         parser.error("donner l'image et --nom (ou --essai)")
-    result = pixelise(Image.open(args.image), args.largeur, args.zone, args.fusion, args.couleurs, args.palette,
-                      args.hauteur)
+    try:
+        result = pixelise(Image.open(args.image), args.largeur, args.zone, args.fusion, args.couleurs,
+                          args.palette, args.hauteur)
+    except ValueError as error:
+        print(f"Échec : {error}. Donner --largeur (128 pour une carte) si l'image n'a pas de faux pixels nets.")
+        return 1
+    cols, rows = result.grid.size
+    if not result.grid.found:
+        print(f"Échec : pas de grille de faux pixels dans cette image (régularité "
+              f"{result.grid.regularity[0]:.2f} / {result.grid.regularity[1]:.2f}, il faut {NO_GRID} au moins) : "
+              f"les {cols}×{rows} cases comptées ne valent rien, rien n'est écrit. L'image a seulement l'air "
+              "pixel art : donner --largeur 128 (chaque case est alors lue en son centre) et --couleurs 48.")
+        return 1
     out = SOURCES / f"{args.nom}_natif.png"
     result.image().save(out)
-    cols, rows = result.grid.size
+    grid_note = (f"régularité de la grille {result.grid.regularity[0]:.2f} / {result.grid.regularity[1]:.2f}"
+                 if result.grid.counted else "nombre de cases donné")
     print(f"{out.relative_to(SOURCES.parents[2])} : {cols}×{rows} pixels, {result.colors()} couleurs, "
-          f"cases de {result.grid.period[0]:.2f}×{result.grid.period[1]:.2f} px "
-          f"(régularité de la grille {result.grid.regularity[0]:.2f} / {result.grid.regularity[1]:.2f})")
+          f"cases de {result.grid.period[0]:.2f}×{result.grid.period[1]:.2f} px ({grid_note})")
     if min(result.grid.regularity) < REGULAR_GRID:
         print("Grille irrégulière : vérifier l'aperçu (une ligne ou une colonne de trop ou de moins se voit "
               "à un trait doublé ou mangé), ou donner --largeur et --hauteur.")

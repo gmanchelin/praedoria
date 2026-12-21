@@ -156,7 +156,7 @@ ensuite exactement comme une image de PixelLab.
    *« Pixel art on a 128×128 grid, large clean square pixels, flat colors, no gradients, no
    anti-aliasing, no blur, no dithering, no border, no text. »* Garder tout le reste (le style commun,
    le personnage, le fond). Un généraliste respecte mal la taille : c'est la grille régulière et les
-   aplats qui comptent, `pixelise.py` compte lui-même les pixels.
+   aplats qui comptent, `pixelise.py` compte lui-même les pixels quand l'image a de vrais faux pixels.
 2. **Une image de référence**, pour que la troupe se ressemble : donner au générateur Torita
    (`docs/art/sources/torita_pixellab.png`) et la Sentinelle (la variante en bas à gauche de
    `docs/art/sources/grenouille_sentinelle_pixellab_variantes.png`) en disant « same pixel art style,
@@ -164,7 +164,8 @@ ensuite exactement comme une image de PixelLab.
    (sinon le générateur voit une vignette floue de 128 pixels) :
    `python tools/art/pixelise.py --references C:/chemin/hors/du/depot` les écrit.
 3. **Exporter en PNG**, pas en JPEG, si le générateur le permet (le JPEG décale les couleurs des petits
-   détails rouges et verts). Garder l'image telle quelle dans `docs/art/sources/<id>_generateur.png`.
+   détails rouges et verts) ; un `.jpg` ou un `.jfif` (perchance.org ne donne que cela) se lit quand
+   même. Garder l'image telle quelle dans `docs/art/sources/<id>_generateur.png` (ou `.jfif`).
    Vérifier la licence du générateur (`docs/ART.md`, section 10).
 4. **Pixeliser** :
 
@@ -181,6 +182,13 @@ ensuite exactement comme une image de PixelLab.
    la zone) ; `--couleurs 48` limite les couleurs ; `--palette` ramène tout à la palette (inutile avant
    `reprise.py`, qui le fait et mesure l'écart de chaque couleur). Il écrit
    `docs/art/sources/<id>_natif.png`.
+
+   **Une image sans grille** : certains générateurs (perchance.org, 768×768) dessinent des marches
+   d'escalier sans aucune grille dessous. Le compte n'y vaut rien (mesuré sur quatre images : 190×169,
+   161×207… pour une image carrée) : le script le dit, n'écrit rien et sort avec le code 1. Donner alors
+   `--largeur 128 --couleurs 48` : l'image est découpée en 128 cases égales, chacune lue en son centre.
+   Le résultat est moins net qu'une image de PixelLab (les contours bavent d'une case) : à juger sur
+   l'aperçu, et à retoucher dans le script de la carte.
 5. **Regarder l'aperçu** (`<id>_natif_x4.png`) : un trait doublé ou mangé sur toute une colonne (ou
    une ligne) dit une case de trop ou de moins. Le script le signale quand la grille est irrégulière ;
    donner alors `--largeur` et `--hauteur` après avoir compté sur l'image.

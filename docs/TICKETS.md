@@ -961,7 +961,8 @@ reprendre. Il faut le chemin entre les deux.
   son centre (la médiane du tiers du milieu), jamais une moyenne à travers le bord flou de deux cases ;
   les couleurs de bruit fondues ; au choix, le nombre de couleurs limité ou la palette imposée. Il écrit
   `docs/art/sources/<nom>_natif.png`, que `reprise.py` reprend comme une image de PixelLab
-  (`reprise.py` ne change pas : on l'importe).
+  (`reprise.py` ne change pas : on l'importe). Une image sans aucune grille (perchance.org) : le compte
+  ne vaut rien, le script refuse d'écrire et demande `--largeur 128`.
 - **La preuve** (`--essai`) : les deux vraies images de PixelLab, Torita et la Sentinelle (la variante en
   bas à gauche de sa planche, gardée dans `docs/art/sources/`), sont abîmées comme par un générateur
   (agrandies ×7,7, floutées, en JPEG), pixelisées, et comparées pixel à pixel à l'original.
