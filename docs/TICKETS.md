@@ -946,6 +946,43 @@ pour les Oiseaux une fois en jeu. Il veut des cartes plus marquantes, même à f
 
 ---
 
+## T35 — Pixeliser une image d'un générateur gratuit
+
+**Objectif** : Gabriel a atteint la limite gratuite de PixelLab. Les générateurs gratuits généralistes
+(Google Gemini, Adobe Firefly, ChatGPT…) font des images « à l'air pixel art » d'environ 1024 pixels :
+leurs faux pixels sont de gros carrés flous, sur une grille un peu irrégulière, souvent en JPEG, jamais
+sur notre palette. PixelLab donnait du vrai pixel art 128×128, que `tools/art/reprise.py` (T27) sait
+reprendre. Il faut le chemin entre les deux.
+
+**Périmètre**
+- `tools/art/pixelise.py` : d'une telle image, tirer une vraie image native. La grille des faux pixels
+  (le nombre de pixels donné, par exemple 128 de large, ou compté d'après l'écart entre les bords
+  voisins), chaque ligne posée sur un bord réel (une grille irrégulière est suivie) ; chaque case lue en
+  son centre (la médiane du tiers du milieu), jamais une moyenne à travers le bord flou de deux cases ;
+  les couleurs de bruit fondues ; au choix, le nombre de couleurs limité ou la palette imposée. Il écrit
+  `docs/art/sources/<nom>_natif.png`, que `reprise.py` reprend comme une image de PixelLab
+  (`reprise.py` ne change pas : on l'importe).
+- **La preuve** (`--essai`) : les deux vraies images de PixelLab, Torita et la Sentinelle (la variante en
+  bas à gauche de sa planche, gardée dans `docs/art/sources/`), sont abîmées comme par un générateur
+  (agrandies ×7,7, floutées, en JPEG), pixelisées, et comparées pixel à pixel à l'original.
+- `tools/art/README.md` : comment se servir d'un générateur gratuit (le prompt : « pixel art on a 128×128
+  grid, large clean pixels, flat colors, no gradients, no anti-aliasing » ; Torita et la Sentinelle en
+  images de référence, pour que la troupe se ressemble ; exporter en PNG plutôt qu'en JPEG), puis
+  `pixelise.py`, puis `reprise.py`.
+- `docs/ART.md`, section 10 : vérifier les conditions de chaque générateur pour l'usage commercial ;
+  le contenu généré par IA se déclare sur Steam.
+
+**Critères d'acceptation**
+- [x] `python tools/art/pixelise.py --essai` retrouve au moins 95 % des pixels de Torita et de la
+  Sentinelle abîmées (écart perçu sous 3, couleurs jumelles fondues), le nombre de pixels donné ou
+  compté (mesuré : 99,3 % et 99,8 %).
+- [x] Les résultats regardés agrandis (aperçus de l'essai : original, image abîmée, résultat, pixels
+  manqués).
+- [ ] Une vraie image d'un générateur gratuit, pixelisée puis reprise, à la hauteur de PixelLab
+  (contrôle par Gabriel).
+
+---
+
 ## T36 — La Grenouille Sentinelle, reprise de PixelLab
 
 **Objectif** : Gabriel a généré la Grenouille Sentinelle (`grenouille_sentinelle`) sur PixelLab, avec

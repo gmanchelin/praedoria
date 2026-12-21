@@ -488,6 +488,19 @@ rangées dans `data/fonts/` avec leur licence ; leurs crédits sont dans `data/f
   - vérifier que la licence permet un usage commercial ;
   - noter quelles images sont générées par IA. Steam demande de le déclarer : à revérifier au moment de
     publier.
+- **Générateurs gratuits généralistes** (Google Gemini, Adobe Firefly, ChatGPT…, T35) : leurs images
+  « à l'air pixel art » (environ 1024 pixels, de faux pixels flous, souvent en JPEG) passent d'abord par
+  `tools/art/pixelise.py`, qui en tire une image native (`docs/art/sources/<id>_natif.png`), puis par
+  `reprise.py` comme une image de PixelLab (mode d'emploi : `tools/art/README.md`). Les licences :
+  - **lire les conditions de chaque générateur** avant de garder une image : l'usage commercial, la
+    propriété de l'image, les droits que le service garde, les restrictions de l'offre gratuite (une
+    offre gratuite peut interdire l'usage commercial quand l'offre payante le permet). Les conditions
+    changent : noter dans `data/images/CREDITS.md`, pour chaque image, le générateur, la date et l'offre
+    utilisée, et relire les conditions au moment de publier ;
+  - **déclarer le contenu généré par IA sur Steam** (le questionnaire de la page du jeu : contenu
+    pré-généré), comme pour PixelLab et les illustrations dessinées par Claude ;
+  - une image de référence donnée au générateur est l'une des nôtres (Torita, la Sentinelle) : jamais
+    l'œuvre d'un autre artiste (les planches de `docs/art/references/` restent une inspiration).
 - **Sons, musiques et polices** : la source, l'auteur et la licence de chacun sont notés dans les
   crédits (T16). Les polices le sont déjà, dans `data/fonts/CREDITS.md`.
 - **Images** : `data/images/CREDITS.md` dit qui a fait quoi. Les illustrations générées par Claude (IA)

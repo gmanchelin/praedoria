@@ -48,6 +48,7 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 | `cartes/<id>.py` | Une carte : `illustration()` 112×96 et `vignette()` 36×36 |
 | `portraits/<id>.py` | Un commandant : `portrait()` 64×64, `vignette()` 36×36 et, depuis T26, `illustration()` 112×96, sa scène |
 | `reprise.py` | Reprendre une image générée (PixelLab, T27) : cadre retiré, couleurs ramenées à la palette, recadrages, détourage |
+| `pixelise.py` | Pixeliser une image d'un générateur gratuit (T35) : grille des faux pixels retrouvée, chaque case lue en son centre, bruit fondu ; écrit `docs/art/sources/<id>_natif.png` pour `reprise.py` |
 
 **Depuis T27, les personnages viennent de PixelLab** (voir plus bas, « Reprendre une image générée »).
 Dessiner un personnage par le calcul a échoué trois fois (la nuit du 20 décembre, les deux Tritus de T24
@@ -117,8 +118,9 @@ créatures, des sorts, des artéfacts, des commandants et de l'Oracle, en franç
 
 1. **Garder l'original** tel quel dans `docs/art/sources/` (un `.gdignore` l'écarte de Godot), et la
    planche des variantes s'il y en a une. Une image collée dans la conversation peut avoir été agrandie
-   d'un facteur non entier : retrouver sa grille (des colonnes et des lignes en double, régulièrement),
-   ou mieux, demander le fichier exporté.
+   d'un facteur non entier : retrouver sa grille (des colonnes et des lignes en double, régulièrement ;
+   `pixelise.py --largeur 128` le fait pour des faux pixels d'au moins 3 pixels), ou mieux, demander le
+   fichier exporté.
 2. **Mesurer ses couleurs** : `Source(...).report()` donne, pour chaque couleur d'origine, sa couleur de
    palette et l'écart perçu (OKLab ×100 : sous 2 on ne le voit pas, au-dessus de 5 si). Ajouter à
    `docs/art/praedoria.gpl` les couleurs qui s'écartent trop **et** font l'identité de l'image (la peau,
@@ -140,6 +142,61 @@ créatures, des sorts, des artéfacts, des commandants et de l'Oracle, en franç
    importante dans une autre (la gorge claire de la Sentinelle dans le ciel) : la garder avec `keep`.
 6. `build.py <id> --apercu …`, `check.py`, l'import Godot, et les crédits
    (`data/images/CREDITS.md` : généré par PixelLab, le prompt de Gabriel, la reprise de Claude).
+
+## Pixeliser une image d'un générateur gratuit (T35)
+
+PixelLab a une limite gratuite. Les générateurs gratuits généralistes (Google Gemini, Adobe Firefly,
+ChatGPT…) font des images « à l'air pixel art » d'environ 1024 pixels : leurs faux pixels sont de gros
+carrés flous, sur une grille un peu irrégulière, souvent en JPEG, jamais sur notre palette.
+`pixelise.py` en tire une vraie image native (128×128 si tout va bien), que `reprise.py` reprend
+ensuite exactement comme une image de PixelLab.
+
+1. **Le prompt** : partir du prompt de la carte (`docs/art/prompts_pixellab.md`, la version anglaise)
+   et remplacer sa première phrase (« Pixel art, 128×128 pixels, limited palette… ») par :
+   *« Pixel art on a 128×128 grid, large clean square pixels, flat colors, no gradients, no
+   anti-aliasing, no blur, no dithering, no border, no text. »* Garder tout le reste (le style commun,
+   le personnage, le fond). Un généraliste respecte mal la taille : c'est la grille régulière et les
+   aplats qui comptent, `pixelise.py` compte lui-même les pixels.
+2. **Une image de référence**, pour que la troupe se ressemble : donner au générateur Torita
+   (`docs/art/sources/torita_pixellab.png`) et la Sentinelle (la variante en bas à gauche de
+   `docs/art/sources/grenouille_sentinelle_pixellab_variantes.png`) en disant « same pixel art style,
+   palette and proportions as the reference images ». Les donner agrandies ×8 au plus proche voisin
+   (sinon le générateur voit une vignette floue de 128 pixels) :
+   `python tools/art/pixelise.py --references C:/chemin/hors/du/depot` les écrit.
+3. **Exporter en PNG**, pas en JPEG, si le générateur le permet (le JPEG décale les couleurs des petits
+   détails rouges et verts). Garder l'image telle quelle dans `docs/art/sources/<id>_generateur.png`.
+   Vérifier la licence du générateur (`docs/ART.md`, section 10).
+4. **Pixeliser** :
+
+   ```
+   python tools/art/pixelise.py docs/art/sources/<id>_generateur.png --nom <id> --apercu C:/chemin/hors/du/depot
+   ```
+
+   Sans `--largeur`, le script compte lui-même les faux pixels (l'écart entre deux bords voisins vaut
+   toujours un nombre entier de cases) ; avec `--largeur 128` (et `--hauteur`, sinon des pixels carrés),
+   il pose exactement ce nombre de cases. Chaque ligne de la grille se pose sur un vrai bord, même si la
+   grille est irrégulière. Chaque case est lue en son centre (la médiane du tiers du milieu), jamais à
+   travers son bord flou, puis les couleurs presque identiques à l'œil se fondent (`--fusion`, défaut 2).
+   `--zone x,y,l,h` écarte une marge ou un cadre ajouté par le générateur (la grille doit couvrir toute
+   la zone) ; `--couleurs 48` limite les couleurs ; `--palette` ramène tout à la palette (inutile avant
+   `reprise.py`, qui le fait et mesure l'écart de chaque couleur). Il écrit
+   `docs/art/sources/<id>_natif.png`.
+5. **Regarder l'aperçu** (`<id>_natif_x4.png`) : un trait doublé ou mangé sur toute une colonne (ou
+   une ligne) dit une case de trop ou de moins. Le script le signale quand la grille est irrégulière ;
+   donner alors `--largeur` et `--hauteur` après avoir compté sur l'image.
+6. **Reprendre** : `Source("<id>_natif.png", (0, 0, 128, 128))` dans le script de la carte, puis la
+   méthode de PixelLab (« Reprendre une image générée », étapes 2 à 6). Créditer le générateur dans
+   `data/images/CREDITS.md`.
+
+**La preuve** : `python tools/art/pixelise.py --essai --apercu C:/chemin/hors/du/depot` abîme Torita et
+la Sentinelle comme un générateur (agrandies ×7,7, floutées, en JPEG qualité 75), les pixelise et compte
+les pixels retrouvés (écart perçu sous 3) : 99,3 % pour Torita et 99,8 % pour la Sentinelle, que le
+nombre de pixels soit donné ou compté (exigé : 95 %, sinon le code de sortie est 1). Pour information :
+une grille irrégulière (des cases de 6 à 10 pixels au hasard) est retrouvée à 99 % quand la taille est
+donnée, mais le compte peut se tromper d'une colonne (1 fois sur 64 mesurées) ; des cases de 5 pixels
+très floues en JPEG 55 ne sont retrouvées qu'à 57–76 % (le JPEG fort change les couleurs des petits
+détails : préférer le PNG). Les aperçus montrent l'original, l'image abîmée, le résultat et, en rouge,
+les pixels manqués.
 
 ## La structure d'un script de carte
 
