@@ -12,6 +12,9 @@ extends ModalPanel
 signal confirmed(order: Array[CardInstance])
 ## Une carte de la fenêtre est survolée : le panneau de droite donne son texte.
 signal card_hovered(view: BigCardView)
+## Une carte de la fenêtre est cliquée (après avoir pris ou perdu son numéro) : l'écran la verrouille dans
+## le panneau de droite (T29).
+signal card_clicked(view: BigCardView)
 
 const TITLE: String = "Cliquez les cartes dans l'ordre de pioche : la 1 va sur le dessus."
 const CONFIRM_TEXT: String = "Confirmer"
@@ -101,6 +104,7 @@ func confirm() -> void:
 
 func _on_card_clicked(view: BigCardView) -> void:
 	toggle(view.card)
+	card_clicked.emit(view)
 
 
 func _update() -> void:

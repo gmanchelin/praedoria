@@ -39,7 +39,22 @@ extends Control
 ##
 ## Le clavier : Échap annule les éléments choisis ou ferme la fenêtre ouverte (le journal d'abord), sinon
 ## ouvre le menu ; F11 passe du plein écran à la fenêtre (WindowMode). Le clic droit annule aussi. La
-## molette au-dessus du plateau fait défiler le texte de la carte survolée.
+## molette au-dessus du plateau fait défiler le texte de la carte du panneau de droite.
+##
+## Le panneau de droite a deux modes (T29) :
+## - le survol : il montre la dernière carte survolée (un emplacement vide, un dos n'y changent rien) ;
+## - le verrou : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse, fenêtre du
+##   Grand-Duc) l'y verrouille, même pendant les animations ou une fenêtre de décision : le survol d'autres
+##   cartes ne change plus le panneau. Un liseré clair entoure la carte verrouillée, un cadenas s'allume à
+##   côté de la carte zoomée. Le prochain clic hors du panneau de droite (sur une autre carte, qui se
+##   verrouille à son tour, ou ailleurs), Échap ou le clic droit (après les fenêtres et les éléments
+##   choisis, avant le menu) enlèvent le verrou ; le panneau garde la carte jusqu'au prochain survol. Le
+##   clic garde son effet habituel (choisir, jouer, cibler, ouvrir la défausse).
+## Le verrou suit la carte quand elle change de place à l'écran (la main se décale, la zone de résolution
+## se redessine) ; une fois les animations finies, si elle n'est plus à l'écran (jouée, morte), il tombe, et
+## le panneau la garde telle qu'il l'a montrée en dernier jusqu'au prochain survol. Un clic sur la race ou
+## l'allégeance du texte épingle sa fenêtre (SidePanel) ; le prochain clic, où qu'il tombe, Échap ou le
+## clic droit la relâchent.
 ##
 ## Les événements que l'écran écoute (le journal du match et ceux du moteur) passent tous par un point
 ## d'entrée unique, _receive_event, qui les met dans la file d'animations (AnimationQueue, T15) avec
@@ -279,6 +294,10 @@ var _casters: Dictionary[CardInstance, int] = {}
 ## L'élément survolé, que montre le panneau de droite : une carte, un commandant, une pile, des
 ## compteurs. Son texte suit l'état du match.
 var _hovered: Control = null
+## T29 : ce qui est verrouillé dans le panneau de droite (une carte, la fiche d'un commandant), ou null ; et
+## la vue où il s'est vu en dernier (le liseré s'y dessine).
+var _locked_content: Object = null
+var _locked: Control = null
 var _attack_arrow: AttackArrow
 ## L'attaque que montre la flèche tant qu'elle n'est pas finie : son attaquant et sa cible, ou null.
 var _arrow_attacker: CardInstance = null
@@ -387,6 +406,9 @@ func _reset_screen(stop_music: bool) -> void:
 	_arrow_shown_target = null
 	_casters.clear()
 	_hovered = null
+	_set_lock_marker(_locked, false)
+	_locked = null
+	_locked_content = null
 	ai = AiPlayer.new(ai_player_index) if ai_player_index != NO_AI else null
 	_sound.ai_player_index = ai_player_index
 	_side_panel.reset()
@@ -702,9 +724,62 @@ func details_text() -> String:
 
 ## Montre cet élément dans le panneau de droite, comme au survol de la souris : une carte, un
 ## commandant, une pile (CardView), une carte en grand (BigCardView), des compteurs (PlayerCounters).
+## Pendant un verrou (T29), le panneau garde la carte verrouillée.
 func hover(element: Control) -> void:
 	_hovered = element
 	_show_hovered()
+
+
+## T29 : verrouille cet élément dans le panneau de droite, comme un clic : le survol d'autres cartes ne le
+## change plus. Ce qui n'a rien à lire (un emplacement vide, un dos, une pile, des compteurs) ne se
+## verrouille pas : le clic enlève seulement le verrou d'avant.
+func lock(element: Control) -> void:
+	if is_locked():
+		_drop_lock()
+	_hovered = element
+	var content: Object = lock_content_of(element)
+	if content != null:
+		_locked = element
+		_locked_content = content
+		_side_panel.show_lock(true)
+	_show_hovered()
+
+
+## T29 : enlève le verrou ; le panneau garde la carte qu'il montre jusqu'au prochain survol.
+func unlock() -> void:
+	if _locked_content == null:
+		return
+	# La carte qui ne se voit plus (un instant, pendant une animation) reste dans le panneau telle quelle.
+	_hovered = _find_locked_view()
+	_drop_lock()
+	_show_hovered()
+
+
+func is_locked() -> bool:
+	return _locked_content != null
+
+
+## La vue de la carte verrouillée (le liseré s'y dessine), ou null.
+func locked_view() -> Control:
+	return _find_locked_view() if is_locked() else null
+
+
+## Ce qu'un élément verrouillé garde dans le panneau : sa carte, la fiche de son commandant ; null s'il
+## n'a rien à lire (un emplacement vide, le dos d'une carte cachée, une pile, des compteurs).
+static func lock_content_of(element: Control) -> Object:
+	if element == null or not is_instance_valid(element):
+		return null
+	var view: CardView = element as CardView
+	if view != null:
+		if view.mode == CardView.Mode.CARD:
+			return view.card
+		if view.mode == CardView.Mode.COMMANDER and view.commander != null:
+			return view.commander.data
+		return null
+	var big: BigCardView = element as BigCardView
+	if big != null and big.mode == BigCardView.Mode.CARD:
+		return big.card
+	return null
 
 
 ## Ouvre la défausse de ce joueur en grand, comme un clic sur sa pile.
@@ -737,6 +812,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		_release_on_click(click.position)
+		return
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 	var escape: bool = event.is_action_pressed("ui_cancel")
 	if not right_click and not escape:
@@ -752,8 +830,12 @@ func _input(event: InputEvent) -> void:
 		cancel_selection()
 	elif _discard_panel.visible:
 		_discard_panel.close()
+	elif _side_panel.is_glossary_popup_pinned():
+		_side_panel.release_glossary_popup()
 	elif not picker.selected.is_empty():
 		cancel_selection()
+	elif is_locked():
+		unlock()
 	elif escape:
 		open_menu()
 	else:
@@ -761,7 +843,18 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## La molette au-dessus du plateau fait défiler le texte de l'élément survolé.
+## T29 : un clic du bouton gauche, avant d'aller à ce qu'il touche, relâche la fenêtre épinglée d'un nom,
+## et enlève le verrou s'il tombe hors du panneau de droite (on y lit la carte verrouillée : son texte
+## défile, ses noms se cliquent, ses actions se choisissent). Puis le clic garde son effet : sur une
+## carte, il la verrouille à son tour ; sur un nom, il épingle sa fenêtre.
+func _release_on_click(where: Vector2) -> void:
+	_side_panel.release_glossary_popup()
+	if not _side_panel.get_global_rect().has_point(where):
+		unlock()
+
+
+## La molette au-dessus du plateau fait défiler le texte du panneau de droite (l'élément survolé, ou
+## verrouillé).
 func _gui_input(event: InputEvent) -> void:
 	var wheel: InputEventMouseButton = event as InputEventMouseButton
 	if wheel == null or not wheel.pressed:
@@ -1441,7 +1534,12 @@ func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 
 
 func _on_view_clicked(view: CardView) -> void:
-	if game == null or is_animating():
+	if game == null:
+		return
+	# T29 : le clic verrouille la carte dans le panneau de droite, même pendant les animations ou une
+	# fenêtre de décision (on la lit) ; puis il garde son effet habituel.
+	lock(view)
+	if is_animating():
 		return
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		if view == _board_halves[player_index].discard_view():
@@ -1456,6 +1554,7 @@ func _on_view_clicked(view: CardView) -> void:
 
 func _on_discard_card_clicked(view: CardView) -> void:
 	_discard_panel.close()
+	lock(view)
 	# Ouverte sous une fenêtre de décision, la défausse se regarde seulement.
 	if is_decision_window_open():
 		return
@@ -1467,24 +1566,111 @@ func _on_view_hovered(view: Control) -> void:
 	hover(view)
 
 
-## Le panneau de droite montre l'élément survolé, dans l'état du moment : une carte ou un commandant en
-## grand avec son texte, une pile (la carte du dessus de la défausse), le détail des compteurs. Le dos
-## d'une carte cachée et un emplacement vide n'y changent rien.
+## Le panneau de droite montre l'élément verrouillé (T29), sinon le dernier survolé, dans l'état du
+## moment. La carte verrouillée qui ne se voit plus un instant (elle bondit, elle vole) reste dans le
+## panneau telle quelle ; une fois les animations finies, si elle n'est plus à l'écran (jouée, morte), le
+## verrou tombe et le panneau la garde telle qu'il l'a montrée en dernier, jusqu'au prochain survol.
 func _show_hovered() -> void:
-	if game == null or _hovered == null or not is_instance_valid(_hovered) or not _hovered.is_inside_tree():
+	if game == null:
 		return
-	var view: CardView = _hovered as CardView
+	if is_locked():
+		var view: Control = _find_locked_view()
+		_follow_lock(view)
+		if view != null:
+			_show_element(view)
+		elif not is_animating():
+			_drop_lock()
+			_hovered = null
+		return
+	_show_element(_hovered)
+
+
+## Montre cet élément dans le panneau de droite : une carte ou un commandant en grand avec son texte, une
+## pile (la carte du dessus de la défausse), le détail des compteurs. Le dos d'une carte cachée et un
+## emplacement vide n'y changent rien.
+func _show_element(element: Control) -> void:
+	if element == null or not is_instance_valid(element) or not element.is_inside_tree():
+		return
+	var view: CardView = element as CardView
 	if view != null:
 		_show_card_view(view)
 		return
-	var big: BigCardView = _hovered as BigCardView
+	var big: BigCardView = element as BigCardView
 	if big != null and big.card != null:
 		var text: String = CardText.of_card(game, big.card, _glossary, false)
 		_side_panel.show_card(game, big.card, viewer_index, false, text)
 		return
-	var shown_counters: PlayerCounters = _hovered as PlayerCounters
+	var shown_counters: PlayerCounters = element as PlayerCounters
 	if shown_counters != null:
 		_side_panel.show_text_only(shown_counters.details_text())
+
+
+## La vue qui montre ce qui est verrouillé : la dernière où il s'est vu s'il y est encore, sinon celle où
+## il est maintenant (la main s'est décalée, la zone de résolution s'est redessinée, la créature a changé
+## de ligne) ; null s'il ne se voit nulle part.
+func _find_locked_view() -> Control:
+	if _shows_locked_content(_locked):
+		return _locked
+	for view: Control in _lockable_views():
+		if _shows_locked_content(view):
+			return view
+	return null
+
+
+func _shows_locked_content(view: Control) -> bool:
+	return view != null and is_instance_valid(view) and view.is_inside_tree() and lock_content_of(view) == _locked_content
+
+
+## Les vues où une carte verrouillée peut se trouver : le plateau, les mains, la zone de résolution, et la
+## défausse ou la fenêtre du Grand-Duc ouvertes.
+func _lockable_views() -> Array[Control]:
+	var views: Array[Control] = []
+	for half: BoardHalf in _board_halves:
+		for view: CardView in half.views():
+			views.append(view)
+	for hand: HandRow in _hand_rows:
+		for view: CardView in hand.views():
+			views.append(view)
+	for view: CardView in _resolution_zone.views():
+		views.append(view)
+	if _discard_panel.visible:
+		for view: CardView in _discard_panel.card_views():
+			views.append(view)
+	if _deck_order_panel.visible:
+		for view: BigCardView in _deck_order_panel.card_views():
+			views.append(view)
+	return views
+
+
+## Le liseré passe sur la vue où se voit la carte verrouillée ; il s'efface de la vue d'avant, et de la
+## place qui un instant ne la montre pas.
+func _follow_lock(view: Control) -> void:
+	if view != _locked:
+		_set_lock_marker(_locked, false)
+		if view != null:
+			_locked = view
+	_set_lock_marker(_locked, view != null)
+
+
+## Plus de verrou : ni liseré, ni cadenas.
+func _drop_lock() -> void:
+	_set_lock_marker(_locked, false)
+	_locked = null
+	_locked_content = null
+	_side_panel.show_lock(false)
+
+
+## Le liseré du verrou sur cette vue (une mini-carte ou une carte de la fenêtre du Grand-Duc).
+static func _set_lock_marker(element: Control, locked: bool) -> void:
+	if element == null or not is_instance_valid(element):
+		return
+	var view: CardView = element as CardView
+	if view != null:
+		view.set_locked(locked)
+		return
+	var big: BigCardView = element as BigCardView
+	if big != null:
+		big.set_locked(locked)
 
 
 func _show_card_view(view: CardView) -> void:
@@ -1566,6 +1752,7 @@ func _build_layout() -> void:
 	_add_board_half(BOTTOM_PLAYER, [Board.Line.FRONT, Board.Line.BACK], 2)
 	_resolution_zone = ResolutionZone.new(_glossary)
 	_resolution_zone.card_hovered.connect(_on_view_hovered)
+	_resolution_zone.card_clicked.connect(_on_view_clicked)
 	add_child(_resolution_zone)
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		_add_hand_row(player_index)
@@ -1693,6 +1880,7 @@ func _build_panels() -> void:
 	_deck_order_panel = DeckOrderPanel.new(_glossary)
 	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
 	_deck_order_panel.card_hovered.connect(_on_view_hovered)
+	_deck_order_panel.card_clicked.connect(lock)
 	add_child(_deck_order_panel)
 	_log_panel = LogPanel.new()
 	add_child(_log_panel)

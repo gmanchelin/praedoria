@@ -213,6 +213,9 @@ const MENU_BUTTON: Rect2i = Rect2i(462, 12, 16, 16)
 
 const RIGHT_PANEL: Rect2i = Rect2i(480, 0, 160, 360)
 const ZOOM_CARD: Rect2i = Rect2i(500, 8, 120, 168)
+## Le cadenas de la carte verrouillée (T29), une icône 8×8 : dans la marge à droite de la carte zoomée,
+## à la hauteur de la case de ses PV.
+const ZOOM_LOCK_ICON: Rect2i = Rect2i(623, 15, 8, 8)
 const CARD_TEXT_BOX: Rect2i = Rect2i(488, 184, 144, 80)
 const ACTIONS_BOX: Rect2i = Rect2i(488, 270, 144, 82)
 ## La boîte du texte de la carte et celle des actions et du journal se partagent cette colonne : le

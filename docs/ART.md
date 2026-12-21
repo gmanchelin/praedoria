@@ -105,7 +105,7 @@ dessine à sa place une image provisoire de la bonne taille.
 | `data/images/interface/` | `carte_mini_<peuple>.png` 40×56, `carte_zoom_<peuple>.png` 120×168, leurs variantes de sort (`_sort`) et de commandant (`_commandant`), et pour chaque cadre zoomé sa variante au type sur deux lignes (`carte_zoom_<peuple>_2lignes.png`, `carte_zoom_<peuple>_sort_2lignes.png`…, T21), `carte_dos.png` 40×56 (le dos unique, T21), `emplacement.png` 44×60, `fenetre_cadre.png` 24×24, `bouton_normal.png`, `bouton_survol.png`, `bouton_appuye.png`, `bouton_desactive.png` 16×16, `fond_portrait_<peuple>.png` 112×96 ; ajoutés en T18a : `emplacement_surbrillance.png` 44×60 (claire, teintée par le code), `panneau_texte.png` 12×12 (boîtes de texte, coins 4×4), `bandeau_phase.png` 32×12 (bouts de 8 px, bords de 3 px), `embleme_<peuple>.png` 16×16 (pas encore affiché) |
 | `data/images/interface/cellules/` | T21 : `mini_cout.png` 10×10 et `zoom_cout.png` 14×14 (le coût, un rond orange clair pour tous), `zoom_pv.png` 14×14 (les PV de la carte zoomée, un cœur vert), `mini_<stat>_<peuple>.png` 10×10 (`pv`, `attaque`, `defense`, `portee`), `zoom_<stat>_<peuple>.png` 16×16 (`attaque`, `defense`, `portee`), `cartouche_double_<peuple>.png` 59×20 et `cartouche_simple_<peuple>.png` 31×20 |
 | `data/images/interface/statuts/` | T21 : les marqueurs de statut de la carte zoomée, 16×16 par image, côte à côte : `poison.png` et `hemorragie.png` 64×16 (4 images), `vol.png` et `engage.png` 16×16 |
-| `data/images/interface/icones/` | 8×8 : `attaque`, `defense`, `pv`, `portee`, `ressource`, `ressource_vide`, `vol`, `poison`, `hemorragie`, `engage`, `journal`, `reglages` (`.png`) |
+| `data/images/interface/icones/` | 8×8 : `attaque`, `defense`, `pv`, `portee`, `ressource`, `ressource_vide`, `vol`, `poison`, `hemorragie`, `engage`, `journal`, `reglages`, `verrou` (T29) (`.png`) |
 | `data/images/interface/compteurs/` | 12×12 : `paix_eteint`, `paix_allume`, `conquete_eteint`, `conquete_allume` (`.png`) |
 | `data/images/decors/` | `<terrain>.png` 640×400 (`marecage.png`), posé en haut à gauche : l'écran en montre les 360 premières lignes |
 | `data/images/cartes/` | `<id>.png` 112×96 et `<id>_vignette.png` 36×36 (section 7) |
@@ -299,7 +299,14 @@ laçages). C'est ce que le pixel art fait le mieux.
   s'explique dans une petite fenêtre, le panneau des boîtes de texte (9 morceaux), le nom en or puis le
   texte, coupé à 150 px au plus. Elle se pose au pixel entier juste au-dessus de la ligne du type, qu'elle
   ne cache jamais (même coupée en deux lignes), son texte aligné sur le nom, toujours dans l'écran et
-  jamais sous la souris ; elle se ferme quand la souris quitte le nom.
+  jamais sous la souris ; elle se ferme quand la souris quitte le nom. Depuis T29, un clic sur le nom
+  l'épingle : elle reste ouverte (le nom reste clair) jusqu'au prochain clic ailleurs ou Échap, et suit le
+  nom quand le texte défile.
+- **La carte verrouillée** (T29) : un clic verrouille une carte dans le panneau de droite. Elle a un liseré
+  clair d'un pixel (le blanc du texte, `PixelTheme.LOCKED`) juste autour d'elle, par-dessus sa surbrillance
+  (dans la fenêtre du Grand-Duc, au-delà de sa surbrillance) ; un petit cadenas (`icones/verrou.png` : l'anse
+  d'acier, le corps de laiton et sa serrure) s'allume dans la marge à droite de la carte zoomée, à la
+  hauteur de ses PV (`ScreenLayout.ZOOM_LOCK_ICON`).
 - **Les boutons carrés de l'en-tête** (T20) : 16×16, le bouton 9 morceaux avec une icône 8×8 au centre,
   sans texte : le journal du combat (une feuille de parchemin écrite, `icones/journal.png`) et le menu
   (un rouage d'acier, `icones/reglages.png`).

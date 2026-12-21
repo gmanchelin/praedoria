@@ -64,6 +64,9 @@ const STATES: Array[Array] = [
 	["t22_lien_allegeance", "_prepare_allegiance_popup"],
 	["t22_lien_oiseaux", "_prepare_bird_allegiance_popup"],
 	["t22_lien_bord", "_prepare_popup_at_the_edge"],
+	["t29_verrou", "_prepare_lock"],
+	["t29_verrou_main", "_prepare_lock_in_hand"],
+	["t29_infobulle_epinglee", "_prepare_pinned_popup"],
 ]
 ## La planche des cartes (T21) : chaque genre de carte de chaque peuple, mini et zoomée, debout et
 ## couchée, saine, blessée, renforcée, empoisonnée, en hémorragie, volante, avec et sans illustration ;
@@ -559,6 +562,44 @@ func _prepare_popup_at_the_edge() -> void:
 	print("  souris (%d, %d), fenêtre %s" % [mouse.x, mouse.y, _screen.side_panel().glossary_popup().screen_rect()])
 
 
+## T29 : une créature adverse cliquée, verrouillée dans le panneau de droite (son liseré clair, le cadenas
+## à côté de la carte zoomée) ; la souris est passée sur une créature du joueur (son liseré gris de
+## survol), sans changer le panneau.
+func _prepare_lock() -> void:
+	_prepare_middle()
+	await _click_view(_first_occupied_slot(BIRDS))
+	await _hover(_first_occupied_slot(BATRACHIANS))
+
+
+## T29 : une carte de la main cliquée : choisie (bleue) et verrouillée (le liseré clair par-dessus) ; les
+## autres cartes jouables restent dorées.
+func _prepare_lock_in_hand() -> void:
+	_prepare_middle()
+	var hand: Array[CardView] = _screen.hand_views(BATRACHIANS)
+	var chosen: CardView = hand[0]
+	for view: CardView in hand:
+		if view.highlight() == CardView.Highlight.CLICKABLE:
+			chosen = view
+			break
+	await _click_view(chosen)
+	await _hover(_screen.board_half(BIRDS).commander_view(Board.Line.FRONT))
+
+
+## T29 : la carte verrouillée, puis un clic sur sa race : sa fenêtre reste ouverte quand la souris s'en va
+## (ici, sur le plateau), le nom reste clair.
+func _prepare_pinned_popup() -> void:
+	_prepare_middle()
+	await _click_view(_first_occupied_slot(BATRACHIANS))
+	await _hover_link(CardText.RACE_LINK, 0)
+	var box: TextBox = _screen.side_panel().text_box()
+	for piece: TextLinks.Piece in box.links().pieces():
+		if piece.link == CardText.RACE_LINK and box.links().is_shown(piece):
+			await _click_at(box.label.get_global_rect().position + Vector2(box.links().shown_rect(piece).get_center()))
+			break
+	await _hover(_first_occupied_slot(BIRDS))
+	print("  fenêtre épinglée : %s, %s" % [_screen.side_panel().is_glossary_popup_pinned(), _screen.side_panel().glossary_popup().screen_rect()])
+
+
 # --- Outils --------------------------------------------------------------------------------------
 
 
@@ -643,6 +684,26 @@ func _look_at_deck(game: Match) -> void:
 		if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER and action.commander_line == Board.Line.FRONT:
 			_screen.perform(action)
 			return
+
+
+## La souris se pose sur cette vue et la clique (T29), comme en jeu.
+func _click_view(view: Control) -> void:
+	await _hover(view)
+	await _click_at(view.get_global_rect().get_center())
+	print("  clic en %s : verrouillée %s" % [view.get_global_rect().get_center(), _screen.is_locked()])
+
+
+## Un clic du bouton gauche à ce point de l'écran : il passe par l'écran (_input), puis par ce qu'il touche.
+func _click_at(where: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		click.position = where
+		click.global_position = where
+		root.push_input(click, true)
+	await create_timer(ANIMATION_SECONDS).timeout
 
 
 ## La souris se pose au centre de cette vue, comme un vrai survol.
