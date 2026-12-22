@@ -150,14 +150,44 @@ func test_a_ranged_creature_takes_the_last_free_slot_it_attacks_from() -> void:
 func test_a_melee_creature_summoned_over_a_tadpole_does_not_fill_the_board() -> void:
 	_frogs_wall(2)
 	fixture.tadpole(first, BACK, 1)
-	var axolotl := fixture.to_hand(first, "axolotl_regenerant")
-	first.hand.erase(axolotl)
-	first.discard.append(axolotl)
-	first.resources = 4
+	_axolotl_in_discard()
 	var chosen: MatchAction = birds_ai.choose_action(game)
 	assert_eq(chosen.kind, MatchAction.Kind.SUMMON_FROM_DISCARD)
 	assert_true(chosen.perform(game).ok)
 	assert_eq(first.board.free_slot_count(), 1, "un emplacement reste libre après l'invocation")
+
+
+## La règle ne vaut que pour la ligne arrière : en ligne de front, la créature de portée 1 attaque, et
+## la dernière place libre du plateau est pour elle.
+func test_a_melee_creature_takes_the_last_free_slot_on_the_front_line() -> void:
+	_frogs_wall(0)
+	first.board.remove(first.board.entity_at(FRONT, 2))
+	fixture.to_hand(first, "axolotl_regenerant")
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.place.line, FRONT)
+
+
+## Le second Axolotl de la graine 5291 : le plateau est plein, un Têtard en ligne arrière. L'Axolotl
+## de la défausse ne le remplace pas : le plateau resterait plein, d'une créature de plus qui n'attaque
+## pas, et le Têtard ne paierait plus la Batramorphose d'une créature qui tire de loin.
+func test_a_melee_creature_does_not_replace_a_tadpole_on_a_full_back_line() -> void:
+	_frogs_wall(1)
+	fixture.tadpole(first, BACK, 2)
+	_axolotl_in_discard()
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE, "l'Axolotl reste en défausse")
+
+
+## Le même plateau plein, le Têtard en ligne de front : l'Axolotl y attaquera, il le remplace.
+func test_a_melee_creature_replaces_a_tadpole_on_a_full_front_line() -> void:
+	_frogs_wall(0)
+	first.board.remove(first.board.entity_at(FRONT, 2))
+	fixture.tadpole(first, FRONT, 2)
+	_axolotl_in_discard()
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON_FROM_DISCARD)
+	assert_eq(chosen.place.line, FRONT)
 
 
 func test_the_ai_ends_its_main_phase_when_nothing_is_worth_playing() -> void:
@@ -575,6 +605,12 @@ func _frogs_wall(free_back_slots: int) -> void:
 	fixture.put_card(first, "crapaud_buffle", FRONT, 2)
 	for slot: int in RulesConfig.SLOTS_PER_LINE - free_back_slots:
 		fixture.put_card(first, "crapaud_buffle" if slot == 0 else "salamandre_gardienne", BACK, slot)
+
+
+## Un Axolotl Régénérant dans la défausse du premier joueur : il s'invoque en détruisant un Têtard,
+## sans payer de ressources.
+func _axolotl_in_discard() -> void:
+	first.discard.append(CardInstance.new(fixture.card("axolotl_regenerant")))
 
 
 ## `started` : le match commence (les oiseaux en phase principale) et les mains sont vidées.

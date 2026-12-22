@@ -111,12 +111,16 @@ static func _summon_score(view: AiView, action: MatchAction) -> float:
 	return value
 
 
-## Une créature de portée 1 invoquée en ligne arrière n'y attaque jamais (GDD, Portée et lignes). Si
+## Une créature de portée 1 invoquée en ligne arrière n'y atteint aucune ligne adverse (GDD, Portée et
+## lignes) : sans bonus de portée (Nid de Guet), elle n'attaque pas tant qu'elle ne passe pas devant. Si
 ## elle y prend le dernier emplacement libre, le plateau est plein : plus aucune carte de la main ne
 ## s'invoque tant que rien ne meurt. Elle attend alors en main qu'une place se libère devant. C'est la
 ## boucle de la graine 5291 (T34) : deux Axolotls en ligne arrière, et pendant 170 tours plus de
 ## place pour une Rainette, un Archer ou un Troubadour, qui auraient tiré de loin. Un Têtard détruit
-## pour payer l'invocation libère son emplacement.
+## pour payer l'invocation libère son emplacement. La règle est étroite par choix : elle vaut aussi
+## pour le Hoplite et la Guérisseuse, qui servent de derrière, et pas pour la Grappe d'Œufs, qui ne
+## sert plus sur un plateau plein. Les variantes mesurées : docs/propositions/T34_cartes.md, « Le
+## match nul de la graine 5291 ».
 static func _fills_board_idle(view: AiView, action: MatchAction) -> bool:
 	if action.place.line != Board.Line.BACK or _preferred_line(action.card.data) != Board.Line.FRONT:
 		return false

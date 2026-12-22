@@ -25,7 +25,8 @@ document). Sur 1 000 parties, un taux se lit à ± 3 points près ; sur 3 000, �
   2 000 parties de chaque sorte sur d'autres graines : 48,0 % et 73,7 %, avec **1 match nul** sur le
   Marécage (section « Relecture »). Ce nul est corrigé dans l'IA, sans toucher une carte : 11 000
   parties sans nul, **48,9 %** sans terrain et **71,1 %** sur le Marécage (section « Le match nul de la
-  graine 5291 »).
+  graine 5291 »). La relecture du correctif l'a rejoué sur 15 000 autres parties : aucun nul, 48,5 %
+  et 71,0 % ; des parties de 60 à 95 tours restent possibles (13 sur 10 000 sur le Marécage).
 - **Éclosion et Curée se jouent** : Curée passe de 4 % à 61 % des exemplaires piochés sans terrain, de
   23 % à 77 % sur le Marécage ; Éclosion de 3 % à 24 % sans terrain, mais de 0 % à 5 % seulement sur le
   Marécage (l'IA la défausse : section 1). Face au Hoplite et à la
@@ -575,11 +576,81 @@ Le code de la branche, avec `--statistiques`.
 terrain ≈ 50 % (48,9 %), Marécage entre 70 et 75 % (71,1 % ; 73,4 % avant le correctif : les
 Batraciens y perdent 2 points, ils restaient dans le haut de la cible).
 
-Les cartes jouées ne bougent pas : Curée 60,0 % des exemplaires piochés sans terrain (60,6 % avant),
+Curée et Éclosion ne bougent pas : Curée 60,0 % des exemplaires piochés sans terrain (60,6 % avant),
 77,3 % sur le Marécage (76,5 %) ; Éclosion 23,9 % sans terrain (24,3 %), 5,8 % sur le Marécage
-(5,2 %).
+(5,2 %). D'autres cartes des Batraciens bougent : voir « Relecture du correctif ».
 
 Tests : 68 scripts, 1 058 tests, tous passent.
+
+### Relecture du correctif
+
+Nuit du 22 décembre 2026, par un autre relecteur, sur le code du correctif.
+
+**La cause est la bonne.** Avant le correctif, la graine 5291 rejouée finit nulle au tour 200 ; après,
+les Batraciens la gagnent au tour 25. Le journal d'avant montre bien les deux Axolotls du tour 14 (le
+premier sur la dernière place libre, le second à la place d'un Têtard), puis plus aucune invocation des
+Batraciens. Les quatre tests de la règle échouent sur le code d'avant.
+
+**Les cibles tiennent, sans nul, sur des graines neuves.** Avec `--statistiques` :
+
+| 1 000 parties | Sans terrain | Marécage |
+| --- | --- | --- |
+| Graines 7 001 à 8 000 | 48,5 %, 18,1 tours | 70,0 %, 23,9 tours |
+| Graines 8 001 à 9 000 | 49,4 %, 18,5 tours | 71,0 %, 23,8 tours |
+| **Total, 2 000 parties** | **49,0 %** | **70,5 %** |
+
+Et 10 000 parties de plus sur le Marécage (graines 9 001 à 19 000) : 71,1 %, aucun nul ; 1 000 sans
+terrain (graines 9 001 à 10 000) : 47,7 %. Avec les mesures du correctif : **18 000 parties sur le
+Marécage, 71,0 %, et 8 000 sans terrain, 48,8 %, sans un nul ni une partie en erreur.** Le Marécage
+est dans le bas de la cible : sur les graines 9 001 à 10 000, 74,2 % avant le correctif, 70,8 % après.
+
+**Les Batraciens ne jouent plus tout à fait les mêmes cartes.** Les Oiseaux ne bougent presque pas
+(Cri de Chasse perd 2 points sur le Marécage, le reste moins de 1). Part des exemplaires piochés qui
+sont joués, graines 5 001 à 6 000, avant → après :
+
+| Carte | Marécage | Sans terrain |
+| --- | --- | --- |
+| Axolotl Régénérant | 90,8 % → 75,9 % | 78,9 % → 71,3 % |
+| Guérisseuse de la Couveuse | 71,3 % → 57,9 % (2,7 → 2,1 soins par partie) | 76,9 % → 69,6 % |
+| Hoplite Crapaud-Buffle | 87,4 % → 80,0 % | 87,9 % → 85,4 % |
+| Soldat Salamandre Ancestrale | 87,9 % → 81,8 % | 79,0 % → 75,9 % |
+| Salamandre Gardien | 37,2 % → 30,0 % | 46,6 % → 43,2 % |
+| Troubadour Batracien | 44,4 % → 59,6 % | 47,4 % → 53,7 % |
+| Archer Dendrobate | 73,4 % → 81,5 % | 78,3 % → 79,7 % |
+| Magicienne Rainette | 31,4 % → 40,6 % | 39,3 % → 42,5 % |
+| Palissade de Roseaux | 6,7 % → 17,0 % | 21,6 % → 24,8 % |
+| Grappe d'Œufs du Grand-Étang | 24,3 % → 58,7 % | 30,2 % → 46,1 % |
+
+La dernière place va donc plus souvent à un tireur, ce que voulait le correctif, mais aussi à la
+Grappe d'Œufs, qui n'y sert à rien : plateau plein, plus de place pour un Têtard (elle ne s'active
+presque jamais sur le Marécage, avant comme après).
+
+**Le blocage n'a pas disparu, il est plus rare et il finit.** Sur les 10 000 parties du Marécage, 13
+durent 60 tours ou plus, la plus longue 95 (graine 12173) ; avant le correctif, 3 sur 1 000 (graines
+9 001 à 10 000, la plus longue 89). Dans celles que j'ai relues (graines 9486 et 10371, 85 et 77 tours),
+c'est le même dessin que la graine 5291 : le plateau des Batraciens est plein, avec une Grappe d'Œufs
+ou une créature de portée 1 sur les dernières places de la ligne arrière, des tireurs plein la main,
+et plus rien ne s'invoque pendant 35 à 60 tours, jusqu'à ce qu'un Hoplite meure. Aucune n'approche les
+200 tours, mais rien ne prouve qu'aucune ne les atteindra : 0 nul sur 18 000 parties, contre 1 sur
+5 000 avant.
+
+Deux variantes de plus, mesurées et écartées (Marécage : graines 1, 5 001, 9 001 et 10 001, 4 000
+parties ; sans terrain : graines 1 à 1 000) :
+
+| Règle | Sans terrain | Marécage | Parties de 60 tours ou plus |
+| --- | --- | --- | --- |
+| **Retenue** | 50,2 % | 70,9 % | 4 sur 2 000 (graines 9 001 et 10 001), 85 tours au plus |
+| La même, et pas de Grappe d'Œufs sur la dernière place | 49,5 % | 70,0 % | 2 sur 4 000, 69 tours au plus |
+| La même, sauf les créatures à capacité « Engager : » (Guérisseuse) | 50,3 % | 71,4 % | 10 sur 4 000, 107 tours au plus |
+
+La première raccourcit les blocages, mais pose le Marécage sur le bord de la cible (70,0 %). La seconde
+les rallonge : des Guérisseuses derrière, c'est la boucle des soins. La règle du correctif reste.
+
+Ce que la relecture a corrigé : trois tests de plus (la dernière place en ligne de front reste
+permise ; l'Axolotl de la défausse ne remplace pas un Têtard de la ligne arrière sur un plateau plein,
+c'était le second Axolotl de la graine 5291 ; il le remplace en ligne de front), le commentaire de
+`_fills_board_idle` (« n'attaque jamais » était faux avec un Nid de Guet) et la phrase « les cartes
+jouées ne bougent pas ». Tests : 68 scripts, 1 061 tests, tous passent.
 
 ## Le prototype
 
