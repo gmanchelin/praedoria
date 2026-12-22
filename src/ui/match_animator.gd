@@ -672,7 +672,8 @@ func _animate_tap(step: AnimationStep) -> void:
 	if _next_step_is(&"attack_declared", entity):
 		_pivot_ends_at = Time.get_ticks_msec() + roundi(duration * 1000.0) if duration > 0.0 else 0
 		return
-	await _wait(duration)
+	if await _wait(duration):
+		view.finish_pivot()
 
 
 ## La carte (ou le commandant) se dégage : elle pivote d'un quart de tour dans le sens inverse, jusqu'à
@@ -694,6 +695,7 @@ func _animate_untap(step: AnimationStep) -> void:
 	var last: AnimationStep = together[-1]
 	_show(last)
 	var duration: float = _queue.seconds(AnimationSettings.PIVOT_SECONDS)
+	var pivoting: Array[CardView] = []
 	for untap: AnimationStep in together:
 		if untap != step:
 			_untapped_ahead.append(untap)
@@ -701,9 +703,12 @@ func _animate_untap(step: AnimationStep) -> void:
 		if view == null:
 			continue
 		view.pivot(duration)
+		pivoting.append(view)
 		var card: CardInstance = untap.args[1] if untap.event == &"entity_untapped" else null
 		_announce(AnimationMoment.CARD_UNTAPPED, _card_rect_of(view), card, untap.args[0], untap)
-	await _wait(duration)
+	if await _wait(duration):
+		for view: CardView in pivoting:
+			view.finish_pivot()
 
 
 ## La vue qui montre, dans cette image, la carte ou le commandant que dégage cette étape, ou null.

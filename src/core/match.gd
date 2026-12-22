@@ -683,17 +683,34 @@ func objective_of(player_index: int) -> Objective:
 	return _objectives[player_index]
 
 
-## Curée : les dégâts de plus que `creature` inflige ce tour-ci aux créatures déjà blessées. Le bonus
-## d'un sort de race ne profite qu'aux créatures de cette race (Curée, race Oiseau). 0 hors du plateau.
-func bonus_damage_to_wounded_by(creature: CardInstance) -> int:
+## Curée : les dégâts de plus qu'infligent ce tour-ci les attaques de `creature`. Le bonus d'un sort
+## de race ne profite qu'aux créatures de cette race (Curée, race Oiseau). 0 hors du plateau.
+func bonus_attack_damage_by(creature: CardInstance) -> int:
 	var owner: PlayerState = _owner_of(creature)
-	if owner == null or owner.bonus_damage_to_wounded_turn != state.turn_number:
+	if owner == null or owner.bonus_attack_damage_turn != state.turn_number:
 		return 0
 	var total: int = 0
-	for race: String in owner.bonus_damage_to_wounded:
+	for race: String in owner.bonus_attack_damage:
 		if race == "" or creature.data.is_of_race(race):
-			total += owner.bonus_damage_to_wounded[race]
+			total += owner.bonus_attack_damage[race]
 	return total
+
+
+## Les dégâts de plus d'un coup de `source` sur `target` qui en inflige déjà `amount` : rien si le coup
+## n'en inflige aucun (GDD, Combat). Curée, pour une attaque ; Buse Chasseresse, contre une créature
+## déjà blessée. Les deux se cumulent.
+func extra_combat_damage(
+	source: CardInstance, target: CardInstance, amount: int, kind: MatchEvents.DamageKind
+) -> int:
+	if amount <= 0:
+		return 0
+	var extra: int = 0
+	if kind == MatchEvents.DamageKind.ATTACK:
+		extra += bonus_attack_damage_by(source)
+	var effect: CardEffect = _effect_of(source)
+	if effect != null and target.data.is_creature() and target.damage > 0:
+		extra += effect.bonus_damage_to_wounded()
+	return extra
 
 
 # --- Ce que le joueur peut faire ------------------------------------------------------------------
@@ -870,11 +887,11 @@ func _await_killer_to_untap(player: PlayerState, race: String) -> void:
 	player.untap_next_killer_turn = state.turn_number
 
 
-func _add_bonus_damage_to_wounded(player: PlayerState, amount: int, race: String) -> void:
-	if player.bonus_damage_to_wounded_turn != state.turn_number:
-		player.bonus_damage_to_wounded.clear()
-		player.bonus_damage_to_wounded_turn = state.turn_number
-	player.bonus_damage_to_wounded[race] = player.bonus_damage_to_wounded.get(race, 0) + amount
+func _add_bonus_attack_damage(player: PlayerState, amount: int, race: String) -> void:
+	if player.bonus_attack_damage_turn != state.turn_number:
+		player.bonus_attack_damage.clear()
+		player.bonus_attack_damage_turn = state.turn_number
+	player.bonus_attack_damage[race] = player.bonus_attack_damage.get(race, 0) + amount
 
 
 # --- Règles internes ------------------------------------------------------------------------------
@@ -1043,9 +1060,9 @@ func _end_attack(fought: bool) -> void:
 	_end_match_if_objective_met()
 
 
-## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Chevalier Faucon Pèlerin). Contre une
-## créature déjà blessée, le bonus de Curée s'y ajoute, si l'attaque fait au moins 1 dégât : une
-## attaque inférieure ou égale à la Défense ne fait aucun dégât (GDD, Combat).
+## Attaque − Défense, avec le bonus de l'attaquant pour cette attaque (Chevalier Faucon Pèlerin), puis
+## les dégâts de plus (Curée, Buse Chasseresse) si le coup fait au moins 1 dégât : un coup inférieur ou
+## égal à la Défense n'en fait aucun (GDD, Combat).
 func _deal_combat_damage(
 	target_owner: PlayerState, target: CardInstance, source: CardInstance, kind: MatchEvents.DamageKind
 ) -> void:
@@ -1055,8 +1072,7 @@ func _deal_combat_damage(
 	if kind == MatchEvents.DamageKind.ATTACK and source_effect != null:
 		attack_value += source_effect.attack_bonus_when_attacking(source)
 	var amount: int = CombatRules.damage(attack_value, defense_of(target))
-	if amount > 0 and target.data.is_creature() and target.damage > 0:
-		amount += bonus_damage_to_wounded_by(source)
+	amount += extra_combat_damage(source, target, amount, kind)
 	if amount == 0:
 		return
 	target.damage += amount
@@ -1083,6 +1099,14 @@ func _untap_awaited_killer(killer_owner: PlayerState, killer: CardInstance) -> v
 		return
 	killer_owner.untap_next_killer_turn = -1
 	_untap_by_effect(killer)
+
+
+## « Quand cette créature meurt, … » : l'effet de l'entité qui vient de quitter le plateau (Grenouille
+## Sentinelle).
+func _trigger_death(player: PlayerState, entity: CardInstance) -> void:
+	var effect: CardEffect = _effect_of(entity)
+	if effect != null:
+		effect.on_death(_context_of(player, entity))
 
 
 ## « Fin de votre tour : … » : les effets des cartes en jeu du joueur dont le tour se termine.
@@ -1323,6 +1347,7 @@ func _destroy_entity(player: PlayerState, entity: CardInstance, cause: MatchEven
 	events.entity_destroyed.emit(player.index, entity, cause)
 	_announce_continuous_bonus_change(player, entity)
 	_refill_deck_if_empty(player)
+	_trigger_death(player, entity)
 
 
 ## Une carte dont l'effet continu touche d'autres entités (Soldat Salamandre Ancestrale) arrive en jeu

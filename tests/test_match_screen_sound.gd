@@ -300,7 +300,8 @@ func _birds_in_combat_against_a_wounded_frog() -> Array[CardInstance]:
 	var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
 	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 0)
 	var batrachians: PlayerState = game.state.players[BATRACHIANS]
-	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "grenouille_sentinelle"))
+	# Une créature sans effet à sa mort : la Grenouille Sentinelle piocherait une carte (T34).
+	var frog := CardInstance.new(_card("res://data/deck_batrachians.csv", "rainette_lanceuse"))
 	batrachians.board.place(frog, Board.Line.FRONT, 0)
 	frog.damage = game.max_hp_of(frog) - 1
 	batrachians.hand.clear()

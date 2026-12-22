@@ -271,6 +271,14 @@ func pivot(duration: float) -> void:
 	queue_redraw()
 
 
+## Le pivot en cours s'achève tout de suite, à l'angle d'arrivée. La file d'animations l'appelle au
+## bout de l'étape du pivot : son minuteur et l'animation de la carte, de même durée, finissent dans la
+## même image, le minuteur parfois le premier (T34). Sans cela, la file pourrait se vider sur une carte
+## qui tourne encore.
+func finish_pivot() -> void:
+	_stop_pivot()
+
+
 func is_pivoting() -> bool:
 	return _pivot_tween != null and _pivot_tween.is_valid()
 

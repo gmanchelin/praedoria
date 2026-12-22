@@ -93,6 +93,12 @@ func must_be_attacked_first() -> bool:
 	return false
 
 
+## Les dégâts de plus que cette créature inflige au combat à une créature déjà blessée, si son coup en
+## inflige déjà (Buse Chasseresse).
+func bonus_damage_to_wounded() -> int:
+	return 0
+
+
 ## La carte peut s'invoquer depuis la défausse en détruisant un jeton Têtard (Axolotl Régénérant).
 func can_be_summoned_from_discard() -> bool:
 	return false
@@ -104,6 +110,13 @@ func can_be_summoned_from_discard() -> bool:
 ## La créature source vient de tuer `victim`, une créature, par une attaque ou une riposte.
 @warning_ignore("unused_parameter")
 func on_combat_kill(context: EffectContext, victim: CardInstance) -> void:
+	pass
+
+
+## La créature vient de mourir, quelle qu'en soit la cause (combat, sort, poison, coût) : elle a déjà
+## quitté le plateau (Grenouille Sentinelle).
+@warning_ignore("unused_parameter")
+func on_death(context: EffectContext) -> void:
 	pass
 
 

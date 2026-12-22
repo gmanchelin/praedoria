@@ -33,6 +33,9 @@ const SUMMON_BASE: float = 10.0
 const CREATURE_SUMMON_BONUS: float = 1.0
 ## Placer la créature sur la ligne d'où elle attaque (portée 1 devant, portée 2 derrière).
 const PREFERRED_LINE_BONUS: float = 0.5
+## Une créature de portée 1 qui prendrait en ligne arrière, d'où elle n'attaque pas, le dernier
+## emplacement libre du plateau (voir AiPlayer._fills_board_idle) : elle reste en main.
+const IDLE_LAST_SLOT: float = -1.0
 ## Les ressources d'un sort pèsent un peu : il ne se lance que s'il rapporte plus.
 const SPELL_COST_WEIGHT: float = 0.3
 ## Un jeton Têtard : un corps de plus, et de quoi payer Batramorphose.
@@ -57,8 +60,12 @@ const LOCK_VALUE_PER_ATTACK: float = 1.0
 const HP_COST_VALUE: float = 1.0
 ## Tirer une créature de l'attaque déclarée (Repli dans le Grand-Étang).
 const DODGE_BONUS: float = 3.0
-## Infliger un dégât de plus à une créature blessée (Curée).
+## Chacune de mes créatures dont l'attaque infligera un dégât de plus ce tour (Curée).
 const BONUS_DAMAGE_VALUE: float = 1.5
+## Un bonus qui ne rend pas seul une attaque utile, mais qui y parvient avec ceux que je peux encore
+## réunir ce tour (T34) : il vaut cette part du gain final. Assez pour commencer la série, pas assez
+## pour passer avant une invocation ; les bonus suivants se notent ensuite sur leur propre gain.
+const COMBO_PLAN_FACTOR: float = 0.2
 ## Se dégager après une mise à mort (Eprex, Seigneur des Serres).
 const UNTAP_VALUE: float = 1.5
 ## Blesser sa propre créature, ou viser l'adversaire avec un effet fait pour les siennes.

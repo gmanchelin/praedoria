@@ -104,7 +104,8 @@ version anglaise est celle à coller ; la française dit la même chose.
 
 ### Grenouille Sentinelle (`grenouille_sentinelle`)
 
-La plus jouée (3 exemplaires) : une petite recrue qui monte la garde.
+La plus jouée (3 exemplaires) : une petite recrue qui monte la garde ; quand elle tombe, elle donne
+l'alerte (on pioche une carte).
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions rondes et trapues, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs. Personnage en entier, centré, le visage bien visible. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du personnage ressortent. Une jeune grenouille sentinelle à la peau vert feuille vif, parcourue d'épais tatouages turquoise, en armure légère de fantassin laquée de rouge, coiffée d'un jingasa (chapeau conique laqué). Elle monte la garde, une longue lance yari dressée, attentive et un peu nerveuse, les yeux grands ouverts. Derrière elle, une tour de guet en bois parmi les roseaux.
@@ -128,7 +129,8 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Magicienne Rainette (`rainette_lanceuse`)
 
-Portée 2 : elle frappe de loin, par la magie bleue de l'étang.
+Portée 2 : elle frappe de loin, par la magie bleue de l'étang ; en s'engageant, elle inflige 1 dégât
+à une créature.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions rondes et trapues, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs. Personnage en entier, centré, le visage bien visible. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du personnage ressortent. Une rainette magicienne aux yeux rouges : peau vert vif, grands yeux rouges, flancs bleus et jaunes, élégants tatouages jaunes. Longue robe indigo aux manches amples, un bâton de bois surmonté d'un nénuphar à la lueur bleue ; elle lance un sort : une petite sphère d'eau bleue de l'étang flotte au-dessus de sa main ouverte. Derrière, des nénuphars sur une eau calme.
@@ -212,7 +214,7 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Soldat Salamandre Ancestrale (`grande_salamandre_ancestrale`)
 
-La plus chère (7) : tant qu'il est en jeu, les autres Batraciens ont +0/+1.
+La plus chère (7) : tant qu'il est en jeu, les autres Batraciens ont +1/0.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions rondes et trapues, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs. Personnage en entier, centré, le visage bien visible. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du personnage ressortent. Un guerrier ancestral, une salamandre géante du Japon : immense, tête large et plate, petits yeux sages, peau brune marbrée et ridée, épais tatouages dorés comme d'anciennes runes. Vieille armure de samouraï ouvragée, couverte de mousse, un long sabre nodachi planté pointe en bas devant lui, les deux mains sur le pommeau, une aura calme et protectrice de douce lumière bleue. Derrière, un sanctuaire ancien couvert de mousse sous un arbre géant.
@@ -245,7 +247,9 @@ gros Oiseaux (coût 4 et plus) gardent le plumage noir et blanc.
 
 ### Crécerelle Éclaireuse (`crecerelle_eclaireuse`)
 
-La moins chère (1) : une éclaireuse rapide et fragile. La seule en vol, minuscule dans un ciel clair d'aube.
+La moins chère (1) : une éclaireuse rapide et fragile, qui repère la faille (en s'engageant, une
+créature adverse a −1 de Défense jusqu'à la fin du tour). La seule en vol, minuscule dans un ciel
+clair d'aube.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions compactes, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs, formes anguleuses et pointues. Personnage en entier, centré, le visage bien visible. Style majestueux, presque divin : le plumage naturel de son espèce, quelques pièces d'armure d'acier gris clair finement ciselé et un tissu rouge, la marque de son peuple, des serres dorées. Une petite crécerelle éclaireuse, un vrai oiseau, pas un humanoïde, minuscule et légère : le dos roux tacheté de noir, la tête gris bleuté, la queue grise barrée de noir au bout, une fine moustache noire sous l'œil. Juste un petit casque d'acier et un long ruban rouge qui flotte derrière elle. En vol stationnaire : ailes grandes ouvertes qui battent, queue en éventail, la tête immobile tournée vers le bas, l'œil perçant qui scrute la vallée. Seule dans un grand ciel clair d'aube, rose et doré, quelques nuages ; tout en bas, la vallée et les crêtes, minuscules.
@@ -269,7 +273,8 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Buse Chasseresse (`buse_chasseresse`)
 
-Une chasseuse solide, sans effet : la lisibilité avant tout. La plus trapue, à l'orée d'une forêt, en lumière chaude.
+Une chasseuse solide qui achève les blessés (1 dégât de plus aux créatures déjà blessées). La plus
+trapue, à l'orée d'une forêt, en lumière chaude.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions compactes, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs, formes anguleuses et pointues. Personnage en entier, centré, le visage bien visible. Style majestueux, presque divin : le plumage naturel de son espèce, quelques pièces d'armure d'acier gris clair finement ciselé et un tissu rouge, la marque de son peuple, des serres dorées. Une buse chasseresse, un vrai oiseau, pas un humanoïde, trapue et lourde, la plus massive des petits oiseaux : un plumage brun chaud moucheté, une large bande crème en croissant sur la poitrine, la tête ronde, les yeux sombres et patients. Un plastron d'acier léger barré d'une écharpe rouge, une courte lance de chasse dans une serre, un filet roulé sur le dos. Posée bien d'aplomb sur une vieille souche, à l'orée d'une forêt de pins au pied des montagnes, elle guette la lisière, immobile et patiente. Lumière chaude et dorée de fin d'après-midi, feuilles d'automne au sol.
@@ -293,7 +298,7 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Grand Balbuzard Pêcheur (`balbuzard_pecheur`)
 
-+2 en Attaque sur le Marécage : le pêcheur qui chasse dans le marais.
++1 en Attaque sur le Marécage : le pêcheur qui chasse dans le marais.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions compactes, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs, formes anguleuses et pointues. Personnage en entier, centré, le visage bien visible. Style majestueux, presque divin : plumage noir et blanc, armure finement ciselée d'acier gris clair, tissus rouges drapés sur l'armure, bec et serres dorés. Fond de pics montagneux escarpés, en clair-obscur marqué. Un grand balbuzard guerrier, humanoïde, debout sur deux pattes : poitrine et tête blanches, un bandeau sombre à travers l'œil, un long harpon barbelé tenu à deux mains. Debout sur un rocher au-dessus d'une eau sombre, prêt à frapper une proie dans le marais, le regard sûr du chasseur. Derrière, un lac de montagne au pied de falaises abruptes.
@@ -329,7 +334,8 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Hibou Grand-Duc (`hibou_grand_duc`)
 
-4/2/4 et portée 2 : un archer massif. À distinguer de Bubos, le commandant, lui aussi grand-duc.
+4/2/4, portée 2 et Contre-attaque : un archer massif qui rend les coups. À distinguer de Bubos, le
+commandant, lui aussi grand-duc.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Mignon mais sérieux : proportions compactes, grosse tête (environ un tiers de la largeur de l'image), grands yeux expressifs, formes anguleuses et pointues. Personnage en entier, centré, le visage bien visible. Style majestueux, presque divin : plumage noir et blanc, armure finement ciselée d'acier gris clair, tissus rouges drapés sur l'armure, bec et serres dorés. Fond de pics montagneux escarpés, en clair-obscur marqué. Un grand hibou grand-duc guerrier, humanoïde et massif : hautes aigrettes de plumes, d'énormes yeux orange ardent, lourde armure d'acier et cape rouge ; il bande un grand arc long. Debout sur un rocher sous la lune, imposant et silencieux. Derrière, des sommets sous la pleine lune.
@@ -413,9 +419,9 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Éclosion (`eclosion`)
 
-Sort normal : des jetons Têtard naissent, puis on pioche. T34 propose de le changer (coût 1, un seul
-Têtard) : le prompt ne compte pas les têtards et reste juste dans les deux cas. À distinguer de la
-Grappe d'Œufs (la relique, de loin) : ici, le moment de l'éclosion, en gros plan.
+Sort normal (coût 1) : un jeton Têtard naît, puis on pioche une carte. Le prompt ne compte pas les
+têtards : il reste juste. À distinguer de la Grappe d'Œufs (la relique, de loin) : ici, le moment de
+l'éclosion, en gros plan.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du sujet ressortent. Gros plan sous l'eau sur quelques gros œufs de grenouille translucides qui éclosent tous à la fois dans un éclair de lumière bleue : la gelée s'ouvre, de petits têtards ronds aux grands yeux brillants en sortent en frétillant et nagent vers la surface, au milieu de petites bulles. Des rayons de lumière tombent d'en haut à travers l'eau. Derrière, des tiges de nénuphar, des roches blanches et de la mousse au fond sombre de l'étang.
@@ -483,9 +489,8 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ### Curée (`curee`)
 
-Sort normal : jusqu'à la fin du tour, les Oiseaux frappent plus fort les créatures déjà blessées. T34
-propose de le changer (plus fort dès que leur attaque inflige des dégâts) : la meute qui fond ensemble
-sur sa proie reste juste dans les deux cas.
+Sort normal (coût 2) : jusqu'à la fin du tour, chaque attaque des Oiseaux qui inflige des dégâts en
+inflige 1 de plus : la meute qui fond ensemble sur sa proie.
 
 ```
 Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Style majestueux, presque divin : plumes noires et blanches, acier gris clair finement ciselé, tissus rouges, touches d'or. Fond de pics montagneux escarpés, en clair-obscur marqué. Une nuée d'oiseaux de proie noirs et blancs, petites silhouettes aux tissus rouges qui flottent derrière elles, fond ensemble en piqué, ailes repliées, en une spirale serrée vers un seul point du marais en contrebas. Des plumes tourbillonnent ; quelques gouttes de sang sur les roseaux, au centre de la spirale, sans effusion. Derrière, des pics noirs sous un ciel rouge sang.

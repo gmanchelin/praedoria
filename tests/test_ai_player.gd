@@ -12,6 +12,8 @@ const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
 ## Des parties entières du POC, IA contre IA.
 const MATCH_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
+## T34 : la seule partie nulle de la relecture, sur le Marécage.
+const DRAWN_SEED: int = 5291
 const PEACE_THRESHOLD: int = 3
 const CONQUEST_THRESHOLD: int = 7
 const PEACE_FROM_OPPONENT_TURN: int = 2
@@ -39,6 +41,15 @@ func test_ai_against_ai_matches_of_the_poc_end_without_any_illegal_action() -> v
 		poc.start()
 		assert_eq(MatchSimulation.play_to_the_end(poc), "", "graine %d" % seed_value)
 		assert_true(poc.state.is_over(), "graine %d : la partie se termine" % seed_value)
+
+
+## T34 : la graine 5291 du Marécage finissait en match nul, à la limite de 200 tours. Les Batraciens
+## avaient rempli leur plateau de créatures de portée 1 en ligne arrière, d'où elles n'attaquent pas.
+func test_the_poc_match_of_seed_5291_has_a_winner() -> void:
+	var poc: Match = MatchFactory.new().create_poc(DRAWN_SEED)
+	poc.start()
+	assert_eq(MatchSimulation.play_to_the_end(poc), "")
+	assert_eq(poc.state.outcome, MatchState.Outcome.VICTORY)
 
 
 func test_the_ai_only_chooses_among_the_actions_the_engine_offers() -> void:
@@ -103,6 +114,80 @@ func test_the_ai_summons_a_ranged_creature_on_the_back_line() -> void:
 	var chosen: MatchAction = birds_ai.choose_action(game)
 	assert_eq(chosen.card.data.id, "hibou_grand_duc")
 	assert_eq(chosen.place.line, BACK, "portée 2 : en ligne arrière")
+
+
+## T34, la graine 5291 : une créature de portée 1 n'attaque jamais depuis la ligne arrière. L'IA ne lui
+## donne pas le dernier emplacement libre du plateau, qui resterait plein tant que rien ne meurt.
+func test_a_melee_creature_does_not_take_the_last_free_slot_on_the_back_line() -> void:
+	_frogs_wall(1)
+	fixture.to_hand(first, "axolotl_regenerant")
+	first.resources = 4
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE, "l'Axolotl reste en main")
+
+
+func test_a_melee_creature_still_waits_on_the_back_line_while_the_board_has_room() -> void:
+	_frogs_wall(2)
+	fixture.to_hand(first, "axolotl_regenerant")
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.place.line, BACK)
+
+
+## La Rainette coûte moins que l'Axolotl, mais elle attaquera depuis la ligne arrière : la dernière
+## place est pour elle.
+func test_a_ranged_creature_takes_the_last_free_slot_it_attacks_from() -> void:
+	_frogs_wall(1)
+	fixture.to_hand(first, "axolotl_regenerant")
+	fixture.to_hand(first, "rainette_lanceuse")
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.card.data.id, "rainette_lanceuse", "portée 2 : elle tirera depuis la ligne arrière")
+
+
+## Détruire un Têtard pour invoquer l'Axolotl depuis la défausse libère l'emplacement qu'il prend.
+func test_a_melee_creature_summoned_over_a_tadpole_does_not_fill_the_board() -> void:
+	_frogs_wall(2)
+	fixture.tadpole(first, BACK, 1)
+	_axolotl_in_discard()
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON_FROM_DISCARD)
+	assert_true(chosen.perform(game).ok)
+	assert_eq(first.board.free_slot_count(), 1, "un emplacement reste libre après l'invocation")
+
+
+## La règle ne vaut que pour la ligne arrière : en ligne de front, la créature de portée 1 attaque, et
+## la dernière place libre du plateau est pour elle.
+func test_a_melee_creature_takes_the_last_free_slot_on_the_front_line() -> void:
+	_frogs_wall(0)
+	first.board.remove(first.board.entity_at(FRONT, 2))
+	fixture.to_hand(first, "axolotl_regenerant")
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.place.line, FRONT)
+
+
+## Le second Axolotl de la graine 5291 : le plateau est plein, un Têtard en ligne arrière. L'Axolotl
+## de la défausse ne le remplace pas : le plateau resterait plein, d'une créature de plus qui n'attaque
+## pas, et le Têtard ne paierait plus la Batramorphose d'une créature qui tire de loin.
+func test_a_melee_creature_does_not_replace_a_tadpole_on_a_full_back_line() -> void:
+	_frogs_wall(1)
+	fixture.tadpole(first, BACK, 2)
+	_axolotl_in_discard()
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE, "l'Axolotl reste en défausse")
+
+
+## Le même plateau plein, le Têtard en ligne de front : l'Axolotl y attaquera, il le remplace.
+func test_a_melee_creature_replaces_a_tadpole_on_a_full_front_line() -> void:
+	_frogs_wall(0)
+	first.board.remove(first.board.entity_at(FRONT, 2))
+	fixture.tadpole(first, FRONT, 2)
+	_axolotl_in_discard()
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON_FROM_DISCARD)
+	assert_eq(chosen.place.line, FRONT)
 
 
 func test_the_ai_ends_its_main_phase_when_nothing_is_worth_playing() -> void:
@@ -262,15 +347,26 @@ func test_the_ai_gives_up_a_replay_that_would_wound_nothing() -> void:
 	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.PASS)
 
 
+## L'IA qui veut Contenir l'invasion prend le Têtard du terrain tant qu'elle a de la place. Ici, le
+## premier joueur, celui qui a la main au début du match.
 func test_the_ai_takes_the_terrain_tadpole_while_its_board_has_room() -> void:
-	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN), false)
+	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN, _first_player_contains()), false)
 	game.start()
 	assert_eq(game.awaited_decision(), MatchState.Decision.TERRAIN_TOKEN)
-	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.SUMMON_TERRAIN_TOKEN)
+	assert_eq(AiPlayer.new(FIRST_PLAYER).choose_action(game).kind, MatchAction.Kind.SUMMON_TERRAIN_TOKEN)
+
+
+## T34 : pour l'envahisseur (Décimer l'ennemi), le Têtard du terrain est une créature inutile (GDD,
+## Terrain) : il encombrerait sa ligne arrière. L'IA des Oiseaux le refuse, même plateau vide.
+func test_the_invader_ai_refuses_the_terrain_tadpole() -> void:
+	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN, _poc_objectives()), false)
+	game.start()
+	assert_eq(game.awaited_decision(), MatchState.Decision.TERRAIN_TOKEN)
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.PASS)
 
 
 func test_the_ai_refuses_the_terrain_tadpole_when_it_would_crowd_its_board() -> void:
-	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN), false)
+	_use(MatchFixture.new(CardIds.SWAMP_TERRAIN, _first_player_contains()), false)
 	var free_slots: int = AiWeights.FREE_SLOTS_KEPT
 	for slot: int in RulesConfig.SLOTS_PER_LINE:
 		fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, slot)
@@ -278,7 +374,7 @@ func test_the_ai_refuses_the_terrain_tadpole_when_it_would_crowd_its_board() -> 
 		fixture.put(first, MatchFixture.creature(0, 0, 1), BACK, slot)
 	game.start()
 	assert_eq(game.awaited_decision(), MatchState.Decision.TERRAIN_TOKEN)
-	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.PASS)
+	assert_eq(AiPlayer.new(FIRST_PLAYER).choose_action(game).kind, MatchAction.Kind.PASS)
 
 
 func test_the_ai_discards_its_cheapest_card_down_to_the_hand_limit() -> void:
@@ -400,7 +496,121 @@ func test_the_ai_activates_a_commander_that_helps_an_attack() -> void:
 	assert_eq(chosen.targets.creature, bird)
 
 
+# --- Cartes et IA de T34 --------------------------------------------------------------------------
+
+
+## T34 : l'IA cumule ses bonus. Face à un mur à 6 de Défense, l'Attaque 5 de son Oiseau ne blesse pas ;
+## Eprex (+1) seul ne suffit pas, Bubos (−1 de Défense) seul non plus, mais les deux ensemble, si.
+func test_the_birds_combine_eprex_and_bubos_to_wound_a_6_defense_wall() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	_clear_hands()
+	var bird := fixture.put(first, MatchFixture.creature(5, 0, 9, 1, "Oiseau"), FRONT, 0)
+	var wall := fixture.put(second, MatchFixture.creature(0, 6, 9), FRONT, 0)
+	assert_eq(_play_main_phase(birds_ai, FIRST_PLAYER), 2, "les deux commandants")
+	assert_eq(game.state.phase, MatchState.Phase.COMBAT)
+	var attack: MatchAction = birds_ai.choose_action(game)
+	assert_eq(attack.kind, MatchAction.Kind.ATTACK)
+	assert_eq(attack.card, bird)
+	assert_true(attack.perform(game).ok)
+	fixture.pass_all()
+	assert_eq(wall.damage, (5 + 1) - (6 - 1))
+
+
+## Un bonus que rien ne peut compléter ce tour ne vaut toujours rien : l'IA ne l'engage pas.
+func test_the_birds_keep_their_bonuses_when_even_all_together_would_not_wound() -> void:
+	_use(MatchFixture.new("", [], true), false)
+	game.start()
+	_clear_hands()
+	fixture.put(first, MatchFixture.creature(4, 0, 9, 1, "Oiseau"), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 6, 9), FRONT, 0)
+	assert_eq(_play_main_phase(birds_ai, FIRST_PLAYER), 0)
+
+
+## Curée : l'IA la lance dès que l'un de ses Oiseaux peut blesser ce tour.
+func test_the_ai_casts_the_quarry_when_a_bird_can_wound() -> void:
+	fixture.put(first, MatchFixture.creature(3, 0, 9, 1, "Oiseau"), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	var quarry := fixture.to_hand(first, "curee")
+	first.resources = quarry.data.cost
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.CAST_SPELL)
+	assert_eq(chosen.card, quarry)
+
+
+func test_the_ai_keeps_the_quarry_when_no_bird_can_wound() -> void:
+	fixture.put(first, MatchFixture.creature(1, 0, 9, 1, "Oiseau"), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
+	var quarry := fixture.to_hand(first, "curee")
+	first.resources = quarry.data.cost
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
+## Curée et Buse Chasseresse : l'IA compte leurs dégâts de plus dans ses attaques.
+func test_the_ai_counts_the_extra_damage_of_the_quarry_and_the_buzzard() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var wounded := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	wounded.damage = 1
+	var view := AiView.new(game, FIRST_PLAYER)
+	assert_eq(view.attack_damage(buzzard, wounded), (3 - 1) + 1, "la Buse")
+	first.resources = RulesConfig.MAX_RESOURCES
+	assert_true(game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee")).ok)
+	fixture.pass_all()
+	assert_eq(view.attack_damage(buzzard, wounded), (3 - 1) + 1 + 1, "la Buse et Curée")
+
+
+## Crécerelle Éclaireuse : elle s'engage pour qu'un autre Oiseau blesse la créature visée.
+func test_the_kestrel_taps_so_that_another_bird_wounds() -> void:
+	var kestrel := fixture.put_card(first, "crecerelle_eclaireuse", FRONT, 0)
+	fixture.put(first, MatchFixture.creature(4, 0, 9, 1, "Oiseau"), FRONT, 1)
+	var target := fixture.put(second, MatchFixture.creature(0, 4, 9), FRONT, 0)
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE)
+	assert_eq(chosen.card, kestrel)
+	assert_eq(chosen.targets.creature, target)
+
+
+## Magicienne Rainette : elle s'engage pour tuer un Oiseau à 1 PV que son attaque (2) ne blesserait pas.
+func test_the_tree_frog_taps_to_kill_a_1_hp_bird_its_attack_would_not_wound() -> void:
+	fixture.end_turn()
+	_clear_hands()
+	var tree_frog := fixture.put_card(second, "rainette_lanceuse", BACK, 0)
+	fixture.put(second, MatchFixture.creature(0, 3, 3), FRONT, 0)
+	var bird := fixture.put(first, MatchFixture.creature(2, 3, 1, 1, "Oiseau"), FRONT, 0)
+	var chosen: MatchAction = frogs_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE)
+	assert_eq(chosen.card, tree_frog)
+	assert_eq(chosen.targets.creature, bird)
+
+
+## Si son attaque tue aussi bien, elle garde sa capacité et attaquera.
+func test_the_tree_frog_attacks_rather_than_taps_when_its_attack_kills_as_well() -> void:
+	fixture.end_turn()
+	_clear_hands()
+	fixture.put_card(second, "rainette_lanceuse", BACK, 0)
+	fixture.put(second, MatchFixture.creature(0, 3, 3), FRONT, 0)
+	fixture.put_card(first, "crecerelle_eclaireuse", FRONT, 0)
+	assert_eq(frogs_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE)
+
+
 # --- Outils ---------------------------------------------------------------------------------------
+
+
+## Le plateau de la graine 5291 (T34), au premier joueur : deux Guérisseuses et un Hoplite devant, un
+## Hoplite derrière, puis des Salamandres Gardien jusqu'à ne laisser que `free_back_slots` emplacements
+## libres en ligne arrière.
+func _frogs_wall(free_back_slots: int) -> void:
+	fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 0)
+	fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 1)
+	fixture.put_card(first, "crapaud_buffle", FRONT, 2)
+	for slot: int in RulesConfig.SLOTS_PER_LINE - free_back_slots:
+		fixture.put_card(first, "crapaud_buffle" if slot == 0 else "salamandre_gardienne", BACK, slot)
+
+
+## Un Axolotl Régénérant dans la défausse du premier joueur : il s'invoque en détruisant un Têtard,
+## sans payer de ressources.
+func _axolotl_in_discard() -> void:
+	first.discard.append(CardInstance.new(fixture.card("axolotl_regenerant")))
 
 
 ## `started` : le match commence (les oiseaux en phase principale) et les mains sont vidées.
@@ -449,6 +659,16 @@ func _poc_objectives() -> Array[ObjectiveData]:
 		CardIds.CONTAIN_INVASION_OBJECTIVE, PEACE_THRESHOLD, PEACE_FROM_OPPONENT_TURN
 	)
 	objectives[FIRST_PLAYER] = _objective(CardIds.DECIMATE_OBJECTIVE, CONQUEST_THRESHOLD, 0)
+	return objectives
+
+
+## Les objectifs du POC, inversés : le premier joueur veut Contenir l'invasion.
+func _first_player_contains() -> Array[ObjectiveData]:
+	var objectives: Array[ObjectiveData] = [null, null]
+	objectives[FIRST_PLAYER] = _objective(
+		CardIds.CONTAIN_INVASION_OBJECTIVE, PEACE_THRESHOLD, PEACE_FROM_OPPONENT_TURN
+	)
+	objectives[SECOND_PLAYER] = _objective(CardIds.DECIMATE_OBJECTIVE, CONQUEST_THRESHOLD, 0)
 	return objectives
 
 

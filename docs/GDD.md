@@ -203,7 +203,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 | Artéfact | Un emplacement de la ligne arrière uniquement, jamais déplacé | Nom, coût, Défense, PV, type (biologique, religieux, technologique…), 1 ou 2 effets ; pas d’attaque |
 | Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse). Le texte de l’effet précise sa fenêtre d’activation (phases, condition) ; sans précision, il se joue n’importe quand, y compris pendant la pioche et la fin de tour |
 
-Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (2 Têtards) demande 2 emplacements libres sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
+Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (1 Têtard) demande un emplacement libre sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
 
 Un sort qui porte une race ne touche que les créatures de cette race : il ne peut cibler qu’une créature de cette race, et « vos créatures » ne désigne que vos créatures de cette race ; de même pour l’allégeance. Repli dans le Grand-Étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
@@ -302,7 +302,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 8 compteurs Conquête = victoire. |
 
 - Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
 - La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
@@ -321,7 +321,11 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Aigle Royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 - Axolotl Régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
 - Troubadour Batracien : il peut payer son dernier PV, et en meurt.
-- Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
+- Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux, y compris ceux invoqués après le sort, ce tour-là. Il vaut pour leurs attaques, contre une créature comme contre un artéfact, pas pour leurs ripostes. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
+- Buse Chasseresse : son dégât de plus ne s’ajoute qu’à un coup qui inflige déjà des dégâts à une créature blessée avant ce coup. Il se cumule avec Curée.
+- Grenouille Sentinelle : elle pioche quelle que soit la cause de sa mort (combat, sort, poison), même pendant le tour adverse.
+- Magicienne Rainette : comme toute capacité « Engager : » de créature, la sienne ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Elle vise n’importe quelle créature, l’une des vôtres comprise, sur l’une ou l’autre ligne, et ses dégâts ignorent la Défense.
+- Crécerelle Éclaireuse : sa capacité ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Les malus de plusieurs Crécerelles (et de Bubos) sur une même créature se cumulent.
 - Guérisseuse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
 
 **Dedans**

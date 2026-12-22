@@ -146,3 +146,52 @@ func test_a_clean_report_has_no_tie_and_no_failure() -> void:
 	assert_string_contains(report.summary(), "Matchs nuls : 0")
 	assert_eq(report.win_rate(ALLEGIANCES[1]), 1.0)
 	assert_eq(report.win_rate(ALLEGIANCES[0]), 0.0)
+
+
+# --- Statistiques des cartes (T34) ----------------------------------------------------------------
+
+
+func test_the_report_gives_the_play_rate_and_the_activations_of_each_card() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	var hatching := _card("eclosion", "Éclosion")
+	var tree_frog := _card("rainette_lanceuse", "Magicienne Rainette")
+	for _copy: int in 4:
+		report.add_card_drawn(hatching)
+	report.add_card_played(hatching)
+	report.add_card_drawn(tree_frog)
+	report.add_card_played(tree_frog)
+	for _activation: int in 3:
+		report.add_ability_activated(tree_frog)
+	report.add_victory(ALLEGIANCES[0], 10)
+	report.add_victory(ALLEGIANCES[1], 10)
+	assert_eq(report.play_rate("eclosion"), 0.25)
+	assert_eq(report.play_rate("rainette_lanceuse"), 1.0)
+	assert_eq(report.play_rate("absente"), 0.0, "une carte jamais piochée")
+	assert_eq(report.card_statistics(), "\n".join([
+		"Cartes jouées / piochées (capacités activées par partie) :",
+		"  Éclosion : 25,0 % (1 / 4)",
+		"  Magicienne Rainette : 100,0 % (1 / 1), 1,5 activations par partie",
+	]))
+
+
+## --statistiques : la simulation compte les cartes de chaque partie, main de départ comprise ; sans
+## l'option, elle ne compte rien.
+func test_the_simulation_counts_the_cards_only_when_asked() -> void:
+	var report: SimulationReport = MatchSimulation.run(1, FIRST_SEED, Callable(), false, true)
+	var drawn: int = 0
+	for card_id: String in report.cards_drawn:
+		drawn += report.cards_drawn[card_id]
+	assert_gte(drawn, RulesConfig.STARTING_HAND_SIZE * RulesConfig.PLAYER_COUNT)
+	assert_false(report.cards_played.is_empty(), "des cartes jouées")
+	assert_string_contains(report.card_statistics(), "Cartes jouées / piochées")
+	var plain: SimulationReport = MatchSimulation.run(1, FIRST_SEED)
+	assert_true(plain.cards_drawn.is_empty())
+	assert_eq(plain.win_rate(ALLEGIANCES[0]), report.win_rate(ALLEGIANCES[0]), "compter ne change pas la partie")
+
+
+static func _card(id: String, display_name: String) -> CardData:
+	var card := CardData.new()
+	card.id = id
+	card.display_name = display_name
+	return card

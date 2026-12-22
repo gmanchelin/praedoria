@@ -30,6 +30,10 @@ static func _register_all() -> void:
 
 
 static func _register_batrachians() -> void:
+	# « Quand cette créature meurt, piochez une carte. »
+	_effects["grenouille_sentinelle"] = DrawOnDeathEffect.new()
+	# « Engager : infligez 1 dégât à une créature. »
+	_effects["rainette_lanceuse"] = ActivatedAbility.new(DamageCreatureEffect.new(1))
 	# « Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans votre défausse,
 	# vous pouvez l'invoquer en détruisant un jeton Têtard. »
 	_effects["axolotl_regenerant"] = RegenerationEffect.new(1)
@@ -41,8 +45,8 @@ static func _register_batrachians() -> void:
 	_effects["pretresse_de_la_couveuse"] = ActivatedAbility.new(HealCreatureEffect.new(3))
 	# « Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité. »
 	_effects["crapaud_buffle"] = MustBeAttackedFirstEffect.new()
-	# « Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1. »
-	_effects["grande_salamandre_ancestrale"] = RaceAuraEffect.new("Batracien", 0, 1)
+	# « Tant que cette créature est en jeu, vos autres Batraciens ont +1/0. »
+	_effects["grande_salamandre_ancestrale"] = RaceAuraEffect.new("Batracien", 1, 0)
 	# « Engager : invoquez un jeton Têtard 0/0 (1 PV). »
 	_effects["grappe_d_oeufs_du_grand_etang"] = ActivatedAbility.new(CreateTadpolesEffect.new(1))
 	# « Engager : l'une de vos créatures gagne +0/+2 jusqu'à la fin du tour adverse. »
@@ -54,18 +58,24 @@ static func _register_batrachians() -> void:
 	_effects["brume_du_marais"] = TapAndLockEffect.new()
 	# « Changez de ligne l'une de vos créatures ; elle gagne +0/+2 jusqu'à la fin du tour. »
 	_effects["repli_dans_le_grand_etang"] = MoveCreatureEffect.new(CardEffect.CreatureTarget.OWN, 2)
-	# « Invoquez 2 jetons Têtard 0/0 (1 PV), puis piochez une carte. »
-	_effects["eclosion"] = CreateTadpolesEffect.new(2, 1)
+	# « Invoquez un jeton Têtard 0/0 (1 PV), puis piochez une carte. »
+	_effects["eclosion"] = CreateTadpolesEffect.new(1, 1)
 
 
 static func _register_birds() -> void:
+	# « Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour. »
+	_effects["crecerelle_eclaireuse"] = ActivatedAbility.new(
+		BuffCreatureEffect.new(0, -1, 0, BuffCreatureEffect.Duration.THIS_TURN, CardEffect.CreatureTarget.ENEMY)
+	)
+	# « Cette créature inflige 1 dégât de plus aux créatures déjà blessées. »
+	_effects["buse_chasseresse"] = BonusDamageToWoundedEffect.new(1)
 	# « Quand cette créature tue une créature au combat, piochez une carte. »
 	_effects["pie_grieche_ecorcheuse"] = DrawOnCombatKillEffect.new()
 	# « Piqué : si cette créature a changé de ligne avant d'attaquer ce tour, elle gagne +2/0 pour
 	# cette attaque. »
 	_effects["faucon_pelerin"] = DiveEffect.new(2)
 	# « Sur le terrain Marécage, cette créature a +1/0. »
-	_effects["balbuzard_pecheur"] = TerrainBonusEffect.new(CardIds.SWAMP_TERRAIN, 2, 0)
+	_effects["balbuzard_pecheur"] = TerrainBonusEffect.new(CardIds.SWAMP_TERRAIN, 1, 0)
 	# « Engager : changez de ligne une créature adverse. »
 	_effects["chouette_tacticienne"] = ActivatedAbility.new(
 		MoveCreatureEffect.new(CardEffect.CreatureTarget.ENEMY, 0)
@@ -84,9 +94,9 @@ static func _register_birds() -> void:
 	_effects["cri_de_chasse"] = BuffCreatureEffect.new(2, 0, 0, BuffCreatureEffect.Duration.THIS_TURN)
 	# « Infligez 2 dégâts à une créature. »
 	_effects["serres_lacerantes"] = DamageCreatureEffect.new(2)
-	# « Jusqu'à la fin du tour, vos créatures infligent 1 dégât de plus aux créatures déjà blessées. »
-	# (race Oiseau)
-	_effects["curee"] = BonusDamageToWoundedEffect.new(1)
+	# « Jusqu'à la fin du tour, quand l'attaque de l'une de vos créatures inflige des dégâts, elle en
+	# inflige 1 de plus. » (race Oiseau)
+	_effects["curee"] = AttackBonusDamageEffect.new(1)
 
 
 ## Les commandants s'engagent pour produire leur effet : leurs effets ne sont donc pas enveloppés

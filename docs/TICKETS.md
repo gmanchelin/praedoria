@@ -940,8 +940,8 @@ pour les Oiseaux une fois en jeu. Il veut des cartes plus marquantes, même à f
 - **Rien n'est mergé** : la pull request attend la validation de Gabriel.
 
 **Critères d'acceptation**
-- [ ] La proposition, avec les taux de victoire mesurés (1 000 parties avec et sans terrain).
-- [ ] L'IA joue les cartes changées (mesuré dans la simulation).
+- [x] La proposition, avec les taux de victoire mesurés (1 000 parties avec et sans terrain).
+- [x] L'IA joue les cartes changées (mesuré dans la simulation).
 - [ ] Validation par Gabriel avant tout merge.
 
 ---

@@ -102,7 +102,7 @@ static func empties_front_line(owner: PlayerState, creature: CardInstance) -> bo
 	return owner.board.line_of(creature) == Board.Line.FRONT and owner.board.entities_in(Board.Line.FRONT).size() == 1
 
 
-## Les dégâts qu'infligerait cette attaque (Attaque − Défense, Piqué, Curée), avec `extra_attack` pour
+## Les dégâts qu'infligerait cette attaque (Attaque − Défense, Piqué, Curée, Buse Chasseresse), avec `extra_attack` pour
 ## l'attaquant et `defense_change` pour la cible.
 func attack_damage(
 	attacker: CardInstance, target: CardInstance, extra_attack: int = 0, defense_change: int = 0
@@ -113,9 +113,7 @@ func attack_damage(
 		attack += effect.attack_bonus_when_attacking(attacker)
 	var defense: int = maxi(game.defense_of(target) + defense_change, 0)
 	var amount: int = CombatRules.damage(attack, defense)
-	if amount > 0 and target.data.is_creature() and target.damage > 0:
-		amount += game.bonus_damage_to_wounded_by(attacker)
-	return amount
+	return amount + game.extra_combat_damage(attacker, target, amount, MatchEvents.DamageKind.ATTACK)
 
 
 ## La note d'une attaque (voir AiWeights) : tuer, sinon blesser ; briser la Paix adverse ; moins ce
@@ -141,6 +139,7 @@ func attack_score(
 		score -= AiWeights.POISON_PENALTY
 	if not kills and game.has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
 		var riposte: int = CombatRules.damage(game.attack_of(target), game.defense_of(attacker))
+		riposte += game.extra_combat_damage(target, attacker, riposte, MatchEvents.DamageKind.RIPOSTE)
 		if riposte >= game.remaining_hp_of(attacker):
 			score -= value_of(attacker)
 		else:

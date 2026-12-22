@@ -53,7 +53,7 @@ static func _is_waiting(action: MatchAction) -> bool:
 func _score(view: AiView, action: MatchAction) -> float:
 	match action.kind:
 		MatchAction.Kind.SUMMON, MatchAction.Kind.SUMMON_FROM_DISCARD:
-			return _summon_score(action)
+			return _summon_score(view, action)
 		MatchAction.Kind.CAST_SPELL:
 			var spell: CardEffect = EffectRegistry.effect_of(action.card.data.id)
 			return (
@@ -75,7 +75,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 		MatchAction.Kind.CHANGE_LINE:
 			return _line_change_score(view, action.card, action.place.line)
 		MatchAction.Kind.SUMMON_TERRAIN_TOKEN:
-			return AiEffects.token_value(view.me.board.free_slot_count() - 1, action.place.line)
+			return _terrain_token_score(view, action.place.line)
 		MatchAction.Kind.DISCARD_FOR_HAND_LIMIT, MatchAction.Kind.DISCARD_FOR_EFFECT:
 			return -float(action.card.data.cost)
 		MatchAction.Kind.PUT_BACK_ON_DECK:
@@ -96,8 +96,11 @@ static func _swap_given_up(view: AiView, line: Board.Line) -> float:
 
 ## Invoquer passe avant le reste, la carte la plus chère d'abord (une créature avant un artéfact), sur
 ## la ligne d'où elle attaque. Détruire un Têtard (Batramorphose, Axolotl Régénérant) coûte ce Têtard.
-static func _summon_score(action: MatchAction) -> float:
+## Une créature qui n'attaquerait pas d'où elle arrive ne remplit pas le plateau (voir _fills_board_idle).
+static func _summon_score(view: AiView, action: MatchAction) -> float:
 	var data: CardData = action.card.data
+	if _fills_board_idle(view, action):
+		return AiWeights.IDLE_LAST_SLOT
 	var value: float = AiWeights.SUMMON_BASE + data.cost
 	if data.is_creature():
 		value += AiWeights.CREATURE_SUMMON_BONUS
@@ -106,6 +109,25 @@ static func _summon_score(action: MatchAction) -> float:
 	if action.tadpole != null:
 		value -= AiWeights.TADPOLE_VALUE
 	return value
+
+
+## Une créature de portée 1 invoquée en ligne arrière n'y atteint aucune ligne adverse (GDD, Portée et
+## lignes) : sans bonus de portée (Nid de Guet), elle n'attaque pas tant qu'elle ne passe pas devant. Si
+## elle y prend le dernier emplacement libre, le plateau est plein : plus aucune carte de la main ne
+## s'invoque tant que rien ne meurt. Elle attend alors en main qu'une place se libère devant. C'est la
+## boucle de la graine 5291 (T34) : deux Axolotls en ligne arrière, et pendant 170 tours plus de
+## place pour une Rainette, un Archer ou un Troubadour, qui auraient tiré de loin. Un Têtard détruit
+## pour payer l'invocation libère son emplacement. La règle est étroite par choix : elle vaut aussi
+## pour le Hoplite et la Guérisseuse, qui servent de derrière, et pas pour la Grappe d'Œufs, qui ne
+## sert plus sur un plateau plein. Les variantes mesurées : docs/propositions/T34_cartes.md, « Le
+## match nul de la graine 5291 ».
+static func _fills_board_idle(view: AiView, action: MatchAction) -> bool:
+	if action.place.line != Board.Line.BACK or _preferred_line(action.card.data) != Board.Line.FRONT:
+		return false
+	var free_after: int = view.me.board.free_slot_count() - 1
+	if action.tadpole != null:
+		free_after += 1
+	return free_after <= 0
 
 
 ## Une créature de portée 1 attaque depuis la ligne de front ; les autres, et les artéfacts, depuis la
@@ -129,6 +151,15 @@ static func _ability_score(view: AiView, action: MatchAction) -> float:
 	if source.data.is_creature():
 		value -= view.best_attack_score(source, view.me.board.line_of(source))
 	return value
+
+
+## Le Têtard du terrain (T34) : seule l'IA qui veut Contenir l'invasion le prend. Pour l'envahisseur,
+## c'est une créature inutile (GDD, Terrain) : elle encombre sa ligne arrière, où ses créatures de
+## portée 2 ne peuvent plus s'invoquer, et ses parties ne finissent plus.
+static func _terrain_token_score(view: AiView, line: Board.Line) -> float:
+	if not view.avoids_wounds():
+		return -AiWeights.TADPOLE_VALUE
+	return AiEffects.token_value(view.me.board.free_slot_count() - 1, line)
 
 
 ## Avec Vol, changer de ligne puis attaquer : ce que gagne la meilleure attaque (Piqué compris). Sans

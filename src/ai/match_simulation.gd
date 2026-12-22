@@ -11,11 +11,14 @@ const MAX_ACTIONS: int = 20000
 
 
 ## Joue `game_count` parties, de graines first_seed, first_seed + 1… `on_game_played`, s'il est donné,
-## est appelé après chaque partie avec le nombre de parties jouées.
+## est appelé après chaque partie avec le nombre de parties jouées. `card_statistics` : le bilan compte
+## aussi ce que deviennent les cartes (SimulationReport.card_statistics).
 static func run(
-	game_count: int, first_seed: int, on_game_played: Callable = Callable(), without_terrain: bool = false
+	game_count: int, first_seed: int, on_game_played: Callable = Callable(), without_terrain: bool = false,
+	card_statistics: bool = false
 ) -> SimulationReport:
 	var report := SimulationReport.new()
+	report.collects_card_statistics = card_statistics
 	for offset: int in game_count:
 		play_game(first_seed + offset, report, without_terrain)
 		if on_game_played.is_valid():
@@ -38,8 +41,29 @@ static func play_game(seed_value: int, report: SimulationReport, without_terrain
 	for side: ScenarioSide in factory.scenario.sides:
 		allegiances.append(side.allegiance)
 	report.set_allegiances(allegiances)
+	if report.collects_card_statistics:
+		_watch_cards(game, report)
 	game.start()
 	record_result(report, seed_value, game, play_to_the_end(game), allegiances)
+
+
+## Le bilan compte les cartes de ce match : piochées, jouées, capacités activées.
+static func _watch_cards(game: Match, report: SimulationReport) -> void:
+	game.events.card_drawn.connect(
+		func(_player_index: int, card: CardInstance) -> void: report.add_card_drawn(card.data)
+	)
+	game.events.entity_summoned.connect(
+		func(_player_index: int, entity: CardInstance, _line: Board.Line, _slot: int) -> void:
+			report.add_card_played(entity.data)
+	)
+	game.events.spell_cast.connect(
+		func(_player_index: int, card: CardInstance, _targets: EffectTargets) -> void:
+			report.add_card_played(card.data)
+	)
+	game.events.ability_activated.connect(
+		func(_player_index: int, source: CardInstance, _targets: EffectTargets) -> void:
+			report.add_ability_activated(source.data)
+	)
 
 
 ## Ajoute au bilan la partie de cette graine : `why_not` dit ce qui l'a arrêtée, vide si rien. Une

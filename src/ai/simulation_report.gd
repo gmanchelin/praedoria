@@ -24,6 +24,14 @@ var total_turns: int = 0
 var defeat_counter_totals: Dictionary[String, int] = {}
 var defeats: Dictionary[String, int] = {}
 var thresholds: Dictionary[String, int] = {}
+## T34 : la simulation compte aussi, carte par carte, les exemplaires piochés, joués (invoqués ou
+## lancés) et les capacités « Engager : » activées, pour voir quelles cartes l'IA joue.
+var collects_card_statistics: bool = false
+var cards_drawn: Dictionary[String, int] = {}
+var cards_played: Dictionary[String, int] = {}
+var abilities_activated: Dictionary[String, int] = {}
+## Le nom affiché de chaque carte comptée, par id.
+var card_names: Dictionary[String, String] = {}
 
 
 func set_allegiances(names: Array[String]) -> void:
@@ -55,6 +63,50 @@ func add_defeat_counter(allegiance: String, counter: int, threshold: int) -> voi
 
 func add_failure(seed_value: int, reason: String) -> void:
 	failures.append("graine %d : %s" % [seed_value, reason])
+
+
+## Un exemplaire de cette carte a été pioché (main de départ comprise).
+func add_card_drawn(card: CardData) -> void:
+	_count(cards_drawn, card)
+
+
+## Un exemplaire de cette carte a été joué : invoqué (de la main ou de la défausse) ou lancé.
+func add_card_played(card: CardData) -> void:
+	_count(cards_played, card)
+
+
+## La capacité « Engager : » de cette carte a été activée.
+func add_ability_activated(card: CardData) -> void:
+	_count(abilities_activated, card)
+
+
+## La part des exemplaires piochés de cette carte qui ont été joués, entre 0 et 1 ; 0 si aucun ne l'a été.
+func play_rate(card_id: String) -> float:
+	var drawn: int = cards_drawn.get(card_id, 0)
+	return float(cards_played.get(card_id, 0)) / drawn if drawn > 0 else 0.0
+
+
+## Les statistiques des cartes, une ligne par carte piochée, par ordre alphabétique des ids : la part
+## des exemplaires piochés qui ont été joués, et les capacités activées par partie.
+func card_statistics() -> String:
+	var lines: Array[String] = ["Cartes jouées / piochées (capacités activées par partie) :"]
+	var ids: Array[String] = []
+	ids.assign(cards_drawn.keys())
+	ids.sort()
+	for card_id: String in ids:
+		var line: String = "  %s : %s %% (%d / %d)" % [
+			card_names[card_id], _decimal(play_rate(card_id) * 100.0), cards_played.get(card_id, 0),
+			cards_drawn[card_id]
+		]
+		if abilities_activated.has(card_id) and games > 0:
+			line += ", %s activations par partie" % _decimal(float(abilities_activated[card_id]) / games)
+		lines.append(line)
+	return "\n".join(lines)
+
+
+func _count(table: Dictionary[String, int], card: CardData) -> void:
+	table[card.id] = table.get(card.id, 0) + 1
+	card_names[card.id] = card.display_name
 
 
 ## La part des parties terminées que cette allégeance a gagnées, entre 0 et 1.

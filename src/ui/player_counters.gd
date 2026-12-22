@@ -66,9 +66,7 @@ func show_player(
 
 ## Le rectangle de l'icône `index` (0 : la première) du compteur d'objectif, dans l'écran.
 func objective_icon_rect(index: int) -> Rect2i:
-	var offset: Vector2i = ScreenLayout.OBJECTIVE_TOP_ORIGIN - ScreenLayout.RESOURCES_TOP_ORIGIN
-	var in_row := Vector2i(index * ScreenLayout.OBJECTIVE_STEP, 0)
-	return Rect2i(Vector2i(position) + offset + in_row, ScreenLayout.COUNTER_SIZE)
+	return Rect2i(Vector2i(position) + _objective_icon_position(index), ScreenLayout.COUNTER_SIZE)
 
 
 ## Le détail des compteurs, pour le panneau de droite (BBCode).
@@ -85,14 +83,17 @@ static func image_name(counter_name: String) -> String:
 
 
 func _draw() -> void:
-	var objective_offset: Vector2i = (
-		(ScreenLayout.OBJECTIVE_TOP_ORIGIN - ScreenLayout.RESOURCES_TOP_ORIGIN)
-	)
 	for index: int in max_resources:
 		var icon: String = RESOURCE_ICON if index < resources else EMPTY_RESOURCE_ICON
 		draw_texture(ImageLibrary.icon(icon), Vector2(index * ScreenLayout.RESOURCES_STEP, 0))
 	if counter_image == "":
 		return
 	for index: int in threshold:
-		var position_in_row := Vector2(objective_offset + Vector2i(index * ScreenLayout.OBJECTIVE_STEP, 0))
-		draw_texture(ImageLibrary.counter(counter_image, index < counter), position_in_row)
+		draw_texture(ImageLibrary.counter(counter_image, index < counter), Vector2(_objective_icon_position(index)))
+
+
+## La place de l'icône `index` du compteur d'objectif, dans les compteurs : sous les ressources, à un pas
+## qui fait tenir toutes les icônes du seuil dans leur largeur (ScreenLayout.objective_step).
+func _objective_icon_position(index: int) -> Vector2i:
+	var offset: Vector2i = ScreenLayout.OBJECTIVE_TOP_ORIGIN - ScreenLayout.RESOURCES_TOP_ORIGIN
+	return offset + Vector2i(index * ScreenLayout.objective_step(threshold), 0)
