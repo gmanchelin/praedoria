@@ -45,7 +45,7 @@ static func _register_batrachians() -> void:
 	_effects["pretresse_de_la_couveuse"] = ActivatedAbility.new(HealCreatureEffect.new(3))
 	# « Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité. »
 	_effects["crapaud_buffle"] = MustBeAttackedFirstEffect.new()
-	# « Tant que cette créature est en jeu, vos autres Batraciens ont +1/+0. »
+	# « Tant que cette créature est en jeu, vos autres Batraciens ont +1/0. »
 	_effects["grande_salamandre_ancestrale"] = RaceAuraEffect.new("Batracien", 1, 0)
 	# « Engager : invoquez un jeton Têtard 0/0 (1 PV). »
 	_effects["grappe_d_oeufs_du_grand_etang"] = ActivatedAbility.new(CreateTadpolesEffect.new(1))

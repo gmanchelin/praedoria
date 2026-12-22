@@ -345,7 +345,7 @@ func test_the_resolution_zone_and_the_counters_are_on_the_template() -> void:
 	assert_eq(Vector2i(screen.counters(MatchScreen.TOP_PLAYER).get_global_rect().position), Vector2i(8, 4))
 	assert_eq(Vector2i(screen.counters(MatchScreen.BOTTOM_PLAYER).get_global_rect().position), Vector2i(8, 300))
 	# make_gabarits.py, counters() : 10 ressources 8×8 tous les 10 px, 7 compteurs 12×12 tous les 14 px,
-	# 12 px plus bas.
+	# 12 px plus bas. Depuis T34 (Conquête 8), jusqu'à 8 compteurs : voir le test suivant.
 	assert_eq(ScreenLayout.RESOURCES_TOP_ORIGIN, Vector2i(8, 4))
 	assert_eq(ScreenLayout.OBJECTIVE_TOP_ORIGIN, Vector2i(8, 16))
 	assert_eq(ScreenLayout.RESOURCES_BOTTOM_ORIGIN, Vector2i(8, 300))
@@ -353,7 +353,33 @@ func test_the_resolution_zone_and_the_counters_are_on_the_template() -> void:
 	assert_eq(ScreenLayout.RESOURCES_STEP, 10)
 	assert_eq(ScreenLayout.OBJECTIVE_STEP, 14)
 	assert_eq(ScreenLayout.MAX_RESOURCE_ICONS, 10)
-	assert_eq(ScreenLayout.MAX_OBJECTIVE_ICONS, 7)
+	assert_eq(ScreenLayout.MAX_OBJECTIVE_ICONS, 8)
+
+
+## T34 : le seuil de Conquête passe de 7 à 8. Jusqu'à 7 icônes, le pas du gabarit ; au-delà, elles se
+## resserrent pour tenir dans la largeur des compteurs, sans jamais se chevaucher.
+func test_the_objective_icons_tighten_to_fit_the_counters() -> void:
+	assert_eq(ScreenLayout.objective_step(3), ScreenLayout.OBJECTIVE_STEP, "la Paix")
+	assert_eq(ScreenLayout.objective_step(7), ScreenLayout.OBJECTIVE_STEP, "l'ancien seuil de Conquête")
+	assert_eq(ScreenLayout.objective_step(8), 12, "8 icônes de 12 px dans 100 px")
+	for count: int in range(1, ScreenLayout.MAX_OBJECTIVE_ICONS + 1):
+		var step: int = ScreenLayout.objective_step(count)
+		assert_gte(step, ScreenLayout.COUNTER_SIZE.x, "%d icônes ne se chevauchent pas" % count)
+		assert_lte(
+			(count - 1) * step + ScreenLayout.COUNTER_SIZE.x, ScreenLayout.COUNTERS_SIZE.x,
+			"%d icônes tiennent dans les compteurs" % count
+		)
+
+
+## Le compteur d'objectif montre une icône par compteur à gagner : le joueur ne doit pas en voir 7 quand
+## il en faut 8 (T34). La dernière tient dans la zone des compteurs, que les particules évitent.
+func test_the_poc_shows_an_icon_for_each_counter_to_win() -> void:
+	for player_index: int in [MatchScreen.TOP_PLAYER, MatchScreen.BOTTOM_PLAYER]:
+		var counters: PlayerCounters = screen.counters(player_index)
+		var objective: Objective = screen.game.objective_of(counters.player_index)
+		assert_eq(counters.threshold, objective.threshold, objective.counter_name())
+		var last: Rect2i = counters.objective_icon_rect(counters.threshold - 1)
+		assert_true(_rect(counters).encloses(last), "la dernière icône de %s" % objective.counter_name())
 
 
 ## Les boutons et les fenêtres gardent la taille du gabarit une fois dans l'arbre, avec le thème du

@@ -186,7 +186,9 @@ const HAND_TOP_WIDTH: int = 174
 const HAND_BOTTOM_ORIGIN: Vector2i = Vector2i(120, 300)
 const HAND_BOTTOM_WIDTH: int = 348
 const HAND_STEP: int = 44
-## Les ressources (10 icônes 8×8) et le compteur d'objectif (jusqu'à 7 icônes 12×12) de chaque joueur.
+## Les ressources (10 icônes 8×8) et le compteur d'objectif (jusqu'à 8 icônes 12×12) de chaque joueur.
+## Jusqu'à 7 icônes, une tous les OBJECTIVE_STEP pixels ; au-delà, elles se resserrent pour tenir dans la
+## largeur des compteurs (objective_step ; T34 : 8 compteurs Conquête).
 const RESOURCES_TOP_ORIGIN: Vector2i = Vector2i(8, 4)
 const OBJECTIVE_TOP_ORIGIN: Vector2i = Vector2i(8, 16)
 const RESOURCES_BOTTOM_ORIGIN: Vector2i = Vector2i(8, 300)
@@ -194,7 +196,7 @@ const OBJECTIVE_BOTTOM_ORIGIN: Vector2i = Vector2i(8, 312)
 const RESOURCES_STEP: int = 10
 const OBJECTIVE_STEP: int = 14
 const MAX_RESOURCE_ICONS: int = 10
-const MAX_OBJECTIVE_ICONS: int = 7
+const MAX_OBJECTIVE_ICONS: int = 8
 ## La zone de survol des ressources et du compteur d'un joueur.
 const COUNTERS_SIZE: Vector2i = Vector2i(100, 24)
 const END_PHASE_BUTTON: Rect2i = Rect2i(8, 332, 100, 22)
@@ -284,6 +286,17 @@ const DIALOG_BUTTON_SIZE: Vector2i = Vector2i(100, 20)
 const TITLE_WINDOW: Rect2i = Rect2i(176, 76, 184, 168)
 const TITLE_BUTTON_SIZE: Vector2i = Vector2i(150, 18)
 const TITLE_BUTTON_GAP: int = 6
+
+
+## Le pas des icônes d'un compteur d'objectif de `icon_count` icônes : OBJECTIVE_STEP tant que la rangée
+## tient dans la largeur des compteurs (COUNTERS_SIZE), resserré au-delà, jamais sous la largeur d'une
+## icône : MAX_OBJECTIVE_ICONS icônes y tiennent encore.
+static func objective_step(icon_count: int) -> int:
+	if icon_count <= 1:
+		return OBJECTIVE_STEP
+	@warning_ignore("integer_division")
+	var room: int = (COUNTERS_SIZE.x - COUNTER_SIZE.x) / (icon_count - 1)
+	return clampi(room, COUNTER_SIZE.x, OBJECTIVE_STEP)
 
 
 ## Le rectangle de l'emplacement (44×60) d'une ligne du plateau, `row` de 0 (en haut) à 3, `column`

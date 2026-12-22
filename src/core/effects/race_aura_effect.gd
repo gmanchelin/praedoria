@@ -1,7 +1,7 @@
 class_name RaceAuraEffect
 extends CardEffect
 ## Tant que cette créature est en jeu, les autres créatures de son propriétaire qui sont de cette race
-## (nom exact) ont un bonus (Soldat Salamandre Ancestrale : vos autres Batraciens ont +1/+0).
+## (nom exact) ont un bonus (Soldat Salamandre Ancestrale : vos autres Batraciens ont +1/0).
 
 var race: String
 var attack: int

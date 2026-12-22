@@ -237,7 +237,7 @@ func test_a_replay_must_target_the_buffalo_toad_brought_on_the_targeted_line() -
 # --- Soldat Salamandre Ancestrale -----------------------------------------------------------------
 
 
-## T34 : +1/+0 au lieu de +0/+1, pour ne plus s'empiler sur la Défense du Hoplite Crapaud-Buffle.
+## T34 : +1/0 au lieu de +0/+1, pour ne plus s'empiler sur la Défense du Hoplite Crapaud-Buffle.
 func test_the_ancestral_salamander_gives_1_0_to_your_other_batrachians() -> void:
 	var ancestral := fixture.put_card(first, "grande_salamandre_ancestrale", FRONT, 0)
 	var frog := fixture.put_card(first, "grenouille_sentinelle", FRONT, 1)

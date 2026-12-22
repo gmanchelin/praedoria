@@ -371,6 +371,27 @@ func test_the_buzzard_adds_nothing_to_a_blow_that_deals_no_damage() -> void:
 	assert_eq(wounded.damage, 1)
 
 
+## « Aux créatures » : un artéfact déjà abîmé ne subit rien de plus.
+func test_the_buzzard_adds_nothing_against_a_damaged_artifact() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var artifact := fixture.put(second, MatchFixture.artifact(1, 9), BACK, 0)
+	var creature := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	artifact.damage = 1
+	creature.damage = 1
+	assert_eq(game.extra_combat_damage(buzzard, artifact, 3 - 1, MatchEvents.DamageKind.ATTACK), 0)
+	assert_eq(game.extra_combat_damage(buzzard, creature, 3 - 1, MatchEvents.DamageKind.ATTACK), 1)
+
+
+## Son bonus vaut pour tous ses coups, riposte comprise (si un effet lui donnait Contre-attaque), au
+## contraire de celui de Curée.
+func test_the_buzzard_bonus_also_counts_for_a_riposte() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var wounded := fixture.put(second, MatchFixture.creature(3, 0, 9), FRONT, 0)
+	wounded.damage = 1
+	assert_eq(game.extra_combat_damage(buzzard, wounded, 1, MatchEvents.DamageKind.RIPOSTE), 1)
+	assert_eq(game.extra_combat_damage(buzzard, wounded, 0, MatchEvents.DamageKind.RIPOSTE), 0, "un coup sans dégât")
+
+
 func test_the_buzzard_bonus_adds_up_with_the_quarry() -> void:
 	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	var wounded := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)

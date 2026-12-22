@@ -14,14 +14,16 @@ document). Sur 1 000 parties, un taux se lit à ± 3 points près ; sur 3 000, �
   cumuler deux bonus sur une même attaque. Face à un Hoplite à 6 de Défense, Eprex (+1) seul ne
   suffit pas, Bubos (−1 de Défense) seul non plus : l'IA ne joue ni l'un ni l'autre, et n'attaque pas.
 - **Neuf cartes changent** : les deux propositions de Gabriel (Éclosion, Curée), un effet ou un trait
-  pour les cinq créatures qui n'en avaient pas, l'aura de la Salamandre Ancestrale (+1/+0 au lieu de
+  pour les cinq créatures qui n'en avaient pas, l'aura de la Salamandre Ancestrale (+1/0 au lieu de
   +0/+1 : elle ne s'empile plus sur le mur du Hoplite), le Balbuzard (+1/0 sur le Marécage au lieu de
   +2/0). **Le Hoplite ne change pas.**
 - **L'IA apprend deux choses** : cumuler ses bonus, et, côté Oiseaux, refuser le Têtard du Marécage.
 - **Un curseur bouge** : Conquête 7 → 8.
 - **Résultat mesuré sur 3 000 parties** : sans terrain **49,3 %** pour les Batraciens (53,5 %
   aujourd'hui), sur le Marécage **73,4 %** (72,0 % aujourd'hui), aucun match nul. Le code de la branche
-  redonne exactement ces chiffres (graines 1 à 3 000, section « Mesures »).
+  redonne exactement ces chiffres (graines 1 à 3 000, section « Mesures »). La relecture a rejoué
+  2 000 parties de chaque sorte sur d'autres graines : 48,0 % et 73,7 %, avec **1 match nul** sur le
+  Marécage (section « Relecture »).
 - **Éclosion et Curée se jouent** : Curée passe de 4 % à 61 % des exemplaires piochés sans terrain, de
   23 % à 77 % sur le Marécage ; Éclosion de 3 % à 24 % sans terrain, mais de 0 % à 5 % seulement sur le
   Marécage (l'IA la défausse : section 1). Face au Hoplite et à la
@@ -138,7 +140,7 @@ en gras.
 | Éclosion (sort normal) | Coût 3. « Invoquez 2 jetons Têtard 0/0 (1 PV), puis piochez une carte. » | **Coût 1. « Invoquez un jeton Têtard 0/0 (1 PV), puis piochez une carte. »** |
 | Grenouille Sentinelle (1, 1/2/2) | Aucun effet | **« Quand cette créature meurt, piochez une carte. »** |
 | Magicienne Rainette (2, 2/0/2, portée 2) | Aucun effet | **« Engager : infligez 1 dégât à une créature. »** |
-| Soldat Salamandre Ancestrale (7, 4/4/6) | « Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1. » | « Tant que cette créature est en jeu, vos autres Batraciens ont **+1/+0**. » |
+| Soldat Salamandre Ancestrale (7, 4/4/6) | « Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1. » | « Tant que cette créature est en jeu, vos autres Batraciens ont **+1/0**. » |
 
 **Éclosion** — la proposition de Gabriel, telle quelle. Raison : à 3 ressources pour deux jetons qui
 prennent deux emplacements, elle ne se joue jamais. À 1, c'est une carte qui se remplace et laisse un
@@ -295,7 +297,7 @@ Comment on y arrive (1 000 parties par ligne, sauf mention) :
 | L'IA cumule ses bonus, aucune carte changée | 43,4 % | 65,2 % |
 | + Éclosion, Sentinelle, Rainette, Curée, Crécerelle, Buse, Hibou | 42,3 % | 59,1 % |
 | + Conquête 8 | 51,6 % | 70,2 % |
-| + Salamandre Ancestrale à +1/+0 | 49,9 % | 62,1 % |
+| + Salamandre Ancestrale à +1/0 | 49,9 % | 62,1 % |
 | + Balbuzard à +1/0 sur le Marécage (3 000 parties) | 49,3 % | 67,2 %, 2 nuls |
 | + les Oiseaux refusent le Têtard (3 000 parties) | 49,3 % | 73,4 %, 0 nul |
 
@@ -315,7 +317,7 @@ Comment on y arrive (1 000 parties par ligne, sauf mention) :
 | --- | --- | --- |
 | Hoplite : « Les créatures adverses **de portée 1** qui peuvent attaquer cette créature doivent l'attaquer en priorité. » | Seul : 46,1 % / 58,7 % | Coûte 13 points sur le Marécage. Avec les sept premières cartes et l'IA qui cumule : 34,2 % / 42,4 %. Il faut alors Conquête 9 : 27 tours par partie et 4 matchs nuls sur 1 000. |
 | La même, sans toucher l'IA, avec le Marécage à +1/+0/+1 | 46,8 % / 71,8 % (3 000 parties) | Dans les cibles, mais le verrou ne bouge pas : 56 % de phases sans blessure face aux deux cartes. |
-| Salamandre : « vos autres Batraciens ont Contre-attaque » | Seule : 49,9 % / 60,0 % | Plus chère que +1/+0 (64,1 % sur le Marécage) et touche l'équilibre sans terrain. |
+| Salamandre : « vos autres Batraciens ont Contre-attaque » | Seule : 49,9 % / 60,0 % | Plus chère que +1/0 (64,1 % sur le Marécage) et touche l'équilibre sans terrain. |
 | Marécage à +0/+0/+2 | +23 points sur le Marécage, 1 nul | Trop gros d'un coup. Chaque point de bonus du terrain vaut une vingtaine de points. |
 | Sentinelle : « vos jetons Têtard ne peuvent pas être attaqués » | 45,3 % / 49,2 %, contre 47,5 % / 53,1 % avec la pioche | Aucun gain. |
 | Éclosion en 2 exemplaires, à la place d'une Grappe d'Œufs | 47,7 % / 54,3 %, contre 47,5 % / 53,1 % avec un seul | Aucun écart. |
@@ -361,7 +363,7 @@ par le Hibou Grand-Duc).
 
 **Tests** — un par règle : la Sentinelle pioche en mourant d'une attaque, d'un sort et du poison ; la
 Rainette ne s'active qu'en phase principale et ses dégâts ignorent la Défense ; la Salamandre donne
-+1/+0 à ses autres Batraciens, pas aux Têtards ; Curée s'ajoute à une attaque qui blesse, pas à une
++1/0 à ses autres Batraciens, pas aux Têtards ; Curée s'ajoute à une attaque qui blesse, pas à une
 attaque à 0 ni à une riposte, et deux Curées se cumulent ; la Crécerelle s'engage et son malus expire à
 la fin du tour ; la Buse n'ajoute rien contre une créature intacte ; l'IA cumule Eprex et Bubos pour
 blesser un Hoplite à 6 de Défense ; l'IA des Oiseaux refuse le Têtard.
@@ -439,6 +441,43 @@ Litoria la fait piocher puis défausser (section 1). Corriger cette défausse d�
 - **Curée et Buse** : un seul calcul, `Match.extra_combat_damage`, pour le moteur et pour l'IA.
 - **La Sentinelle** : un nouveau moment, « quand cette créature meurt » (`CardEffect.on_death`), appelé
   après la destruction ; la pioche suit la mort dans le journal et à l'écran.
+
+### Relecture : deux nouvelles graines
+
+La relecture a rejoué 1 000 parties avec et sans terrain sur deux graines que la mesure n'avait pas
+vues (5 001 et 9 001), avec `--statistiques`.
+
+| 1 000 parties | Sans terrain | Marécage |
+| --- | --- | --- |
+| Graines 5 001 à 6 000 | 47,4 %, 18,3 tours | 73,2 %, 23,9 tours, **1 match nul** (graine 5291) |
+| Graines 9 001 à 10 000 | 48,5 %, 18,2 tours | 74,2 %, 23,7 tours |
+| **Total avec les 3 000 premières, 5 000 parties** | **48,8 %** | **73,5 %**, 1 nul |
+
+Les deux cibles tiennent : sans terrain, les Batraciens sont un peu sous les 50 % (47,4 % et 48,5 %,
+à ± 3 points près chacun) ; le Marécage reste entre 70 et 75 %. Aucune partie en erreur.
+
+**« Aucun nul » ne tient pas tout à fait : 1 match nul sur 5 000 parties sur le Marécage.** La graine
+5291 atteint la limite de 200 tours. Le plateau des Oiseaux est plein (trois créatures devant, l'Autel
+et deux Nids de Guet derrière) ; à chaque tour, leur Aigle Royal, aidé d'Eprex, de Bubos et de l'Autel,
+blesse un Hoplite de la ligne arrière, ce qui brise la Paix ; à chaque tour, deux Guérisseuses le
+soignent. Personne ne meurt, et aucun des deux plateaux pleins ne peut recevoir de renfort. C'est une
+limite des deux IA, pas une erreur du moteur : un joueur ne reste pas 200 tours dans cette boucle.
+Pour la rejouer : `--parties=1 --graine=5291`.
+
+Les cartes jouées, sur ces deux graines : Curée 60,7 % et 63,3 % sans terrain, 77,8 % et 79,0 % sur le
+Marécage ; Éclosion 22,5 % et 22,8 % sans terrain, 3,6 % et 4,9 % sur le Marécage ; la Crécerelle
+s'active 0,6 fois par partie, la Rainette 0,3 fois. Ce sont les chiffres de la mesure.
+
+Ce que la relecture a corrigé :
+
+- **Le compteur de Conquête à l'écran** n'avait que 7 icônes pour un seuil de 8 : la huitième mise à
+  mort gagnait la partie sans jamais s'afficher. Les icônes d'un compteur se resserrent maintenant pour
+  tenir dans la largeur des compteurs (`ScreenLayout.objective_step` : 14 px jusqu'à 7 icônes, 12 px
+  pour 8).
+- **Le texte de la Salamandre Ancestrale** s'écrit « +1/0 », comme les autres cartes (« +2/0 » du Cri
+  de Chasse, « +1/0 » de l'Autel et du Balbuzard), et non « +1/+0 ».
+- **Buse Chasseresse** : deux tests de plus (rien contre un artéfact abîmé ; son bonus vaut aussi pour
+  une riposte).
 
 ## Le prototype
 
