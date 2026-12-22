@@ -25,8 +25,8 @@ static func score(view: AiView, effect: CardEffect, targets: EffectTargets, sour
 		return AiWeights.FILTER_VALUE
 	if shape is RaceBoostEffect:
 		return _race_boost_score(view, shape as RaceBoostEffect)
-	if shape is BonusDamageToWoundedEffect:
-		return _bonus_damage_score(view, source.data.race if source != null else "")
+	if shape is AttackBonusDamageEffect:
+		return _attack_bonus_score(view, source.data.race if source != null else "")
 	if shape is UntapNextKillerEffect:
 		return _untap_score(view, (shape as UntapNextKillerEffect).race)
 	return 0.0
@@ -139,7 +139,16 @@ static func _buff_score(
 	if not view.before_my_attacks_end():
 		return 0.0
 	var line: Board.Line = view.opponent.board.line_of(target)
-	return view.best_attack_on(target, line, effect.defense, source) - view.best_attack_on(target, line, 0, source)
+	var without_malus: float = view.best_attack_on(target, line, 0, source)
+	var gain: float = view.best_attack_on(target, line, effect.defense, source) - without_malus
+	if gain > 0.0:
+		return gain
+	# Le malus seul ne suffit pas : avec tous les bonus encore à réunir ce tour, peut-être.
+	var others: int = boost_still_available(view) + effect.defense
+	if others <= 0:
+		return gain
+	var planned: float = view.best_attack_on(target, line, effect.defense - others, source) - without_malus
+	return planned * AiWeights.COMBO_PLAN_FACTOR if planned > 0.0 else gain
 
 
 ## Un bonus pour l'une de mes créatures : ce que gagne sa meilleure attaque de ce tour (Attaque,
@@ -151,7 +160,18 @@ static func own_buff_score(
 	var value: float = 0.0
 	if (attack != 0 or attack_range != 0) and view.before_my_attacks_end():
 		var line: Board.Line = view.me.board.line_of(creature)
-		value += view.best_attack_score(creature, line, attack, attack_range) - view.best_attack_score(creature, line)
+		var without_bonus: float = view.best_attack_score(creature, line)
+		var gain: float = view.best_attack_score(creature, line, attack, attack_range) - without_bonus
+		if gain <= 0.0 and attack > 0:
+			# Le bonus seul ne suffit pas : avec tous ceux encore à réunir ce tour, peut-être.
+			var others: int = boost_still_available(view) - attack
+			if others > 0:
+				var planned: float = (
+					view.best_attack_score(creature, line, attack + others, attack_range) - without_bonus
+				)
+				if planned > 0.0:
+					gain = planned * AiWeights.COMBO_PLAN_FACTOR
+		value += gain
 	var lasts_opponent_turn: bool = (
 		duration == BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN or not view.is_my_turn()
 	)
@@ -270,25 +290,66 @@ static func _race_boost_score(view: AiView, effect: RaceBoostEffect) -> float:
 	return value
 
 
-## Curée : chacune de mes créatures (de la race du sort) qui peut encore blesser une créature déjà
-## blessée.
-static func _bonus_damage_score(view: AiView, race: String) -> float:
+## Curée : chacune de mes créatures (de la race du sort) qui peut encore blesser ce tour, depuis l'une
+## ou l'autre ligne (avec Vol, elle peut en changer avant d'attaquer).
+static func _attack_bonus_score(view: AiView, race: String) -> float:
 	if not view.before_my_attacks_end():
 		return 0.0
 	var value: float = 0.0
 	for creature: CardInstance in _creatures_of(view.me, race):
-		if _can_hit_wounded(view, creature):
+		if _can_wound(view, creature):
 			value += AiWeights.BONUS_DAMAGE_VALUE
 	return value
 
 
-static func _can_hit_wounded(view: AiView, creature: CardInstance) -> bool:
+static func _can_wound(view: AiView, creature: CardInstance) -> bool:
 	if not view.can_still_attack(creature):
 		return false
-	for target: CardInstance in view.reachable_targets(creature, view.me.board.line_of(creature)):
-		if target.data.is_creature() and target.damage > 0 and view.attack_damage(creature, target) > 0:
-			return true
+	for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+		for target: CardInstance in view.reachable_targets(creature, line):
+			if view.attack_damage(creature, target) > 0:
+				return true
 	return false
+
+
+## T34, cumuler ses bonus : les points d'Attaque, ou de Défense adverse en moins, que je peux encore
+## réunir ce tour sur une même attaque. Mes commandants dégagés et mes créatures à capacité « Engager : »
+## dégagées (en phase principale seulement), mes artéfacts dégagés, et les sorts de bonus de ma main que
+## je peux payer, tant que mes ressources suffisent.
+static func boost_still_available(view: AiView) -> int:
+	var total: int = 0
+	var in_main: bool = view.is_my_turn() and view.game.state.phase == MatchState.Phase.MAIN
+	if in_main and view.me.has_commanders():
+		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
+			var commander: Commander = view.me.commander_on(line)
+			if not commander.tapped:
+				total += _boost_of(EffectRegistry.commander_effect_of(commander.data.id, line))
+	for entity: CardInstance in view.me.board.entities():
+		if entity.tapped or (entity.data.is_creature() and not in_main):
+			continue
+		var ability: ActivatedAbility = EffectRegistry.effect_of(entity.data.id) as ActivatedAbility
+		if ability != null:
+			total += _boost_of(ability.effect)
+	var resources: int = view.me.resources
+	for card: CardInstance in view.me.hand:
+		if not card.data.is_spell() or card.data.cost > resources:
+			continue
+		var boost: int = _boost_of(EffectRegistry.effect_of(card.data.id))
+		if boost > 0:
+			total += boost
+			resources -= card.data.cost
+	return total
+
+
+## Ce qu'un effet ajoute à une attaque : l'Attaque d'un bonus pour l'une de mes créatures, la Défense
+## retirée par un malus pour une créature adverse ; 0 pour tout autre effet.
+static func _boost_of(effect: CardEffect) -> int:
+	var buff: BuffCreatureEffect = effect as BuffCreatureEffect
+	if buff == null:
+		return 0
+	if buff.target == CardEffect.CreatureTarget.ENEMY:
+		return maxi(-buff.defense, 0)
+	return maxi(buff.attack, 0)
 
 
 ## Eprex, Seigneur des Serres : utile si l'une de mes créatures de cette race peut tuer ce tour.

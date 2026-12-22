@@ -10,6 +10,8 @@ const BACK: Board.Line = Board.Line.BACK
 ## Les seuils du scénario du POC.
 const PEACE_THRESHOLD: int = 3
 const CONQUEST_THRESHOLD: int = 7
+## Le seuil de Conquête du scénario du POC, dans data/scenarios.csv (T34 : 8).
+const POC_CONQUEST_THRESHOLD: int = 8
 ## La Paix se gagne à partir du 2e tour de l'adversaire.
 const PEACE_FROM_OPPONENT_TURN: int = 2
 ## L'adversaire sans créature rapporte la Conquête à partir du 2e tour des oiseaux.
@@ -315,7 +317,7 @@ func test_the_match_ends_as_soon_as_the_conquest_threshold_is_reached() -> void:
 ## code.
 func test_changing_a_threshold_in_the_scenario_data_changes_the_condition() -> void:
 	var text := FileAccess.get_file_as_string("res://data/scenarios.csv")
-	var changed := text.replace(",decimer_l_ennemi,%d," % CONQUEST_THRESHOLD, ",decimer_l_ennemi,1,")
+	var changed := text.replace(",decimer_l_ennemi,%d," % POC_CONQUEST_THRESHOLD, ",decimer_l_ennemi,1,")
 	assert_ne(changed, text, "le seuil de Conquête du scénario a changé")
 	var loader := ScenarioLoader.new()
 	var scenario: ScenarioData = loader.parse(changed, "scenarios.csv")[0]

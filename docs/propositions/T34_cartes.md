@@ -1,7 +1,8 @@
 # T34 — Des cartes plus vivantes : la proposition
 
-Nuit du 21 décembre 2026. Rien n'est codé sur cette branche : ce document propose, Gabriel valide, le
-code suit. `data/` et `docs/GDD.md` ne sont pas touchés.
+Nuit du 21 décembre 2026. La proposition est maintenant **codée sur cette branche** (cartes, effets, IA,
+textes, GDD, tests) et mesurée sur le code de la branche : voir la section « Mesures », à la fin. Rien
+n'est mergé : Gabriel valide d'abord.
 
 Tous les chiffres viennent de la simulation IA contre IA (`src/ai/simulate.gd`), graines 1 à 1 000 ou
 1 à 3 000. Les variantes ont été mesurées sur un prototype jetable, hors du dépôt (voir la fin du
@@ -19,7 +20,11 @@ document). Sur 1 000 parties, un taux se lit à ± 3 points près ; sur 3 000, �
 - **L'IA apprend deux choses** : cumuler ses bonus, et, côté Oiseaux, refuser le Têtard du Marécage.
 - **Un curseur bouge** : Conquête 7 → 8.
 - **Résultat mesuré sur 3 000 parties** : sans terrain **49,3 %** pour les Batraciens (53,5 %
-  aujourd'hui), sur le Marécage **73,4 %** (72,0 % aujourd'hui), aucun match nul. Face au Hoplite et à la
+  aujourd'hui), sur le Marécage **73,4 %** (72,0 % aujourd'hui), aucun match nul. Le code de la branche
+  redonne exactement ces chiffres (graines 1 à 3 000, section « Mesures »).
+- **Éclosion et Curée se jouent** : Curée passe de 4 % à 61 % des exemplaires piochés sans terrain, de
+  23 % à 77 % sur le Marécage ; Éclosion de 3 % à 24 % sans terrain, mais de 0 % à 5 % seulement sur le
+  Marécage (l'IA la défausse : section 1). Face au Hoplite et à la
   Salamandre réunis, les Oiseaux blessent une créature 6 tours sur 10 au lieu de 5, et tuent un tiers de
   créature par tour au lieu d'un quart.
 - **Le prix** : des parties plus longues, 24 tours au lieu de 20 sur le Marécage (2 tours de plus par
@@ -330,7 +335,7 @@ Les écarts sont dans le bruit : à ces coûts, Curée ne décide pas des partie
 
 ## 7. Pour le code
 
-Ce que le ticket devra faire, une fois la proposition validée.
+Ce que le ticket devait faire : c'est fait sur la branche (section « Mesures »).
 
 **Données**
 - `data/deck_batrachians.csv` : Éclosion (coût 1, texte), Grenouille Sentinelle (texte), Magicienne
@@ -373,6 +378,67 @@ blesser un Hoplite à 6 de Défense ; l'IA des Oiseaux refuse le Têtard.
    écran (elle joue mieux, et il faut alors redonner 7 points aux Batraciens sur le Marécage) ?
 6. Le Hoplite reste tel quel : faut-il aller plus loin, quitte à rééquilibrer tout le deck des
    Batraciens dans un ticket à part ?
+
+## Mesures (code de la branche)
+
+Le paquet complet de la section 4, codé sur la branche : `data/` (9 cartes, Conquête 8), les effets
+(`src/core/effects/`), l'IA (cumul des bonus, refus du Têtard par l'envahisseur, Curée, Buse). La
+simulation a une nouvelle option, `--statistiques`, qui donne pour chaque carte la part des
+exemplaires piochés qui ont été joués (main de départ comprise, une carte remélangée et repiochée
+compte à nouveau) et ses capacités activées par partie :
+
+`godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1 --statistiques`
+
+« Avant » : le code d'`epic/poc` (6a16f50), avec seulement cette option de statistiques ajoutée.
+
+### Tour 1 : le paquet tel que proposé
+
+Une seule passe a suffi : les deux cibles sont tenues du premier coup, aucun chiffre n'a été retouché.
+
+| 1 000 parties | Sans terrain | Marécage |
+| --- | --- | --- |
+| Avant, graines 1 à 1 000 | 53,5 %, 14,7 tours | 72,0 %, 20,3 tours |
+| Graines 1 à 1 000 | 49,9 %, 17,9 tours | 73,7 %, 23,8 tours |
+| Graines 1 001 à 2 000 | 48,9 %, 18,3 tours | 73,3 %, 24,1 tours |
+| Graines 2 001 à 3 000 | 49,2 %, 18,1 tours | 73,3 %, 23,9 tours |
+| **Total, 3 000 parties** | **49,3 %** | **73,4 %** |
+
+Aucun match nul, aucune partie en erreur. Les chiffres sont exactement ceux du prototype : à graine
+égale, la branche joue les mêmes parties.
+
+### Les cartes jouées
+
+Part des exemplaires piochés qui sont joués (invoqués ou lancés) ; pour une capacité « Engager : »,
+ses activations par partie. Avant : 1 000 parties ; après : 3 000.
+
+| Carte | Sans terrain, avant | Sans terrain, après | Marécage, avant | Marécage, après |
+| --- | --- | --- | --- | --- |
+| **Éclosion** | 3,1 % | **24,3 %** | 0,0 % | **5,2 %** |
+| **Curée** | 4,1 % | **60,6 %** | 23,3 % | **76,5 %** |
+| Grenouille Sentinelle | 49,9 % | 43,6 % | 46,2 % | 40,8 % |
+| Magicienne Rainette | 44,3 % | 39,8 %, 0,31 activation par partie | 34,4 % | 30,7 %, 0,34 activation |
+| Crécerelle Éclaireuse | 92,0 % | 96,0 %, 0,65 activation par partie | 97,2 % | 99,5 %, 0,69 activation |
+| Buse Chasseresse | 89,4 % | 93,9 % | 97,2 % | 99,4 % |
+| Hibou Grand-Duc | 96,7 % | 98,5 % | 99,9 % | 99,8 % |
+| Soldat Salamandre Ancestrale | 60,5 % | 79,4 % | 86,7 % | 88,4 % |
+| Grand Balbuzard Pêcheur | 91,0 % | 95,9 % | 98,9 % | 99,8 % |
+
+Curée est devenue une carte que l'IA joue. Éclosion se joue sans terrain, presque pas sur le Marécage :
+l'IA des Batraciens prend le Têtard du terrain à chaque tour, et défausse sa carte la moins chère quand
+Litoria la fait piocher puis défausser (section 1). Corriger cette défausse déplace l'équilibre
+(section 6) : c'est un autre ticket.
+
+### Ce que le code a changé en route
+
+- **L'écran** : une carte qui s'engage par une capacité, sans attaque derrière (la Crécerelle, l'Autel
+  que l'IA engage désormais pour cumuler), pouvait finir son pivot une image après que la file
+  d'animations s'était vidée : le minuteur de l'étape et l'animation de la carte, de même durée,
+  finissent dans la même image, le minuteur parfois le premier. Le test de la partie entière
+  (`test_card_pivot.gd`) l'a vu. La file pose désormais la carte à son angle d'arrivée au bout de
+  l'étape (`CardView.finish_pivot`).
+- **Curée et Buse** : un seul calcul, `Match.extra_combat_damage`, pour le moteur et pour l'IA.
+- **La Sentinelle** : un nouveau moment, « quand cette créature meurt » (`CardEffect.on_death`), appelé
+  après la destruction ; la pioche suit la mort dans le journal et à l'écran.
 
 ## Le prototype
 

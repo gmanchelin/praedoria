@@ -164,6 +164,20 @@ func test_a_zero_duration_pivot_is_over_at_once() -> void:
 	assert_eq(view.turn_degrees(), ScreenLayout.LYING_DEGREES)
 
 
+## T34 : la file d'animations achève le pivot au bout de son étape. Son minuteur et l'animation de la
+## carte, de même durée, finissent dans la même image, le minuteur parfois le premier : la carte est alors
+## posée à l'angle d'arrivée, pour que la file ne se vide jamais sur une carte qui tourne encore.
+func test_finishing_a_pivot_sets_the_card_at_once_as_its_state() -> void:
+	var frog := fixture.put_card(fixture.first, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	frog.tapped = true
+	var view: CardView = _shown_in_play(frog)
+	view.pivot(PIVOT_TEST_SECONDS)
+	assert_true(view.is_pivoting())
+	view.finish_pivot()
+	assert_false(view.is_pivoting())
+	assert_eq(view.turn_degrees(), ScreenLayout.LYING_DEGREES)
+
+
 # --- L'écran du match --------------------------------------------------------------------------------------
 
 

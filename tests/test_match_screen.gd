@@ -193,7 +193,7 @@ func test_hovering_the_counters_explains_them() -> void:
 	var text: String = screen.details_text()
 	assert_string_contains(text, "Peuple des Prédateurs Aériens")
 	assert_string_contains(text, "Ressources : ")
-	assert_string_contains(text, "Conquête : 0 / 7")
+	assert_string_contains(text, "Conquête : 0 / 8")
 	assert_null(screen.side_panel().zoom().card, "pas de carte en grand")
 
 

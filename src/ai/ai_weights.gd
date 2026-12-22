@@ -57,8 +57,12 @@ const LOCK_VALUE_PER_ATTACK: float = 1.0
 const HP_COST_VALUE: float = 1.0
 ## Tirer une créature de l'attaque déclarée (Repli dans le Grand-Étang).
 const DODGE_BONUS: float = 3.0
-## Infliger un dégât de plus à une créature blessée (Curée).
+## Chacune de mes créatures dont l'attaque infligera un dégât de plus ce tour (Curée).
 const BONUS_DAMAGE_VALUE: float = 1.5
+## Un bonus qui ne rend pas seul une attaque utile, mais qui y parvient avec ceux que je peux encore
+## réunir ce tour (T34) : il vaut cette part du gain final. Assez pour commencer la série, pas assez
+## pour passer avant une invocation ; les bonus suivants se notent ensuite sur leur propre gain.
+const COMBO_PLAN_FACTOR: float = 0.2
 ## Se dégager après une mise à mort (Eprex, Seigneur des Serres).
 const UNTAP_VALUE: float = 1.5
 ## Blesser sa propre créature, ou viser l'adversaire avec un effet fait pour les siennes.

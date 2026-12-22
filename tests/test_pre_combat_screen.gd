@@ -32,7 +32,7 @@ func test_the_screen_presents_the_scenario_and_its_seed() -> void:
 ## La prédiction de l'Oracle sur l'objectif adverse, chiffres compris, en italique et entre guillemets,
 ## à côté de son portrait.
 func test_the_oracle_predicts_the_opponent_objective() -> void:
-	var prediction: String = "Les serres ne quitteront pas l’étang avant d’avoir fauché 7 des nôtres."
+	var prediction: String = "Les serres ne quitteront pas l’étang avant d’avoir fauché 8 des nôtres."
 	assert_eq(pre_combat.oracle_text(), "« %s »" % prediction)
 	assert_true(pre_combat.is_oracle_text_italic())
 	assert_not_null(pre_combat.portrait())

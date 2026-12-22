@@ -237,16 +237,17 @@ func test_a_replay_must_target_the_buffalo_toad_brought_on_the_targeted_line() -
 # --- Soldat Salamandre Ancestrale -----------------------------------------------------------------
 
 
-func test_the_ancestral_salamander_gives_0_1_to_your_other_batrachians() -> void:
+## T34 : +1/+0 au lieu de +0/+1, pour ne plus s'empiler sur la Défense du Hoplite Crapaud-Buffle.
+func test_the_ancestral_salamander_gives_1_0_to_your_other_batrachians() -> void:
 	var ancestral := fixture.put_card(first, "grande_salamandre_ancestrale", FRONT, 0)
 	var frog := fixture.put_card(first, "grenouille_sentinelle", FRONT, 1)
 	var tadpole := fixture.tadpole(first, FRONT, 2)
 	var enemy_frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
-	assert_eq(game.defense_of(frog), 3, "2 + 1")
-	assert_eq(game.attack_of(frog), 1)
-	assert_eq(game.defense_of(ancestral), 4, "pas elle-même")
-	assert_eq(game.defense_of(tadpole), 0, "un Têtard est un Bébé Batracien")
-	assert_eq(game.defense_of(enemy_frog), 2, "pas les Batraciens adverses")
+	assert_eq(game.attack_of(frog), 2, "1 + 1")
+	assert_eq(game.defense_of(frog), 2, "aucune Défense de plus")
+	assert_eq(game.attack_of(ancestral), 4, "pas elle-même")
+	assert_eq(game.attack_of(tadpole), 0, "un Têtard est un Bébé Batracien")
+	assert_eq(game.attack_of(enemy_frog), 1, "pas les Batraciens adverses")
 
 
 func test_the_ancestral_salamander_announces_the_stat_changes_of_your_other_entities() -> void:
@@ -268,7 +269,7 @@ func test_the_ancestral_salamander_bonus_ends_when_it_leaves_play() -> void:
 	ancestral.damage = 5
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(ancestral))
 	assert_false(first.board.contains(ancestral))
-	assert_eq(game.defense_of(frog), 2)
+	assert_eq(game.attack_of(frog), 1)
 
 
 # --- Grappe d'Œufs du Grand-Étang -----------------------------------------------------------------
@@ -315,38 +316,145 @@ func test_the_reed_palisade_gives_0_2_until_the_end_of_the_opponent_turn() -> vo
 # --- Éclosion -------------------------------------------------------------------------------------
 
 
-func test_hatching_creates_2_tadpoles_then_draws_a_card() -> void:
+## T34 : Éclosion coûte 1 et n'invoque plus qu'un Têtard, puis pioche.
+func test_hatching_costs_1_creates_a_tadpole_then_draws_a_card() -> void:
 	var hatching := fixture.to_hand(first, "eclosion")
+	assert_eq(hatching.data.cost, 1)
 	var hand_size: int = first.hand.size()
-	var places: Array[BoardPlace] = [BoardPlace.new(BACK, 0), BoardPlace.new(FRONT, 0)]
+	var places: Array[BoardPlace] = [BoardPlace.new(FRONT, 0)]
 	var result := game.cast_spell(FIRST_PLAYER, hatching, EffectTargets.at(places))
 	assert_true(result.ok, result.reason)
 	assert_eq(first.board.entity_at(FRONT, 0).data.id, CardIds.TADPOLE_TOKEN)
-	assert_eq(first.board.entity_at(BACK, 0).data.id, CardIds.TADPOLE_TOKEN, "le Têtard de front d'abord")
+	assert_eq(first.board.entities().size(), 1, "un seul Têtard")
 	assert_eq(first.hand.size(), hand_size, "Éclosion quitte la main, une carte est piochée")
 
 
-## Critère T05b : Éclosion n'est jouable qu'avec 2 emplacements libres.
-func test_hatching_needs_2_free_slots() -> void:
-	for slot: int in RulesConfig.SLOTS_PER_LINE:
-		fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, slot)
-	for slot: int in [0, 1]:
-		fixture.put(first, MatchFixture.creature(0, 0, 1), BACK, slot)
+## Critère T05b : Éclosion n'est jouable qu'avec un emplacement libre pour son Têtard.
+func test_hatching_needs_a_free_slot() -> void:
+	for line: Board.Line in [FRONT, BACK]:
+		for slot: int in RulesConfig.SLOTS_PER_LINE:
+			fixture.put(first, MatchFixture.creature(0, 0, 1), line, slot)
 	var hatching := fixture.to_hand(first, "eclosion")
-	var places: Array[BoardPlace] = [BoardPlace.new(BACK, 2)]
 	assert_true(game.valid_targets(FIRST_PLAYER, hatching).is_empty())
-	_assert_refused(
-		game.cast_spell(FIRST_PLAYER, hatching, EffectTargets.at(places)),
-		"Il faut 2 emplacement(s) libre(s) sur votre plateau."
-	)
+	first.board.remove(first.board.entity_at(BACK, 2))
+	assert_false(game.valid_targets(FIRST_PLAYER, hatching).is_empty(), "un emplacement suffit")
+	var places: Array[BoardPlace] = [BoardPlace.new(BACK, 2)]
+	assert_true(game.cast_spell(FIRST_PLAYER, hatching, EffectTargets.at(places)).ok)
 
 
 func test_hatching_cannot_put_a_tadpole_behind_an_empty_front_line() -> void:
 	var hatching := fixture.to_hand(first, "eclosion")
-	var places: Array[BoardPlace] = [BoardPlace.new(BACK, 0), BoardPlace.new(BACK, 1)]
+	var places: Array[BoardPlace] = [BoardPlace.new(BACK, 0)]
 	_assert_refused(
 		game.cast_spell(FIRST_PLAYER, hatching, EffectTargets.at(places)),
 		"Il faut au moins une créature en ligne de front pour invoquer en ligne arrière."
+	)
+
+
+# --- Grenouille Sentinelle (T34) ------------------------------------------------------------------
+
+
+func test_the_sentinel_draws_a_card_when_it_dies_from_an_attack() -> void:
+	var sentinel := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	var bird := fixture.put(first, MatchFixture.creature(9, 0, 9), FRONT, 0)
+	var hand_size: int = second.hand.size()
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, bird, sentinel).ok)
+	assert_true(second.discard.has(sentinel))
+	assert_eq(second.hand.size(), hand_size + 1, "son propriétaire pioche, pendant le tour adverse")
+
+
+func test_the_sentinel_draws_a_card_when_it_dies_from_a_spell() -> void:
+	var sentinel := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	var hand_size: int = second.hand.size()
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(sentinel))
+	fixture.pass_all()
+	assert_true(second.discard.has(sentinel))
+	assert_eq(second.hand.size(), hand_size + 1)
+
+
+func test_the_sentinel_draws_a_card_when_the_poison_kills_it() -> void:
+	var sentinel := fixture.put_card(first, "grenouille_sentinelle", FRONT, 0)
+	sentinel.damage = 1
+	sentinel.poisoned = true
+	var drawn: Array[CardInstance] = []
+	game.events.card_drawn.connect(
+		func(player_index: int, card: CardInstance) -> void:
+			if player_index == FIRST_PLAYER and not first.board.contains(sentinel):
+				drawn.append(card)
+	)
+	fixture.end_turn()
+	assert_true(first.discard.has(sentinel), "le poison l'a tuée à la fin du tour")
+	assert_eq(drawn.size(), 1, "une carte, juste après sa mort")
+
+
+## La pioche suit la mort : l'écran montre la carte qui tombe, puis celle qui arrive en main.
+func test_the_sentinel_draw_comes_after_its_death() -> void:
+	var sentinel := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	var order: Array[String] = []
+	game.events.entity_destroyed.connect(
+		func(_p: int, _e: CardInstance, _c: MatchEvents.DestructionCause) -> void: order.append("mort")
+	)
+	game.events.card_drawn.connect(func(_p: int, _c: CardInstance) -> void: order.append("pioche"))
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(sentinel))
+	fixture.pass_all()
+	assert_eq_deep(order, ["mort", "pioche"])
+
+
+func test_the_sentinel_draws_nothing_while_it_survives_or_when_another_creature_dies() -> void:
+	var sentinel := fixture.put_card(second, "grenouille_sentinelle", FRONT, 0)
+	var other := fixture.put(second, MatchFixture.creature(0, 0, 1), FRONT, 1)
+	var hand_size: int = second.hand.size()
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "serres_lacerantes"), EffectTargets.on(other))
+	fixture.pass_all()
+	assert_false(second.board.contains(other))
+	sentinel.damage = 0
+	var bird := fixture.put(first, MatchFixture.creature(3, 0, 9), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, bird, sentinel)
+	assert_true(second.board.contains(sentinel), "3 − 2 = 1 dégât sur 2 PV")
+	assert_eq(second.hand.size(), hand_size)
+
+
+# --- Magicienne Rainette (T34) --------------------------------------------------------------------
+
+
+## « Engager : infligez 1 dégât à une créature. » Les dégâts d'un effet ignorent la Défense.
+func test_the_tree_frog_taps_to_deal_1_damage_ignoring_defense() -> void:
+	var tree_frog := fixture.put_card(first, "rainette_lanceuse", BACK, 0)
+	fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, 0)
+	var enemy := fixture.put(second, MatchFixture.creature(0, 5, 3), BACK, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 1), FRONT, 0)
+	var result := game.activate(FIRST_PLAYER, tree_frog, EffectTargets.on(enemy))
+	assert_true(result.ok, result.reason)
+	assert_eq(enemy.damage, 1, "5 de Défense ignorés, en ligne arrière")
+	assert_true(tree_frog.tapped)
+
+
+func test_the_tree_frog_kills_a_1_hp_creature() -> void:
+	var tree_frog := fixture.put_card(first, "rainette_lanceuse", FRONT, 0)
+	var kestrel := fixture.put_card(second, "crecerelle_eclaireuse", FRONT, 0)
+	assert_true(game.activate(FIRST_PLAYER, tree_frog, EffectTargets.on(kestrel)).ok)
+	assert_false(second.board.contains(kestrel))
+
+
+## Elle vise « une créature », comme Serres Lacérantes : l'une des siennes aussi.
+func test_the_tree_frog_can_target_one_of_your_creatures() -> void:
+	var tree_frog := fixture.put_card(first, "rainette_lanceuse", FRONT, 0)
+	var own := fixture.put(first, MatchFixture.creature(0, 3, 3), FRONT, 1)
+	assert_true(game.activate(FIRST_PLAYER, tree_frog, EffectTargets.on(own)).ok)
+	assert_eq(own.damage, 1)
+
+
+## GDD, Engagement : la capacité « Engager : » d'une créature ne s'active qu'en phase principale.
+func test_the_tree_frog_ability_is_for_the_main_phase_only() -> void:
+	var tree_frog := fixture.put_card(first, "rainette_lanceuse", FRONT, 0)
+	var enemy := fixture.put(second, MatchFixture.creature(0, 0, 3), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	fixture.pass_all()
+	_assert_refused(
+		game.activate(FIRST_PLAYER, tree_frog, EffectTargets.on(enemy)),
+		"Une créature n'active sa capacité « Engager : » que pendant la phase principale."
 	)
 
 

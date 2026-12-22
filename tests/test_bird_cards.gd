@@ -103,10 +103,11 @@ func test_the_falcon_has_no_bonus_without_changing_line() -> void:
 # --- Grand Balbuzard Pêcheur ----------------------------------------------------------------------------
 
 
-func test_the_osprey_has_2_0_on_the_swamp_only() -> void:
+## T34 : +1/0 au lieu de +2/0.
+func test_the_osprey_has_1_0_on_the_swamp_only() -> void:
 	var swamp := MatchFixture.new(CardIds.SWAMP_TERRAIN)
 	var osprey_on_swamp := swamp.put_card(swamp.first, "balbuzard_pecheur", FRONT, 0)
-	assert_eq(swamp.game.attack_of(osprey_on_swamp), 5)
+	assert_eq(swamp.game.attack_of(osprey_on_swamp), 4)
 	var osprey := fixture.put_card(first, "balbuzard_pecheur", FRONT, 0)
 	assert_eq(game.attack_of(osprey), 3, "sans terrain Marécage")
 
@@ -260,55 +261,183 @@ func test_the_hunting_cry_gives_2_0_to_one_of_your_birds_until_the_end_of_the_tu
 	assert_eq(game.attack_of(bird), 3)
 
 
-# --- Curée ----------------------------------------------------------------------------------------
+# --- Curée (T34) ---------------------------------------------------------------------------------
 
 
-func test_the_quarry_adds_1_damage_against_already_wounded_creatures_this_turn() -> void:
+## « Jusqu'à la fin du tour, quand l'attaque de l'une de vos créatures inflige des dégâts, elle en
+## inflige 1 de plus. » Contre une créature blessée ou intacte.
+func test_the_quarry_adds_1_damage_to_each_attack_that_wounds_this_turn() -> void:
+	var quarry := fixture.to_hand(first, "curee")
+	assert_eq(quarry.data.cost, 2)
 	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 0)
 	var other_hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 1)
 	var wounded := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 0)
 	var healthy := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 1)
 	wounded.damage = 1
-	assert_true(game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee")).ok)
-	assert_eq(game.bonus_damage_to_wounded_by(hunter), 1)
+	assert_true(game.cast_spell(FIRST_PLAYER, quarry).ok)
+	assert_eq(game.bonus_attack_damage_by(hunter), 1)
 	game.end_phase(FIRST_PLAYER)
 	game.attack(FIRST_PLAYER, hunter, wounded)
 	game.attack(FIRST_PLAYER, other_hunter, healthy)
 	assert_eq(wounded.damage, 1 + (3 - 2) + 1)
-	assert_eq(healthy.damage, 3 - 2, "pas blessée avant l'attaque")
+	assert_eq(healthy.damage, (3 - 2) + 1, "intacte avant l'attaque : le bonus aussi")
 	fixture.end_turn()
-	assert_eq(game.bonus_damage_to_wounded_by(hunter), 0, "jusqu'à la fin du tour seulement")
+	assert_eq(game.bonus_attack_damage_by(hunter), 0, "jusqu'à la fin du tour seulement")
 
 
 ## GDD, Combat : une attaque inférieure ou égale à la Défense ne fait aucun dégât, Curée ou pas.
 func test_the_quarry_adds_nothing_to_an_attack_that_deals_no_damage() -> void:
 	var hunter := fixture.put(first, MatchFixture.creature(1, 0, 9, 1, BIRD), FRONT, 0)
-	var wounded := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
-	wounded.damage = 1
+	var target := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
 	game.end_phase(FIRST_PLAYER)
-	game.attack(FIRST_PLAYER, hunter, wounded)
-	assert_eq(wounded.damage, 1)
+	game.attack(FIRST_PLAYER, hunter, target)
+	assert_eq(target.damage, 0)
+
+
+## Le bonus vaut pour les attaques, pas pour les ripostes.
+func test_the_quarry_adds_nothing_to_a_riposte() -> void:
+	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 0)
+	var target := fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	assert_eq(game.extra_combat_damage(hunter, target, 1, MatchEvents.DamageKind.ATTACK), 1)
+	assert_eq(game.extra_combat_damage(hunter, target, 1, MatchEvents.DamageKind.RIPOSTE), 0)
+
+
+## Une attaque contre un artéfact profite aussi du bonus.
+func test_the_quarry_adds_1_damage_against_an_artifact() -> void:
+	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 2, BIRD), FRONT, 0)
+	fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	var artifact := fixture.put(second, MatchFixture.artifact(1, 9), BACK, 0)
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	game.end_phase(FIRST_PLAYER)
+	assert_true(game.attack(FIRST_PLAYER, hunter, artifact).ok)
+	assert_eq(artifact.damage, (3 - 1) + 1)
+
+
+## « Vos créatures » : un Oiseau invoqué après le sort en profite aussi, ce tour-ci.
+func test_the_quarry_also_helps_a_bird_summoned_after_it() -> void:
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	var late := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 0)
+	assert_eq(game.bonus_attack_damage_by(late), 1)
 
 
 func test_two_quarries_in_the_same_turn_add_up() -> void:
 	var hunter := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, BIRD), FRONT, 0)
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
-	assert_eq(game.bonus_damage_to_wounded_by(hunter), 2)
+	assert_eq(game.bonus_attack_damage_by(hunter), 2)
 
 
 ## Décision de Gabriel : Curée est un sort de race Oiseau, son bonus ne profite qu'aux Oiseaux.
 func test_the_quarry_only_helps_the_birds() -> void:
 	var ally := fixture.put(first, MatchFixture.creature(3, 0, 9, 1, "Batracien"), FRONT, 0)
-	var wounded := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 0)
-	wounded.damage = 1
+	var target := fixture.put(second, MatchFixture.creature(0, 2, 9), FRONT, 0)
 	assert_eq(fixture.card("curee").race, BIRD)
 	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
-	assert_eq(game.bonus_damage_to_wounded_by(ally), 0)
+	assert_eq(game.bonus_attack_damage_by(ally), 0)
 	game.end_phase(FIRST_PLAYER)
-	game.attack(FIRST_PLAYER, ally, wounded)
-	assert_eq(wounded.damage, 1 + (3 - 2), "pas de bonus pour un Batracien")
+	game.attack(FIRST_PLAYER, ally, target)
+	assert_eq(target.damage, 3 - 2, "pas de bonus pour un Batracien")
+
+
+# --- Buse Chasseresse (T34) -----------------------------------------------------------------------
+
+
+## « Cette créature inflige 1 dégât de plus aux créatures déjà blessées. »
+func test_the_buzzard_deals_1_more_damage_to_an_already_wounded_creature() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var wounded := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	wounded.damage = 1
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, buzzard, wounded)
+	assert_eq(wounded.damage, 1 + (3 - 1) + 1)
+
+
+func test_the_buzzard_adds_nothing_against_an_intact_creature() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var healthy := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, buzzard, healthy)
+	assert_eq(healthy.damage, 3 - 1)
+
+
+func test_the_buzzard_adds_nothing_to_a_blow_that_deals_no_damage() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var wounded := fixture.put(second, MatchFixture.creature(0, 3, 9), FRONT, 0)
+	wounded.damage = 1
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, buzzard, wounded)
+	assert_eq(wounded.damage, 1)
+
+
+func test_the_buzzard_bonus_adds_up_with_the_quarry() -> void:
+	var buzzard := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	var wounded := fixture.put(second, MatchFixture.creature(0, 1, 9), FRONT, 0)
+	wounded.damage = 1
+	game.cast_spell(FIRST_PLAYER, fixture.to_hand(first, "curee"))
+	game.end_phase(FIRST_PLAYER)
+	game.attack(FIRST_PLAYER, buzzard, wounded)
+	assert_eq(wounded.damage, 1 + (3 - 1) + 1 + 1)
+
+
+# --- Crécerelle Éclaireuse (T34) ------------------------------------------------------------------
+
+
+## « Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour. »
+func test_the_kestrel_taps_to_give_minus_1_defense_to_an_enemy_creature_this_turn() -> void:
+	var kestrel := fixture.put_card(first, "crecerelle_eclaireuse", FRONT, 0)
+	var enemy := fixture.put(second, MatchFixture.creature(0, 4, 9), FRONT, 0)
+	var result := game.activate(FIRST_PLAYER, kestrel, EffectTargets.on(enemy))
+	assert_true(result.ok, result.reason)
+	assert_true(kestrel.tapped, "elle s'engage : elle n'attaquera pas ce tour")
+	assert_eq(game.defense_of(enemy), 3)
+	fixture.end_turn()
+	assert_eq(game.defense_of(enemy), 4, "jusqu'à la fin du tour")
+
+
+func test_the_kestrel_only_targets_an_enemy_creature() -> void:
+	var kestrel := fixture.put_card(first, "crecerelle_eclaireuse", FRONT, 0)
+	var own := fixture.put(first, MatchFixture.creature(0, 4, 9), FRONT, 1)
+	assert_false(game.activate(FIRST_PLAYER, kestrel, EffectTargets.on(own)).ok)
+	assert_eq(game.defense_of(own), 4)
+
+
+## Trois Crécerelles retirent 3 de Défense à la même créature : les malus se cumulent.
+func test_kestrel_maluses_add_up() -> void:
+	var enemy := fixture.put(second, MatchFixture.creature(0, 4, 9), FRONT, 0)
+	for slot: int in 3:
+		var kestrel := fixture.put_card(first, "crecerelle_eclaireuse", FRONT, slot)
+		assert_true(game.activate(FIRST_PLAYER, kestrel, EffectTargets.on(enemy)).ok)
+	assert_eq(game.defense_of(enemy), 1)
+
+
+func test_the_kestrel_ability_is_for_the_main_phase_only() -> void:
+	var kestrel := fixture.put_card(first, "crecerelle_eclaireuse", FRONT, 0)
+	var enemy := fixture.put(second, MatchFixture.creature(0, 4, 9), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	fixture.pass_all()
+	_assert_refused(
+		game.activate(FIRST_PLAYER, kestrel, EffectTargets.on(enemy)),
+		"Une créature n'active sa capacité « Engager : » que pendant la phase principale."
+	)
+
+
+# --- Hibou Grand-Duc (T34) ------------------------------------------------------------------------
+
+
+## Trait Contre-attaque : le Hibou qui survit riposte.
+func test_the_eagle_owl_has_counter_attack() -> void:
+	var owl := fixture.put_card(first, "hibou_grand_duc", FRONT, 0)
+	assert_true(game.has_trait(owl, CardIds.COUNTER_ATTACK_TRAIT))
+	var frog := fixture.put(second, MatchFixture.creature(3, 0, 9), FRONT, 0)
+	fixture.end_turn()
+	game.end_phase(SECOND_PLAYER)
+	fixture.pass_all()
+	assert_true(game.attack(SECOND_PLAYER, frog, owl).ok)
+	fixture.pass_all()
+	assert_eq(owl.damage, 3 - 2)
+	assert_eq(frog.damage, 4 - 0, "la riposte : 4 − 0")
 
 
 # --- Outils ---------------------------------------------------------------------------------------

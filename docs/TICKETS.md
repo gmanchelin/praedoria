@@ -941,7 +941,7 @@ pour les Oiseaux une fois en jeu. Il veut des cartes plus marquantes, même à f
 
 **Critères d'acceptation**
 - [x] La proposition, avec les taux de victoire mesurés (1 000 parties avec et sans terrain).
-- [ ] L'IA joue les cartes changées (mesuré dans la simulation).
+- [x] L'IA joue les cartes changées (mesuré dans la simulation).
 - [ ] Validation par Gabriel avant tout merge.
 
 ---

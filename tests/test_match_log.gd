@@ -57,6 +57,7 @@ func test_a_destruction_tells_its_cause() -> void:
 		"Prédateurs lance Serres Lacérantes sur Grenouille Sentinelle (front 1).",
 		"Grenouille Sentinelle (front 1) perd 2 PV (effet).",
 		"Destruction de Grenouille Sentinelle (Grand-Étang) par un effet.",
+		"Grand-Étang pioche une carte.",
 		"Serres Lacérantes se résout.",
 	])
 

@@ -75,7 +75,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 		MatchAction.Kind.CHANGE_LINE:
 			return _line_change_score(view, action.card, action.place.line)
 		MatchAction.Kind.SUMMON_TERRAIN_TOKEN:
-			return AiEffects.token_value(view.me.board.free_slot_count() - 1, action.place.line)
+			return _terrain_token_score(view, action.place.line)
 		MatchAction.Kind.DISCARD_FOR_HAND_LIMIT, MatchAction.Kind.DISCARD_FOR_EFFECT:
 			return -float(action.card.data.cost)
 		MatchAction.Kind.PUT_BACK_ON_DECK:
@@ -129,6 +129,15 @@ static func _ability_score(view: AiView, action: MatchAction) -> float:
 	if source.data.is_creature():
 		value -= view.best_attack_score(source, view.me.board.line_of(source))
 	return value
+
+
+## Le Têtard du terrain (T34) : seule l'IA qui veut Contenir l'invasion le prend. Pour l'envahisseur,
+## c'est une créature inutile (GDD, Terrain) : elle encombre sa ligne arrière, où ses créatures de
+## portée 2 ne peuvent plus s'invoquer, et ses parties ne finissent plus.
+static func _terrain_token_score(view: AiView, line: Board.Line) -> float:
+	if not view.avoids_wounds():
+		return -AiWeights.TADPOLE_VALUE
+	return AiEffects.token_value(view.me.board.free_slot_count() - 1, line)
 
 
 ## Avec Vol, changer de ligne puis attaquer : ce que gagne la meilleure attaque (Piqué compris). Sans

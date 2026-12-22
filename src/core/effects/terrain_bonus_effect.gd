@@ -1,6 +1,6 @@
 class_name TerrainBonusEffect
 extends CardEffect
-## Sur ce terrain, la créature a un bonus (Grand Balbuzard Pêcheur : sur le terrain Marécage, +2/0).
+## Sur ce terrain, la créature a un bonus (Grand Balbuzard Pêcheur : sur le terrain Marécage, +1/0).
 
 var terrain_id: String
 var attack: int
