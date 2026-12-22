@@ -30,6 +30,11 @@ TWIN_TOLERANCE = 2                     # écart maximal par canal entre deux cou
 DISTINCT_LIMIT = 5.0                   # écart perçu accepté pour garder deux couleurs d'origine distinctes
 FRAME_DEPTH = 8                        # épaisseur maximale d'un cadre, depuis le bord de l'image
 OUTLINE_LIGHTNESS = 0.32               # clarté OKLab sous laquelle un pixel compte comme contour (T36)
+# Des couleurs ajoutées à la palette pour une seule image : une reprise ne les reçoit que si elle les
+# demande (`Source(..., reserved=...)`). Sans cela, elles deviendraient les plus proches de tons d'images
+# déjà livrées, qui changeraient en silence (les trois blancs menthe des œufs de la Grappe prenaient les
+# reflets de l'eau, des peaux et des plumes de 30 images).
+RESERVED: frozenset[str] = frozenset({"Œuf 1", "Œuf 2", "Œuf 3"})
 
 RGB = tuple[int, int, int]
 Box = tuple[int, int, int, int]        # x, y, largeur, hauteur
@@ -70,9 +75,11 @@ def nearest(rgb: RGB, names: list[str] | None = None) -> str:
 class Source:
     """Une image générée, sans son cadre, ses couleurs jumelles fondues, ramenée à la palette."""
 
-    def __init__(self, file_name: str, content: Box, frame: RGB | None = None) -> None:
+    def __init__(self, file_name: str, content: Box, frame: RGB | None = None,
+                 reserved: tuple[str, ...] = ()) -> None:
         """`content` : la zone utile de l'image, x, y, largeur, hauteur. `frame` : la couleur de son
-        cadre, si le cadre mord par endroits sur la zone utile."""
+        cadre, si le cadre mord par endroits sur la zone utile. `reserved` : les couleurs de `RESERVED`
+        que cette image peut recevoir."""
         image = Image.open(SOURCES / file_name).convert("RGB")
         x0, y0, w, h = content
         self.w, self.h = w, h
@@ -82,7 +89,7 @@ class Source:
             _erase_frame(full, frame)
         raw = [[full[y0 + y][x0 + x] for x in range(w)] for y in range(h)]
         self.rgb = self._merge_twins(raw)
-        self.names = self._assign(self.colors())
+        self.names = self._assign(self.colors(), [n for n in PAL.rgb if n not in RESERVED or n in reserved])
 
     def colors(self) -> Counter[RGB]:
         return Counter(c for row in self.rgb for c in row)
@@ -102,16 +109,17 @@ class Source:
         return [[twin_of[c] for c in row] for row in raw]
 
     @staticmethod
-    def _assign(counts: Counter[RGB]) -> dict[RGB, str]:
-        """Chaque couleur d'origine reçoit la plus proche de la palette. Deux couleurs d'origine ne
-        partagent une couleur de palette que si aucune autre n'est assez proche (`DISTINCT_LIMIT`) :
-        sinon deux tons d'un dégradé se fondraient. Les plus fréquentes choisissent d'abord."""
+    def _assign(counts: Counter[RGB], candidates: list[str]) -> dict[RGB, str]:
+        """Chaque couleur d'origine reçoit la plus proche de la palette (parmi `candidates`). Deux
+        couleurs d'origine ne partagent une couleur de palette que si aucune autre n'est assez proche
+        (`DISTINCT_LIMIT`) : sinon deux tons d'un dégradé se fondraient. Les plus fréquentes choisissent
+        d'abord."""
         names: dict[RGB, str] = {}
         taken: set[str] = set()
         for color, _ in counts.most_common():
-            best = nearest(color)
+            best = nearest(color, candidates)
             if best in taken:
-                free = [n for n in PAL.rgb if n not in taken]
+                free = [n for n in candidates if n not in taken]
                 alternative = nearest(color, free)
                 if distance(color, PAL[alternative]) <= DISTINCT_LIMIT:
                     best = alternative

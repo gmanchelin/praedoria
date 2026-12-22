@@ -208,6 +208,17 @@ des Oiseaux (le soleil du Milan, les capes et les écharpes) au rouge saumoné.
 | Rouge vif (1) | Rouge saturé des tissus des Oiseaux (capes, écharpes, soleil du Milan), des yeux de la Rainette |
 | Orbe (1) | Violet de l'orbe de l'Oracle |
 
+**Ajoutés pour la Grappe d'Œufs du Grand-Étang (Perchance, 22 décembre 2026)** : les trois tons clairs
+des œufs blanc menthe. Ils ne s'écartaient que de 3,2 à 3,4 de la palette, mais tous du même côté :
+l'ombre tombait sur le cyan de la Portée, le blanc sur un blanc bleuté, et la grappe virait au bleu glacé.
+Ces couleurs sont **réservées à cette image** (`RESERVED` dans `tools/art/reprise.py`) : une autre
+reprise ne les reçoit que si elle les demande. Sans cela, des tons de 30 images déjà livrées y
+tombaient et ces images changeaient.
+
+| Groupe | Usage |
+|---|---|
+| Œuf (3) | Les œufs blanc menthe de la Grappe d'Œufs, de l'ombre au blanc |
+
 Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
 bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
 utilisent la seconde couleur de chaque paire) ou les garder. C'est à Gabriel de décider.
@@ -416,6 +427,10 @@ les deux cartes.
   direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et étaient en dessous de la qualité
   voulue : depuis T37, toutes sont remplacées par les images de Perchance (les sorts et les artéfacts
   le sont par ceux que Claude a dessinés en T33).
+- **Les sorts et les artéfacts** sont dessinés par le calcul (T33), sauf la Grappe d'Œufs du
+  Grand-Étang : depuis le 22 décembre 2026, son image vient de Perchance, générée par Gabriel. La
+  grappe remplit tout le carré de l'image : l'illustration se cadre dans un échantillonnage à 112×112
+  (et non 128), pour que la relique tienne en entier dans 112×96.
 - **Les personnages viennent d'un générateur** (décidé par Gabriel, T27) : dessiner un personnage par
   le calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
   l'image à partir d'un prompt (pixel art, la pose, la tenue, le fond) ; Claude la reprend (section 10)

@@ -39,7 +39,6 @@
 |---|---|---|---|
 | `gabarits/*` (gabarits et planches annotées) | Gabriel Manchelin | `gabarits/make_gabarits.py` | propriété du projet |
 | `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png`, `portraits/general_batracien_illustration.png` (Torita, Shogun Kaeru, T27, 21 décembre 2026) | généré par PixelLab (IA) sur le prompt de Gabriel Manchelin, repris par Claude (IA, Anthropic) | `docs/art/sources/torita_pixellab.png` (la variante choisie, en haut à droite de `torita_pixellab_variantes.png`), repris par `tools/art/portraits/general_batracien.py` | propriété du projet (voir ci-dessous) |
-| `cartes/grappe_d_oeufs_du_grand_etang.png`, `cartes/grappe_d_oeufs_du_grand_etang_vignette.png` (Grappe d'Œufs du Grand-Étang, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/grappe_d_oeufs_du_grand_etang.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 | `cartes/palissade_de_roseaux.png`, `cartes/palissade_de_roseaux_vignette.png` (Palissade de Roseaux, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/palissade_de_roseaux.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 | `cartes/brume_du_marais.png`, `cartes/brume_du_marais_vignette.png` (Brume du Marais, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/brume_du_marais.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 | `cartes/repli_dans_le_grand_etang.png`, `cartes/repli_dans_le_grand_etang_vignette.png` (Repli dans le Grand-Étang, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/repli_dans_le_grand_etang.py` (briques : `tools/art/estampe.py`) | propriété du projet |
@@ -106,6 +105,34 @@ section 10). Elles remplacent les images dessinées par Claude la nuit du 20 dé
 Faucon Pèlerin, Crécerelle Éclaireuse, Litoria, Eprex, Bubos), la Grenouille Sentinelle de PixelLab
 (T36, dont l'original reste dans `docs/art/sources/`) et le portrait de test de l'Oracle dessiné par
 Gabriel (`praedoria-art/`, retiré).
+
+## Grappe d'Œufs du Grand-Étang, venue de Perchance
+
+| Image | Auteur | Source | Licence |
+|---|---|---|---|
+| `cartes/grappe_d_oeufs_du_grand_etang.png`, `cartes/grappe_d_oeufs_du_grand_etang_vignette.png` (Grappe d'Œufs du Grand-Étang, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt (ci-dessous), repris par Claude (IA, Anthropic) | `docs/art/sources/grappe_d_oeufs_du_grand_etang_perchance.jfif`, pixelisé en `grappe_d_oeufs_du_grand_etang_natif.png` (112×112) et `grappe_d_oeufs_du_grand_etang_vignette_natif.png` (52×52, pour la vignette), repris par `tools/art/cartes/grappe_d_oeufs_du_grand_etang.py` | à vérifier (voir la section de T37) |
+
+Gabriel a généré cette image le 22 décembre 2026 sur [Perchance](https://perchance.org/ai-pixel-art-generator),
+format carré 768×768 (JFIF). Elle remplace la grappe dessinée par Claude en T33. Son prompt :
+
+> Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a
+> small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36
+> icon cropped from the center; strong value contrast between the subject and the background. greenish
+> underwater background. A big cluster of around twenty perfectly round shaped white translucent frog
+> eggs with all the same extra tiny size, each with a single small dark dot at its heart, gathered and
+> wrapped together in a sacred shimenawa rope of braided straw wraps around the cluster like a relic.
+
+Son « anti description » (le champ des exclusions de Perchance) :
+
+> No characters,no gradients, no text, no anti-aliasing,no animal, no species, no other shape than
+> perfectly round (360° circle) eggs, not more or less than 1 dark dot on each egg
+
+Claude l'a ramenée à de vrais pixels (`tools/art/pixelise.py --largeur 112 --couleurs 48`, et
+`--largeur 52 --couleurs 32` pour la vignette), puis reprise : couleurs ramenées à la palette (3 couleurs
+ajoutées, les blancs menthe des œufs, réservées à cette image : `docs/ART.md` section 3), recadrages sans
+réduction. L'original est gardé tel quel dans `docs/art/sources/`. Comme pour T37, **les conditions
+d'usage commercial de Perchance sont à vérifier** avant toute sortie, et l'image est à déclarer comme
+contenu généré par IA (Steam, `docs/ART.md` section 10).
 
 ## Icônes de lancement Android
 
