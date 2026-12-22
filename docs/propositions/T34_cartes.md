@@ -23,7 +23,9 @@ document). Sur 1 000 parties, un taux se lit à ± 3 points près ; sur 3 000, �
   aujourd'hui), sur le Marécage **73,4 %** (72,0 % aujourd'hui), aucun match nul. Le code de la branche
   redonne exactement ces chiffres (graines 1 à 3 000, section « Mesures »). La relecture a rejoué
   2 000 parties de chaque sorte sur d'autres graines : 48,0 % et 73,7 %, avec **1 match nul** sur le
-  Marécage (section « Relecture »).
+  Marécage (section « Relecture »). Ce nul est corrigé dans l'IA, sans toucher une carte : 11 000
+  parties sans nul, **48,9 %** sans terrain et **71,1 %** sur le Marécage (section « Le match nul de la
+  graine 5291 »).
 - **Éclosion et Curée se jouent** : Curée passe de 4 % à 61 % des exemplaires piochés sans terrain, de
   23 % à 77 % sur le Marécage ; Éclosion de 3 % à 24 % sans terrain, mais de 0 % à 5 % seulement sur le
   Marécage (l'IA la défausse : section 1). Face au Hoplite et à la
@@ -462,7 +464,7 @@ et deux Nids de Guet derrière) ; à chaque tour, leur Aigle Royal, aidé d'Epre
 blesse un Hoplite de la ligne arrière, ce qui brise la Paix ; à chaque tour, deux Guérisseuses le
 soignent. Personne ne meurt, et aucun des deux plateaux pleins ne peut recevoir de renfort. C'est une
 limite des deux IA, pas une erreur du moteur : un joueur ne reste pas 200 tours dans cette boucle.
-Pour la rejouer : `--parties=1 --graine=5291`.
+Pour la rejouer : `--parties=1 --graine=5291`. Corrigé depuis : voir la section suivante.
 
 Les cartes jouées, sur ces deux graines : Curée 60,7 % et 63,3 % sans terrain, 77,8 % et 79,0 % sur le
 Marécage ; Éclosion 22,5 % et 22,8 % sans terrain, 3,6 % et 4,9 % sur le Marécage ; la Crécerelle
@@ -478,6 +480,106 @@ Ce que la relecture a corrigé :
   de Chasse, « +1/0 » de l'Autel et du Balbuzard), et non « +1/+0 ».
 - **Buse Chasseresse** : deux tests de plus (rien contre un artéfact abîmé ; son bonus vaut aussi pour
   une riposte).
+
+## Le match nul de la graine 5291
+
+Nuit du 22 décembre 2026. La relecture demandait « aucun nul » : il est corrigé dans l'IA, sans changer
+une carte, un chiffre du paquet ni une règle du GDD.
+
+### Ce qui se passe
+
+Du tour 31 au tour 200, les deux plateaux sont pleins. Les Batraciens ont deux Guérisseuses et un
+Hoplite devant, un Hoplite et deux Axolotls Régénérants derrière ; les Oiseaux, trois Oiseaux devant,
+l'Autel et deux Nids de Guet derrière. À chaque tour, l'Aigle Royal (portée 2, en ligne de front), aidé
+de l'Autel, d'Eprex et de Bubos, ôte 3 PV au Hoplite de la ligne arrière ; les Guérisseuses les lui
+rendent. Le Hoplite de front tue un tour sur deux l'Oiseau posé à côté de l'Aigle ; les Oiseaux en
+invoquent un autre. Les Oiseaux restent à 2 compteurs Conquête sur 8, la Paix est brisée à chaque tour.
+
+**Les Oiseaux jouent juste.** Leur attaque n'est pas inutile : c'est elle qui brise la Paix, et sans
+elle les Batraciens gagneraient en trois tours. Le Hoplite les oblige à le viser ; pour tuer un Hoplite
+à 6 PV que deux Guérisseuses soignent, il leur faudrait Cri de Chasse et Curée dans la même main.
+
+**Le moteur applique le GDD.** Portées, priorité du Hoplite, soins, Paix et Conquête : le journal de la
+partie suit les règles, rien à corriger de ce côté.
+
+**Les Batraciens sont bloqués par leur propre plateau.** Ils ne gagnent que par un tour sans blessure :
+il faudrait abattre l'Aigle et le Hibou, ou les engager (Troubadour, Brume du Marais). Mais sur six
+créatures, une seule attaque. Les Guérisseuses s'engagent pour soigner, et trois créatures de portée 1
+sont en ligne arrière (le Hoplite, les deux Axolotls), d'où une portée 1 n'atteint aucune ligne (GDD,
+Portée et lignes). Leur plateau est plein depuis le tour 14 : l'IA a invoqué un Axolotl sur le dernier
+emplacement libre de la ligne arrière, puis un second à la place d'un Têtard. Pendant les 170 tours
+suivants, plus rien ne s'invoque : elle défausse ses Rainettes et ses Troubadours (qui engageraient
+l'Aigle et le Hibou), et garde en main deux Archers Dendrobates et la Salamandre Ancestrale.
+
+### La cause
+
+L'IA invoque toute créature qu'elle peut payer, là où il reste de la place : une invocation vaut 10
+plus le coût de la carte, que la créature puisse attaquer d'où elle arrive ou non. Une créature de
+portée 1 posée en ligne arrière n'attaque jamais tant que la ligne de front reste occupée ; si elle
+prend la dernière place, le plateau est plein et la main ne sert plus à rien tant que rien ne meurt.
+Le Têtard du terrain avait déjà cette garde (`AiWeights.FREE_SLOTS_KEPT`) : pas les créatures.
+
+### Le correctif
+
+`AiPlayer._fills_board_idle` : **une créature de portée 1 ne prend pas en ligne arrière le dernier
+emplacement libre du plateau.** Elle reste en main jusqu'à ce qu'une place se libère devant ; la
+dernière place va à une créature qui attaque de derrière (Rainette, Archer, Troubadour…) ou à un
+artéfact. Un Têtard détruit pour payer l'invocation (l'Axolotl depuis la défausse) libère son
+emplacement : il compte. La règle vaut pour les deux IA.
+
+Rejouée, la graine 5291 se termine au tour 25 : au tour 14, la place libre reçoit deux Troubadours,
+qui engagent les deux Hiboux, et les Batraciens gagnent par la Paix.
+
+Tests (`tests/test_ai_player.gd`) : la graine 5291 du POC a un vainqueur ; sur le plateau de la graine
+(deux Guérisseuses et un Hoplite devant, un Hoplite derrière), l'Axolotl ne prend pas la dernière
+place, il en prend une quand il en reste deux, la Rainette prend la dernière à sa place, et l'Axolotl
+qui remplace un Têtard laisse la place libre.
+
+### Ce que j'ai mesuré et écarté
+
+1 000 parties par case : graines 1 à 1 000 sans terrain ; graines 1 à 1 000, puis 5 001 à 6 000, sur
+le Marécage. Avant le correctif : 49,9 % ; 73,7 % et 73,2 % avec le nul.
+
+| Règle d'invocation essayée | Sans terrain | Marécage | Graine 5291 |
+| --- | --- | --- | --- |
+| Jamais de créature de portée 1 en ligne arrière | 54,5 % | 71,8 % et 70,2 % | gagnée |
+| La même, sauf le Hoplite (il protège la ligne arrière) | 55,1 % | 78,7 % et 80,7 % | gagnée |
+| La même, sauf les créatures qui servent de derrière (Hoplite, capacité « Engager : », aura) | 54,6 % | 81,8 % et 82,5 % | gagnée |
+| Celle-ci, pour les seuls Batraciens | 54,7 % | 81,7 % et 83,3 % | gagnée |
+| Celle-ci, pour les seuls Oiseaux | 50,3 % | 74,3 % et 72,9 %, 1 nul | **nulle** |
+| Pas en ligne arrière s'il resterait moins de 2 places libres (la garde du Têtard), mêmes exceptions | 53,6 % | 80,7 % et 81,7 % | gagnée |
+| La même, sans exception | 51,3 % | 76,8 % et 74,6 % | gagnée |
+| **Retenue : pas sur la dernière place libre** | **50,2 %** | **70,3 % et 71,9 %** | gagnée |
+
+Interdire la ligne arrière aux créatures de portée 1 change la façon de jouer des Batraciens : ils
+gardent leurs places pour leurs tireurs. Sans terrain, ils y gagnent 4 à 5 points quelles que soient
+les exceptions ; sur le Marécage, de −3 à +10 points selon elles. C'est peut-être un meilleur jeu,
+mais il déplace l'équilibre de T34, qu'il faudrait reprendre carte par carte. La règle retenue est la
+plus petite : elle ne joue que sur la dernière place, et c'est la seule qui garde les deux cibles.
+
+### Mesures
+
+Le code de la branche, avec `--statistiques`.
+
+| 1 000 parties | Sans terrain | Marécage |
+| --- | --- | --- |
+| Graines 1 à 1 000 | 50,2 %, 18,0 tours | 70,3 %, 23,8 tours |
+| Graines 1 001 à 2 000 | 48,2 %, 18,2 tours | 69,7 %, 24,0 tours |
+| Graines 2 001 à 3 000 | 50,1 %, 18,1 tours | 71,3 %, 23,9 tours |
+| Graines 3 001 à 4 000 | 48,6 %, 17,9 tours | 71,9 %, 24,0 tours |
+| Graines 4 001 à 5 000 | 47,5 %, 18,1 tours | 71,3 %, 23,4 tours |
+| Graines 5 001 à 6 000 (celles du nul) | | 71,9 %, 23,6 tours |
+| **Total** | **48,9 %, 5 000 parties** | **71,1 %, 6 000 parties** |
+
+**Aucun match nul, aucune partie en erreur**, sur 11 000 parties. Les deux cibles tiennent : sans
+terrain ≈ 50 % (48,9 %), Marécage entre 70 et 75 % (71,1 % ; 73,4 % avant le correctif : les
+Batraciens y perdent 2 points, ils restaient dans le haut de la cible).
+
+Les cartes jouées ne bougent pas : Curée 60,0 % des exemplaires piochés sans terrain (60,6 % avant),
+77,3 % sur le Marécage (76,5 %) ; Éclosion 23,9 % sans terrain (24,3 %), 5,8 % sur le Marécage
+(5,2 %).
+
+Tests : 68 scripts, 1 058 tests, tous passent.
 
 ## Le prototype
 

@@ -33,6 +33,9 @@ const SUMMON_BASE: float = 10.0
 const CREATURE_SUMMON_BONUS: float = 1.0
 ## Placer la créature sur la ligne d'où elle attaque (portée 1 devant, portée 2 derrière).
 const PREFERRED_LINE_BONUS: float = 0.5
+## Une créature de portée 1 qui prendrait en ligne arrière, d'où elle n'attaque pas, le dernier
+## emplacement libre du plateau (voir AiPlayer._fills_board_idle) : elle reste en main.
+const IDLE_LAST_SLOT: float = -1.0
 ## Les ressources d'un sort pèsent un peu : il ne se lance que s'il rapporte plus.
 const SPELL_COST_WEIGHT: float = 0.3
 ## Un jeton Têtard : un corps de plus, et de quoi payer Batramorphose.

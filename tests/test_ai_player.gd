@@ -12,6 +12,8 @@ const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
 ## Des parties entières du POC, IA contre IA.
 const MATCH_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
+## T34 : la seule partie nulle de la relecture, sur le Marécage.
+const DRAWN_SEED: int = 5291
 const PEACE_THRESHOLD: int = 3
 const CONQUEST_THRESHOLD: int = 7
 const PEACE_FROM_OPPONENT_TURN: int = 2
@@ -39,6 +41,15 @@ func test_ai_against_ai_matches_of_the_poc_end_without_any_illegal_action() -> v
 		poc.start()
 		assert_eq(MatchSimulation.play_to_the_end(poc), "", "graine %d" % seed_value)
 		assert_true(poc.state.is_over(), "graine %d : la partie se termine" % seed_value)
+
+
+## T34 : la graine 5291 du Marécage finissait en match nul, à la limite de 200 tours. Les Batraciens
+## avaient rempli leur plateau de créatures de portée 1 en ligne arrière, d'où elles n'attaquent pas.
+func test_the_poc_match_of_seed_5291_has_a_winner() -> void:
+	var poc: Match = MatchFactory.new().create_poc(DRAWN_SEED)
+	poc.start()
+	assert_eq(MatchSimulation.play_to_the_end(poc), "")
+	assert_eq(poc.state.outcome, MatchState.Outcome.VICTORY)
 
 
 func test_the_ai_only_chooses_among_the_actions_the_engine_offers() -> void:
@@ -103,6 +114,50 @@ func test_the_ai_summons_a_ranged_creature_on_the_back_line() -> void:
 	var chosen: MatchAction = birds_ai.choose_action(game)
 	assert_eq(chosen.card.data.id, "hibou_grand_duc")
 	assert_eq(chosen.place.line, BACK, "portée 2 : en ligne arrière")
+
+
+## T34, la graine 5291 : une créature de portée 1 n'attaque jamais depuis la ligne arrière. L'IA ne lui
+## donne pas le dernier emplacement libre du plateau, qui resterait plein tant que rien ne meurt.
+func test_a_melee_creature_does_not_take_the_last_free_slot_on_the_back_line() -> void:
+	_frogs_wall(1)
+	fixture.to_hand(first, "axolotl_regenerant")
+	first.resources = 4
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE, "l'Axolotl reste en main")
+
+
+func test_a_melee_creature_still_waits_on_the_back_line_while_the_board_has_room() -> void:
+	_frogs_wall(2)
+	fixture.to_hand(first, "axolotl_regenerant")
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.place.line, BACK)
+
+
+## La Rainette coûte moins que l'Axolotl, mais elle attaquera depuis la ligne arrière : la dernière
+## place est pour elle.
+func test_a_ranged_creature_takes_the_last_free_slot_it_attacks_from() -> void:
+	_frogs_wall(1)
+	fixture.to_hand(first, "axolotl_regenerant")
+	fixture.to_hand(first, "rainette_lanceuse")
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON)
+	assert_eq(chosen.card.data.id, "rainette_lanceuse", "portée 2 : elle tirera depuis la ligne arrière")
+
+
+## Détruire un Têtard pour invoquer l'Axolotl depuis la défausse libère l'emplacement qu'il prend.
+func test_a_melee_creature_summoned_over_a_tadpole_does_not_fill_the_board() -> void:
+	_frogs_wall(2)
+	fixture.tadpole(first, BACK, 1)
+	var axolotl := fixture.to_hand(first, "axolotl_regenerant")
+	first.hand.erase(axolotl)
+	first.discard.append(axolotl)
+	first.resources = 4
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.SUMMON_FROM_DISCARD)
+	assert_true(chosen.perform(game).ok)
+	assert_eq(first.board.free_slot_count(), 1, "un emplacement reste libre après l'invocation")
 
 
 func test_the_ai_ends_its_main_phase_when_nothing_is_worth_playing() -> void:
@@ -509,6 +564,17 @@ func test_the_tree_frog_attacks_rather_than_taps_when_its_attack_kills_as_well()
 
 
 # --- Outils ---------------------------------------------------------------------------------------
+
+
+## Le plateau de la graine 5291 (T34), au premier joueur : deux Guérisseuses et un Hoplite devant, un
+## Hoplite derrière, puis des Salamandres Gardien jusqu'à ne laisser que `free_back_slots` emplacements
+## libres en ligne arrière.
+func _frogs_wall(free_back_slots: int) -> void:
+	fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 0)
+	fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 1)
+	fixture.put_card(first, "crapaud_buffle", FRONT, 2)
+	for slot: int in RulesConfig.SLOTS_PER_LINE - free_back_slots:
+		fixture.put_card(first, "crapaud_buffle" if slot == 0 else "salamandre_gardienne", BACK, slot)
 
 
 ## `started` : le match commence (les oiseaux en phase principale) et les mains sont vidées.
