@@ -90,8 +90,8 @@ outils de `px.py` et `kit.py` restent valables pour un détail ou une retouche.
 ## Les sorts et les artéfacts (T33)
 
 Des objets et des scènes, pas des personnages : Claude les dessine par script, dans le style du décor du
-Marécage (`interface/decor_marecage.py`) que Gabriel aime. Les cinq des Batraciens : `cartes/grappe_d_oeufs_du_grand_etang.py`,
-`palissade_de_roseaux.py`, `brume_du_marais.py`, `repli_dans_le_grand_etang.py`, `eclosion.py`.
+Marécage (`interface/decor_marecage.py`) que Gabriel aime. Les quatre des Batraciens : `cartes/palissade_de_roseaux.py`,
+`brume_du_marais.py`, `repli_dans_le_grand_etang.py`, `eclosion.py` (la Grappe d'Œufs vient depuis de Perchance).
 
 - **Une idée par carte, lisible d'un coup d'œil, qui dit l'effet** : la Palissade a tenu (des griffures de
   serres, une plume prise entre les pieux) ; la Brume ligote un rapace dans ses rubans ; le Repli, c'est
