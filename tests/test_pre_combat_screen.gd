@@ -39,6 +39,13 @@ func test_the_oracle_predicts_the_opponent_objective() -> void:
 	assert_eq(pre_combat.portrait().get_size(), Vector2(64, 64))
 
 
+## Le portrait de l'Oracle est celui de data/images/portraits/crapaud_oracle.png (T37), pas une image
+## provisoire.
+func test_the_oracle_shows_his_portrait_from_the_portraits_folder() -> void:
+	assert_false(ImageLibrary.is_placeholder(pre_combat.portrait()), "le portrait de l'Oracle existe")
+	assert_same(pre_combat.portrait(), ImageLibrary.portrait("crapaud_oracle", ImageLibrary.BATRACHIANS))
+
+
 func test_the_player_reads_his_victory_condition_in_plain_words() -> void:
 	assert_eq(pre_combat.objective_heading(), "Votre condition de victoire : Contenir l'invasion")
 	assert_eq(pre_combat.objective_text(), factory.scenario.sides[BATRACHIANS].objective_description())

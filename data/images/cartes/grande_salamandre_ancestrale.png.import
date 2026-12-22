@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df1xyqiqp7dl0"
-path="res://.godot/imported/portrait_crapaud_oracle.png-8cfa9d5822c4d84c5e0ab7f231d3080a.ctex"
+uid="uid://dewxevn3lkv16"
+path="res://.godot/imported/grande_salamandre_ancestrale.png-0bf8449a19d429d92b1ba5febca52e25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://data/images/praedoria-art/portrait_crapaud_oracle.png"
-dest_files=["res://.godot/imported/portrait_crapaud_oracle.png-8cfa9d5822c4d84c5e0ab7f231d3080a.ctex"]
+source_file="res://data/images/cartes/grande_salamandre_ancestrale.png"
+dest_files=["res://.godot/imported/grande_salamandre_ancestrale.png-0bf8449a19d429d92b1ba5febca52e25.ctex"]
 
 [params]
 

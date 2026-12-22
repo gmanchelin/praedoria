@@ -181,3 +181,17 @@ Columns: 11
 236 174 143	Laque rouge 4
 # Groupe : Batraciens : peau vert tendre (T36, Sentinelle)
 138 177 114	Vert tendre
+# Groupe : Batraciens : peau rose de l'axolotl (T37)
+240 136 151	Axolotl 1
+252 157 161	Axolotl 2
+# Groupe : Batraciens : bleu vif de la dendrobate (T37)
+ 32 196 242	Cobalt
+# Groupe : Batraciens : violet des tatouages toxiques (T37)
+105  20 129	Toxique 1
+157  25 177	Toxique 2
+# Groupe : Batraciens : turquoise du Têtard (T37)
+ 40 200 163	Turquoise
+# Groupe : Oiseaux : rouge vif des étoffes (T37)
+246  48  60	Rouge vif
+# Groupe : Orbe de l'Oracle (T37)
+151 140 248	Orbe

@@ -7,7 +7,7 @@ extends GutTest
 const TEST_ROOT: String = "user://test_image_library/"
 ## La couleur des images déposées par les tests : on reconnaît le fichier lu.
 const DROPPED_COLOR: Color = Color8(250, 220, 118)
-const ORACLE_PORTRAIT: String = "res://data/images/praedoria-art/portrait_crapaud_oracle.png"
+const ORACLE_PORTRAIT: String = "res://data/images/portraits/crapaud_oracle.png"
 
 
 func before_each() -> void:

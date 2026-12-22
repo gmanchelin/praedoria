@@ -55,13 +55,14 @@ médiéval.
   cornes dorées, un roseau au coin de la bouche, l'air ferme, les mains sur la poignée de son katana.
   Son image vient de PixelLab, sur le prompt de Gabriel (section 7). Les Tritus dessinés par Claude
   (le fer occidental, le samouraï de face de T24, la peau brune de T26) sont abandonnés.
-- **Litoria, Prêtresse du Grand-Étang** : à redessiner en prêtresse-moine (tissus fins, collier de
-  perles, long bâton). La capuche violette qu'elle tenait de l'Oracle disparaît.
+- **Litoria, Prêtresse du Grand-Étang** : une prêtresse-moine (tissus fins, collier de perles, long
+  bâton). La capuche violette qu'elle tenait de l'Oracle disparaît. Son image vient de Perchance (T37).
 - **L'Oracle** : il garde son orbe, une boule de cristal qui l'éclaire par en dessous ; la magie est une
-  source de lumière. Sa capuche peut disparaître : un tissu drape son corps et remonte un peu sur sa
-  bouche ; le haut de son crâne est chauve, avec de petits cheveux blancs tout autour, comme un kappa.
-  Le portrait de Gabriel (`data/images/praedoria-art/portrait_crapaud_oracle.png`) reste en place tant
-  qu'un meilleur ne le remplace pas.
+  source de lumière. Il garde aussi sa capuche bleu nuit (décidé par Gabriel le 22 décembre) : le
+  générateur ne savait pas dessiner le crâne chauve de kappa prévu. Son image vient de Perchance (T37) :
+  un portrait 64×64 pour l'écran d'avant-combat (`data/images/portraits/crapaud_oracle.png`) et une
+  vignette 36×36 ; il n'est pas une carte, il n'a pas d'illustration. Le portrait de test de Gabriel
+  (`praedoria-art/`) est retiré.
 - **Le cadrage des commandants** (décidé par Gabriel, T26) : jamais raides ni de face. Une pose
   dynamique, qui dit leur caractère ; de trois quarts ; une contre-plongée pour les chefs ; dans une
   scène, un décor qui situe le personnage (pour Torita, un matin de brume au marais et un temple
@@ -191,6 +192,21 @@ virait à l'orange ou au mauve (écart perçu de 5,5 à 7,5) et sa peau au vert 
 |---|---|
 | Laque rouge (4) | Laque rouge passée, rose saumon, des armures de fantassin, de l'ombre au reflet |
 | Vert tendre (1) | Peau vert tendre de la Sentinelle, entre Jade et Sauge |
+
+**Ajoutés pour les images de Perchance (T37)** : les couleurs qui font un personnage et qui
+s'écartaient de plus de 6 de la palette (écart perçu de 6 à 13). Sans elles, la peau rose de l'axolotl
+virait au saumon, le bleu vif de la dendrobate au bleu ciel pâle, les tatouages toxiques au violet
+bleuté terne, le turquoise du Têtard au vert d'eau, l'orbe de l'Oracle au mauve, et les tissus rouges
+des Oiseaux (le soleil du Milan, les capes et les écharpes) au rouge saumoné.
+
+| Groupe | Usage |
+|---|---|
+| Axolotl (2) | Peau rose de l'Axolotl Régénérant ; aussi le ciel d'aube de la Crécerelle |
+| Cobalt (1) | Bleu vif de la peau de la Dendrobate |
+| Toxique (2) | Violet vif des tatouages du Crapaud à Peau Toxique |
+| Turquoise (1) | Turquoise des tatouages du Têtard |
+| Rouge vif (1) | Rouge saturé des tissus des Oiseaux (capes, écharpes, soleil du Milan), des yeux de la Rainette |
+| Orbe (1) | Violet de l'orbe de l'Oracle |
 
 Deux paires sont presque identiques : deux ors, `#cc922c` (Or 3) et `#cc9630` (Or 4), et deux blancs
 bleutés, `#dee0e6` (Gris 8) et `#e0e2e6` (Gris 9). On peut les fusionner (en retouchant les images qui
@@ -395,15 +411,22 @@ les deux cartes.
   reliefs escarpés et montagneux, dans un clair-obscur marqué.
 - **L'orientation est libre** : les deux camps n'ont pas à se faire face d'une carte à l'autre
   (décidé par Gabriel).
-- **Les illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivent l'ancienne
-  direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et sont en dessous de la qualité
-  voulue : elles seront refaites dans la direction de la section 1, en commençant par les commandants.
-- **Les personnages viennent de PixelLab** (décidé par Gabriel, T27) : dessiner un personnage par le
-  calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
-  l'image sur PixelLab à partir d'un prompt (pixel art, la pose, la tenue, le fond) et choisit une
-  variante ; Claude la reprend (section 10) et en tire les images de la carte. Le premier : Torita
-  (T27) ; la première créature : la Grenouille Sentinelle (T36). Les prompts des créatures et, depuis
-  T32, des sorts, des artéfacts, des commandants et de l'Oracle : `docs/art/prompts_pixellab.md`.
+- **Les illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivaient l'ancienne
+  direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et étaient en dessous de la qualité
+  voulue : depuis T37, toutes sont remplacées par les images de Perchance (les sorts et les artéfacts
+  le sont par ceux que Claude a dessinés en T33).
+- **Les personnages viennent d'un générateur** (décidé par Gabriel, T27) : dessiner un personnage par
+  le calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
+  l'image à partir d'un prompt (pixel art, la pose, la tenue, le fond) ; Claude la reprend (section 10)
+  et en tire les images de la carte. Torita (T27) vient de PixelLab. Depuis T37, toutes les créatures,
+  le Têtard, les trois autres commandants (Litoria, Eprex, Bubos) et l'Oracle viennent de
+  [Perchance](https://perchance.org/ai-pixel-art-generator), un générateur gratuit : une image carrée
+  768×768 de faux pixel art, ramenée à de vrais pixels 128×128 par `tools/art/pixelise.py`, puis reprise
+  comme une image de PixelLab. Quand une tête est trop large pour la vignette 36×36 à 128×128, la
+  vignette se cadre dans un second échantillonnage, plus grossier, de la même image du générateur
+  (96, 80, 72 ou 64 cases de large) : un nouvel échantillonnage, pas une réduction de notre pixel art.
+  Les prompts des créatures et, depuis T32, des sorts, des artéfacts, des commandants et de l'Oracle :
+  `docs/art/prompts_pixellab.md`.
 - **La vignette sur la mini-carte** : Godot redessine les cases du coût et des PV dans les deux coins
   du haut (section 6). Rien d'important dans les 9 premiers pixels de ces coins.
 - **Les commandants (T26)** : trois images. L'illustration en scène, 112×96, opaque, celle de la carte

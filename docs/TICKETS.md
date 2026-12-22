@@ -1014,6 +1014,46 @@ remplace la Sentinelle dessinée par script de la nuit du 20 décembre.
 
 ---
 
+## T37 — Créatures, commandants et Oracle venus de Perchance
+
+**Objectif** : Gabriel a généré sur [Perchance](https://perchance.org/ai-pixel-art-generator), un
+générateur gratuit, les 20 créatures, le Têtard, trois commandants (Litoria, Eprex, Bubos) et l'Oracle,
+avec les prompts de `docs/art/prompts_pixellab.md` (l'Oracle avec sa capuche : le générateur ne savait
+pas dessiner le crâne de kappa). Claude les ramène à de vrais pixels et les reprend comme Torita (T27),
+pour en tirer les images du jeu. Elles remplacent les images dessinées la nuit du 20 décembre, la
+Sentinelle de PixelLab (T36) et le portrait de test de l'Oracle.
+
+**Périmètre**
+- `docs/art/sources/` : les 24 originaux (`<id>_perchance.jfif`, 768×768), leur version native 128×128
+  (`<id>_natif.png`, `pixelise.py --largeur 128 --couleurs 48`) et, pour 20 vignettes, une version
+  native plus grossière de la même image (`<id>_vignette_natif.png`, 96, 80, 72 ou 64 cases de large) où
+  le visage tient en 36×36.
+- `tools/art/cartes/<id>.py` (20 créatures et le Têtard) : un script de reprise par carte, l'illustration
+  112×96 et la vignette 36×36, jamais réduites. `tools/art/portraits/<id>.py` (Litoria, Eprex, Bubos,
+  l'Oracle) : l'illustration en scène 112×96 (pas pour l'Oracle), le portrait 64×64 détouré et la
+  vignette 36×36.
+- La palette gagne Axolotl (2), Cobalt (1), Toxique (2), Turquoise (1), Rouge vif (1) et Orbe (1), les
+  couleurs qui font un personnage et s'écartaient de plus de 6 ; `docs/art/palette.png` redessinée,
+  `docs/ART.md` section 3.
+- L'écran d'avant-combat montre le nouvel Oracle (`data/images/portraits/crapaud_oracle.png`, retrouvé
+  par `ImageLibrary.portrait`) ; le portrait de test de Gabriel (`data/images/praedoria-art/`) est
+  retiré.
+- `docs/ART.md` (sections 1, 3 et 7), `tools/art/README.md` (le chemin de Perchance),
+  `data/images/CREDITS.md` (les conditions d'usage commercial de Perchance ne sont pas claires : à
+  vérifier avant une sortie), `docs/art/prompts_pixellab.md` (la note de l'Oracle).
+
+**Critères d'acceptation**
+- [x] Les 24 personnages respectent les règles de livraison (`python tools/art/check.py`) ; la nouvelle
+  palette ne change aucune autre image (Torita, les sorts, les artéfacts, l'interface et le décor :
+  `python tools/art/build.py`, puis `git status`).
+- [x] Sur la mini-carte, chaque visage se lit et les yeux restent hors des cases du coût et des PV
+  (captures `planche_cartes`, `debut`, `milieu`, `survol`).
+- [x] L'écran d'avant-combat montre le portrait de l'Oracle venu de Perchance (test de l'écran
+  d'avant-combat, capture `avant_combat`).
+- [ ] Chaque personnage, dans le jeu, est fidèle à l'image générée sur Perchance (contrôle par Gabriel).
+
+---
+
 ## Ensuite, non découpé
 
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de

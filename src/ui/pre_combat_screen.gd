@@ -10,8 +10,9 @@ extends Control
 ## Le joueur a fini de se préparer : le match se lance avec la configuration choisie.
 signal launch_requested
 
-## Le portrait du Crapaud Oracle, 64×64, affiché à sa taille native.
-const ORACLE_PORTRAIT_PATH: String = "res://data/images/praedoria-art/portrait_crapaud_oracle.png"
+## Le Crapaud Oracle : son portrait, 64×64, est rangé avec ceux des commandants
+## (data/images/portraits/crapaud_oracle.png, T37) et affiché à sa taille native.
+const ORACLE_ID: String = "crapaud_oracle"
 const ORACLE_CAPTION: String = "L'Oracle a parlé :"
 const OBJECTIVE_CAPTION: String = "L'objectif adverse :"
 const OPEN_QUOTE: String = "« "
@@ -334,9 +335,7 @@ func _build_oracle_box() -> PanelContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", PORTRAIT_GAP)
 	box.add_child(row)
-	var texture: Texture2D = ImageLibrary.load_or_placeholder(
-		ORACLE_PORTRAIT_PATH, ScreenLayout.PORTRAIT_SIZE, PlaceholderArt.portrait.bind(ImageLibrary.BATRACHIANS)
-	)
+	var texture: Texture2D = ImageLibrary.portrait(ORACLE_ID, ImageLibrary.BATRACHIANS)
 	_portrait = _portrait_rect(texture)
 	row.add_child(_portrait)
 	var words := VBoxContainer.new()

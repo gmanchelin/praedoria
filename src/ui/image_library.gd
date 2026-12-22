@@ -18,7 +18,8 @@ extends RefCounted
 ## - interface/icones/<nom>.png 8×8 et interface/compteurs/<nom>.png 12×12 ;
 ## - decors/<terrain>.png 640×400 ;
 ## - cartes/<id>.png 112×96 (carte zoomée) et cartes/<id>_vignette.png 36×36 (mini-carte) ;
-## - portraits/<id du commandant>.png 64×64 et portraits/<id>_vignette.png 36×36.
+## - portraits/<id du commandant>.png 64×64 et portraits/<id>_vignette.png 36×36 ; le Crapaud Oracle, qui
+##   n'est pas un commandant, y a aussi son portrait (crapaud_oracle.png, l'écran d'avant-combat).
 ## <peuple> vaut batraciens, oiseaux, ou neutre (les jetons).
 ##
 ## Ajouter une image, c'est déposer le fichier : rien à changer dans le code. Une image importée par
