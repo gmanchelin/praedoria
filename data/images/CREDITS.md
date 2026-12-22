@@ -106,3 +106,13 @@ section 10). Elles remplacent les images dessinées par Claude la nuit du 20 dé
 Faucon Pèlerin, Crécerelle Éclaireuse, Litoria, Eprex, Bubos), la Grenouille Sentinelle de PixelLab
 (T36, dont l'original reste dans `docs/art/sources/`) et le portrait de test de l'Oracle dessiné par
 Gabriel (`praedoria-art/`, retiré).
+
+## Icônes de lancement Android
+
+- Fichiers : `icones/android_principale_192.png`, `icones/android_premier_plan_432.png`,
+  `icones/android_fond_432.png`.
+- Auteur : composées par Claude (IA, Anthropic) avec `tools/art/icones.py`, à partir du portrait de
+  Torita (`portraits/general_batracien.png`, généré par PixelLab sur le prompt de Gabriel, T27) et du fond
+  de portrait des Batraciens (`interface/fond_portrait_batraciens.png`, Claude, T18a), agrandis sans
+  retouche.
+- Licence : celle de leurs deux images d'origine.

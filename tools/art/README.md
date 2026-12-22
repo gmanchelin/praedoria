@@ -451,3 +451,13 @@ l'icône du poison) et `luciole.png` (faible, moyenne, forte). Les tailles des i
 les pose pixel par pixel à des positions entières, sans rotation : une plume qui se balance change
 d'image. Il utilise les outils de `tools/art/interface/pixel.py` (`save_strict` refuse toute image hors
 règles).
+
+## Les icônes de lancement Android
+
+`python tools/art/icones.py` écrit les trois icônes que le préréglage d'export Android
+(`export_presets.cfg`, `launcher_icons/…`) donne au téléphone, dans `data/images/icones/` : la tête de
+Torita (son portrait 64×64) sur le fond de portrait des Batraciens (112×96), agrandis d'un facteur entier
+au plus proche voisin, sans rien redessiner. `android_principale_192.png` (192×192, ×3) pour les anciens
+Android ; `android_premier_plan_432.png` (432×432, transparente, Torita ×5) et `android_fond_432.png`
+(432×432, le fond ×5) pour l'icône adaptative, dont Android ne montre que les 288 px du milieu, découpés
+en cercle ou en carré arrondi. À relancer si le portrait de Torita change.
