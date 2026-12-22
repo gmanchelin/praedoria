@@ -412,10 +412,10 @@ func test_a_creature_that_changes_line_lies_down_then_glides() -> void:
 	assert_true(new_view.is_lying(), "couchée à sa nouvelle place")
 
 
-## Une carte qui s'engage et meurt dans la même action (le Troubadour paie son dernier PV) : les animations
-## suivent l'ordre du moteur. Elle se couche, perd son PV, meurt couchée ; puis la créature adverse que son
-## effet engage se couche à son tour.
-func test_a_card_that_taps_and_dies_in_the_same_action_animates_in_the_engine_order() -> void:
+## Une carte qui s'engage et engage une créature adverse dans la même action (le Troubadour) : les
+## animations suivent l'ordre du moteur. Elle se couche ; puis la créature adverse que son effet engage se
+## couche à son tour. (Avant T39, il payait 1 PV : à son dernier PV, il mourait couché entre les deux.)
+func test_a_card_that_taps_an_enemy_animates_in_the_engine_order() -> void:
 	_open_screen(0.0)
 	await _advance_to(BATRACHIANS, MatchState.Phase.MAIN)
 	var game: Match = screen.game
@@ -438,9 +438,9 @@ func test_a_card_that_taps_and_dies_in_the_same_action_animates_in_the_engine_or
 			story.append("%s %s %s" % [moment.name, moment.card.data.id if moment.card != null else "-", moment.rect.size])
 	var lying: Vector2i = ScreenLayout.LYING_CARD_SIZE
 	assert_eq(story, [
-		"card_tapped troubadour_batracien %s" % lying, "impact troubadour_batracien %s" % lying,
-		"death_start troubadour_batracien %s" % lying, "card_tapped buse_chasseresse %s" % lying,
+		"card_tapped troubadour_batracien %s" % lying, "card_tapped buse_chasseresse %s" % lying,
 	] as Array[String])
+	assert_true(screen.slot_view(BATRACHIANS, Board.Line.FRONT, 1).is_lying(), "le Troubadour, à 1 PV, est couché")
 	assert_true(screen.slot_view(BIRDS, Board.Line.FRONT, 1).is_lying(), "la Buse est couchée")
 
 

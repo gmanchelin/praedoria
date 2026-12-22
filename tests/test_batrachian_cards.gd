@@ -123,18 +123,19 @@ func test_the_axolotl_is_summoned_from_the_discard_only_in_the_main_phase() -> v
 # --- Troubadour Batracien -------------------------------------------------------------------------
 
 
-func test_the_troubadour_loses_1_hp_to_tap_an_enemy_creature_until_the_end_of_the_next_turn() -> void:
+## T39 : « Engager : engagez une créature adverse jusqu'à la fin du prochain tour. » Elle ne coûte plus
+## de PV.
+func test_the_troubadour_taps_an_enemy_creature_until_the_end_of_the_next_turn() -> void:
 	var troubadour := fixture.put_card(first, "troubadour_batracien", FRONT, 0)
 	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), FRONT, 0)
-	var kinds: Array[MatchEvents.DamageKind] = []
+	var damaged: Array[CardInstance] = []
 	game.events.damage_dealt.connect(
-		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, kind: MatchEvents.DamageKind, dealer: int) -> void:
-			kinds.append(kind)
-			assert_eq(dealer, FIRST_PLAYER, "le Troubadour paie son propre coût")
+		func(_p: int, target: CardInstance, _a: int, _s: CardInstance, _k: MatchEvents.DamageKind, _d: int) -> void:
+			damaged.append(target)
 	)
 	assert_true(game.activate(FIRST_PLAYER, troubadour, EffectTargets.on(enemy)).ok)
-	assert_eq(troubadour.damage, 1)
-	assert_eq_deep(kinds, [MatchEvents.DamageKind.COST])
+	assert_eq(troubadour.damage, 0, "plus de PV à payer")
+	assert_true(damaged.is_empty(), "aucun dégât")
 	assert_true(troubadour.tapped)
 	assert_true(enemy.tapped)
 	fixture.end_turn()
@@ -144,18 +145,14 @@ func test_the_troubadour_loses_1_hp_to_tap_an_enemy_creature_until_the_end_of_th
 	assert_false(enemy.tapped)
 
 
-## Choix à valider : le Troubadour peut payer son dernier PV ; il meurt, et son effet se produit.
-func test_the_troubadour_can_pay_its_last_hp() -> void:
+## T39 : à 1 PV, il s'engage sans mourir.
+func test_the_troubadour_at_1_hp_survives_its_ability() -> void:
 	var troubadour := fixture.put_card(first, "troubadour_batracien", FRONT, 0)
-	troubadour.damage = 1
+	troubadour.damage = game.max_hp_of(troubadour) - 1
 	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), FRONT, 0)
-	var causes: Array[MatchEvents.DestructionCause] = []
-	game.events.entity_destroyed.connect(
-		func(_p: int, _e: CardInstance, cause: MatchEvents.DestructionCause) -> void: causes.append(cause)
-	)
 	assert_true(game.activate(FIRST_PLAYER, troubadour, EffectTargets.on(enemy)).ok)
-	assert_true(first.discard.has(troubadour))
-	assert_eq_deep(causes, [MatchEvents.DestructionCause.COST])
+	assert_true(first.board.entities().has(troubadour), "toujours en jeu")
+	assert_eq(game.remaining_hp_of(troubadour), 1)
 	assert_true(enemy.tapped)
 
 
@@ -262,6 +259,48 @@ func test_a_replay_must_target_the_buffalo_toad_brought_on_the_targeted_line() -
 		game.choose_new_target(FIRST_PLAYER, target), "Hoplite Crapaud-Buffle doit être attaqué en priorité : il est à portée."
 	)
 	assert_true(game.choose_new_target(FIRST_PLAYER, buffalo).ok)
+
+
+# --- Salamandre Gardien ---------------------------------------------------------------------------
+
+
+## T39 : la Salamandre Gardien porte la phrase du Hoplite Crapaud-Buffle.
+func test_an_attacker_that_can_reach_the_guardian_salamander_must_target_it() -> void:
+	var guardian := fixture.put_card(second, "salamandre_gardienne", FRONT, 0)
+	var frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 1)
+	var attacker := fixture.put(first, MatchFixture.creature(5, 0, 9), FRONT, 0)
+	game.end_phase(FIRST_PLAYER)
+	_assert_refused(
+		game.attack(FIRST_PLAYER, attacker, frog), "Salamandre Gardien doit être attaqué en priorité : il est à portée."
+	)
+	assert_true(game.attack(FIRST_PLAYER, attacker, guardian).ok)
+
+
+## Question T39 (option par défaut) : un Hoplite et une Salamandre Gardien à portée, l'attaquant choisit
+## lequel il attaque ; les autres créatures restent protégées.
+func test_with_the_buffalo_toad_and_the_guardian_in_reach_the_attacker_chooses() -> void:
+	var buffalo := fixture.put_card(second, "crapaud_buffle", FRONT, 0)
+	var guardian := fixture.put_card(second, "salamandre_gardienne", FRONT, 1)
+	var frog := fixture.put_card(second, "grenouille_sentinelle", FRONT, 2)
+	var attacker := fixture.put(first, MatchFixture.creature(9, 0, 9), FRONT, 0)
+	var other := fixture.put(first, MatchFixture.creature(9, 0, 9), FRONT, 1)
+	game.end_phase(FIRST_PLAYER)
+	assert_false(game.attack(FIRST_PLAYER, attacker, frog).ok, "ni l'un ni l'autre n'est visé")
+	assert_true(game.attack(FIRST_PLAYER, attacker, guardian).ok, "la Salamandre Gardien")
+	fixture.pass_all()
+	assert_true(game.attack(FIRST_PLAYER, other, buffalo).ok, "ou le Hoplite")
+
+
+## L'IA des Oiseaux suit la même règle : seules les créatures à priorité sont ses cibles.
+func test_the_ai_only_sees_the_priority_creatures_in_reach() -> void:
+	var buffalo := fixture.put_card(second, "crapaud_buffle", FRONT, 0)
+	var guardian := fixture.put_card(second, "salamandre_gardienne", FRONT, 1)
+	fixture.put_card(second, "grenouille_sentinelle", FRONT, 2)
+	var attacker := fixture.put(first, MatchFixture.creature(9, 0, 9), FRONT, 0)
+	var view := AiView.new(game, FIRST_PLAYER)
+	var targets: Array[CardInstance] = view.reachable_targets(attacker, FRONT)
+	assert_eq(targets.size(), 2)
+	assert_true(targets.has(buffalo) and targets.has(guardian))
 
 
 # --- Soldat Salamandre Ancestrale -----------------------------------------------------------------

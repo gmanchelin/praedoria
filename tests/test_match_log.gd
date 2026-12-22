@@ -69,7 +69,7 @@ func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
 	var milan := fixture.put_card(first, "milan_depeceur", FRONT, 0)
 	var retreating := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 0)
 	var other := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 1)
-	other.damage = 1
+	other.damage = game.max_hp_of(other) - 1
 	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	second.resources = 10
 	game.end_phase(FIRST_PLAYER)
@@ -83,7 +83,7 @@ func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
 		"Crapaud à Peau Toxique passe en arrière 1.",
 		"L'attaque de Saigneur Milan (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
 		"Saigneur Milan (front 1) attaque finalement Crapaud à Peau Toxique (front 2).",
-		"Crapaud à Peau Toxique (front 2) perd 2 PV (attaque).",
+		"Crapaud à Peau Toxique (front 2) perd 1 PV (attaque).",
 		"Destruction de Crapaud à Peau Toxique (Grand-Étang) au combat.",
 	]:
 		assert_has(match_log.lines, line)

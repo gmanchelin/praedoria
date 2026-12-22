@@ -84,8 +84,8 @@ func can_still_attack(creature: CardInstance) -> bool:
 
 
 ## Les entités adverses que cette créature atteindrait depuis `from_line`, avec `extra_range` de
-## portée en plus. Une créature qui doit être attaquée en priorité (Hoplite Crapaud-Buffle), si elle est à
-## portée, est la seule cible.
+## portée en plus. Les créatures qui doivent être attaquées en priorité (Hoplite Crapaud-Buffle,
+## Salamandre Gardien), s'il y en a à portée, sont les seules cibles.
 func reachable_targets(creature: CardInstance, from_line: Board.Line, extra_range: int = 0) -> Array[CardInstance]:
 	return _in_reach(opponent.board, from_line, game.range_of(creature) + extra_range, null)
 
@@ -192,7 +192,8 @@ func threat_to(creature: CardInstance) -> int:
 
 
 ## Les entités de `board` qu'une attaque de cette portée atteint depuis `from_line`, sans `excluded` :
-## celles qui doivent être attaquées en priorité (Hoplite Crapaud-Buffle), s'il y en a à portée.
+## celles qui doivent être attaquées en priorité (Hoplite Crapaud-Buffle, Salamandre Gardien), s'il y
+## en a à portée.
 func _in_reach(
 	board: Board, from_line: Board.Line, attack_range: int, excluded: CardInstance
 ) -> Array[CardInstance]:
@@ -208,7 +209,8 @@ func _in_reach(
 	return first if not first.is_empty() else in_range
 
 
-## Une autre entité adverse à portée doit être attaquée en priorité (Hoplite Crapaud-Buffle).
+## Une autre entité adverse à portée doit être attaquée en priorité (Hoplite Crapaud-Buffle, Salamandre
+## Gardien).
 func _is_forced_elsewhere(creature: CardInstance, from_line: Board.Line, target: CardInstance) -> bool:
 	for entity: CardInstance in opponent.board.entities():
 		if entity == target:

@@ -41,29 +41,58 @@ static func play_game(seed_value: int, report: SimulationReport, without_terrain
 	for side: ScenarioSide in factory.scenario.sides:
 		allegiances.append(side.allegiance)
 	report.set_allegiances(allegiances)
+	var central_player: int = -1
 	if report.collects_card_statistics:
-		_watch_cards(game, report)
+		central_player = _central_player(game)
+		_watch_cards(game, report, central_player)
 	game.start()
+	if central_player >= 0:
+		report.set_draw_order(draw_order(game.state.players[central_player]))
 	record_result(report, seed_value, game, play_to_the_end(game), allegiances)
 
 
-## Le bilan compte les cartes de ce match : piochées, jouées, capacités activées.
-static func _watch_cards(game: Match, report: SimulationReport) -> void:
+## Le bilan compte les cartes de ce match : piochées, jouées (et par qui, T39), capacités activées ;
+## et si les cartes centrales des Batraciens ont été en jeu en même temps (SimulationReport.CENTRAL_CARDS).
+static func _watch_cards(game: Match, report: SimulationReport, central_player: int) -> void:
+	report.begin_game(central_player)
 	game.events.card_drawn.connect(
 		func(_player_index: int, card: CardInstance) -> void: report.add_card_drawn(card.data)
 	)
 	game.events.entity_summoned.connect(
-		func(_player_index: int, entity: CardInstance, _line: Board.Line, _slot: int) -> void:
-			report.add_card_played(entity.data)
+		func(player_index: int, entity: CardInstance, _line: Board.Line, _slot: int) -> void:
+			report.add_card_played(entity.data, player_index)
+			report.add_board_seen(player_index, game.state.players[player_index].board)
 	)
 	game.events.spell_cast.connect(
-		func(_player_index: int, card: CardInstance, _targets: EffectTargets) -> void:
-			report.add_card_played(card.data)
+		func(player_index: int, card: CardInstance, _targets: EffectTargets) -> void:
+			report.add_card_played(card.data, player_index)
 	)
 	game.events.ability_activated.connect(
 		func(_player_index: int, source: CardInstance, _targets: EffectTargets) -> void:
 			report.add_ability_activated(source.data)
 	)
+
+
+## T39 : les ids des cartes de ce joueur dans l'ordre où il les pioche, la première piochée d'abord :
+## sa main, puis son deck depuis le dessus. Appelé juste après Match.start, avant toute action, c'est
+## l'ordre de son deck mélangé (son tirage).
+static func draw_order(player: PlayerState) -> Array[String]:
+	var card_ids: Array[String] = []
+	for card: CardInstance in player.hand:
+		card_ids.append(card.data.id)
+	for index: int in range(player.deck.size() - 1, -1, -1):
+		card_ids.append(player.deck[index].data.id)
+	return card_ids
+
+
+## Le joueur qui a dans son deck une carte de SimulationReport.CENTRAL_CARDS, ou -1. Appelé avant la
+## donne : tout le deck est encore dans `deck`.
+static func _central_player(game: Match) -> int:
+	for player: PlayerState in game.state.players:
+		for card: CardInstance in player.deck:
+			if card.data.id in SimulationReport.CENTRAL_CARDS:
+				return player.index
+	return -1
 
 
 ## Ajoute au bilan la partie de cette graine : `why_not` dit ce qui l'a arrêtée, vide si rien. Une
@@ -83,7 +112,9 @@ static func record_result(
 	elif state.outcome == MatchState.Outcome.TIE:
 		report.add_tie(seed_value, state.turn_number)
 	else:
-		report.add_victory(allegiances[state.winner_index], state.turn_number)
+		report.add_victory(allegiances[state.winner_index], state.turn_number, seed_value)
+	if why_not == "" and report.collects_card_statistics:
+		report.end_game(state.winner_index if state.outcome == MatchState.Outcome.VICTORY else -1)
 	if why_not == "" and state.outcome == MatchState.Outcome.VICTORY:
 		for player_index: int in allegiances.size():
 			var objective: Objective = game.objective_of(player_index)

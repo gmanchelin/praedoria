@@ -39,10 +39,13 @@ static func _register_batrachians() -> void:
 	# « Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans votre défausse,
 	# vous pouvez l'invoquer en détruisant un jeton Têtard. »
 	_effects["axolotl_regenerant"] = RegenerationEffect.new(1)
-	# « Engager et perdre 1 PV : engagez une créature adverse jusqu'à la fin du prochain tour. »
-	# Activée pendant le tour de son propriétaire, elle a l'effet de Brume du Marais : la créature
-	# adverse ne se dégage pas au début de son prochain tour, le tour suivant.
-	_effects["troubadour_batracien"] = ActivatedAbility.new(TapAndLockEffect.new(), 1)
+	# « Engager : engagez une créature adverse jusqu'à la fin du prochain tour. » (T39 : elle ne coûte
+	# plus 1 PV.) Activée pendant le tour de son propriétaire, elle a l'effet de Brume du Marais : la
+	# créature adverse ne se dégage pas au début de son prochain tour, le tour suivant.
+	_effects["troubadour_batracien"] = ActivatedAbility.new(TapAndLockEffect.new())
+	# « Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité. »
+	# (T39, la phrase du Hoplite.)
+	_effects["salamandre_gardienne"] = MustBeAttackedFirstEffect.new()
 	# « Engager : soignez 3 PV à l'une de vos créatures. »
 	_effects["pretresse_de_la_couveuse"] = ActivatedAbility.new(HealCreatureEffect.new(3))
 	# « Les créatures adverses qui peuvent attaquer cette créature doivent l'attaquer en priorité. »

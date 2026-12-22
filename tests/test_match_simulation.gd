@@ -188,6 +188,206 @@ func test_the_simulation_counts_the_cards_only_when_asked() -> void:
 	var plain: SimulationReport = MatchSimulation.run(1, FIRST_SEED)
 	assert_true(plain.cards_drawn.is_empty())
 	assert_eq(plain.win_rate(ALLEGIANCES[0]), report.win_rate(ALLEGIANCES[0]), "compter ne change pas la partie")
+	# T39 : la partie a son cas de centralisation, compté pour les Batraciens (Pacifistes).
+	assert_eq(_sum(report.central_games), report.games)
+	assert_eq(_sum(report.central_wins), report.wins[ALLEGIANCES[0]], "les victoires des Batraciens")
+	# Et son tirage, pour chaque carte suivie.
+	for index: int in SimulationReport.EARLY_DRAW_CARDS.size():
+		assert_eq(report.early_games[index] + report.late_games[index], report.games)
+	assert_string_contains(report.card_statistics(), "Tirage, victoires du camp")
+
+
+# --- Centralisation et parties longues (T39) ------------------------------------------------------
+
+
+## Le taux de victoire du camp du Hoplite et de la Salamandre Ancestrale selon celles qu'il a jouées :
+## les deux, le Hoplite seul, la Salamandre seule, ni l'un ni l'autre ; un match nul n'est pas gagné, et
+## ce que joue l'autre camp ne compte pas.
+func test_the_report_gives_the_win_rate_of_the_side_by_central_cards_played() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	var hoplite := _card(CardIds.HOPLITE, "Hoplite Crapaud-Buffle")
+	var salamander := _card(CardIds.ANCESTRAL_SALAMANDER, "Soldat Salamandre Ancestrale")
+	var sentinel := _card("grenouille_sentinelle", "Grenouille Sentinelle")
+	_play_central_game(report, [hoplite, salamander], [], 0)
+	_play_central_game(report, [salamander, hoplite], [], 1)
+	_play_central_game(report, [hoplite, hoplite], [], 0)
+	_play_central_game(report, [salamander], [], -1)
+	_play_central_game(report, [sentinel], [hoplite], 1)
+	_play_central_game(report, [], [], 0)
+	assert_eq_deep(report.central_games, [2, 1, 1, 2] as Array[int])
+	assert_eq_deep(report.central_wins, [1, 1, 0, 1] as Array[int])
+	assert_eq(report.central_win_rate(3), 0.5)
+	assert_string_contains(report.card_statistics(), "\n".join([
+		"Centralisation, victoires du camp selon qu'il a joué Hoplite Crapaud-Buffle et Soldat Salamandre"
+			+ " Ancestrale (victoires / parties) :",
+		"  les deux : 50,0 % (1 / 2)",
+		"  le Hoplite seul : 100,0 % (1 / 1)",
+		"  la Salamandre seule : 0,0 % (0 / 1)",
+		"  ni l'un ni l'autre : 50,0 % (1 / 2)",
+		"  les deux en jeu en même temps : 0,0 % (0 / 0)",
+	]))
+	# Le Hoplite a été joué dans 4 parties, dont une par l'autre camp, qui l'a gagnée.
+	assert_eq(report.games_with_card[CardIds.HOPLITE], 4)
+	assert_eq(report.wins_with_card[CardIds.HOPLITE], 3)
+	assert_string_contains(report.card_statistics(), "  Hoplite Crapaud-Buffle : 75,0 % (3 / 4)")
+
+
+## « En jeu en même temps » : les deux cartes sur le plateau de leur camp au même instant, pas
+## seulement jouées dans la même partie.
+func test_the_report_tells_when_the_central_cards_were_on_the_board_together() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	var hoplite := CardInstance.new(_card(CardIds.HOPLITE, "Hoplite Crapaud-Buffle"))
+	var salamander := CardInstance.new(_card(CardIds.ANCESTRAL_SALAMANDER, "Soldat Salamandre Ancestrale"))
+	var board := Board.new()
+	report.begin_game(0)
+	_summon(report, board, hoplite, 0)
+	board.remove(hoplite)
+	_summon(report, board, salamander, 1)
+	report.end_game(0)
+	assert_eq(report.together_games, 0, "jouées l'une après l'autre")
+	board = Board.new()
+	report.begin_game(0)
+	_summon(report, board, salamander, 1)
+	_summon(report, board, hoplite, 0)
+	report.end_game(0)
+	assert_eq(report.together_games, 1)
+	assert_eq(report.together_wins, 1)
+	assert_eq(report.central_games[3], 2)
+
+
+## Le tirage : le taux de victoire du camp selon que le Hoplite est parmi les 10 premières cartes de son
+## deck mélangé, la Salamandre Ancestrale parmi les 12 premières, et la Salamandre Gardien parmi les 10
+## premières.
+func test_the_report_gives_the_win_rate_of_the_side_by_early_draw_of_the_central_cards() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	assert_eq_deep(SimulationReport.EARLY_DRAW_CARDS, [
+		CardIds.HOPLITE, CardIds.ANCESTRAL_SALAMANDER, CardIds.GUARDIAN_SALAMANDER
+	] as Array[String])
+	assert_eq_deep(SimulationReport.EARLY_DRAW_DEPTHS, [10, 12, 10] as Array[int])
+	# Le Hoplite 10e, la Salamandre 12e, le Gardien 10e : tous tôt. Gagnée.
+	_draw_central_game(
+		report, {8: CardIds.HOPLITE, 11: CardIds.ANCESTRAL_SALAMANDER, 9: CardIds.GUARDIAN_SALAMANDER}, 0
+	)
+	# Le Hoplite 11e, la Salamandre 13e, pas de Gardien : aucun tôt. Perdue.
+	_draw_central_game(report, {10: CardIds.HOPLITE, 12: CardIds.ANCESTRAL_SALAMANDER}, 1)
+	# Le Hoplite 1er, la Salamandre absente des 12 premières, le Gardien 11e : match nul, pas une
+	# victoire.
+	_draw_central_game(
+		report, {0: CardIds.HOPLITE, 20: CardIds.ANCESTRAL_SALAMANDER, 10: CardIds.GUARDIAN_SALAMANDER}, -1
+	)
+	assert_eq_deep(report.early_games, [2, 1, 1] as Array[int])
+	assert_eq_deep(report.early_wins, [1, 1, 1] as Array[int])
+	assert_eq_deep(report.late_games, [1, 2, 2] as Array[int])
+	assert_eq_deep(report.late_wins, [0, 0, 0] as Array[int])
+	assert_almost_eq(report.early_draw_gap(0), 50.0, 0.001)
+	assert_almost_eq(report.early_draw_gap(1), 100.0, 0.001)
+	assert_almost_eq(report.early_draw_gap(2), 100.0, 0.001)
+	assert_string_contains(report.card_statistics(), "\n".join([
+		"Tirage, victoires du camp selon que la carte est parmi les premières de son deck mélangé"
+			+ " (victoires / parties) :",
+		"  crapaud_buffle dans les 10 premières : 50,0 % (1 / 2)",
+		"  crapaud_buffle pas dans les 10 premières : 0,0 % (0 / 1)",
+		"  grande_salamandre_ancestrale dans les 12 premières : 100,0 % (1 / 1)",
+		"  grande_salamandre_ancestrale pas dans les 12 premières : 0,0 % (0 / 2)",
+		"  salamandre_gardienne dans les 10 premières : 100,0 % (1 / 1)",
+		"  salamandre_gardienne pas dans les 10 premières : 0,0 % (0 / 2)",
+	]))
+
+
+## Le tirage se lit sur le deck mélangé, juste après la donne : c'est l'ordre dans lequel le joueur
+## pioche ensuite ses cartes, quoi qu'il arrive pendant la partie.
+func test_the_draw_order_is_read_on_the_shuffled_deck_right_after_the_deal() -> void:
+	var setup: MatchSetup = MatchFactory.new().create_poc_setup(FIRST_SEED)
+	var game := Match.new(setup)
+	var central_player: int = -1
+	for player: PlayerState in game.state.players:
+		for card: CardInstance in player.deck:
+			if card.data.id == CardIds.HOPLITE:
+				central_player = player.index
+	assert_gte(central_player, 0, "les Batraciens ont le Hoplite")
+	var drawn: Array[String] = []
+	game.events.card_drawn.connect(
+		func(player_index: int, card: CardInstance) -> void:
+			if player_index == central_player:
+				drawn.append(card.data.id)
+	)
+	game.start()
+	var order: Array[String] = MatchSimulation.draw_order(game.state.players[central_player])
+	assert_eq(order.size(), RulesConfig.DECK_SIZE, "tout le deck")
+	assert_eq_deep(drawn, order.slice(0, drawn.size()))
+	assert_eq(MatchSimulation.play_to_the_end(game), "")
+	assert_gt(drawn.size(), RulesConfig.STARTING_HAND_SIZE, "des cartes piochées pendant la partie")
+	var compared: int = mini(drawn.size(), order.size())
+	# Piochées dans l'ordre du tirage, jusqu'au premier remélange de la défausse.
+	assert_eq_deep(drawn.slice(0, compared), order.slice(0, compared))
+
+
+func test_the_report_counts_the_long_games_and_gives_the_longest_with_its_seed() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(ALLEGIANCES)
+	assert_string_contains(report.summary(), "Parties de 60 tours ou plus : 0\n")
+	report.add_victory(ALLEGIANCES[0], SimulationReport.LONG_GAME_TURNS - 1, 11)
+	report.add_victory(ALLEGIANCES[1], SimulationReport.LONG_GAME_TURNS, 12)
+	report.add_victory(ALLEGIANCES[0], 95, 13)
+	report.add_victory(ALLEGIANCES[1], 95, 14)
+	report.add_victory(ALLEGIANCES[0], 20, 15)
+	assert_eq(report.long_games, 3)
+	assert_eq(report.longest_game_turns, 95)
+	assert_eq(report.longest_game_seed, 13, "la première des plus longues")
+	assert_string_contains(report.summary(), "\n".join([
+		"Parties de 60 tours ou plus : 3 (la plus longue : 95 tours, graine 13)",
+		"  graines : 12 (60 tours), 13 (95 tours), 14 (95 tours)",
+	]))
+
+
+## La simulation donne à chaque partie sa graine : la plus longue se rejoue.
+func test_the_simulation_gives_the_seed_of_the_longest_game() -> void:
+	var report: SimulationReport = MatchSimulation.run(2, FIRST_SEED)
+	assert_gte(float(report.longest_game_turns), report.average_turns())
+	assert_true(report.longest_game_seed in [FIRST_SEED, FIRST_SEED + 1])
+	var replayed := SimulationReport.new()
+	MatchSimulation.play_game(report.longest_game_seed, replayed)
+	assert_eq(replayed.total_turns, report.longest_game_turns)
+
+
+## Une partie du camp 0 (celui des cartes centrales) : chaque camp joue ses cartes, puis la partie se
+## termine (`winner_index` -1 : match nul).
+static func _play_central_game(
+	report: SimulationReport, played: Array[CardData], opponent_played: Array[CardData], winner_index: int
+) -> void:
+	report.begin_game(0)
+	for card: CardData in played:
+		report.add_card_played(card, 0)
+	for card: CardData in opponent_played:
+		report.add_card_played(card, 1)
+	report.end_game(winner_index)
+
+
+## Une partie du camp 0, qui a ces cartes à ces places de son tirage (les autres places : des
+## Sentinelles), puis la partie se termine (`winner_index` -1 : match nul).
+static func _draw_central_game(report: SimulationReport, placed: Dictionary, winner_index: int) -> void:
+	var order: Array[String] = []
+	for index: int in 30:
+		order.append(placed.get(index, "grenouille_sentinelle"))
+	report.begin_game(0)
+	report.set_draw_order(order)
+	report.end_game(winner_index)
+
+
+static func _summon(report: SimulationReport, board: Board, entity: CardInstance, slot: int) -> void:
+	board.place(entity, Board.Line.FRONT, slot)
+	report.add_card_played(entity.data, 0)
+	report.add_board_seen(0, board)
+
+
+static func _sum(counts: Array[int]) -> int:
+	var total: int = 0
+	for count: int in counts:
+		total += count
+	return total
 
 
 static func _card(id: String, display_name: String) -> CardData:

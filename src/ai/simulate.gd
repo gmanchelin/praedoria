@@ -6,7 +6,12 @@ extends SceneTree
 ##
 ## Avec --sans-terrain, le scénario se joue sans son terrain (T11) : ni bonus ni Têtard du Marécage.
 ## Avec --statistiques (T34), le bilan donne aussi, carte par carte, la part des exemplaires piochés
-## qui ont été joués et les capacités activées par partie.
+## qui ont été joués et les capacités activées par partie ; depuis T39, le taux de victoire du camp de
+## chaque carte quand il l'a jouée, et celui des Batraciens selon qu'ils ont joué le Hoplite
+## Crapaud-Buffle et le Soldat Salamandre Ancestrale (SimulationReport.CENTRAL_CARDS), et selon leur
+## tirage, et celui de la Salamandre Gardien : chacune parmi les premières cartes du deck mélangé, ou
+## non (EARLY_DRAW_CARDS). Le bilan de toute simulation compte les parties de 60 tours ou plus et donne
+## leurs graines.
 
 const GAMES_ARGUMENT: String = "--parties="
 const FIRST_SEED_ARGUMENT: String = "--graine="
