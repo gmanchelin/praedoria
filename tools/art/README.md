@@ -56,8 +56,8 @@ Tritus de T24 et T26) : des marionnettes raides. Torita (`portraits/general_batr
 PixelLab ; depuis T37, toutes les créatures, le Têtard, Litoria, Eprex, Bubos et l'Oracle viennent de
 Perchance (« Le chemin de Perchance », plus bas) : chaque script de `cartes/` qui reprend une créature, et
 chaque script de `portraits/`, est un script de reprise. Seuls les sorts et les artéfacts (T33) sont
-encore dessinés par le calcul ; les outils de `px.py` et `kit.py` restent valables pour un détail ou une
-retouche.
+encore dessinés par le calcul, sauf la Grappe d'Œufs du Grand-Étang, elle aussi venue de Perchance ; les
+outils de `px.py` et `kit.py` restent valables pour un détail ou une retouche.
 
 ## Les conventions
 
@@ -222,12 +222,18 @@ Le chemin qui a marché pour les 24 images de T37 (toutes les créatures, le Tê
 l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-pixel-art-generator) :
 
 1. **Générer en carré, 768×768.** Perchance dessine de faux pixels d'environ 6 px sans grille : on
-   garde le JFIF tel quel, `docs/art/sources/<id>_perchance.jfif`.
+   garde le JFIF tel quel, `docs/art/sources/<id>_perchance.jfif`. Pour un objet (la Grappe d'Œufs),
+   ce qui a marché d'après Gabriel : un prompt court et très concret (le nombre, la forme, la taille, un
+   seul point par œuf), et tout ce qu'on ne veut pas rangé dans l'« anti description » de Perchance (son
+   prompt négatif). Ses deux textes sont dans `data/images/CREDITS.md`.
 2. **Pixeliser en 128×128** : `python tools/art/pixelise.py docs/art/sources/<id>_perchance.jfif --nom
    <id> --largeur 128 --couleurs 48`, qui écrit `docs/art/sources/<id>_natif.png`. Le résultat est propre.
 3. **L'illustration 112×96** se cadre dans cette image native (`Source("<id>_natif.png", content=(0, 0,
    128, 128))`, sans cadre à effacer) : le personnage le plus entier possible, le haut du sujet gardé
-   (chapeau, crête, pointe de la lance), les pieds qui sortent par le bas.
+   (chapeau, crête, pointe de la lance), les pieds qui sortent par le bas. Un objet qui remplit tout le
+   carré (la Grappe d'Œufs : 120×105 pixels à 128) ne tient pas dans 112×96 : on pixelise alors à 112
+   (`--largeur 112`), un autre échantillonnage de la même image, comme pour les vignettes, et l'objet
+   tient en entier.
 4. **La vignette 36×36** : à 128×128, la tête fait souvent 40 à 52 px de large et ne tient pas. On fait
    alors une **version native plus grossière de la même image du générateur**, pour la vignette
    seulement : `python tools/art/pixelise.py docs/art/sources/<id>_perchance.jfif --nom <id>_vignette
@@ -251,6 +257,12 @@ l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-
    rare (le plumage noir de la Pie-grièche, 3 000 pixels, virait au brun ; la crête du Milan, au
    bordeaux de son écharpe ; les joues de la Sentinelle, au gris). Comparer chaque image à son
    original, côte à côte, et garder (`keep`) les couleurs du sujet qui ont viré.
+   Des tons proches (écart de 3 à 4) qui virent tous du même côté changent aussi tout le sujet : les
+   œufs blanc menthe de la Grappe devenaient bleu glacé (« Gris 10 », « Portée 3 »). Ils ont rejoint
+   la palette (« Œuf 1 » à « Œuf 3 »), **réservés à leur image** : `RESERVED` dans `reprise.py`, et
+   `Source(..., reserved=...)` dans le script qui les demande. Une couleur ajoutée sans réserve devient
+   la plus proche de tons d'autres images, qui changent à leur prochain `build.py` (30 images pour les
+   trois blancs menthe) : après un ajout, `build.py` puis `git status` ne doit montrer que l'image visée.
 
 ## La structure d'un script de carte
 
