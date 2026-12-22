@@ -1,9 +1,11 @@
 # Prompts PixelLab
 
 Les prompts du POC, à générer sur PixelLab comme Torita (T27), ou sur un générateur gratuit comme
-Perchance : les 20 créatures, les 10 sorts et artéfacts (T32), les 3 commandants à refaire (Litoria,
-Eprex, Bubos ; Torita est fait) et l'Oracle. Chaque prompt est complet : on le copie tel quel. La
-version anglaise est celle à coller ; la française dit la même chose.
+Perchance : les 20 créatures, les 10 sorts et artéfacts (T32, revus pour Perchance le 22 décembre, au
+format de la Grappe d'Œufs de Gabriel), les 3 commandants à refaire (Litoria, Eprex, Bubos ; Torita est
+fait) et l'Oracle. Chaque prompt est complet : on le copie tel quel. La version anglaise est celle à
+coller ; la française dit la même chose. Un sort ou un artéfact a deux blocs anglais à coller, le prompt
+et l'anti description, puis leur traduction française pour mémoire.
 
 ## Mode d'emploi
 
@@ -11,12 +13,14 @@ version anglaise est celle à coller ; la française dit la même chose.
   **112×96** (la carte zoomée, **120×168**) et la vignette **36×36** (la mini-carte, **40×56**). Pour une
   créature, il faut donc un personnage en entier, centré, avec une grosse tête (environ un tiers de la
   largeur de l'image) : c'est elle qui remplit la vignette.
-- **Les sorts et les artéfacts** : pas de personnage en entier (au plus une partie d'une créature, une
-  serre, des pattes, ou une silhouette lointaine), mais un objet ou une petite scène qui dit l'effet de
-  la carte. Le sujet, en grand au milieu de l'image, doit se lire dans la vignette 36×36 recadrée au
-  centre, et ne pas toucher le bas de l'image : la carte zoomée d'un artéfact dont le type tient sur deux
-  lignes rogne l'illustration de 4 pixels par le bas. Claude les dessine aussi de son côté (T33) : Gabriel
-  comparera.
+- **Les sorts et les artéfacts** : aucun personnage, pas même une partie (une patte, une serre, une
+  tête) : un objet, un élément (l'eau, la brume, la lumière) ou une trace (des griffures, des plumes)
+  qui dit l'effet de la carte. Une créature sur un sort se lit comme une carte de créature, et un rapace
+  sur un sort des Batraciens comme une carte des Oiseaux (la Brume du Marais de T33). Le sujet, en grand
+  au milieu de l'image, doit se lire dans la vignette 36×36 recadrée au centre, et ne pas toucher le bas
+  de l'image : la carte zoomée d'un artéfact dont le type tient sur deux lignes rogne l'illustration de
+  4 pixels par le bas. Leurs images actuelles sont dessinées par script (T33) ; Gabriel les refait sur
+  Perchance (décidé le 22 décembre ; la Grappe d'Œufs est faite).
 - **Les commandants et l'Oracle** : en scène, de trois quarts, en légère contre-plongée pour les chefs,
   une pose dynamique qui dit leur caractère, jamais raides ni de face (`docs/ART.md`, section 1, « Le
   cadrage des commandants » et « Les personnages »). Claude tire de l'image d'un commandant trois
@@ -34,7 +38,16 @@ version anglaise est celle à coller ; la française dit la même chose.
   autre) : ces générateurs imitent le pixel art sur une grande image au lieu de poser de vrais pixels.
   Sur Perchance, choisir le format **carré** (768×768) : ses faux pixels y font environ 6 px, ce qui redonne
   exactement 128×128. Le début de chaque prompt est écrit pour eux : « pixel art on a 128×128
-  grid, large clean pixels, flat colors, no gradients, no anti-aliasing ».
+  grid, large clean pixels, flat colors, no gradients, no anti-aliasing » (pour un sort ou un artéfact,
+  « no gradients, no anti-aliasing » passent dans l'anti description).
+  - **Les deux champs de Perchance.** Le **prompt** va dans le champ principal : ce qu'on veut voir,
+    court et concret. L'**anti description** va dans le champ des exclusions (un prompt négatif) : tout
+    ce qu'on ne veut pas, « no characters, no gradients, no text, no anti-aliasing », puis les défauts
+    propres à la carte (« no bird » sur un sort des Batraciens…). Une exclusion écrite dans le prompt
+    principal risque au contraire d'y faire penser le générateur : mieux vaut la mettre dans l'anti
+    description. Les sorts et les artéfacts ont leurs deux blocs prêts ; une créature, un commandant ou
+    l'Oracle n'a qu'un bloc, à coller dans le champ principal (ses « no … » peuvent passer dans l'anti
+    description).
   - Perchance ne télécharge qu'en **JFIF** (un JPEG) : garder le fichier tel quel, sans le convertir ni
     le réenregistrer (chaque enregistrement en JPEG brouille un peu plus les pixels). Claude nettoie la
     compression. Si un autre site propose le PNG, le prendre.
@@ -45,21 +58,51 @@ version anglaise est celle à coller ; la française dit la même chose.
   - Déposer les fichiers dans `docs/art/sources/` : `<id>_perchance.jfif` et
     `<id>_perchance_visage.jfif`. Claude les ramène à de vrais pixels (`tools/art/pixelise.py`, T35)
     avant la reprise.
+  - **Ce que Perchance nous a appris** (T37, 24 images) : il dessine bien un sujet simple et connu, mal
+    un détail rare (le crâne de kappa de l'Oracle) ; un fond chargé brouille la vignette (le Balbuzard) ;
+    une image sombre donne une vignette illisible (la Salamandre Ancestrale) ; certaines couleurs virent
+    en passant à la palette du jeu (des montagnes au mauve). À qui demande une partie d'un animal, un
+    générateur risque de dessiner l'animal entier. Les prompts des sorts et des artéfacts en tiennent
+    compte : un seul sujet, des objets plutôt que des animaux, un fond simple, un sujet clair sur un
+    fond plus sombre ou l'inverse, peu de couleurs, nommées simplement (la pierre des Oiseaux est
+    « grise et froide »).
+  - **Ce que la Grappe d'Œufs de Gabriel a appris** (22 décembre, l'image retenue) : un prompt court,
+    environ 600 caractères, et très concret : combien (une vingtaine d'œufs), quelle forme (parfaitement
+    ronds), quelle taille (tous pareils, tout petits), quel détail exact (un seul point sombre par œuf) ;
+    et tout ce qu'on ne veut pas rangé dans l'anti description. Les neuf autres sorts et artéfacts
+    suivent ce format : le même début que le sien, un fond en quelques mots, puis le sujet (combien,
+    quelle forme, quelle taille, quelle matière, quelles couleurs simples), entre 600 et 700 caractères.
+  - **Générer un sort ou un artéfact** : sur Perchance, format **carré** (768×768) ; coller le bloc
+    « Prompt » de la carte dans le champ principal, et son bloc « Anti description » dans le champ des
+    exclusions ; générer, choisir l'image où le sujet, seul et en grand au centre, se lit le mieux.
+  - **Déposer les images d'un sort ou d'un artéfact** : une image par carte, le JFIF gardé tel quel, sans
+    le convertir ni le réenregistrer, renommé `<id>_perchance.jfif` avec l'id du tableau
+    (`eclosion_perchance.jfif`, `curee_perchance.jfif`…), dans `docs/art/sources/`. Pas de gros plan.
+    Claude la pixelise en 128×128, y cadre l'illustration 112×96 et, au centre, la vignette 36×36 (dans
+    une pixelisation plus grossière de la même image si le sujet ne tient pas), ramène ses couleurs à la
+    palette, remplace l'image dessinée de T33 (`data/images/cartes/<id>.png` et `<id>_vignette.png`), la
+    crédite et montre à Gabriel l'avant et l'après. Une carte sans image de Perchance garde celle de
+    T33 : on peut en déposer une seule ou les dix.
   - Les conditions d'usage commercial de Perchance ne sont pas claires : à vérifier avant une sortie.
 - **Ce que Claude ne peut pas rattraper** : une tête trop petite ou cachée, un personnage coupé, un fond
   trop chargé derrière la tête ; pour un sort ou un artéfact, un sujet trop petit, décentré ou noyé dans
-  le fond, du texte ou des lettres dans l'image. Mieux vaut régénérer.
-- **La longueur** : les prompts des sorts et des artéfacts font environ 1 000 caractères, ceux des
-  commandants et de l'Oracle environ 1 300 (ceux des créatures, 800). Si PixelLab en refuse ou en coupe
-  un, retirer d'abord la dernière phrase (« Derrière… »), puis les détails de tenue, jamais le style
-  commun du début.
+  le fond, un personnage ou un animal, une image trop sombre, du texte ou des lettres dans l'image.
+  Mieux vaut régénérer.
+- **La longueur** : les prompts des sorts et des artéfacts font environ 600 caractères (700 au plus),
+  plus leur anti description ; ceux des commandants et de l'Oracle environ 1 300 (ceux des créatures,
+  800). Si PixelLab en refuse ou en coupe un, retirer d'abord la dernière phrase (« Derrière… »), puis
+  les détails de tenue, jamais le style commun du début.
 - Les styles communs (le début de chaque prompt) viennent de la bible (`docs/ART.md`, sections 1, 4 et
   7) : Batraciens vifs sur fond de marais sourd, Japon médiéval ; Oiseaux majestueux, acier gris clair,
   tissus rouges, plumage noir et blanc et fond de montagnes en clair-obscur pour les gros, plumage de
   leur espèce et scène propre à chacun pour les petits (coût 1 à 3). Selon la bible
   (proposition), les gros Oiseaux (coût 4 et plus) sont humanoïdes et tiennent leurs armes dans leurs
-  mains ; les autres sont de vrais oiseaux, armes dans les serres. Les sorts et les artéfacts ajoutent
-  au style commun une consigne pour la vignette ; les commandants et l'Oracle, celle du cadrage.
+  mains ; les autres sont de vrais oiseaux, armes dans les serres. Les sorts et les artéfacts, au
+  format de Gabriel, ne gardent du début que le pixel art et la consigne de composition (un seul sujet,
+  en grand au centre, lisible en vignette, un contraste franc) ; le style de leur peuple passe en
+  quelques mots dans le fond et le sujet (la corde de paille, l'estampe japonaise ; l'acier gris clair,
+  le tissu rouge, les plumes noires et blanches, la pierre grise et froide). Les commandants et l'Oracle
+  ajoutent au style commun la consigne du cadrage.
 
 | Peuple | Genre | Carte | Id | Coût | Att/Déf/PV |
 |---|---|---|---|---|---|
@@ -78,7 +121,7 @@ version anglaise est celle à coller ; la française dit la même chose.
 | Batraciens | Artéfact technologique | Palissade de Roseaux | `palissade_de_roseaux` | 2 | –/2/3 |
 | Batraciens | Sort normal | Brume du Marais | `brume_du_marais` | 2 | – |
 | Batraciens | Sort rapide | Repli dans le Grand-Étang | `repli_dans_le_grand_etang` | 1 | – |
-| Batraciens | Sort normal | Éclosion | `eclosion` | 3 | – |
+| Batraciens | Sort normal | Éclosion | `eclosion` | 1 | – |
 | Batraciens | Commandant | Litoria, Prêtresse du Grand-Étang | `pretresse_du_grand_etang` | – | – |
 | Batraciens | Personnage | L'Oracle (le crapaud oracle) | – | – | – |
 | Oiseaux | Créature | Crécerelle Éclaireuse | `crecerelle_eclaireuse` | 1 | 2/0/1 |
@@ -94,7 +137,7 @@ version anglaise est celle à coller ; la française dit la même chose.
 | Oiseaux | Artéfact religieux | Autel des Serres Lacérantes | `autel_des_serres_lacerantes` | 3 | –/1/4 |
 | Oiseaux | Sort rapide | Cri de Chasse | `cri_de_chasse` | 1 | – |
 | Oiseaux | Sort normal | Serres Lacérantes | `serres_lacerantes` | 3 | – |
-| Oiseaux | Sort normal | Curée | `curee` | 4 | – |
+| Oiseaux | Sort normal | Curée | `curee` | 2 | – |
 | Oiseaux | Commandant | Eprex, Seigneur des Serres | `seigneur_des_serres` | – | – |
 | Oiseaux | Commandant | Bubos, Grand-Duc Stratège | `grand_duc_stratege` | – | – |
 
@@ -361,144 +404,337 @@ Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no 
 
 ## Sorts et artéfacts des Batraciens
 
-Des objets et des scènes, sans personnage en entier : le style commun de la bible, puis une consigne
-pour la vignette (un sujet en grand au centre, sans texte), puis le fond des Batraciens. La magie de
-l'étang est une lueur bleue (`docs/ART.md`, section 1).
+Des objets et des scènes, sans aucun personnage. Depuis le 22 décembre, au format de la Grappe d'Œufs que
+Gabriel a réussie sur Perchance : un prompt court (environ 600 caractères) et une anti description. Le
+prompt commence comme le sien (le pixel art, un seul sujet en grand au centre, lisible en vignette 36×36,
+un contraste franc), puis le fond en quelques mots, puis le sujet décrit très concrètement : combien,
+quelle forme, quelle taille, quelle matière, quelles couleurs simples. Tout ce qu'on ne veut pas va dans
+l'anti description. La magie de l'étang est une lueur bleue (`docs/ART.md`, section 1). Une ambiance par
+carte : sous l'eau verte (la Grappe), matin couvert (la Palissade), matin calme (la Brume), plein jour
+(le Repli), eau bleue et claire (Éclosion).
 
 ### Grappe d'Œufs du Grand-Étang (`grappe_d_oeufs_du_grand_etang`)
 
-Artéfact biologique : engagée, elle donne un jeton Têtard. Les œufs sacrés de l'étang, gardés comme une
-relique.
+Artéfact biologique (coût 4, –/1/4) : engagée, elle invoque un jeton Têtard. Les œufs sacrés de l'étang,
+gardés comme une relique. **Image retenue** : générée par Gabriel le 22 décembre avec le prompt et l'anti
+description ci-dessous, copiés mot pour mot (`docs/art/sources/grappe_d_oeufs_du_grand_etang_perchance.jfif`,
+768×768) : une vingtaine d'œufs ronds, blanc bleuté et translucides, chacun avec un point noir, serrés
+dans une corde shimenawa de paille dorée, sur un fond sous-marin vert qui fonce vers le bas. Ce qui a
+marché : un prompt court et très concret (le nombre, la forme, la taille, un seul point par œuf), et tout
+ce qu'il ne voulait pas rangé dans l'anti description. C'est le modèle des neuf autres cartes.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du sujet ressortent. Une grosse grappe d'œufs de grenouille sacrés, posée sur un large nénuphar au milieu de l'étang : des œufs ronds et translucides, chacun avec un petit point sombre en son cœur, qui luisent d'une douce lueur bleue. Une corde sacrée shimenawa en paille tressée, ornée de papiers blancs en zigzag, entoure la grappe comme une relique. Un têtard minuscule sort d'un œuf et frétille dans l'eau. Derrière, des roseaux et l'eau sombre de l'étang.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. greenish underwater background. A big cluster of around twenty perfectly round shaped white translucent frog eggs with all the same extra tiny size, each with a single small dark dot at its heart, gathered and wrapped together in a sacred shimenawa rope of braided straw wraps around the cluster like a relic.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. A medieval Japanese swamp kingdom, like a samurai woodblock print. Muted greenish swamp background with white rocks and moss, so the subject's vivid colors stand out. A big cluster of sacred frog eggs resting on a wide lily pad in the middle of the pond: round translucent eggs, each with a small dark dot at its heart, glowing with a soft blue light. A sacred shimenawa rope of braided straw with white zigzag paper streamers wraps around the cluster like a relic. A tiny tadpole wriggles out of one egg into the water. Behind, reeds and the dark water of the pond.
+No characters,no gradients, no text, no anti-aliasing,no animal, no species, no other shape than perfectly round (360° circle) eggs, not more or less than 1 dark dot on each egg
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond sous-marin verdâtre. Une grosse grappe d'une vingtaine
+> d'œufs de grenouille blancs et translucides, parfaitement ronds, tous de la même toute petite taille,
+> chacun avec un seul petit point sombre en son cœur, rassemblés et serrés ensemble dans une corde sacrée
+> shimenawa de paille tressée qui entoure la grappe comme une relique. **Anti description** : pas de
+> personnage, pas de dégradés, pas de texte, pas d'anticrénelage, pas d'animal, pas d'espèce, aucune
+> autre forme que des œufs parfaitement ronds (un cercle à 360°), ni plus ni moins d'un point sombre sur
+> chaque œuf.
 
 ### Palissade de Roseaux (`palissade_de_roseaux`)
 
-Artéfact technologique : engagée, elle donne +0/+2 à une créature jusqu'à la fin du tour adverse. Un
-rempart qui encaisse.
+Artéfact technologique (coût 2, –/2/3) : engagée, elle donne +0/+2 à l'une de vos créatures jusqu'à la
+fin du tour adverse. Un rempart qui encaisse : un court pan de palissade vu de face, et au centre un
+bouclier rouge où les flèches se sont arrêtées (la vignette). Le bouclier est uni : un emblème sur du
+rouge rappelait la Croix-Rouge (T33) ; l'anti description écarte l'emblème, la croix et tout symbole. Le
+bouclier rouge, sombre, se détache sur la brume pâle.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du sujet ressortent. Une solide palissade de gros roseaux et de bambous taillés en pointe, serrés côte à côte et liés par des cordes de paille, plantée dans l'eau peu profonde du marais, avec un grand bouclier de bois laqué rouge accroché en son milieu. Quelques flèches ennemies aux plumes noires et blanches sont fichées dans les roseaux et dans le bouclier, sans les avoir traversés : la palissade tient bon. Derrière, la brume du marais et des roches blanches.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Misty swamp background, pale grey-green, on an overcast morning. A short section of palisade seen from the front: about eight thick stakes of reed and bamboo sharpened to points, packed side by side, lashed with two straw ropes, planted in shallow water. In its middle, one large round shield of red lacquered wood, plain, rimmed with gold. Three arrows with black and white feathers are stuck in the shield.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. A medieval Japanese swamp kingdom, like a samurai woodblock print. Muted greenish swamp background with white rocks and moss, so the subject's vivid colors stand out. A sturdy palisade of thick reeds and bamboo stakes sharpened to points, packed side by side and lashed with straw ropes, planted in the shallow swamp water, with a large red lacquered wooden shield hung in its middle. A few enemy arrows with black and white fletching are stuck in the reeds and in the shield without getting through: the palisade holds firm. Behind, swamp mist and white rocks.
+No characters, no gradients, no text, no anti-aliasing, no soldier, no animal, no bird, no emblem, no cross, no symbol on the shield
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de marais brumeux, vert-gris pâle, un matin couvert. Un
+> court pan de palissade vu de face : environ huit gros pieux de roseau et de bambou taillés en pointe,
+> serrés côte à côte, liés par deux cordes de paille, plantés dans l'eau peu profonde. En son milieu, un
+> seul grand bouclier rond en bois laqué rouge, uni, cerclé d'or. Trois flèches aux plumes noires et
+> blanches sont fichées dans le bouclier. **Anti description** : pas de personnage, pas de dégradés, pas
+> de texte, pas d'anticrénelage, pas de soldat, pas d'animal, pas d'oiseau, pas d'emblème, pas de croix,
+> aucun symbole sur le bouclier.
 
 ### Brume du Marais (`brume_du_marais`)
 
-Sort normal : elle engage une créature adverse, qui ne se dégage pas au début de son prochain tour. La
-brume retient l'ennemi prisonnier ; on n'en voit que la silhouette.
+Sort normal (coût 2) : engagez une créature adverse ; elle ne se dégage pas au début du prochain tour de
+son propriétaire. La brume retient l'ennemi : un nœud de brume claire, au matin, où restent prises trois
+plumes. Aucun oiseau : celui de T33 était sombre, et sa vignette ressemblait à une carte des Oiseaux ;
+l'anti description écarte l'oiseau et les ailes. La brume est la chose la plus claire de l'image, sur un
+ciel vert-gris de valeur moyenne : sur un vert pâle, le blanc se perdrait (d'où « no pale sky »).
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du sujet ressortent. Une épaisse brume pâle du marais, dessinée en volutes de nuages stylisées comme sur une estampe, qui s'enroule comme des cordes autour d'un oiseau de proie perché sur une branche morte : on n'en voit que la silhouette sombre, un bout de tissu rouge et ses deux yeux qui luisent ; alourdi et engourdi, il est prisonnier de la brume. Une faible lueur bleue de l'étang court dans les volutes. Derrière, des roseaux qui disparaissent dans le brouillard.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Calm morning swamp background: a mid-tone grey-green sky, dark green reeds on both sides, still water. One thick knot of bright white mist above the water, drawn as round Japanese woodblock cloud swirls with crisp outlines, a turquoise glow at its heart. Three small black and white feathers are caught in its outer swirls, frozen still.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. A medieval Japanese swamp kingdom, like a samurai woodblock print. Muted greenish swamp background with white rocks and moss, so the subject's vivid colors stand out. Thick pale swamp mist drawn as stylized woodblock-print cloud swirls, coiling like ropes around a bird of prey perched on a dead branch: only its dark silhouette, a scrap of red cloth and its two glinting eyes show; heavy and drowsy, it is trapped by the mist. A faint blue pond glow runs through the swirls. Behind, reeds fading into the fog.
+No characters, no gradients, no text, no anti-aliasing, no bird, no wings, no animal, no face, no pale sky, no night
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de marais calme, le matin : un ciel vert-gris de valeur
+> moyenne, des roseaux vert sombre des deux côtés, une eau immobile. Un seul nœud épais de brume blanche
+> et lumineuse au-dessus de l'eau, dessiné en volutes de nuages rondes d'estampe japonaise aux contours
+> nets, une lueur turquoise en son cœur. Trois petites plumes noires et blanches sont prises dans ses
+> volutes du bord, immobiles. **Anti description** : pas de personnage, pas de dégradés, pas de texte,
+> pas d'anticrénelage, pas d'oiseau, pas d'ailes, pas d'animal, pas de visage, pas de ciel pâle, pas de
+> nuit.
 
 ### Repli dans le Grand-Étang (`repli_dans_le_grand_etang`)
 
-Sort rapide : une créature change de ligne et gagne +0/+2 jusqu'à la fin du tour. L'esquive : la
-grenouille plonge dans l'étang, la serre se referme sur le vide.
+Sort rapide (coût 1) : l'une de vos créatures change de ligne et gagne +0/+2 jusqu'à la fin du tour.
+L'esquive : il ne reste que l'éclaboussure du plongeon, une bulle de lumière bleue qui s'enfonce, et la
+plume d'un attaquant qui a raté. Pas de pattes de grenouille ni de serre : un morceau de personnage se
+lit comme une carte de créature, et Perchance risquerait de dessiner l'animal entier ; l'anti description
+écarte la grenouille, l'oiseau, le poisson, les pattes, les serres et les mains.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du sujet ressortent. Les deux longues pattes arrière d'une grenouille vert vif disparaissent dans l'eau de l'étang, au milieu d'une grande éclaboussure ronde et de cercles de vagues stylisés ; juste au-dessus, une serre d'oiseau gantée d'acier se referme sur le vide. Sous la surface, une douce lueur bleue protectrice enveloppe la forme de la grenouille qui s'enfuit. Autour, des nénuphars qui tanguent. Derrière, des roseaux et des roches blanches.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Calm green pond background in broad daylight, a few reeds and white rocks. One big round splash in the middle of the pond, just after a dive: a crown of white droplets bursting up, three rings of ripples around it, and under the surface a bubble of blue light sinking down. Above the splash, a single black and white feather spins as it falls. Two lily pads rock on the ripples.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. A medieval Japanese swamp kingdom, like a samurai woodblock print. Muted greenish swamp background with white rocks and moss, so the subject's vivid colors stand out. The two long hind legs of a bright green frog vanish into the pond in the middle of a big round splash and stylized rings of ripples; just above, a steel-gauntleted bird talon closes on empty air. Under the surface, a soft protective blue glow wraps the shape of the escaping frog. Around, rocking lily pads. Behind, reeds and white rocks.
+No characters, no gradients, no text, no anti-aliasing, no frog, no bird, no fish, no animal, no legs, no claws, no hands
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond d'étang vert et calme en plein jour, quelques roseaux et
+> des roches blanches. Une seule grande éclaboussure ronde au milieu de l'étang, juste après un
+> plongeon : une couronne de gouttes blanches qui jaillit, trois cercles de vagues autour et, sous la
+> surface, une bulle de lumière bleue qui s'enfonce. Au-dessus, une seule plume noire et blanche tombe en
+> tournoyant. Deux nénuphars tanguent sur les vagues. **Anti description** : pas de personnage, pas de
+> dégradés, pas de texte, pas d'anticrénelage, pas de grenouille, pas d'oiseau, pas de poisson, pas
+> d'animal, pas de pattes, pas de serres, pas de mains.
 
 ### Éclosion (`eclosion`)
 
-Sort normal (coût 1) : un jeton Têtard naît, puis on pioche une carte. Le prompt ne compte pas les
-têtards : il reste juste. À distinguer de la Grappe d'Œufs (la relique, de loin) : ici, le moment de
-l'éclosion, en gros plan.
+Sort normal (coût 1) : invoquez un jeton Têtard, puis piochez une carte. Un seul œuf et un seul têtard,
+en gros plan sous l'eau. Le têtard n'est qu'un point avec une queue : l'image ne doit pas ressembler à
+celle du jeton Têtard (d'où « no big tadpole, no face »). À distinguer de la Grappe d'Œufs retenue, elle
+aussi sous l'eau : là-bas, une vingtaine de petits œufs serrés dans une corde, sur un fond vert ; ici, un
+seul gros œuf qui s'ouvre dans un éclair bleu, dans une eau bleue et claire traversée de rayons.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Un royaume des marais dans le Japon médiéval, comme une estampe de samouraï. Fond de marécage verdâtre aux couleurs sourdes, avec des roches blanches et de la mousse, pour que les couleurs vives du sujet ressortent. Gros plan sous l'eau sur quelques gros œufs de grenouille translucides qui éclosent tous à la fois dans un éclair de lumière bleue : la gelée s'ouvre, de petits têtards ronds aux grands yeux brillants en sortent en frétillant et nagent vers la surface, au milieu de petites bulles. Des rayons de lumière tombent d'en haut à travers l'eau. Derrière, des tiges de nénuphar, des roches blanches et de la mousse au fond sombre de l'étang.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Clear blue underwater background, sun rays falling from the surface. One single big frog egg, round like a pearl, white and translucent, hatching in a burst of blue light: its jelly opens like petals, and one tiny dark tadpole, just a dot with a tail, darts up toward the surface in a short trail of small round bubbles.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. A medieval Japanese swamp kingdom, like a samurai woodblock print. Muted greenish swamp background with white rocks and moss, so the subject's vivid colors stand out. Underwater close-up of a few big translucent frog eggs hatching all at once in a flash of blue light: the jelly bursts open, small round tadpoles with big shiny eyes wriggle out and swim up toward the surface among small bubbles. Light rays fall from above through the water. Behind, lily pad stems, white rocks and moss on the dark bottom of the pond.
+No characters, no gradients, no text, no anti-aliasing, no frog, no fish, no rope, no cluster, not more than one egg, not more than one tadpole, no big tadpole, no face
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond sous-marin bleu et clair, des rayons de soleil qui tombent
+> de la surface. Un seul gros œuf de grenouille, rond comme une perle, blanc et translucide, qui éclôt
+> dans un éclair de lumière bleue : sa gelée s'ouvre en pétales, et un seul tout petit têtard sombre, à
+> peine un point avec une queue, file vers la surface dans une courte traînée de petites bulles rondes.
+> **Anti description** : pas de personnage, pas de dégradés, pas de texte, pas d'anticrénelage, pas de
+> grenouille, pas de poisson, pas de corde, pas de grappe, pas plus d'un œuf, pas plus d'un têtard, pas
+> de gros têtard, pas de visage.
 
 ---
 
 ## Sorts et artéfacts des Oiseaux
 
-Le même modèle, avec le style des Oiseaux : plumes noires et blanches, acier gris clair ciselé, tissus
-rouges, or en petites touches, sur des pics en clair-obscur. La violence se suggère : des griffures,
-quelques gouttes de sang, jamais d'effusion.
+Le même format, avec le style des Oiseaux en quelques mots dans le sujet : acier gris clair, tissu rouge,
+plumes noires et blanches, or en petites touches, pics de pierre « grise et froide » (en T37, des
+montagnes viraient au mauve : l'anti description écarte aussi le violet). La violence se suggère : des
+griffures, trois gouttes de sang, jamais d'effusion. Aucun oiseau, pas même une serre ou une tête :
+seulement des objets, des plumes et des traces ; chaque anti description dit « no bird ». Une ambiance
+par carte : matin clair (le Nid de Guet), crépuscule bleu (l'Autel), lumière dorée du matin (le Cri de
+Chasse), orage (Serres Lacérantes), couchant doré (Curée).
 
 ### Nid de Guet (`nid_de_guet`)
 
-Artéfact technologique : engagé, il donne +1 de portée à une créature. Voir plus loin.
+Artéfact technologique (coût 2, –/1/3) : engagé, il donne +1 de portée à l'une de vos créatures jusqu'à
+la fin du tour. Voir plus loin : un nid de guet au sommet d'une aiguille, et sa lunette tournée vers la
+vallée. Le nid est dit « vide », et l'anti description écarte l'oiseau, l'oisillon et les œufs, pour que
+Perchance n'y pose rien de vivant ; la lunette est posée sur le bord (un détail de moins que le pivot de
+T32). Le marais minuscule tout en bas est retiré : un fond plus simple.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Style majestueux, presque divin : plumes noires et blanches, acier gris clair finement ciselé, tissus rouges, touches d'or. Fond de pics montagneux escarpés, en clair-obscur marqué. Un nid de guet perché au sommet d'une aiguille rocheuse : un grand nid de branches tressées, cerclé de bandes d'acier ciselé, un fanion rouge qui claque au vent, des plumes noires et blanches prises dans les branches. Une longue lunette d'approche d'acier et d'or, montée sur un pivot, pointe vers la vallée. Derrière, un vide immense et, tout en bas, le marais minuscule dans la brume.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Clear morning sky background, pale blue with two white clouds, cold grey stone peaks. In the middle of the image, one empty lookout nest on top of a short rocky spire: a large bowl of woven brown branches bound with light grey steel bands, a red pennant flying on a pole, three black and white feathers caught in the branches. A long steel and gold spyglass rests on the rim, pointing down toward the valley.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. Majestic, almost divine style: black and white feathers, finely chiseled light grey steel, red cloth, golden touches. Background of steep rocky mountain peaks in strong chiaroscuro. A lookout nest perched on top of a rocky spire: a large nest of woven branches bound with chiseled steel bands, a red pennant snapping in the wind, black and white feathers caught in the branches. A long steel and gold spyglass on a swivel mount points down at the valley. Behind, a vast drop and, far below, the tiny swamp in the mist.
+No characters, no gradients, no text, no anti-aliasing, no bird, no chick, no eggs, no animal, no purple, no mauve mountains
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de ciel du matin, bleu pâle avec deux nuages blancs, des
+> pics de pierre grise et froide. Au milieu de l'image, sur une courte aiguille rocheuse, un seul nid de guet vide : une
+> grande coupe de branches brunes tressées, cerclée de bandes d'acier gris clair, un fanion rouge qui
+> flotte sur une hampe, trois plumes noires et blanches prises dans les branches. Une longue lunette
+> d'approche d'acier et d'or, posée sur le bord, pointe vers le bas, vers la vallée. **Anti
+> description** : pas de personnage, pas de dégradés, pas de texte, pas d'anticrénelage, pas d'oiseau,
+> pas d'oisillon, pas d'œufs, pas d'animal, pas de violet, pas de montagnes mauves.
 
 ### Autel des Serres Lacérantes (`autel_des_serres_lacerantes`)
 
-Artéfact religieux : engagé, il donne +1/0 à une créature. Le culte des serres, qui rend la force.
+Artéfact religieux (coût 3, –/1/4) : engagé, il donne +1/0 à l'une de vos créatures jusqu'à la fin du
+tour. Le culte des serres, qui rend la force. La serre est une sculpture d'acier, pas une patte : un
+objet (l'anti description écarte l'animal vivant et la chair). Un ciel bleu moyen de crépuscule plutôt
+qu'un ciel noir ou bleu profond, les pics sombres en bas seulement, des flammes orange plutôt que rouges
+sur le tissu rouge, pour que la relique ressorte.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Style majestueux, presque divin : plumes noires et blanches, acier gris clair finement ciselé, tissus rouges, touches d'or. Fond de pics montagneux escarpés, en clair-obscur marqué. Un autel de pierre sombre sur une corniche de montagne, où repose une relique : une immense serre d'oiseau de proie en acier gris clair, aux griffes acérées dorées, dressée comme une idole. Des tissus rouges drapent l'autel, deux braseros brûlent de flammes rouges de chaque côté, des plumes noires et blanches sont posées en offrande à son pied. La lueur des flammes fait briller les griffes. Derrière, des pics noirs sous un ciel sombre.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Dusk background: a mid-tone blue sky, dark grey stone peaks at the bottom only. On a grey stone altar draped with bright red cloth stands one relic: a tall light grey steel sculpture of a single raised talon, three curved claws tipped with sharp gold, like an idol. Two bronze braziers burn with orange flames on either side; three black and white feathers lie at the foot of the altar.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. Majestic, almost divine style: black and white feathers, finely chiseled light grey steel, red cloth, golden touches. Background of steep rocky mountain peaks in strong chiaroscuro. A dark stone altar on a mountain ledge, holding a relic: a huge bird-of-prey talon of light grey steel with sharp golden claws, raised like an idol. Red cloth drapes the altar, two braziers burn with red flames on either side, black and white feathers lie as offerings at its foot. The firelight makes the claws gleam. Behind, black peaks under a dark sky.
+No characters, no gradients, no text, no anti-aliasing, no bird, no living animal, no flesh, no blood, no black sky, no purple
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de crépuscule : un ciel bleu de valeur moyenne, des pics
+> de pierre gris sombre, en bas seulement. Sur un autel de pierre grise drapé d'un tissu rouge vif se
+> dresse une seule relique : une haute sculpture d'acier gris clair en forme de serre levée, trois
+> griffes recourbées à la pointe d'or acérée, comme une idole. Deux braseros de bronze brûlent de flammes orange de chaque
+> côté ; trois plumes noires et blanches sont posées au pied de l'autel. **Anti description** : pas de
+> personnage, pas de dégradés, pas de texte, pas d'anticrénelage, pas d'oiseau, pas d'animal vivant, pas
+> de chair, pas de sang, pas de ciel noir, pas de violet.
 
 ### Cri de Chasse (`cri_de_chasse`)
 
-Sort rapide : un Oiseau gagne +2/0 jusqu'à la fin du tour. Le cri qui lance la chasse.
+Sort rapide (coût 1) : l'une de vos créatures gagne +2/0 jusqu'à la fin du tour. Le signal de la chasse :
+un grand cor d'alerte en acier, qui sonne entre les pics. Il remplace la tête de rapace de T33 : pas de
+morceau de personnage, et un objet simple et connu. L'anti description écarte la tête d'oiseau, le bec,
+la main et la bouche : personne ne souffle dans le cor.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Style majestueux, presque divin : plumes noires et blanches, acier gris clair finement ciselé, tissus rouges, touches d'or. Fond de pics montagneux escarpés, en clair-obscur marqué. Gros plan sur la tête d'un oiseau de proie, de profil, coiffée d'un casque d'acier ciselé : le bec doré grand ouvert sur un cri perçant, l'œil flamboyant. Des ondes sonores stylisées, en anneaux rouges et blancs, jaillissent du bec et résonnent entre les pics. Quelques plumes noires et blanches s'arrachent dans le vent. Derrière, des sommets dans la lumière rasante du soir.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Background of cold grey stone peaks under a clear sky, low golden morning light. One large curved war horn of light grey steel with gold bands and a red cord with a tassel, mounted on a stone pedestal at the edge of a cliff, its wide flared mouth pointing at the sky. Three big rings of sound waves, red and white, burst from the horn's mouth; three black and white feathers fly off in the blast.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. Majestic, almost divine style: black and white feathers, finely chiseled light grey steel, red cloth, golden touches. Background of steep rocky mountain peaks in strong chiaroscuro. Close-up of a bird of prey's head in profile, wearing a chiseled steel helmet: golden beak wide open in a piercing cry, eye blazing. Stylized sound waves in red and white rings burst from the beak and echo between the peaks. A few black and white feathers tear away in the wind. Behind, summits in low evening light.
+No characters, no gradients, no text, no anti-aliasing, no bird, no bird head, no beak, no animal, no hand, no mouth, no bell, no purple, no mauve mountains
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de pics de pierre grise et froide sous un ciel clair,
+> lumière dorée et rasante du matin. Un seul grand cor de guerre recourbé, en acier gris clair cerclé
+> d'or, une cordelière rouge à pompon, monté sur un socle de pierre au bord d'une falaise, le pavillon
+> tourné vers le ciel. Trois grands anneaux d'ondes sonores, rouges et blancs, jaillissent du pavillon ;
+> trois plumes noires et blanches s'envolent dans le souffle. **Anti description** : pas de personnage,
+> pas de dégradés, pas de texte, pas d'anticrénelage, pas d'oiseau, pas de tête d'oiseau, pas de bec, pas
+> d'animal, pas de main, pas de bouche, pas de cloche, pas de violet, pas de montagnes mauves.
 
 ### Serres Lacérantes (`serres_lacerantes`)
 
-Sort normal : 2 dégâts à une créature. Des griffures et quelques gouttes, pas d'effusion.
+Sort normal (coût 3) : infligez 2 dégâts à une créature. Un seul coup : trois grandes griffures, sans la
+serre qui les fait. Des griffures et trois gouttes, pas d'effusion. À distinguer de Curée (un
+tourbillon). L'anti description écarte la serre, la patte et la main, mais pas le mot « claw » : il
+désigne aussi les griffures (« claw marks ») qu'on veut voir.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Style majestueux, presque divin : plumes noires et blanches, acier gris clair finement ciselé, tissus rouges, touches d'or. Fond de pics montagneux escarpés, en clair-obscur marqué. Une serre d'oiseau de proie gantée d'acier qui fond du ciel, griffes dorées tendues, et trois grandes griffures lumineuses qui déchirent l'image en diagonale, nettes et blanches, bordées de rouge ; quelques petites gouttes de sang et des brins de roseau tranchés volent, sans effusion. Derrière, un ciel d'orage entre des pics sombres.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Dark grey storm sky background, dark peaks at the bottom. Three huge parallel claw marks tearing diagonally through the air from top left to bottom right: three long glowing white gashes edged with bright red, a cold glow behind them. Around them fly a few cut reed stems, three black and white feathers and three small drops of blood.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. Majestic, almost divine style: black and white feathers, finely chiseled light grey steel, red cloth, golden touches. Background of steep rocky mountain peaks in strong chiaroscuro. A steel-gauntleted bird-of-prey talon swooping down from the sky, golden claws spread, and three large glowing slash marks tearing diagonally across the image, crisp and white with red edges; a few small blood drops and cut reed stems fly, no gore. Behind, a stormy sky between dark peaks.
+No characters, no gradients, no text, no anti-aliasing, no talon, no bird foot, no paw, no hand, no bird, no animal, no gore, not more than three marks
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de ciel d'orage gris sombre, des pics sombres en bas.
+> Trois immenses griffures parallèles qui déchirent l'air en diagonale, du haut à gauche vers le bas à
+> droite : trois longues entailles blanches et lumineuses, bordées de rouge vif, une lueur froide
+> derrière elles. Autour volent quelques brins de roseau tranchés, trois plumes noires et blanches et
+> trois petites gouttes de sang. **Anti description** : pas de personnage, pas de dégradés, pas de texte,
+> pas d'anticrénelage, pas de serre, pas de patte d'oiseau, pas de patte, pas de main, pas d'oiseau, pas
+> d'animal, pas d'effusion de sang, pas plus de trois griffures.
 
 ### Curée (`curee`)
 
-Sort normal (coût 2) : jusqu'à la fin du tour, chaque attaque des Oiseaux qui inflige des dégâts en
-inflige 1 de plus : la meute qui fond ensemble sur sa proie.
+Sort normal (coût 2) : jusqu'à la fin du tour, quand l'attaque de l'une de vos créatures inflige des
+dégâts, elle en inflige 1 de plus. La meute qui fond ensemble sur sa proie : un tourbillon de plumes et
+de rubans rouges, sans oiseau (Perchance risquerait de dessiner de grands oiseaux, et la vignette
+serait celle d'une créature ; l'anti description écarte l'oiseau, les ailes et le bec). Le tourbillon
+tourne au milieu du ciel, vu de face : pas de marais, dont le vert, au centre de la vignette, ferait une
+carte des Batraciens (l'anti description écarte le marais, l'eau et le vert). Le seul couchant, orange
+pâle et doré, pour que le rouge des rubans ressorte ; les pics, sombres, en bas seulement.
+
+Prompt (champ principal) :
 
 ```
-Pixel art sur une grille de 128×128, gros pixels nets, aplats de couleur, sans dégradés, sans anticrénelage, palette limitée, contours sombres francs, sans flou, sans cadre. Pas de personnage en entier (au plus une partie d'une créature ou une silhouette lointaine), pas de texte : un seul objet ou une petite scène, en grand et centré, qui remplit le milieu de l'image et reste lisible même en toute petite vignette 36×36 recadrée au centre ; un contraste franc, en valeur, entre le sujet et le fond, la lumière venant du haut à gauche. Style majestueux, presque divin : plumes noires et blanches, acier gris clair finement ciselé, tissus rouges, touches d'or. Fond de pics montagneux escarpés, en clair-obscur marqué. Une nuée d'oiseaux de proie noirs et blancs, petites silhouettes aux tissus rouges qui flottent derrière elles, fond ensemble en piqué, ailes repliées, en une spirale serrée vers un seul point du marais en contrebas. Des plumes tourbillonnent ; quelques gouttes de sang sur les roseaux, au centre de la spirale, sans effusion. Derrière, des pics noirs sous un ciel rouge sang.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Sunset sky background, pale orange and golden, dark grey peaks at the bottom only. One whirlwind of black and white feathers and red cloth ribbons, seen from the front, spinning in a tight spiral in the middle of the sky; at its heart, a tight knot of white feathers, one red ribbon and three small drops of blood.
 ```
 
+Anti description (champ des exclusions) :
+
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, no gradients, no anti-aliasing, limited palette, clean dark outlines, no blur, no border. No full character (at most part of a creature or a distant silhouette), no text: a single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background, light from the top left. Majestic, almost divine style: black and white feathers, finely chiseled light grey steel, red cloth, golden touches. Background of steep rocky mountain peaks in strong chiaroscuro. A flock of black and white birds of prey, small silhouettes with red cloth streaming behind them, diving together with folded wings in a tight spiral toward a single point in the marsh below. Feathers swirl; a few drops of blood on the reeds at the center of the spiral, no gore. Behind, black peaks under a blood-red sky.
+No characters, no gradients, no text, no anti-aliasing, no bird, no wings, no beak, no animal, no swamp, no water, no green, no gore
 ```
+
+> En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
+> de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
+> milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
+> valeur franc entre le sujet et le fond. Fond de ciel de couchant, orange pâle et doré, des pics gris
+> sombre en bas seulement. Un seul tourbillon de plumes noires et blanches et de rubans de tissu rouge, vu
+> de face, qui tourne en spirale serrée au milieu du ciel ; en son cœur, un nœud serré de plumes
+> blanches, un ruban rouge et trois petites gouttes de sang. **Anti description** : pas de personnage,
+> pas de dégradés, pas de texte, pas d'anticrénelage, pas d'oiseau, pas d'ailes, pas de bec, pas
+> d'animal, pas de marais, pas d'eau, pas de vert, pas d'effusion de sang.
 
 ---
 
