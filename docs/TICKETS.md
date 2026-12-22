@@ -1054,6 +1054,38 @@ Sentinelle de PixelLab (T36) et le portrait de test de l'Oracle.
 
 ---
 
+## T38 — La Rainette vise l'adversaire, pas de soin sans blessure, le verrou ne gêne plus
+
+**Objectif** : trois réponses de Gabriel au bilan du 22 décembre. La Rainette ne vise qu'une créature
+adverse (question 4) ; dans la même logique, un soin n'est pas proposé quand aucune de nos créatures
+n'est blessée. Le verrou du zoom (T29) ne gêne plus le jeu : choisir un attaquant le verrouillait, et
+survoler les cibles ne les montrait plus (question 9).
+
+**Périmètre**
+- **Magicienne Rainette** : « Engager : infligez 1 dégât à une créature adverse. »
+  (`data/deck_batrachians.csv`, avec l'accord de Gabriel ; `DamageCreatureEffect` prend la forme de ses
+  cibles). Serres Lacérantes vise toujours n'importe quelle créature.
+- **Les soins** (Guérisseuse de la Couveuse, Litoria en ligne arrière) ne ciblent qu'une créature blessée,
+  qui a perdu au moins 1 PV (`HealCreatureEffect`) : sans créature blessée, la capacité n'est pas proposée,
+  ni au joueur ni à l'IA, et ne s'engage pas pour rien. GDD, Combat et précisions sur les cartes.
+- **Le verrou** : un clic qui joue ou choisit (une carte à jouer, un attaquant, une cible, une carte de la
+  fenêtre du Grand-Duc qu'il numérote) ne verrouille plus la carte, et enlève le verrou d'avant ; seul le
+  clic qui n'a rien à faire (lire une carte) et l'appui long au doigt verrouillent. Toute action jouée,
+  même depuis la liste du panneau de droite, enlève le verrou. Le texte d'accueil du panneau le dit : « si
+  elle n'a rien à jouer, un clic l'y garde ». L'outil de capture remplace `t29_verrou_main` par
+  `t38_main_choisie` (une carte de la main choisie, sans verrou) et `t38_attaquant_cible` (un attaquant
+  choisi, sa cible lue au survol).
+
+**Critères d'acceptation**
+- [x] La Rainette ne peut viser que les créatures adverses, des deux lignes.
+- [x] Sans créature blessée, ni la Guérisseuse ni Litoria en ligne arrière ne sont proposées.
+- [x] Après avoir choisi un attaquant, le survol d'une cible la montre dans le panneau de droite.
+- [x] L'équilibre ne bouge pas : l'IA ne visait déjà pas ses créatures et ne soignait pas une créature
+  intacte (simulation de 1 000 parties avec et sans terrain).
+- [ ] Le choix d'un attaquant, puis des cibles, se lit bien en jouant (contrôle par Gabriel).
+
+---
+
 ## Ensuite, non découpé
 
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de

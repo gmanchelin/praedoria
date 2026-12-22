@@ -322,11 +322,12 @@ laçages). C'est ce que le pixel art fait le mieux.
   jamais sous la souris ; elle se ferme quand la souris quitte le nom. Depuis T29, un clic sur le nom
   l'épingle : elle reste ouverte (le nom reste clair) jusqu'au prochain clic ailleurs ou Échap, et suit le
   nom quand le texte défile.
-- **La carte verrouillée** (T29) : un clic verrouille une carte dans le panneau de droite. Elle a un liseré
-  clair d'un pixel (le blanc du texte, `PixelTheme.LOCKED`) juste autour d'elle, par-dessus sa surbrillance
-  (dans la fenêtre du Grand-Duc, au-delà de sa surbrillance) ; un petit cadenas (`icones/verrou.png` : l'anse
-  d'acier, le corps de laiton et sa serrure) s'allume dans la marge à droite de la carte zoomée, à la
-  hauteur de ses PV (`ScreenLayout.ZOOM_LOCK_ICON`).
+- **La carte verrouillée** (T29) : un clic qui n'a rien à faire (lire une carte), ou un appui long au doigt,
+  verrouille une carte dans le panneau de droite ; le clic qui joue ou choisit ne verrouille pas (T38). Elle
+  a un liseré clair d'un pixel (le blanc du texte, `PixelTheme.LOCKED`) juste autour d'elle, par-dessus sa
+  surbrillance (dans la fenêtre du Grand-Duc, au-delà de sa surbrillance) ; un petit cadenas
+  (`icones/verrou.png` : l'anse d'acier, le corps de laiton et sa serrure) s'allume dans la marge à droite de
+  la carte zoomée, à la hauteur de ses PV (`ScreenLayout.ZOOM_LOCK_ICON`).
 - **Les boutons carrés de l'en-tête** (T20) : 16×16, le bouton 9 morceaux avec une icône 8×8 au centre,
   sans texte : le journal du combat (une feuille de parchemin écrite, `icones/journal.png`) et le menu
   (un rouage d'acier, `icones/reglages.png`).

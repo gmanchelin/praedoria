@@ -13,8 +13,8 @@ extends ModalPanel
 signal confirmed(order: Array[CardInstance])
 ## Une carte de la fenêtre est survolée : le panneau de droite donne son texte.
 signal card_hovered(view: BigCardView)
-## Une carte de la fenêtre est cliquée (après avoir pris ou perdu son numéro) : l'écran la verrouille dans
-## le panneau de droite (T29).
+## Une carte de la fenêtre est cliquée (après avoir pris ou perdu son numéro) : l'écran la montre dans le
+## panneau de droite, sans la verrouiller (T38 : numéroter est un choix).
 signal card_clicked(view: BigCardView)
 ## Un doigt est resté posé sur une carte (T30) : l'écran la verrouille, sans la numéroter.
 signal card_long_pressed(view: BigCardView)

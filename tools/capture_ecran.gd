@@ -65,7 +65,8 @@ const STATES: Array[Array] = [
 	["t22_lien_oiseaux", "_prepare_bird_allegiance_popup"],
 	["t22_lien_bord", "_prepare_popup_at_the_edge"],
 	["t29_verrou", "_prepare_lock"],
-	["t29_verrou_main", "_prepare_lock_in_hand"],
+	["t38_main_choisie", "_prepare_choice_in_hand"],
+	["t38_attaquant_cible", "_prepare_attacker_and_target"],
 	["t29_infobulle_epinglee", "_prepare_pinned_popup"],
 	["t30_accueil_tactile", "_prepare_touch_welcome"],
 	["t30_zones_tactiles", "_prepare_touch_areas"],
@@ -576,9 +577,10 @@ func _prepare_lock() -> void:
 	await _hover(_first_occupied_slot(BATRACHIANS))
 
 
-## T29 : une carte de la main cliquée : choisie (bleue) et verrouillée (le liseré clair par-dessus) ; les
-## autres cartes jouables restent dorées.
-func _prepare_lock_in_hand() -> void:
+## T38 : une carte de la main cliquée : choisie (bleue), sans verrou (choisir ne verrouille pas) ; les
+## autres cartes jouables restent dorées. La souris est passée sur le commandant adverse : le panneau de
+## droite le montre.
+func _prepare_choice_in_hand() -> void:
 	_prepare_middle()
 	var hand: Array[CardView] = _screen.hand_views(BATRACHIANS)
 	var chosen: CardView = hand[0]
@@ -588,6 +590,25 @@ func _prepare_lock_in_hand() -> void:
 			break
 	await _click_view(chosen)
 	await _hover(_screen.board_half(BIRDS).commander_view(Board.Line.FRONT))
+	print("  choisis %s, verrouillée %s" % [_screen.picker.selected, _screen.is_locked()])
+
+
+## T38, la question 9 du bilan : en phase de combat, une créature du joueur cliquée pour attaquer (bleue),
+## sans verrou ; la souris passe sur une créature adverse, sa cible possible : le panneau de droite la
+## montre, sans cadenas.
+func _prepare_attacker_and_target() -> void:
+	_prepare_middle()
+	var game: Match = _screen.game
+	var frog: CardInstance = _ensure_creature(game.state.players[BATRACHIANS], "grenouille_sentinelle")
+	var bird: CardInstance = _ensure_creature(game.state.players[BIRDS], "buse_chasseresse")
+	game.state.players[BIRDS].hand.clear()
+	_refresh()
+	_click(ActionKeys.END_PHASE_BUTTON)
+	await _click_view(_view_of(frog))
+	await _hover(_view_of(bird))
+	print("  attaquant choisi %s, verrouillée %s, le panneau montre la cible %s" % [
+		_screen.picker.selected, _screen.is_locked(), _screen.side_panel().zoom().card == bird,
+	])
 
 
 ## T29 : la carte verrouillée, puis un clic sur sa race : sa fenêtre reste ouverte quand la souris s'en va
@@ -626,9 +647,9 @@ func _prepare_touch_areas() -> void:
 	_screen.add_child(outline)
 
 
-## T30 : au doigt, en phase de combat : un toucher a choisi une Grenouille Sentinelle pour attaquer (bleue),
-## puis un appui long sur une Buse Chasseresse adverse la verrouille (liseré clair, cadenas, son texte à
-## droite), sans l'attaquer.
+## T30 : au doigt, en phase de combat : un toucher a choisi une Grenouille Sentinelle pour attaquer (bleue,
+## sans verrou depuis T38), puis un appui long sur une Buse Chasseresse adverse la verrouille (liseré clair,
+## cadenas, son texte à droite), sans l'attaquer.
 func _prepare_long_press() -> void:
 	_prepare_middle()
 	var game: Match = _screen.game

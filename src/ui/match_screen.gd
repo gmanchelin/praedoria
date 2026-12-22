@@ -43,14 +43,17 @@ extends Control
 ##
 ## Le panneau de droite a deux modes (T29) :
 ## - le survol : il montre la dernière carte survolée (un emplacement vide, un dos n'y changent rien) ;
-## - le verrou : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse, fenêtre du
-##   Grand-Duc) l'y verrouille, même pendant les animations ou une fenêtre de décision : le survol d'autres
-##   cartes ne change plus le panneau. Un liseré clair entoure la carte verrouillée, un cadenas s'allume à
-##   côté de la carte zoomée. Le prochain clic hors du panneau de droite (sur une autre carte, qui se
-##   verrouille à son tour, ou ailleurs), Échap ou le clic droit (après les fenêtres et les éléments
-##   choisis, avant le menu) enlèvent le verrou ; le panneau garde la carte jusqu'au prochain survol. Le
-##   clic garde son effet habituel (choisir, jouer, cibler, ouvrir la défausse).
-##   La fenêtre du Grand-Duc, dont le clic numérote les cartes, s'ouvre sans verrou : on les lit au survol.
+## - le verrou : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse) l'y
+##   verrouille, même pendant les animations ou une fenêtre de décision : le survol d'autres cartes ne
+##   change plus le panneau. Un clic qui joue ou choisit (une carte à jouer, un attaquant, une cible, une
+##   carte de la fenêtre du Grand-Duc qu'il numérote) ne verrouille pas (T38) : on lit ensuite les cibles
+##   au survol. Seul le clic qui n'a rien à faire verrouille : il sert à lire. Un liseré clair entoure la
+##   carte verrouillée, un cadenas s'allume à côté de la carte zoomée. Le prochain clic hors du panneau de
+##   droite (sur une autre carte, qui se verrouille à son tour, ou ailleurs), Échap ou le clic droit (après
+##   les fenêtres et les éléments choisis, avant le menu) enlèvent le verrou, comme toute action jouée,
+##   même depuis la liste du panneau de droite (T38) ; le panneau garde la carte jusqu'au prochain survol.
+##   Le clic garde son effet habituel (choisir, jouer, cibler, ouvrir la défausse). La fenêtre du
+##   Grand-Duc s'ouvre sans verrou : on lit ses cartes au survol.
 ## Le verrou suit la carte quand elle change de place à l'écran (la main se décale, la zone de résolution
 ## se redessine) ; une fois les animations finies, si elle n'est plus à l'écran (jouée, morte), il tombe, et
 ## le panneau la garde telle qu'il l'a montrée en dernier jusqu'au prochain survol. Un clic sur la race ou
@@ -60,12 +63,12 @@ extends Control
 ## Au doigt (T30, TouchSettings) : Godot imite la souris avec le premier doigt, si bien que les boutons, les
 ## fenêtres et le survol (la carte sous le doigt s'affiche) marchent comme à la souris, et que l'appui du
 ## doigt enlève le verrou et relâche la fenêtre d'un nom comme un clic (_release_on_click). Une carte ne se
-## joue que quand le doigt se lève : un toucher fait ce que fait un clic (son action et le verrou) ; un appui
-## long la verrouille sans rien jouer (_on_view_long_pressed), de quoi lire une carte adverse sans
-## l'attaquer. Un doigt qui glisse ne joue rien ; sur le texte du panneau de droite, il le fait défiler. Un
-## toucher sur un nom souligné épingle sa fenêtre. L'écran note, avant toutes ses zones, si le dernier
-## pointeur est un doigt (TouchGesture.note) : les petits boutons de l'en-tête s'élargissent alors
-## (TouchButton).
+## joue que quand le doigt se lève : un toucher fait ce que fait un clic (son action, ou le verrou s'il n'a
+## rien à faire) ; un appui long la verrouille sans rien jouer (_on_view_long_pressed), de quoi lire une
+## carte adverse sans l'attaquer. Un doigt qui glisse ne joue rien ; sur le texte du panneau de droite, il
+## le fait défiler. Un toucher sur un nom souligné épingle sa fenêtre. L'écran note, avant toutes ses zones,
+## si le dernier pointeur est un doigt (TouchGesture.note) : les petits boutons de l'en-tête s'élargissent
+## alors (TouchButton).
 ##
 ## Les événements que l'écran écoute (le journal du match et ceux du moteur) passent tous par un point
 ## d'entrée unique, _receive_event, qui les met dans la file d'animations (AnimationQueue, T15) avec
@@ -463,15 +466,16 @@ func launch_combat() -> void:
 		_play_queue()
 
 
-## Clique l'élément de cette clé (ActionKeys), comme à la souris.
-func click_key(key: String) -> void:
+## Clique l'élément de cette clé (ActionKeys), comme à la souris. Rend vrai si le clic a joué ou choisi
+## quelque chose (une action, un élément choisi ou annulé), faux s'il n'y avait rien à faire.
+func click_key(key: String) -> bool:
 	if game == null or game.state.is_over() or _ai_thinking or is_animating():
-		return
+		return false
 	var before: Array[String] = picker.selected.duplicate()
 	var action: MatchAction = picker.click(key)
 	if action != null:
 		perform(action)
-		return
+		return true
 	var useful: bool = picker.selected != before or picker.is_selected(key)
 	_notice = "" if useful else "Rien à faire avec cet élément maintenant."
 	_update_view()
@@ -480,6 +484,7 @@ func click_key(key: String) -> void:
 		_choice_panel.close()
 	else:
 		_open_choice(undecided)
+	return useful
 
 
 ## Joue cette action du joueur par l'API du match, puis l'anime ; la file vide, l'écran montre le nouvel
@@ -498,6 +503,10 @@ func perform(action: MatchAction) -> void:
 		_queue.hold_from(_steps_shown_during_ai_delay(action, first_step))
 		_hold_view_for_ai()
 	_play_queue()
+	# T38 : une action jouée enlève le verrou, d'où qu'elle vienne (un clic, la liste du panneau de droite,
+	# une fenêtre) ; on lit ensuite les cartes au survol. Les actions de l'IA ne passent pas par ici.
+	if result.ok:
+		unlock()
 	action_performed.emit(action, result)
 
 
@@ -857,8 +866,9 @@ func _input(event: InputEvent) -> void:
 
 ## T29 : un clic du bouton gauche, avant d'aller à ce qu'il touche, relâche la fenêtre épinglée d'un nom,
 ## et enlève le verrou s'il tombe hors du panneau de droite (on y lit la carte verrouillée : son texte
-## défile, ses noms se cliquent, ses actions se choisissent). Puis le clic garde son effet : sur une
-## carte, il la verrouille à son tour ; sur un nom, il épingle sa fenêtre.
+## défile, ses noms se cliquent ; une action choisie dans sa liste, une fois jouée, l'enlève : perform).
+## Puis le clic garde son effet : sur une carte, il la verrouille à son tour s'il n'a rien à y faire
+## (T38) ; sur un nom, il épingle sa fenêtre.
 func _release_on_click(where: Vector2) -> void:
 	_side_panel.release_glossary_popup()
 	if not _side_panel.get_global_rect().has_point(where):
@@ -1551,7 +1561,8 @@ func _on_view_clicked(view: CardView) -> void:
 	if game == null:
 		return
 	# T29 : le clic verrouille la carte dans le panneau de droite, même pendant les animations ou une
-	# fenêtre de décision (on la lit) ; puis il garde son effet habituel.
+	# fenêtre de décision (on la lit) ; puis il garde son effet habituel. T38 : s'il joue ou choisit
+	# quelque chose, le verrou tombe aussitôt (on survole ensuite les cibles pour les lire).
 	lock(view)
 	if is_animating():
 		return
@@ -1563,7 +1574,8 @@ func _on_view_clicked(view: CardView) -> void:
 	# clics ne jouent rien.
 	if view.key == "" or is_decision_window_open():
 		return
-	click_key(view.key)
+	if click_key(view.key):
+		unlock()
 
 
 func _on_discard_card_clicked(view: CardView) -> void:
@@ -1572,7 +1584,15 @@ func _on_discard_card_clicked(view: CardView) -> void:
 	# Ouverte sous une fenêtre de décision, la défausse se regarde seulement.
 	if is_decision_window_open():
 		return
-	click_key(view.key)
+	if click_key(view.key):
+		unlock()
+
+
+## T38 : dans la fenêtre du Grand-Duc, le clic numérote la carte (un choix) : il ne la verrouille pas, et
+## le verrou d'avant (un appui long) tombe. Le panneau la montre ; le survol montre les autres.
+func _on_deck_order_card_clicked(view: BigCardView) -> void:
+	unlock()
+	hover(view)
 
 
 ## T30 : un doigt est resté posé sur une carte (main, plateau, commandant, zone de résolution, défausse,
@@ -1906,7 +1926,7 @@ func _build_panels() -> void:
 	_deck_order_panel = DeckOrderPanel.new(_glossary)
 	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
 	_deck_order_panel.card_hovered.connect(_on_view_hovered)
-	_deck_order_panel.card_clicked.connect(lock)
+	_deck_order_panel.card_clicked.connect(_on_deck_order_card_clicked)
 	_deck_order_panel.card_long_pressed.connect(_on_view_long_pressed)
 	add_child(_deck_order_panel)
 	_log_panel = LogPanel.new()

@@ -32,8 +32,10 @@ static func _register_all() -> void:
 static func _register_batrachians() -> void:
 	# « Quand cette créature meurt, piochez une carte. »
 	_effects["grenouille_sentinelle"] = DrawOnDeathEffect.new()
-	# « Engager : infligez 1 dégât à une créature. »
-	_effects["rainette_lanceuse"] = ActivatedAbility.new(DamageCreatureEffect.new(1))
+	# « Engager : infligez 1 dégât à une créature adverse. »
+	_effects["rainette_lanceuse"] = ActivatedAbility.new(
+		DamageCreatureEffect.new(1, CardEffect.CreatureTarget.ENEMY)
+	)
 	# « Fin de votre tour : cette créature récupère 1 PV. Si cette créature est dans votre défausse,
 	# vous pouvez l'invoquer en détruisant un jeton Têtard. »
 	_effects["axolotl_regenerant"] = RegenerationEffect.new(1)

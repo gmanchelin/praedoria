@@ -32,7 +32,7 @@ signal action_chosen(action: MatchAction)
 
 ## Avant tout survol, la boîte du texte dit à quoi elle sert.
 const WELCOME_TEXT: String = (
-	"Survolez une carte pour la voir ici en grand et lire son texte ; cliquez-la pour l'y garder."
+	"Survolez une carte pour la voir ici en grand et lire son texte ; si elle n'a rien à jouer, un clic l'y garde."
 )
 ## Sur un écran tactile (T30), où rien ne se survole.
 const TOUCH_WELCOME_TEXT: String = (

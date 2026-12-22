@@ -1,11 +1,13 @@
 extends GutTest
 ## T29 : la carte zoomée à deux modes et les infobulles qui restent.
 ## - Le survol : la dernière carte survolée s'affiche dans le panneau de droite.
-## - Le verrou : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse, fenêtre du
-##   Grand-Duc) l'y verrouille ; survoler d'autres cartes ne change plus rien. Un liseré clair l'entoure,
-##   un cadenas s'allume à côté de la carte zoomée. Un clic hors du panneau de droite (une autre carte se
-##   verrouille à son tour), Échap ou le clic droit (après les fenêtres et les éléments choisis, avant le
-##   menu) l'enlèvent. Le clic garde son effet habituel ; le texte du panneau défile sans perdre la carte.
+## - Le verrou : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse) l'y
+##   verrouille ; survoler d'autres cartes ne change plus rien. T38 : un clic qui joue ou choisit (une carte
+##   à jouer, un attaquant, une cible, une carte du Grand-Duc qu'il numérote) ne verrouille pas. Un liseré
+##   clair l'entoure, un cadenas s'allume à côté de la carte zoomée. Un clic hors du panneau de droite (une
+##   autre carte se verrouille à son tour), Échap ou le clic droit (après les fenêtres et les éléments
+##   choisis, avant le menu) l'enlèvent, comme toute action jouée, même depuis la liste du panneau de droite
+##   (T38). Le clic garde son effet habituel ; le texte du panneau défile sans perdre la carte.
 ## - Les infobulles de la race et de l'allégeance : un clic sur le nom garde sa fenêtre ouverte jusqu'au
 ##   prochain clic ailleurs (ou Échap) ; le survol l'ouvre toujours.
 
@@ -203,13 +205,15 @@ func test_escape_and_the_right_click_remove_the_lock_before_the_menu() -> void:
 
 
 ## Comme le journal, une fenêtre ouverte se ferme avant le verrou ; les éléments choisis s'annulent avant
-## lui : la carte de la main cliquée est choisie et verrouillée, Échap annule le choix, puis le verrou,
-## puis ouvre le menu.
+## lui : la carte de la main cliquée est choisie, une carte adverse cliquée (rien à faire) est verrouillée ;
+## Échap annule le choix, puis le verrou, puis ouvre le menu.
 func test_escape_cancels_the_windows_and_the_selection_before_the_lock() -> void:
 	var falcon_view: CardView = _birds_with_a_falcon_in_hand()
 	falcon_view.clicked.emit(falcon_view)
+	var enemy: CardView = screen.board_half(BATRACHIANS).commander_view(Board.Line.FRONT)
+	enemy.clicked.emit(enemy)
 	assert_eq_deep(screen.picker.selected, [falcon_view.key])
-	assert_true(screen.is_locked())
+	assert_same(screen.locked_view(), enemy)
 	screen.toggle_log()
 	screen._input(_escape())
 	assert_false(screen.is_log_open())
@@ -232,9 +236,10 @@ func test_the_click_keeps_its_action() -> void:
 	var played: int = performed.size()
 	falcon_view.clicked.emit(falcon_view)
 	assert_eq_deep(screen.picker.selected, [falcon_view.key])
+	assert_false(screen.is_locked(), "T38 : choisir ne verrouille pas")
 	var slot: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 2)
 	slot.hovered.emit(slot)
-	assert_same(screen.side_panel().zoom().card, falcon, "verrouillée, la carte reste en grand")
+	assert_same(screen.side_panel().zoom().card, falcon, "l'emplacement vide ne change pas le panneau")
 	slot.clicked.emit(slot)
 	assert_eq(performed.size(), played + 1)
 	assert_true(performed[-1].ok)
@@ -346,20 +351,21 @@ func test_a_card_of_the_discard_window_is_locked() -> void:
 	assert_same(screen.side_panel().zoom().card, falcon)
 
 
-## Dans la fenêtre du Grand-Duc, le clic numérote la carte, et la verrouille.
-func test_a_card_of_the_deck_order_window_is_numbered_and_locked() -> void:
+## Dans la fenêtre du Grand-Duc, le clic numérote la carte (un choix) : T38, il ne la verrouille pas. Le
+## panneau la montre, le survol montre les autres.
+func test_a_card_of_the_deck_order_window_is_numbered_without_a_lock() -> void:
 	_birds_look_at_their_deck()
 	var views: Array[BigCardView] = screen.deck_order_panel().card_views()
 	views[1].clicked.emit(views[1])
 	assert_eq(views[1].badge(), "1", "le clic garde son action")
-	assert_same(screen.locked_view(), views[1])
-	assert_true(views[1].shows_lock())
+	assert_false(screen.is_locked())
+	assert_false(views[1].shows_lock())
 	assert_same(screen.side_panel().zoom().card, views[1].card)
 	views[0].hovered.emit(views[0])
-	assert_same(screen.side_panel().zoom().card, views[1].card)
+	assert_same(screen.side_panel().zoom().card, views[0].card, "le survol montre l'autre carte")
 	views[0].clicked.emit(views[0])
-	assert_same(screen.locked_view(), views[0])
-	assert_false(views[1].shows_lock())
+	assert_eq(views[0].badge(), "2")
+	assert_false(screen.is_locked())
 
 
 ## La fenêtre du Grand-Duc s'ouvre sur des cartes à lire, et son clic les numérote : le verrou d'avant (le
@@ -377,10 +383,91 @@ func test_the_deck_order_window_opens_without_the_lock_of_before() -> void:
 	views[2].hovered.emit(views[2])
 	assert_same(screen.side_panel().zoom().card, views[2].card, "le survol montre la carte")
 	assert_eq(views[2].badge(), "", "sans la numéroter")
-	# Un verrou pris dans la fenêtre y reste tant qu'elle est ouverte.
-	views[1].clicked.emit(views[1])
+	# Un verrou pris dans la fenêtre (l'appui long) y reste tant qu'elle est ouverte ; un clic qui numérote
+	# une autre carte l'enlève (T38).
+	screen.lock(views[1])
 	screen.cancel_selection()
 	assert_same(screen.locked_view(), views[1])
+	views[0].clicked.emit(views[0])
+	assert_eq(views[0].badge(), "1")
+	assert_false(screen.is_locked(), "le clic qui numérote enlève le verrou")
+	assert_false(views[1].shows_lock())
+	assert_same(screen.side_panel().zoom().card, views[0].card)
+
+
+## T38 : choisir un attaquant ne le verrouille pas. Le survol des cibles les montre dans le panneau de
+## droite, et l'attaque se joue au clic sur la cible, sans verrou non plus.
+func test_choosing_an_attacker_does_not_lock_it_and_the_targets_show_on_hover() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var played: int = performed.size()
+	var attacker: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 0)
+	attacker.hovered.emit(attacker)
+	attacker.clicked.emit(attacker)
+	assert_eq_deep(screen.picker.selected, [attacker.key])
+	assert_false(screen.is_locked())
+	assert_false(attacker.shows_lock())
+	assert_false(screen.side_panel().is_lock_shown())
+	assert_same(screen.side_panel().zoom().card, fighters[0], "le panneau montre l'attaquant")
+	var target: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 1)
+	target.hovered.emit(target)
+	assert_same(screen.side_panel().zoom().card, fighters[2], "le survol montre la cible")
+	target.clicked.emit(target)
+	assert_eq(performed.size(), played + 1)
+	assert_true(performed[-1].ok, performed[-1].reason)
+	assert_false(screen.is_locked())
+
+
+## T38 : une carte adverse cliquée pour la lire (rien à faire) se verrouille ; le clic suivant, qui choisit
+## l'attaquant, enlève ce verrou.
+func test_a_click_that_chooses_removes_the_lock_of_before() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var frog_view: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0)
+	frog_view.clicked.emit(frog_view)
+	assert_same(screen.locked_view(), frog_view)
+	assert_eq(screen.notice_text(), NOTHING_TO_DO)
+	var attacker: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 0)
+	attacker.clicked.emit(attacker)
+	assert_eq_deep(screen.picker.selected, [attacker.key])
+	assert_false(screen.is_locked())
+	assert_false(frog_view.shows_lock())
+	assert_same(screen.side_panel().zoom().card, fighters[0])
+
+
+## T38 : un attaquant choisi, une carte adverse verrouillée pour la lire (appui long) ; l'attaque jouée
+## depuis la liste du panneau de droite enlève le verrou, et le survol montre de nouveau les cartes.
+func test_an_action_chosen_in_the_right_panel_removes_the_lock() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var attacker: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 0)
+	attacker.clicked.emit(attacker)
+	assert_eq_deep(screen.picker.selected, [attacker.key])
+	var frog_view: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 0)
+	frog_view.long_pressed.emit(frog_view)
+	assert_same(screen.locked_view(), frog_view)
+	var played: int = performed.size()
+	screen.side_panel().action_chosen.emit(_action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[2]))
+	assert_eq(performed.size(), played + 1)
+	assert_true(performed[-1].ok, performed[-1].reason)
+	assert_false(screen.is_locked(), "l'action jouée enlève le verrou")
+	assert_false(frog_view.shows_lock())
+	assert_false(screen.side_panel().is_lock_shown())
+	attacker.hovered.emit(attacker)
+	assert_same(screen.side_panel().zoom().card, fighters[0], "le survol montre de nouveau les cartes")
+
+
+## Une action refusée (l'attaquant a déjà attaqué) ne joue rien : le verrou reste.
+func test_a_refused_action_keeps_the_lock() -> void:
+	var fighters: Array[CardInstance] = _birds_in_combat_against_two_frogs()
+	var attack: MatchAction = _action_of(MatchAction.Kind.ATTACK, fighters[0], fighters[1])
+	var frog_view: CardView = screen.slot_view(BATRACHIANS, Board.Line.FRONT, 1)
+	frog_view.long_pressed.emit(frog_view)
+	assert_same(screen.locked_view(), frog_view)
+	fighters[0].tapped = true
+	fighters[0].has_attacked = true
+	var played: int = performed.size()
+	screen.perform(attack)
+	assert_eq(performed.size(), played + 1)
+	assert_false(performed[-1].ok, "refusée")
+	assert_same(screen.locked_view(), frog_view)
 
 
 ## La carte verrouillée quitte l'écran (morte, jouée) : une fois les animations finies, le verrou tombe ;

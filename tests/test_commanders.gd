@@ -359,6 +359,25 @@ func test_the_priestess_at_the_back_heals_2_hp_to_one_of_your_creatures() -> voi
 	assert_eq(buffalo.damage, 1)
 
 
+## T38, GDD, Combat : un soin ne cible qu'une créature blessée. Sans créature blessée, Litoria en ligne
+## arrière n'est pas proposée, ni au joueur ni à l'IA (ActionCatalog), et ne s'engage pas pour rien.
+func test_the_priestess_at_the_back_is_offered_only_when_one_of_your_creatures_is_wounded() -> void:
+	game.start()
+	_to_second_player_main()
+	var buffalo := fixture.put_card(second, "crapaud_buffle", FRONT, 0)
+	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
+	bird.damage = 1
+	assert_true(game.valid_commander_targets(SECOND_PLAYER, BACK).is_empty())
+	assert_false(_offers_back_commander(SECOND_PLAYER))
+	_assert_refused(
+		game.activate_commander(SECOND_PLAYER, BACK, EffectTargets.on(buffalo)), "Cette créature n'a perdu aucun PV."
+	)
+	assert_false(second.commander_on(BACK).tapped)
+	buffalo.damage = 1
+	assert_eq(game.valid_commander_targets(SECOND_PLAYER, BACK).size(), 1)
+	assert_true(_offers_back_commander(SECOND_PLAYER))
+
+
 func test_the_priestess_at_the_front_draws_then_waits_for_the_discard_of_your_choice() -> void:
 	second.swap_commanders()
 	game.start()
@@ -584,6 +603,14 @@ func _assert_same_cards(actual: Array[CardInstance], expected: Array[CardInstanc
 	assert_eq(actual.size(), expected.size())
 	for index: int in mini(actual.size(), expected.size()):
 		assert_same(actual[index], expected[index])
+
+
+## L'IA et l'écran ne voient que les actions de ActionCatalog : le commandant de ligne arrière y est-il ?
+func _offers_back_commander(player_index: int) -> bool:
+	for action: MatchAction in ActionCatalog.legal_actions(game, player_index):
+		if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER and action.commander_line == BACK:
+			return true
+	return false
 
 
 func _assert_refused(result: ActionResult, reason: String) -> void:
