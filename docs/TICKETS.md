@@ -1086,6 +1086,40 @@ survoler les cibles ne les montrait plus (question 9).
 
 ---
 
+## T40 — L'IA des Batraciens sort du blocage
+
+**Objectif** : réponse 2 de Gabriel au bilan du 22 décembre. Si T39 laisse encore des parties de plus
+de 60 tours, l'IA des Batraciens doit savoir sortir du blocage. T39 en laisse : sur le Marécage, environ
+1 partie sur 1 500 dépasse 60 tours, et la graine 71241 va jusqu'à la limite de 200 tours (un nul).
+À faire après la décision de Gabriel sur T39 : ses cartes changent les parties bloquées.
+
+**Le blocage** (`docs/propositions/T39_hoplite.md`, section 4) : le plateau des Batraciens est plein
+(des Guérisseuses devant, un Hoplite en ligne arrière, qui ne peut pas attaquer de là ; parfois une
+Grappe d'Œufs sur la dernière place), la main est pleine. Un Oiseau blesse une créature à chaque tour,
+une Guérisseuse la soigne : la Paix est brisée à chaque tour, et personne ne meurt, donc pas de
+Conquête. Aucun camp n'avance vers son objectif. Le correctif de T34 (graine 5291 : l'IA n'invoque
+plus une créature de portée 1 en ligne arrière sur la dernière place libre) ne couvre pas ce cas.
+
+**Périmètre**
+- L'IA des Batraciens seulement (`src/ai/`) : aucune règle, aucune carte, l'IA des Oiseaux inchangée.
+- Étudier d'abord les journaux des parties bloquées, puis choisir le correctif. Pistes, à confirmer par
+  l'étude : l'IA repère qu'elle n'avance plus (ni Paix, ni Oiseau tué depuis plusieurs tours) et change
+  de plan, par exemple faire passer une créature de portée 1 de la ligne arrière au front, libérer un
+  emplacement pour jouer sa main, ou viser l'Oiseau qui blesse.
+- `--statistiques` garde les graines des parties de 60 tours ou plus (T39).
+
+**Critères d'acceptation**
+- [ ] Les parties bloquées connues finissent en moins de 60 tours. Sur le code de T39 : graines 1573,
+  862, 1403 sur les 5 000 parties de mesure ; 70633, 70854, 71241 sur les graines de contrôle ; 80730,
+  81788 sur celles de la relecture de Fable.
+- [ ] Sur 10 000 parties de chaque sorte, aucun nul. Chaque partie de 60 tours ou plus qui reste est
+  expliquée dans le bilan du ticket.
+- [ ] Les taux restent dans leurs cibles : sans terrain 48 à 52 %, Marécage 70 à 75 %.
+- [ ] Chaque blocage corrigé a son test : une position bloquée, posée à la main, où l'IA joue le coup
+  qui en sort.
+
+---
+
 ## Ensuite, non découpé
 
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de
