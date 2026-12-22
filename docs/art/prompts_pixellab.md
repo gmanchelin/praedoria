@@ -593,7 +593,7 @@ T32). Le marais minuscule tout en bas est retiré : un fond plus simple.
 Prompt (champ principal) :
 
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Clear morning sky background, pale blue with two white clouds, cold grey stone peaks. On top of a rocky spire, one empty lookout nest: a large bowl of woven brown branches bound with light grey steel bands, a red pennant flying on a pole, three black and white feathers caught in the branches. A long steel and gold spyglass rests on the rim, pointing down toward the valley.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Clear morning sky background, pale blue with two white clouds, cold grey stone peaks. In the middle of the image, one empty lookout nest on top of a short rocky spire: a large bowl of woven brown branches bound with light grey steel bands, a red pennant flying on a pole, three black and white feathers caught in the branches. A long steel and gold spyglass rests on the rim, pointing down toward the valley.
 ```
 
 Anti description (champ des exclusions) :
@@ -606,7 +606,7 @@ No characters, no gradients, no text, no anti-aliasing, no bird, no chick, no eg
 > de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
 > milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
 > valeur franc entre le sujet et le fond. Fond de ciel du matin, bleu pâle avec deux nuages blancs, des
-> pics de pierre grise et froide. Au sommet d'une aiguille rocheuse, un seul nid de guet vide : une
+> pics de pierre grise et froide. Au milieu de l'image, sur une courte aiguille rocheuse, un seul nid de guet vide : une
 > grande coupe de branches brunes tressées, cerclée de bandes d'acier gris clair, un fanion rouge qui
 > flotte sur une hampe, trois plumes noires et blanches prises dans les branches. Une longue lunette
 > d'approche d'acier et d'or, posée sur le bord, pointe vers le bas, vers la vallée. **Anti
@@ -624,7 +624,7 @@ sur le tissu rouge, pour que la relique ressorte.
 Prompt (champ principal) :
 
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Dusk background: a mid-tone blue sky, dark grey stone peaks at the bottom only. On a grey stone altar draped with bright red cloth stands one relic: a tall light grey steel sculpture of a single bird claw, raised like an idol, with sharp golden talons. Two bronze braziers burn with orange flames on either side; three black and white feathers lie at the foot of the altar.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Dusk background: a mid-tone blue sky, dark grey stone peaks at the bottom only. On a grey stone altar draped with bright red cloth stands one relic: a tall light grey steel sculpture of a single raised talon, three curved claws tipped with sharp gold, like an idol. Two bronze braziers burn with orange flames on either side; three black and white feathers lie at the foot of the altar.
 ```
 
 Anti description (champ des exclusions) :
@@ -638,8 +638,8 @@ No characters, no gradients, no text, no anti-aliasing, no bird, no living anima
 > milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
 > valeur franc entre le sujet et le fond. Fond de crépuscule : un ciel bleu de valeur moyenne, des pics
 > de pierre gris sombre, en bas seulement. Sur un autel de pierre grise drapé d'un tissu rouge vif se
-> dresse une seule relique : une haute sculpture d'acier gris clair en forme de serre d'oiseau, levée
-> comme une idole, aux griffes d'or acérées. Deux braseros de bronze brûlent de flammes orange de chaque
+> dresse une seule relique : une haute sculpture d'acier gris clair en forme de serre levée, trois
+> griffes recourbées à la pointe d'or acérée, comme une idole. Deux braseros de bronze brûlent de flammes orange de chaque
 > côté ; trois plumes noires et blanches sont posées au pied de l'autel. **Anti description** : pas de
 > personnage, pas de dégradés, pas de texte, pas d'anticrénelage, pas d'oiseau, pas d'animal vivant, pas
 > de chair, pas de sang, pas de ciel noir, pas de violet.
@@ -654,13 +654,13 @@ la main et la bouche : personne ne souffle dans le cor.
 Prompt (champ principal) :
 
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Background of cold grey stone peaks under a clear sky, low golden morning light. One large curved war horn of light grey steel with gold bands and a red cord with a tassel, mounted on a stone pedestal at the edge of a cliff, its bell pointing at the sky. Three big rings of sound waves, red and white, burst from the bell; three black and white feathers fly off in the blast.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Background of cold grey stone peaks under a clear sky, low golden morning light. One large curved war horn of light grey steel with gold bands and a red cord with a tassel, mounted on a stone pedestal at the edge of a cliff, its wide flared mouth pointing at the sky. Three big rings of sound waves, red and white, burst from the horn's mouth; three black and white feathers fly off in the blast.
 ```
 
 Anti description (champ des exclusions) :
 
 ```
-No characters, no gradients, no text, no anti-aliasing, no bird, no bird head, no beak, no animal, no hand, no mouth, no purple, no mauve mountains
+No characters, no gradients, no text, no anti-aliasing, no bird, no bird head, no beak, no animal, no hand, no mouth, no bell, no purple, no mauve mountains
 ```
 
 > En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
@@ -672,7 +672,7 @@ No characters, no gradients, no text, no anti-aliasing, no bird, no bird head, n
 > tourné vers le ciel. Trois grands anneaux d'ondes sonores, rouges et blancs, jaillissent du pavillon ;
 > trois plumes noires et blanches s'envolent dans le souffle. **Anti description** : pas de personnage,
 > pas de dégradés, pas de texte, pas d'anticrénelage, pas d'oiseau, pas de tête d'oiseau, pas de bec, pas
-> d'animal, pas de main, pas de bouche, pas de violet, pas de montagnes mauves.
+> d'animal, pas de main, pas de bouche, pas de cloche, pas de violet, pas de montagnes mauves.
 
 ### Serres Lacérantes (`serres_lacerantes`)
 
