@@ -41,6 +41,11 @@ VIGNETTE: Box = (34, 6, 36, 36)         # (image à 96) la tête, l'œil, le mus
 EYE_GLINT = (17, 11)                    # le reflet blanc de l'œil, dans la vignette
 GLINT = "Gris 11"
 
+# Le ciel de brume vert menthe, entre la pagode et la tête, n'a pas sa couleur dans la palette : ses deux
+# tons clairs tombaient sur un cyan (« Portée 3 », écart 4,9 et 5,9) et un jaune-vert (« Jade 6 », écart
+# 6,2), deux taches criardes dans une image sourde. Ils prennent le vert pâle de la brume (« Brume 2 »).
+RETINT = {"Portée 3": "Brume 2", "Jade 6": "Brume 2"}
+
 # Le sujet (pour les silhouettes des aperçus) : ce que le contour sombre de la salamandre enferme.
 SUBJECT = SOURCE.outlined_mask((44, 12, 72, 104))
 VIGNETTE_SUBJECT = VIGNETTE_SOURCE.outlined_mask((32, 6, 60, 80))
@@ -48,12 +53,14 @@ VIGNETTE_SUBJECT = VIGNETTE_SOURCE.outlined_mask((32, 6, 60, 80))
 
 def illustration() -> Canvas:
     canvas = SOURCE.crop(ILLUSTRATION, SUBJECT)
+    canvas.recolor(canvas.opaque(), lambda c: RETINT.get(c, c))
     limit_colors(canvas, 32, keep=("Contour 1",))
     return canvas
 
 
 def vignette() -> Canvas:
     canvas = VIGNETTE_SOURCE.crop(VIGNETTE, VIGNETTE_SUBJECT)
+    canvas.recolor(canvas.opaque(), lambda c: RETINT.get(c, c))
     canvas.put(*EYE_GLINT, GLINT)
     limit_colors(canvas, 16, keep=("Contour 1", GLINT))
     return canvas

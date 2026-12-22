@@ -29,8 +29,9 @@ SOURCE = Source("seigneur_des_serres_natif.png", content=(0, 0, 128, 128))
 ILLUSTRATION: Box = (8, 5, 112, 96)     # le cimier en haut, les serres à gauche et à droite, la cape
 PORTRAIT: Box = (24, 4, 64, 64)         # le cimier, la tête, le poitrail, l'épaulière et le départ de la cape
 VIGNETTE: Box = (30, 14, 36, 36)        # le cimier, l'œil, le bec et le col rouge
-# À 16 couleurs, le bleu nuit du plumage virerait au brun (Brun 2) : on le garde.
-VIGNETTE_KEEP = ("Contour 1", "Étoffe 2")
+# À 16 couleurs, le bleu nuit du plumage virerait au brun (Brun 2) et l'or du bec au roux (Roux 6) : on
+# les garde.
+VIGNETTE_KEEP = ("Contour 1", "Étoffe 2", "Jaune 3")
 
 # Du ciel pur, à l'œil : à droite de la tête, un nuage au-dessus, le ciel de gauche (aucun oiseau dedans).
 SKY: list[Box] = [(68, 22, 10, 10), (70, 6, 10, 4), (0, 18, 14, 10)]

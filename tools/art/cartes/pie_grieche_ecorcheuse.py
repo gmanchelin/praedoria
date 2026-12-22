@@ -34,10 +34,14 @@ VIGNETTE_SOURCE = Source("pie_grieche_ecorcheuse_vignette_natif.png", content=(0
 ILLUSTRATION: Box = (8, 6, 112, 96)     # le haut de la capuche, l'épée et la plume ; les serres en bas
 VIGNETTE: Box = (29, 6, 36, 36)         # dans la version 96×96 : la capuche, les yeux, le bec, le foulard
 
+# Le noir bleuté du plumage (« Acier 1 », plus de 3 000 pixels) : sans lui, limit_colors le fondait dans
+# « Brun 1 », une couleur de 100 pixels, et l'oiseau noir devenait brun.
+ILLUSTRATION_KEEP = ("Contour 1", "Acier 1")
+
 
 def illustration() -> Canvas:
     canvas = SOURCE.crop(ILLUSTRATION)
-    limit_colors(canvas, 32, keep=("Contour 1",))
+    limit_colors(canvas, 32, keep=ILLUSTRATION_KEEP)
     return canvas
 
 

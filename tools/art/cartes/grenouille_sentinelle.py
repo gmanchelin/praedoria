@@ -35,6 +35,10 @@ VIGNETTE_SOURCE = Source("grenouille_sentinelle_vignette_natif.png", content=(0,
 ILLUSTRATION: Box = (8, 2, 112, 96)     # la pointe de la lance, le jingasa, la grenouille jusqu'aux genoux
 VIGNETTE: Box = (29, 22, 36, 36)        # le bord du jingasa, les yeux, la gorge et le haut de l'armure
 
+# Le vert moyen de la peau (« Vert tendre », 67 pixels des joues) : sans lui, limit_colors le fondait
+# dans un gris d'un seul pixel (« Peau grise 6 ») et les joues de la grenouille viraient au gris.
+VIGNETTE_KEEP = ("Contour 1", "Vert tendre")
+
 
 def illustration() -> Canvas:
     canvas = SOURCE.crop(ILLUSTRATION)
@@ -44,5 +48,5 @@ def illustration() -> Canvas:
 
 def vignette() -> Canvas:
     canvas = VIGNETTE_SOURCE.crop(VIGNETTE)
-    limit_colors(canvas, 16, keep=("Contour 1",))
+    limit_colors(canvas, 16, keep=VIGNETTE_KEEP)
     return canvas

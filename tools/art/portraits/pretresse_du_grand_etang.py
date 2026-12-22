@@ -43,20 +43,38 @@ BUST = [(30, 92), (30, 57), (32, 55), (35, 53), (37, 51), (38, 48), (38, 42), (4
         (100, 59), (100, 92)]
 SUBJECT = polygon(BUST)
 
+# L'ombre de la gorge, un jaune kaki (167, 157, 89), est la seule couleur de l'image native à tomber sur
+# « Sauge 6 », un gris-vert (écart 5,0) : la gorge jaune de Litoria avait un bas gris. Dans l'illustration
+# et le portrait, elle prend « Roseau 4 », un kaki jaune (écart 6,0), de la famille de la gorge.
+RETINT = {"Sauge 6": "Roseau 4"}
+# Les couleurs de la peau, que limit_colors fondait l'une dans l'autre : le jaune de la gorge
+# (« Jaune 4 ») dans le reflet vert pâle des paupières (« Jade 6 »), ou l'inverse dans le portrait, et le
+# vert moyen de la peau (« Vert tendre ») dans un gris-vert.
+SKIN_KEEP = ("Contour 1", "Jaune 4", "Jade 6", "Vert tendre", "Roseau 4")
+# L'illustration garde aussi le vert des feuillages et le bleu-vert de l'eau : sinon, la place prise par
+# la peau fondait l'un dans l'autre.
+ILLUSTRATION_KEEP = SKIN_KEEP + ("Vase 5", "Portée 1")
+# La vignette (16 couleurs) n'a pas la place de l'ombre kaki : le visage vert s'y fondait. Elle garde le
+# jaune de la gorge, le ciel pâle, le vert gris du fond (qui virait sinon au vert vif) et le bleu du
+# tatouage du front.
+VIGNETTE_KEEP = ("Contour 1", "Jaune 4", "Jade 6", "Matin 1", "Portée 2")
+
 
 def illustration() -> Canvas:
     canvas = SOURCE.crop(ILLUSTRATION)
-    limit_colors(canvas, 32, keep=("Contour 1",))
+    canvas.recolor(canvas.opaque(), lambda c: RETINT.get(c, c))
+    limit_colors(canvas, 32, keep=ILLUSTRATION_KEEP)
     return canvas
 
 
 def portrait() -> Canvas:
     canvas = SOURCE.crop(PORTRAIT, SUBJECT, cut_out=True)
-    limit_colors(canvas, 32, keep=("Contour 1",))
+    canvas.recolor(canvas.opaque(), lambda c: RETINT.get(c, c))
+    limit_colors(canvas, 32, keep=SKIN_KEEP)
     return canvas
 
 
 def vignette() -> Canvas:
     canvas = VIGNETTE_SOURCE.crop(VIGNETTE)
-    limit_colors(canvas, 16, keep=("Contour 1",))
+    limit_colors(canvas, 16, keep=VIGNETTE_KEEP)
     return canvas

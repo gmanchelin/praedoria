@@ -26,6 +26,10 @@ SOURCE = Source("milan_depeceur_natif.png", content=(0, 0, 128, 128))
 ILLUSTRATION: Box = (8, 3, 112, 96)     # la crête entière, le soleil, le haut des lames ; les pattes sortent
 VIGNETTE: Box = (46, 22, 36, 36)        # le bas de la crête, les yeux, le bec et l'écharpe
 
+# Le noir bleuté de la crête (« Étoffe 1 », 131 pixels) et l'or du bec (« Jaune 3 ») : sans eux,
+# limit_colors fondait la crête dans le bordeaux de l'écharpe (« Rainette 1 »), puis le bec dans un roux.
+VIGNETTE_KEEP = ("Contour 1", "Étoffe 1", "Jaune 3")
+
 # Le sujet, tracé à l'œil (la crête, la cape, les deux lames, les serres) : les pics ont les gris de
 # l'armure et le plumage noir touche le contour, ni le détourage par le fond ni celui par le contour ne
 # retrouvent le milan.
@@ -43,5 +47,5 @@ def illustration() -> Canvas:
 
 def vignette() -> Canvas:
     canvas = SOURCE.crop(VIGNETTE, SUBJECT)
-    limit_colors(canvas, 16, keep=("Contour 1",))
+    limit_colors(canvas, 16, keep=VIGNETTE_KEEP)
     return canvas

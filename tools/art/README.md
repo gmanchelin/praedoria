@@ -247,6 +247,10 @@ l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-
    Rouge vif, Orbe). Une teinte de fond qui vire (des montagnes mauves) se corrige dans le script
    (`RETINT`, `Canvas.recolor`), sans toucher la palette. À 16 couleurs, `keep` garde une couleur rare
    mais importante (l'ombre bleue de la Dendrobate, le rouge d'une écharpe).
+   `limit_colors` ne compte pas les pixels : une couleur très présente peut se fondre dans une voisine
+   rare (le plumage noir de la Pie-grièche, 3 000 pixels, virait au brun ; la crête du Milan, au
+   bordeaux de son écharpe ; les joues de la Sentinelle, au gris). Comparer chaque image à son
+   original, côte à côte, et garder (`keep`) les couleurs du sujet qui ont viré.
 
 ## La structure d'un script de carte
 
