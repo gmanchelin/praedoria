@@ -1,0 +1,383 @@
+# T34 — Des cartes plus vivantes : la proposition
+
+Nuit du 21 décembre 2026. Rien n'est codé sur cette branche : ce document propose, Gabriel valide, le
+code suit. `data/` et `docs/GDD.md` ne sont pas touchés.
+
+Tous les chiffres viennent de la simulation IA contre IA (`src/ai/simulate.gd`), graines 1 à 1 000 ou
+1 à 3 000. Les variantes ont été mesurées sur un prototype jetable, hors du dépôt (voir la fin du
+document). Sur 1 000 parties, un taux se lit à ± 3 points près ; sur 3 000, à ± 2 points.
+
+## En bref
+
+- **Le verrou a trois causes**, et la plus grosse n'est pas une carte : l'IA des Oiseaux ne sait pas
+  cumuler deux bonus sur une même attaque. Face à un Hoplite à 6 de Défense, Eprex (+1) seul ne
+  suffit pas, Bubos (−1 de Défense) seul non plus : l'IA ne joue ni l'un ni l'autre, et n'attaque pas.
+- **Neuf cartes changent** : les deux propositions de Gabriel (Éclosion, Curée), un effet ou un trait
+  pour les cinq créatures qui n'en avaient pas, l'aura de la Salamandre Ancestrale (+1/+0 au lieu de
+  +0/+1 : elle ne s'empile plus sur le mur du Hoplite), le Balbuzard (+1/0 sur le Marécage au lieu de
+  +2/0). **Le Hoplite ne change pas.**
+- **L'IA apprend deux choses** : cumuler ses bonus, et, côté Oiseaux, refuser le Têtard du Marécage.
+- **Un curseur bouge** : Conquête 7 → 8.
+- **Résultat mesuré sur 3 000 parties** : sans terrain **49,3 %** pour les Batraciens (53,5 %
+  aujourd'hui), sur le Marécage **73,4 %** (72,0 % aujourd'hui), aucun match nul. Face au Hoplite et à la
+  Salamandre réunis, les Oiseaux blessent une créature 6 tours sur 10 au lieu de 5, et tuent un tiers de
+  créature par tour au lieu d'un quart.
+- **Le prix** : des parties plus longues, 24 tours au lieu de 20 sur le Marécage (2 tours de plus par
+  joueur).
+
+## 1. L'état actuel, mesuré
+
+| 1 000 parties, graines 1 à 1 000 | Batraciens | Oiseaux | Nuls | Durée moyenne |
+| --- | --- | --- | --- | --- |
+| Sans terrain | 53,5 % | 46,5 % | 0 | 14,7 tours |
+| Marécage | 72,0 % | 28,0 % | 0 | 20,3 tours |
+
+### Les cartes qui décident
+
+Le taux de victoire du camp quand la carte a été jouée au moins une fois dans la partie, à comparer à la
+moyenne du camp.
+
+| Carte | Sans terrain | Marécage |
+| --- | --- | --- |
+| *Moyenne des Batraciens* | *53,5 %* | *72,0 %* |
+| Hoplite Crapaud-Buffle | 67,1 % | 77,6 % |
+| Soldat Salamandre Ancestrale | 69,7 % | 81,6 % |
+| Hoplite et Salamandre en jeu ensemble | 74,9 % | 85,9 % |
+| Ni l'un ni l'autre en jeu | **18,6 %** | **3,8 %** |
+| *Moyenne des Oiseaux* | *46,5 %* | *28,0 %* |
+| Aigle Royal | 62,5 % | 42,8 % |
+| Hibou Grand-Duc | 48,0 % | 31,4 % |
+
+Le deck des Batraciens tient sur deux cartes : sans Hoplite ni Salamandre, il perd presque toujours.
+Sur le Marécage, les parties sont assez longues pour que les deux soient en jeu ensemble dans 57 % des
+parties (29 % sans terrain).
+
+### Les cartes que l'IA ne joue pas
+
+La part des exemplaires piochés qui sont joués.
+
+| Carte | Sans terrain | Marécage |
+| --- | --- | --- |
+| Éclosion | 3 % | 0 % |
+| Repli dans le Grand-Étang | 2 % | 1 % |
+| Curée | 4 % | 23 % |
+| Palissade de Roseaux | 23 % | 8 % |
+| Grappe d'Œufs du Grand-Étang | 24 % | 28 % |
+| Brume du Marais | 20 % | 28 % |
+| Magicienne Rainette | 44 % | 34 % |
+| Crapaud à Peau Toxique | 44 % | 35 % |
+| Grenouille Sentinelle | 50 % | 46 % |
+
+Deux raisons, qui ne tiennent pas aux cartes :
+
+- **L'IA défausse d'abord ses cartes les moins chères.** Litoria (piochez, puis défaussez) s'active 8,5
+  fois par partie sur le Marécage : à chaque fois, la carte la moins chère de la main part à la
+  défausse. Éclosion, Repli, la Sentinelle et la Palissade sont jetés avant d'avoir servi.
+- **L'IA invoque d'abord sa carte la plus chère** : les petites cartes passent après, s'il reste des
+  ressources et de la place.
+
+Les petites cartes pèsent donc moins dans la simulation que dans la main d'un joueur.
+
+### D'où vient la Paix
+
+Pourquoi les Oiseaux finissent une phase de combat sans blesser (500 parties, Marécage) :
+
+| Cause | Part des compteurs Paix |
+| --- | --- |
+| Un mur : aucun Oiseau en jeu ne peut blesser une cible qu'il a le droit d'attaquer | 54 % |
+| Aucun Oiseau en jeu | 38 % |
+| Un Oiseau pouvait blesser et n'a pas attaqué, ou son attaque a été parée | 8 % |
+
+Dans 90 % des murs, le Hoplite est en jeu ; dans 92 %, un bonus temporaire de Défense aussi (presque
+toujours Torita en ligne arrière). Sans terrain, le mur pèse encore plus : 65 % des compteurs Paix.
+
+### Pourquoi le Hoplite et la Salamandre verrouillent la partie
+
+1. **Trois bonus de Défense s'empilent sur une cible obligatoire.** Le Hoplite a 4 de Défense ; la
+   Salamandre Ancestrale lui donne +1, Torita en ligne arrière +1 : 6. Les Oiseaux de portée 1 en
+   ligne de front doivent l'attaquer. Leurs Attaques : 2 (Crécerelle, Pie-grièche, Chouette), 3 (Buse,
+   Milan, Faucon, Balbuzard), 4 (Hibou), 5 (Aigle, Faucon en Piqué, Balbuzard sur le Marécage). Aucun
+   ne blesse un 6 de Défense. Les autres Batraciens ont +2 aussi : une Sentinelle à 4, un Gardien à 5.
+   La Guérisseuse rend 3 PV par tour à ce qui passe quand même.
+2. **L'IA des Oiseaux ne cumule pas ses bonus.** Eprex (+1), Bubos (−1 de Défense), Cri de Chasse
+   (+2), l'Autel (+1) : ensemble, +5 sur une attaque. L'IA note chaque bonus seul. Si un bonus seul ne
+   suffit pas à blesser, il vaut 0, elle ne le joue pas, et n'essaie pas le suivant. C'est la plus
+   grosse cause : en corrigeant ce seul défaut, sans toucher une carte, les Oiseaux blessent 63 % du
+   temps face au verrou au lieu de 48 %, et les Batraciens perdent 7 points sur le Marécage, 10 sans
+   terrain.
+3. **Les Oiseaux n'ont rien pour faire baisser une Défense**, sinon Bubos, une fois par tour.
+
+Les chiffres du verrou (500 parties, Marécage) :
+
+| Les Oiseaux, pendant leur phase de combat | Face au Hoplite et à la Salamandre | Face au Hoplite seul | Sinon |
+| --- | --- | --- | --- |
+| ne blessent aucune créature | 52 % | 27 % | 29 % |
+| tuent, en moyenne par tour | 0,25 créature | 0,49 | 0,45 |
+
+Face au verrou, les Oiseaux échouent à blesser une fois sur deux, et tuent deux fois moins.
+
+Une remarque : l'IA des Batraciens fissure elle-même son mur. Elle accepte le Têtard du Marécage à
+chaque tour, et 13 % des phases où la Paix est brisée ne blessent que des Têtards (9 Têtards tués par
+partie). Un joueur ne fait pas ce cadeau : contre Gabriel, le verrou est plus dur que dans la
+simulation.
+
+## 2. Les cartes changées
+
+Les ids, les noms, les statistiques et les 30 cartes de chaque deck ne changent pas. Ce qui change est
+en gras.
+
+### Batraciens
+
+| Carte | Aujourd'hui | Proposé |
+| --- | --- | --- |
+| Éclosion (sort normal) | Coût 3. « Invoquez 2 jetons Têtard 0/0 (1 PV), puis piochez une carte. » | **Coût 1. « Invoquez un jeton Têtard 0/0 (1 PV), puis piochez une carte. »** |
+| Grenouille Sentinelle (1, 1/2/2) | Aucun effet | **« Quand cette créature meurt, piochez une carte. »** |
+| Magicienne Rainette (2, 2/0/2, portée 2) | Aucun effet | **« Engager : infligez 1 dégât à une créature. »** |
+| Soldat Salamandre Ancestrale (7, 4/4/6) | « Tant que cette créature est en jeu, vos autres Batraciens ont +0/+1. » | « Tant que cette créature est en jeu, vos autres Batraciens ont **+1/+0**. » |
+
+**Éclosion** — la proposition de Gabriel, telle quelle. Raison : à 3 ressources pour deux jetons qui
+prennent deux emplacements, elle ne se joue jamais. À 1, c'est une carte qui se remplace et laisse un
+Têtard pour Batramorphose ou pour l'Axolotl. Mesurée seule : 54,5 % sans terrain (+1), 71,9 % sur le
+Marécage (0) : dans le bruit. L'IA la joue 23 % du temps sans terrain, 6 % sur le Marécage, parce
+qu'elle la défausse (voir section 1) ; elle la lance chaque fois qu'elle l'a en main avec 1 ressource et
+un emplacement. Un seul exemplaire, comme aujourd'hui : un deuxième à la place d'une Grappe d'Œufs
+ne change rien aux taux (section 6).
+
+**Grenouille Sentinelle** — la sentinelle donne l'alerte en tombant. Raison : la carte à 1 des
+Batraciens n'avait rien ; elle se remplace quand elle meurt, quelle que soit la cause (combat, sort,
+poison). La bloquer ou la sacrifier ne coûte plus de carte. Mesurée seule : 56,3 % sans terrain (+3),
+74,5 % sur le Marécage (+2,5). Rien à jouer pour l'IA.
+
+**Magicienne Rainette** — une magicienne qui lance enfin quelque chose. Raison : une carte à 2 qui
+pèse sur le plateau à chaque tour. 1 dégât qui ignore la Défense tue une Crécerelle (1 PV), achève un
+Oiseau empoisonné ou blessé, et atteint n'importe quelle ligne. Elle s'engage : elle n'attaque pas ce
+tour-là, et sa capacité ne se joue qu'en phase principale. Fragile (2/0/2). Mesurée seule : 55,7 % sans
+terrain (+2), 72,6 % sur le Marécage (+0,5). L'IA s'en sert : 150 activations pour 291 Rainettes
+invoquées (500 parties, Marécage).
+
+**Soldat Salamandre Ancestrale** — c'est elle qui casse l'empilement : elle ne donne plus de Défense.
+Avec elle et Torita, le Hoplite reste à 5 de Défense au lieu de 6, une Sentinelle à 3 au lieu de 4. En
+échange, les Batraciens frappent plus fort : un Gardien riposte à 3 (4 avec Torita), le Hoplite attaque
+à 3. Le mur devient une ligne qui rend les coups. Raison : c'est le changement le plus léger qui défait
+la paire nommée par Gabriel, et il ne touche pas l'équilibre sans terrain. Mesurée seule : 53,5 % sans
+terrain (0), 64,1 % sur le Marécage (−8). Le Hoplite garde son texte : mesuré, changer sa priorité coûte
+bien plus cher (section 6).
+
+### Oiseaux
+
+| Carte | Aujourd'hui | Proposé |
+| --- | --- | --- |
+| Curée (sort normal, race Oiseau) | Coût 4. « Jusqu'à la fin du tour, vos créatures infligent 1 dégât de plus aux créatures déjà blessées. » | **Coût 2. « Jusqu'à la fin du tour, quand l'attaque de l'une de vos créatures inflige des dégâts, elle en inflige 1 de plus. »** |
+| Crécerelle Éclaireuse (1, 2/0/1) | Aucun effet | **« Engager : une créature adverse a −1 de Défense jusqu'à la fin du tour. »** |
+| Buse Chasseresse (3, 3/1/3) | Aucun effet | **« Cette créature inflige 1 dégât de plus aux créatures déjà blessées. »** |
+| Hibou Grand-Duc (5, 4/2/4, portée 2) | Aucun trait | **Trait : Contre-attaque** |
+| Grand Balbuzard Pêcheur (4, 3/1/3) | « Sur le terrain Marécage, cette créature a +2/0. » | « Sur le terrain Marécage, cette créature a **+1/0**. » |
+
+**Curée** — la proposition de Gabriel. Elle ne demande plus une créature déjà blessée, la condition
+qui la rendait injouable. Coût proposé : **2**. La simulation ne départage pas 1, 2 et 3 (section 6) :
+à 2, elle coûte un peu plus qu'un Cri de Chasse (1 ressource, +2 pour une seule créature) et vaut
+davantage dès que deux Oiseaux attaquent. Un écart : Gabriel disait « vos Oiseaux
+en jeu » ; je propose « vos créatures » (le sort est de race Oiseau, donc vos Oiseaux), y compris un
+Oiseau invoqué après le sort : c'est ce que fait déjà le moteur pour la Curée actuelle, et la différence
+ne se voit presque jamais. Le bonus vaut pour les attaques, pas pour les ripostes, contre une créature
+ou un artéfact ; deux Curées se cumulent. Mesurée seule à 2 : 53,1 % sans terrain, 72,1 % sur le
+Marécage (0). L'IA la joue 62 % du temps sans terrain et 81 % sur le Marécage (4 % et 23 %
+aujourd'hui), dès qu'un Oiseau peut blesser.
+
+**Crécerelle Éclaireuse** — l'éclaireuse repère la faille. Raison : la carte à 1 des Oiseaux devient
+leur ouvre-boîte, la même phrase que Bubos en ligne arrière. Trois Crécerelles et Bubos retirent 4 de
+Défense à un Hoplite. Elle s'engage : elle n'attaque pas, et meurt à la première pichenette de la
+Rainette (1 PV) : chaque camp a une petite carte qui répond à l'autre. Mesurée seule : 51,9 % sans
+terrain (−1,5), 70,8 % sur le Marécage (−1). L'IA s'en sert : 365 activations pour 889 Crécerelles invoquées (500
+parties, Marécage).
+
+**Buse Chasseresse** — la chasseresse achève les blessés. Raison : l'ancienne Curée, devenue le
+talent d'une carte à 3, garde le mécanisme que le moteur sait déjà résoudre. Le bonus s'ajoute à un coup
+qui inflige déjà au moins 1 dégât, et se cumule avec la Curée. Mesurée seule : 53,4 % sans terrain,
+71,5 % sur le Marécage (dans le bruit). Rien à jouer pour l'IA, qui en tient compte dans ses attaques.
+
+**Hibou Grand-Duc** — un trait qui existe déjà, aucun texte nouveau. Raison : les Oiseaux perdent 8
+créatures au combat par partie sur le Marécage, ripostes et attaques des Batraciens confondues ; le
+Hibou (4 d'Attaque) rend le coup. Il compte davantage avec la nouvelle Salamandre, qui pousse les Batraciens
+à attaquer. Mesuré seul : 52,8 % sans terrain (−0,5), 70,2 % sur le Marécage (−2).
+
+**Grand Balbuzard Pêcheur** — le retour à sa valeur d'avant T11. Raison : le +2 avait été donné pour
+percer le mur du Marécage ; le mur est moins haut, et le Marécage doit rester à l'avantage des
+Batraciens. Sans effet hors du Marécage. Mesuré dans le paquet : +3,6 points pour les Batraciens sur
+le Marécage (69,8 % → 73,4 %, 3 000 parties).
+
+### Le scénario
+
+| | Aujourd'hui | Proposé |
+| --- | --- | --- |
+| Décimer l'ennemi, `data/scenarios.csv` | 7 compteurs Conquête | **8 compteurs Conquête** |
+
+Raison : une IA des Oiseaux qui cumule ses bonus perce presque tous les murs ; les Batraciens perdent
+alors 10 points sans terrain. Le seuil de Conquête est le curseur prévu pour cela (T11). Mesuré dans le
+paquet : +9 points sans terrain, +11 sur le Marécage. C'est lui qui allonge les parties.
+
+## 3. Ce que l'IA doit apprendre
+
+Sans ces deux points, les chiffres de la section 4 ne tiennent pas.
+
+1. **Cumuler ses bonus** (`AiEffects`). Quand un bonus d'Attaque pour l'une de ses créatures, ou un
+   malus de Défense pour une créature adverse, ne suffit pas seul à rendre une attaque utile, l'IA
+   compte ce qu'elle peut encore réunir ce tour-ci : ses commandants dégagés et ses créatures à
+   capacité (phase principale), ses artéfacts dégagés, ses sorts de bonus payables. Si le total rend
+   l'attaque utile, le premier bonus vaut une fraction du gain final (0,2 dans le prototype) : assez
+   pour commencer la série, pas assez pour passer avant une invocation. Les bonus suivants se notent
+   comme aujourd'hui.
+2. **Les Oiseaux refusent le Têtard du Marécage** (`AiPlayer`). Aujourd'hui, l'IA des Oiseaux en
+   prend un à chaque tour tant qu'il lui reste de la place. Ils remplissent sa ligne arrière : ses
+   créatures de portée 2 restent coincées en ligne de front, d'où elles n'atteignent que la ligne
+   arrière adverse, et sa main ne se vide plus. Avec une IA qui brise la Paix à chaque tour, ces
+   positions ne finissent pas : ce sont les deux matchs nuls du paquet sur 3 000 parties (graines 1038
+   et 2291). Règle proposée : l'IA ne prend le Têtard du terrain que si son objectif est Contenir
+   l'invasion. Le GDD le dit déjà : pour l'envahisseur, ces jetons sont des créatures inutiles.
+
+   Ce choix pèse lourd, et il y en a trois (paquet complet, Marécage, 3 000 parties) :
+
+   | L'IA des Oiseaux prend le Têtard | Batraciens | Nuls |
+   | --- | --- | --- |
+   | à chaque tour (aujourd'hui) | 67,2 % | 2 |
+   | **jamais (proposé)** | **73,4 %** | 0 |
+   | un seul à la fois | 65,1 % | 0 |
+
+   Un seul Têtard sert les Oiseaux : en ligne de front, il fait écran, et leurs créatures de portée 2
+   s'invoquent derrière lui, hors d'atteinte. C'est le meilleur jeu pour eux, mais il sort le Marécage
+   des cibles : il faudrait alors rendre 7 points aux Batraciens sur le Marécage.
+
+Et, pour jouer les cartes changées :
+
+- **Curée** : une note par Oiseau qui peut encore blesser ce tour-ci, depuis l'une ou l'autre ligne.
+- **Buse, Curée** : `AiView.attack_damage` doit compter leurs dégâts de plus.
+- **Crécerelle, Rainette** : rien à écrire, leurs effets ont déjà leur note (malus de Défense, dégâts).
+
+Vu en passant, hors du paquet et sans effet net mesuré : l'IA défausse d'abord ses cartes les moins
+chères (section 1) ; elle ne déplace pas le Hoplite avec la Chouette pour libérer ses attaques ; elle
+n'attaque pas avec le Milan pour poser Hémorragie sur un Hoplite qu'on soigne.
+
+## 4. Le résultat du paquet
+
+Neuf cartes, Conquête 8, les deux points d'IA.
+
+| 3 000 parties, graines 1 à 3 000 | Batraciens | Nuls | Durée moyenne | Cible |
+| --- | --- | --- | --- | --- |
+| Sans terrain | **49,3 %** | 0 | 18,1 tours | ≈ 50 % |
+| Marécage | **73,4 %** | 0 | 23,9 tours | 70 à 75 % |
+
+Le verrou (500 parties, Marécage, mêmes graines qu'en section 1) :
+
+| | Aujourd'hui | Paquet |
+| --- | --- | --- |
+| Batraciens, toutes parties | 74,6 % | 74,4 % |
+| Batraciens, quand le Hoplite et la Salamandre ont été en jeu ensemble | 86,5 % | 81,7 % |
+| Face aux deux, phases de combat des Oiseaux sans blesser | 52 % | 40 % |
+| Face aux deux, créatures tuées par tour des Oiseaux | 0,25 | 0,33 |
+| Compteurs Paix gagnés derrière un mur | 54 % | 30 % |
+| Compteurs Paix gagnés parce qu'il n'y a plus d'Oiseau en jeu | 38 % | 67 % |
+
+Le verrou est entamé, pas supprimé : avec les deux cartes en jeu, les Batraciens gagnent encore 8 fois
+sur 10. Mais la Paix se gagne maintenant deux fois sur trois parce que les Oiseaux n'ont plus de
+créature en jeu, et moins d'une fois sur trois derrière un mur ; aujourd'hui, le mur en donne plus de la
+moitié.
+
+Comment on y arrive (1 000 parties par ligne, sauf mention) :
+
+| Étape | Sans terrain | Marécage |
+| --- | --- | --- |
+| Aujourd'hui | 53,5 % | 72,0 % |
+| L'IA cumule ses bonus, aucune carte changée | 43,4 % | 65,2 % |
+| + Éclosion, Sentinelle, Rainette, Curée, Crécerelle, Buse, Hibou | 42,3 % | 59,1 % |
+| + Conquête 8 | 51,6 % | 70,2 % |
+| + Salamandre Ancestrale à +1/+0 | 49,9 % | 62,1 % |
+| + Balbuzard à +1/0 sur le Marécage (3 000 parties) | 49,3 % | 67,2 %, 2 nuls |
+| + les Oiseaux refusent le Têtard (3 000 parties) | 49,3 % | 73,4 %, 0 nul |
+
+## 5. Ce que la proposition coûte
+
+- **Des parties plus longues** : 23,9 tours au lieu de 20,3 sur le Marécage, 18,1 au lieu de 14,7 sans
+  terrain. Les Oiseaux doivent tuer 8 créatures, et ils brisent la Paix plus souvent.
+- **Le verrou reste fort** quand il est en place (81,7 %). Aller plus loin demande de toucher au
+  Hoplite, et de redonner beaucoup aux Batraciens ailleurs (section 6).
+- **L'équilibre dépend de l'IA.** Les deux points de la section 3 pèsent plus que toutes les cartes
+  réunies : 10 points pour le cumul des bonus, 6 à 8 pour le Têtard des Oiseaux. Toute retouche de l'IA
+  demandera de relancer les deux simulations.
+
+## 6. Ce que j'ai mesuré et écarté
+
+| Piste | Mesure (sans terrain / Marécage) | Pourquoi non |
+| --- | --- | --- |
+| Hoplite : « Les créatures adverses **de portée 1** qui peuvent attaquer cette créature doivent l'attaquer en priorité. » | Seul : 46,1 % / 58,7 % | Coûte 13 points sur le Marécage. Avec les sept premières cartes et l'IA qui cumule : 34,2 % / 42,4 %. Il faut alors Conquête 9 : 27 tours par partie et 4 matchs nuls sur 1 000. |
+| La même, sans toucher l'IA, avec le Marécage à +1/+0/+1 | 46,8 % / 71,8 % (3 000 parties) | Dans les cibles, mais le verrou ne bouge pas : 56 % de phases sans blessure face aux deux cartes. |
+| Salamandre : « vos autres Batraciens ont Contre-attaque » | Seule : 49,9 % / 60,0 % | Plus chère que +1/+0 (64,1 % sur le Marécage) et touche l'équilibre sans terrain. |
+| Marécage à +0/+0/+2 | +23 points sur le Marécage, 1 nul | Trop gros d'un coup. Chaque point de bonus du terrain vaut une vingtaine de points. |
+| Sentinelle : « vos jetons Têtard ne peuvent pas être attaqués » | 45,3 % / 49,2 %, contre 47,5 % / 53,1 % avec la pioche | Aucun gain. |
+| Éclosion en 2 exemplaires, à la place d'une Grappe d'Œufs | 47,7 % / 54,3 %, contre 47,5 % / 53,1 % avec un seul | Aucun écart. |
+| Curée à 1 ou à 3 | Voir ci-dessous | La simulation ne les départage pas. |
+| L'IA des Batraciens refuse le Têtard quand son mur tient | +1 point | Dans le bruit. |
+| L'IA garde ses sorts quand elle défausse | +5 points sans terrain, Marécage inchangé, 1 nul | Déplace l'équilibre : à reprendre à part. |
+
+Le coût de Curée, dans le paquet (1 000 parties à 1 et à 3, 3 000 à 2) :
+
+| Coût | Sans terrain | Marécage | Exemplaires piochés qui sont joués (Marécage) |
+| --- | --- | --- | --- |
+| 1 | 49,4 % | 73,9 % | 85 % |
+| **2** | 49,3 % | 73,4 % | 81 % |
+| 3 | 51,0 % | 74,3 % | 75 % |
+
+Les écarts sont dans le bruit : à ces coûts, Curée ne décide pas des parties, et l'IA la joue.
+
+## 7. Pour le code
+
+Ce que le ticket devra faire, une fois la proposition validée.
+
+**Données**
+- `data/deck_batrachians.csv` : Éclosion (coût 1, texte), Grenouille Sentinelle (texte), Magicienne
+  Rainette (texte), Soldat Salamandre Ancestrale (texte).
+- `data/deck_birds.csv` : Curée (coût 2, texte), Crécerelle Éclaireuse (texte), Buse Chasseresse
+  (texte), Hibou Grand-Duc (colonne `traits` : Contre-attaque), Grand Balbuzard Pêcheur (texte).
+- `data/scenarios.csv` : seuil de Décimer l'ennemi à 8.
+
+**Moteur** — presque tout existe déjà.
+- Éclosion : `CreateTadpolesEffect.new(1, 1)`. Salamandre : `RaceAuraEffect.new("Batracien", 1, 0)`.
+  Balbuzard : `TerrainBonusEffect` à 1. Rainette : `ActivatedAbility` autour de `DamageCreatureEffect.new(1)`.
+  Crécerelle : `ActivatedAbility` autour du `BuffCreatureEffect` de Bubos. Hibou : rien.
+- Sentinelle : un moment nouveau, « quand cette créature meurt » (`CardEffect.on_death`), appelé par
+  `Match._destroy_entity` après `entity_destroyed`. La pioche suit la mort : l'écran a déjà les deux
+  animations.
+- Curée : `Match._deal_combat_damage` ajoute le bonus à toute attaque (pas une riposte) qui inflige au
+  moins 1 dégât, sans regarder si la cible est blessée.
+- Buse : un effet passif lu au même endroit (« 1 dégât de plus aux créatures déjà blessées »).
+
+**GDD** — Périmètre du POC (Conquête 8, précisions sur Curée, la Sentinelle, la Rainette, la Crécerelle,
+la Buse), Types de cartes (Éclosion ne demande plus qu'un emplacement), traits (Contre-attaque portée
+par le Hibou Grand-Duc).
+
+**Tests** — un par règle : la Sentinelle pioche en mourant d'une attaque, d'un sort et du poison ; la
+Rainette ne s'active qu'en phase principale et ses dégâts ignorent la Défense ; la Salamandre donne
++1/+0 à ses autres Batraciens, pas aux Têtards ; Curée s'ajoute à une attaque qui blesse, pas à une
+attaque à 0 ni à une riposte, et deux Curées se cumulent ; la Crécerelle s'engage et son malus expire à
+la fin du tour ; la Buse n'ajoute rien contre une créature intacte ; l'IA cumule Eprex et Bubos pour
+blesser un Hoplite à 6 de Défense ; l'IA des Oiseaux refuse le Têtard.
+
+## 8. Ce que Gabriel doit décider
+
+1. Le paquet tel quel ?
+2. Conquête 8 et des parties de 24 tours sur le Marécage : acceptable ?
+3. Curée : coût 2 ? Et « vos créatures », Oiseaux invoqués après le sort compris, plutôt que « vos
+   Oiseaux en jeu » ?
+4. La Rainette vise « une créature », comme Serres Lacérantes, donc aussi l'une des siennes : garder,
+   ou écrire « une créature adverse » ?
+5. L'IA des Oiseaux refuse le Têtard du Marécage : d'accord, ou préfères-tu qu'elle en garde un en
+   écran (elle joue mieux, et il faut alors redonner 7 points aux Batraciens sur le Marécage) ?
+6. Le Hoplite reste tel quel : faut-il aller plus loin, quitte à rééquilibrer tout le deck des
+   Batraciens dans un ticket à part ?
+
+## Le prototype
+
+Les variantes ont été jouées sur une copie du projet, hors du dépôt, où chaque changement s'allume en
+ligne de commande. Le correctif du prototype, les scripts et toutes les sorties de simulation sont dans
+`%USERPROFILE%\.claude\projects\c--Users-gmanc-Documents-Projets-praedoria\nuit-2026-12-21\T34\`
+(`prototype_T34.patch`, `analyse.gd`, `sim.sh`, `runs/`). C'est du code jetable : il sert de mesure, pas
+de base au ticket.
