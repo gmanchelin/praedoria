@@ -137,6 +137,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - **Contre-attaque** : si le défenseur survit et possède ce pouvoir, il riposte avec le même calcul (ici 4 − 2 = 2 dégâts). La riposte ignore la portée, et elle fonctionne même si le défenseur est engagé.
 - Les dégâts restent jusqu’à la mort de la créature : pas de soin en fin de tour. Plusieurs petites créatures peuvent abattre une grosse.
 - Un soin ne fait pas dépasser les PV max. L’Attaque et la Défense ne descendent jamais sous 0.
+- Un soin ne cible qu’une créature blessée, qui a perdu au moins 1 PV : sans créature blessée, il ne se joue pas.
 - Les dégâts qui ne viennent ni d’une attaque ni d’une riposte (sorts, poison) ignorent la Défense.
 - Chaque créature a une **portée** d’attaque.
 - **Vol** : la créature peut changer de ligne ET attaquer dans la même phase de combat : au plus un changement de ligne et une attaque.
@@ -324,9 +325,9 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux, y compris ceux invoqués après le sort, ce tour-là. Il vaut pour leurs attaques, contre une créature comme contre un artéfact, pas pour leurs ripostes. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
 - Buse Chasseresse : son dégât de plus ne s’ajoute qu’à un coup qui inflige déjà des dégâts à une créature blessée avant ce coup. Il se cumule avec Curée.
 - Grenouille Sentinelle : elle pioche quelle que soit la cause de sa mort (combat, sort, poison), même pendant le tour adverse.
-- Magicienne Rainette : comme toute capacité « Engager : » de créature, la sienne ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Elle vise n’importe quelle créature, l’une des vôtres comprise, sur l’une ou l’autre ligne, et ses dégâts ignorent la Défense.
+- Magicienne Rainette : comme toute capacité « Engager : » de créature, la sienne ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Elle ne vise qu’une créature adverse, sur l’une ou l’autre ligne, et ses dégâts ignorent la Défense.
 - Crécerelle Éclaireuse : sa capacité ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Les malus de plusieurs Crécerelles (et de Bubos) sur une même créature se cumulent.
-- Guérisseuse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
+- Guérisseuse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie, ni une créature qui n’a perdu aucun PV (comme Litoria en ligne arrière).
 
 **Dedans**
 

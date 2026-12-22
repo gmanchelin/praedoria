@@ -55,8 +55,9 @@ func after_each() -> void:
 # --- Les cartes ----------------------------------------------------------------------------------------
 
 
-## Un toucher sur une carte de la main la choisit et la verrouille, comme un clic, mais quand le doigt se
-## lève : posé, il ne joue rien. Un toucher sur l'emplacement l'invoque.
+## Un toucher sur une carte de la main la choisit, comme un clic, mais quand le doigt se lève : posé, il ne
+## joue rien. Comme le clic qui choisit (T38), il ne la verrouille pas. Un toucher sur l'emplacement
+## l'invoque.
 func test_a_tap_acts_like_a_click_when_the_finger_lifts() -> void:
 	var falcon_view: CardView = _birds_with_a_falcon_in_hand()
 	var falcon: CardInstance = falcon_view.card
@@ -66,8 +67,7 @@ func test_a_tap_acts_like_a_click_when_the_finger_lifts() -> void:
 	assert_false(screen.is_locked(), "ni ne verrouille")
 	_finger_up()
 	assert_eq_deep(screen.picker.selected, [falcon_view.key])
-	assert_true(screen.is_locked())
-	assert_same(screen.locked_view(), falcon_view)
+	assert_false(screen.is_locked(), "choisir ne verrouille pas")
 	assert_same(screen.side_panel().zoom().card, falcon)
 	var slot: CardView = screen.slot_view(BIRDS, Board.Line.FRONT, 2)
 	_tap(_center_of(slot))
@@ -147,7 +147,8 @@ func test_a_tap_on_the_counters_shows_their_details_after_a_lock() -> void:
 	assert_eq(screen.side_panel().text_box().bbcode(), counters.details_text(), "le détail des compteurs")
 
 
-## Dans la fenêtre du Grand-Duc, l'appui long verrouille une carte sans la numéroter ; le toucher la numérote.
+## Dans la fenêtre du Grand-Duc, l'appui long verrouille une carte sans la numéroter ; le toucher la numérote,
+## et enlève le verrou (T38).
 func test_a_long_press_in_the_deck_order_window_does_not_number_the_card() -> void:
 	_birds_look_at_their_deck()
 	var views: Array[BigCardView] = screen.deck_order_panel().card_views()
@@ -156,7 +157,7 @@ func test_a_long_press_in_the_deck_order_window_does_not_number_the_card() -> vo
 	assert_same(screen.locked_view(), views[1])
 	_tap(_center_of(views[0]))
 	assert_eq(views[0].badge(), "1")
-	assert_same(screen.locked_view(), views[0])
+	assert_false(screen.is_locked())
 
 
 ## Dans la défausse, l'appui long verrouille une carte et la fenêtre reste ouverte ; le toucher la ferme,
@@ -360,7 +361,7 @@ func test_the_mouse_still_clicks_on_the_press() -> void:
 	var falcon_view: CardView = _birds_with_a_falcon_in_hand()
 	_press_at(_center_of(falcon_view), true)
 	assert_eq(screen.picker.selected, [falcon_view.key], "choisie dès l'appui")
-	assert_true(screen.is_locked())
+	assert_false(screen.is_locked(), "T38 : choisir ne verrouille pas")
 	_press_at(_center_of(falcon_view), false)
 	assert_false(TouchGesture.finger_active)
 
@@ -388,8 +389,8 @@ func test_the_welcome_text_speaks_of_touching_on_a_touchscreen() -> void:
 	assert_false(SidePanel.TOUCH_WELCOME_TEXT.contains("Survolez"))
 
 
-## Par Godot lui-même (Input.parse_input_event) : il imite la souris avec le doigt, et le toucher choisit et
-## verrouille la carte quand le doigt se lève.
+## Par Godot lui-même (Input.parse_input_event) : il imite la souris avec le doigt, et le toucher choisit la
+## carte quand le doigt se lève, sans la verrouiller (T38) ; le panneau de droite la montre.
 func test_a_tap_through_godot_input() -> void:
 	var falcon_view: CardView = _birds_with_a_falcon_in_hand()
 	var where: Vector2 = screen.get_viewport().get_final_transform() * _center_of(falcon_view)
@@ -400,7 +401,8 @@ func test_a_tap_through_godot_input() -> void:
 	Input.parse_input_event(_touch_event(where, false))
 	Input.flush_buffered_events()
 	assert_eq_deep(screen.picker.selected, [falcon_view.key])
-	assert_same(screen.locked_view(), falcon_view)
+	assert_false(screen.is_locked())
+	assert_same(screen.side_panel().zoom().card, falcon_view.card)
 
 
 # --- Outils ------------------------------------------------------------------------------------------------

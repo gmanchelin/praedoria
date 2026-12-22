@@ -60,7 +60,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   de carte des deux peuples, mini et zoomée, debout et couchée, avec ses statuts, sur une planche de
   1000×508 ; depuis T30 : `t30_accueil_tactile`, le texte d'accueil d'un écran tactile,
   `t30_zones_tactiles`, les zones de toucher du journal et du menu tracées en magenta, `t30_appui_long`,
-  un appui long au doigt sur un ennemi pendant un combat) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
+  un appui long au doigt sur un ennemi pendant un combat ; depuis T38 : `t38_main_choisie`, une carte de
+  la main choisie, sans verrou, `t38_attaquant_cible`, un attaquant choisi et sa cible lue au survol) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
   s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend

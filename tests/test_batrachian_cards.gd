@@ -184,7 +184,37 @@ func test_healing_never_goes_above_the_hp_of_the_creature() -> void:
 func test_the_priestess_heals_only_your_own_creatures() -> void:
 	var priestess := fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 0)
 	var enemy := fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	enemy.damage = 1
 	_assert_refused(game.activate(FIRST_PLAYER, priestess, EffectTargets.on(enemy)), "Ciblez l'une de vos créatures.")
+
+
+## T38, GDD, Combat : un soin ne cible qu'une créature blessée. La Guérisseuse ne s'engage pas pour rien.
+func test_the_priestess_does_not_heal_a_creature_that_lost_no_hp() -> void:
+	var priestess := fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 0)
+	var unhurt := fixture.put(first, MatchFixture.creature(0, 0, 9), FRONT, 1)
+	_assert_refused(
+		game.activate(FIRST_PLAYER, priestess, EffectTargets.on(unhurt)), "Cette créature n'a perdu aucun PV."
+	)
+	assert_false(priestess.tapped)
+
+
+## T38 : ses cibles sont vos créatures blessées, elle-même comprise ; sans créature blessée, sa capacité
+## n'est pas proposée, ni au joueur ni à l'IA (ActionCatalog).
+func test_the_priestess_is_offered_only_when_one_of_your_creatures_is_wounded() -> void:
+	var priestess := fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 0)
+	var unhurt := fixture.put(first, MatchFixture.creature(0, 0, 9), FRONT, 1)
+	var enemy := fixture.put(second, MatchFixture.creature(0, 0, 9), FRONT, 0)
+	enemy.damage = 2
+	assert_true(game.valid_ability_targets(FIRST_PLAYER, priestess).is_empty(), "personne de blessé chez vous")
+	assert_false(_offers_ability(priestess))
+	unhurt.damage = 1
+	var targets: Array[EffectTargets] = game.valid_ability_targets(FIRST_PLAYER, priestess)
+	assert_eq(targets.size(), 1)
+	assert_same(targets[0].creature, unhurt)
+	assert_true(_offers_ability(priestess))
+	unhurt.damage = 0
+	priestess.damage = 1
+	assert_same(game.valid_ability_targets(FIRST_PLAYER, priestess)[0].creature, priestess, "elle-même")
 
 
 # --- Hoplite Crapaud-Buffle -------------------------------------------------------------------------------
@@ -419,7 +449,7 @@ func test_the_sentinel_draws_nothing_while_it_survives_or_when_another_creature_
 # --- Magicienne Rainette (T34) --------------------------------------------------------------------
 
 
-## « Engager : infligez 1 dégât à une créature. » Les dégâts d'un effet ignorent la Défense.
+## « Engager : infligez 1 dégât à une créature adverse. » Les dégâts d'un effet ignorent la Défense.
 func test_the_tree_frog_taps_to_deal_1_damage_ignoring_defense() -> void:
 	var tree_frog := fixture.put_card(first, "rainette_lanceuse", BACK, 0)
 	fixture.put(first, MatchFixture.creature(0, 0, 1), FRONT, 0)
@@ -438,12 +468,21 @@ func test_the_tree_frog_kills_a_1_hp_creature() -> void:
 	assert_false(second.board.contains(kestrel))
 
 
-## Elle vise « une créature », comme Serres Lacérantes : l'une des siennes aussi.
-func test_the_tree_frog_can_target_one_of_your_creatures() -> void:
+## T38 : elle ne vise qu'« une créature adverse », sur l'une ou l'autre ligne ; jamais l'une des siennes.
+func test_the_tree_frog_targets_only_an_enemy_creature() -> void:
 	var tree_frog := fixture.put_card(first, "rainette_lanceuse", FRONT, 0)
 	var own := fixture.put(first, MatchFixture.creature(0, 3, 3), FRONT, 1)
-	assert_true(game.activate(FIRST_PLAYER, tree_frog, EffectTargets.on(own)).ok)
-	assert_eq(own.damage, 1)
+	var enemy_front := fixture.put(second, MatchFixture.creature(0, 3, 3), FRONT, 0)
+	var enemy_back := fixture.put(second, MatchFixture.creature(0, 3, 3), BACK, 0)
+	var targeted: Array[CardInstance] = []
+	for targets: EffectTargets in game.valid_ability_targets(FIRST_PLAYER, tree_frog):
+		targeted.append(targets.creature)
+	assert_eq(targeted.size(), 2)
+	assert_has(targeted, enemy_front)
+	assert_has(targeted, enemy_back)
+	_assert_refused(game.activate(FIRST_PLAYER, tree_frog, EffectTargets.on(own)), "Ciblez une créature adverse.")
+	assert_eq(own.damage, 0)
+	assert_false(tree_frog.tapped)
 
 
 ## GDD, Engagement : la capacité « Engager : » d'une créature ne s'active qu'en phase principale.
@@ -465,6 +504,14 @@ func _to_discard(player: PlayerState, id: String) -> CardInstance:
 	var card := CardInstance.new(fixture.card(id))
 	player.discard.append(card)
 	return card
+
+
+## L'IA et l'écran ne voient que les actions de ActionCatalog : la capacité de cette carte y est-elle ?
+func _offers_ability(source: CardInstance) -> bool:
+	for action: MatchAction in ActionCatalog.legal_actions(game, FIRST_PLAYER):
+		if action.kind == MatchAction.Kind.ACTIVATE and action.card == source:
+			return true
+	return false
 
 
 func _assert_refused(result: ActionResult, reason: String) -> void:

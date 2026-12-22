@@ -80,6 +80,7 @@ func test_a_tapped_entity_cannot_activate_its_ability() -> void:
 ## GDD, Engagement : une créature soigneuse qui soigne ne pourra ni attaquer ni changer de ligne.
 func test_a_creature_that_activates_its_ability_cannot_attack_this_turn() -> void:
 	var priestess := fixture.put_card(first, "pretresse_de_la_couveuse", Board.Line.FRONT, 0)
+	priestess.damage = 1
 	var enemy := fixture.put(second, MatchFixture.creature(0, 0, 5), Board.Line.FRONT, 0)
 	assert_true(game.activate(FIRST_PLAYER, priestess, EffectTargets.on(priestess)).ok)
 	game.end_phase(FIRST_PLAYER)
