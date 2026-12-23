@@ -411,7 +411,7 @@ un contraste franc), puis le fond en quelques mots, puis le sujet décrit très 
 quelle forme, quelle taille, quelle matière, quelles couleurs simples. Tout ce qu'on ne veut pas va dans
 l'anti description. La magie de l'étang est une lueur bleue (`docs/ART.md`, section 1). Une ambiance par
 carte : sous l'eau verte (la Grappe), matin couvert (la Palissade), matin calme (la Brume), plein jour
-(le Repli), eau bleue et claire (Éclosion).
+(le Repli), sous l'eau verte comme la Grappe (Éclosion).
 
 ### Grappe d'Œufs du Grand-Étang (`grappe_d_oeufs_du_grand_etang`)
 
@@ -541,34 +541,50 @@ No characters, no gradients, no text, no anti-aliasing, no frog, no bird, no fis
 
 ### Éclosion (`eclosion`)
 
-Sort normal (coût 1) : invoquez un jeton Têtard, puis piochez une carte. Un seul œuf et un seul têtard,
-en gros plan sous l'eau. Le têtard n'est qu'un point avec une queue : l'image ne doit pas ressembler à
-celle du jeton Têtard (d'où « no big tadpole, no face »). À distinguer de la Grappe d'Œufs retenue, elle
-aussi sous l'eau : là-bas, une vingtaine de petits œufs serrés dans une corde, sur un fond vert ; ici, un
-seul gros œuf qui s'ouvre dans un éclair bleu, dans une eau bleue et claire traversée de rayons.
+Sort normal (coût 1) : invoquez un jeton Têtard, puis piochez une carte. **Le premier prompt (22
+décembre) donnait souvent des images hors sujet** : les mots « hatching », « pearl », « petals » et « burst
+of light » font dessiner un œuf de poule qui se casse, une fleur, une perle ou une explosion de magie, et
+« a dot with a tail » ne se lit pas comme un têtard. Le prompt du 23 décembre ne garde que ce qui se
+voit : le même œuf que la Grappe (rond, blanc, translucide, en gelée), sur le même fond vert sous l'eau
+qui a marché, déchiré en haut, et un seul petit têtard qui en sort la tête la première. L'anti
+description écarte la coquille, les fissures, l'oiseau, la fleur et les pétales. À distinguer de la
+Grappe : là-bas une vingtaine d'œufs serrés dans une corde ; ici un seul œuf, ouvert, et son têtard.
 
 Prompt (champ principal) :
 
 ```
-Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. Clear blue underwater background, sun rays falling from the surface. One single big frog egg, round like a pearl, white and translucent, hatching in a burst of blue light: its jelly opens like petals, and one tiny dark tadpole, just a dot with a tail, darts up toward the surface in a short trail of small round bubbles.
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. greenish underwater background. One single big perfectly round white translucent frog egg made of soft clear jelly, torn open at the top. A tiny olive-green tadpole with a round head and two black eyes is wriggling out of the hole head first, its thin tail still inside the egg. A few small round bubbles rise above it.
 ```
 
 Anti description (champ des exclusions) :
 
 ```
-No characters, no gradients, no text, no anti-aliasing, no frog, no fish, no rope, no cluster, not more than one egg, not more than one tadpole, no big tadpole, no face
+No characters, no gradients, no text, no anti-aliasing, no adult frog, no bird, no chicken egg, no eggshell, no cracks, no shell pieces, no nest, no flower, no petals, no fish, no hands, not more than one egg, not more than one tadpole
 ```
 
 > En français, pour mémoire. **Prompt** : Pixel art sur une grille de 128×128, gros pixels nets, aplats
 > de couleur, palette limitée. Un seul objet ou une petite scène, en grand et centré, qui remplit le
 > milieu de l'image et se lit encore en toute petite icône de 36×36 recadrée au centre ; un contraste de
-> valeur franc entre le sujet et le fond. Fond sous-marin bleu et clair, des rayons de soleil qui tombent
-> de la surface. Un seul gros œuf de grenouille, rond comme une perle, blanc et translucide, qui éclôt
-> dans un éclair de lumière bleue : sa gelée s'ouvre en pétales, et un seul tout petit têtard sombre, à
-> peine un point avec une queue, file vers la surface dans une courte traînée de petites bulles rondes.
+> valeur franc entre le sujet et le fond. Fond sous-marin verdâtre. Un seul gros œuf de grenouille
+> parfaitement rond, blanc et translucide, en gelée douce et claire, déchiré en haut. Un tout petit
+> têtard vert olive, à la tête ronde et aux deux yeux noirs, se tortille pour sortir du trou la tête la
+> première, sa fine queue encore dans l'œuf. Quelques petites bulles rondes montent au-dessus de lui.
 > **Anti description** : pas de personnage, pas de dégradés, pas de texte, pas d'anticrénelage, pas de
-> grenouille, pas de poisson, pas de corde, pas de grappe, pas plus d'un œuf, pas plus d'un têtard, pas
-> de gros têtard, pas de visage.
+> grenouille adulte, pas d'oiseau, pas d'œuf de poule, pas de coquille, pas de fissures, pas de morceaux
+> de coquille, pas de nid, pas de fleur, pas de pétales, pas de poisson, pas de mains, pas plus d'un œuf,
+> pas plus d'un têtard.
+
+**Si l'image part encore ailleurs**, un prompt plus simple encore : le têtard est encore dans l'œuf,
+enroulé, et l'œuf commence à s'ouvrir. Même anti description.
+
+```
+Pixel art on a 128×128 grid, large clean pixels, flat colors, limited palette. A single object or a small scene, large and centered, filling the middle of the image and still readable as a tiny 36×36 icon cropped from the center; strong value contrast between the subject and the background. greenish underwater background. One single big perfectly round white translucent frog egg, like a clear jelly bubble. Inside it, a tiny olive-green tadpole curled in a C shape, with a round head and two black eyes. The jelly is starting to split open at the top, with a soft blue glow.
+```
+
+> En français : … Fond sous-marin verdâtre. Un seul gros œuf de grenouille parfaitement rond, blanc et
+> translucide, comme une bulle de gelée claire. Dedans, un tout petit têtard vert olive enroulé en forme
+> de C, à la tête ronde et aux deux yeux noirs. La gelée commence à s'ouvrir en haut, dans une douce
+> lueur bleue.
 
 ---
 
