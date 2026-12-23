@@ -1,8 +1,10 @@
 # Dessiner l'art de Praedoria avec `tools/art/`
 
-Les illustrations des cartes et les portraits sont dessinés **par des scripts Python** (Pillow) : on
-construit l'image pixel par pixel, à sa taille native, avec les seules couleurs de la palette. Rien n'est lissé, rien n'est réduit. La bible
-(`docs/ART.md`) fixe les règles ; ce dossier donne les outils et la méthode.
+Les images du jeu sortent **de scripts Python** (Pillow), à leur taille native, avec les seules couleurs
+de la palette. Rien n'est lissé, rien n'est réduit. Les illustrations des cartes et les portraits sont
+des images de générateurs (PixelLab, Perchance) que chaque script reprend ; le décor, l'interface et les
+particules sont construits pixel par pixel. La bible (`docs/ART.md`) fixe les règles ; ce dossier donne
+les outils et la méthode.
 
 ## Lancer
 
@@ -41,7 +43,6 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 |---|---|
 | `px.py` | La boîte à outils : palette, toile, formes, lumière, contour, nettoyage, export strict |
 | `kit.py` | Les briques communes : fonds (marais, ciel), yeux, acier, épaulière, ailes d'oiseau |
-| `estampe.py` | Les briques des objets et des scènes (T33), dans le style du décor : bandes tramées, reflets, roseaux, lisières ; et, pour les Oiseaux, ciel en bandes (`sky()`), nuages, chaînes de pics en clair-obscur (`Range`), ombrage en aplats d'après la silhouette (`flat()`), `View` (un dessin, deux échelles) |
 | `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement (le portrait d'un commandant, sur le vrai fond de portrait du peuple) |
 | `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
@@ -55,10 +56,10 @@ générée »). Dessiner un personnage par le calcul a échoué trois fois (la n
 Tritus de T24 et T26) : des marionnettes raides. Torita (`portraits/general_batracien.py`) vient de
 PixelLab ; depuis T37, toutes les créatures, le Têtard, Litoria, Eprex, Bubos et l'Oracle viennent de
 Perchance (« Le chemin de Perchance », plus bas) : chaque script de `cartes/` qui reprend une créature, et
-chaque script de `portraits/`, est un script de reprise. Seuls les sorts et les artéfacts (T33) sont
-encore dessinés par le calcul, sauf la Grappe d'Œufs du Grand-Étang, la Brume du Marais, le Repli dans le
-Grand-Étang et l'Éclosion, eux aussi venus de Perchance (et le Têtard, refait le 23 décembre 2026) ; les
-outils de `px.py` et `kit.py` restent valables pour un détail ou une retouche.
+chaque script de `portraits/`, est un script de reprise. Depuis le 23 décembre 2026, les dix sorts et
+artéfacts aussi viennent de Perchance (et le Têtard a été refait) : **plus aucune carte n'est dessinée
+par le calcul**, chaque script de `cartes/` est un script de reprise. Les outils de `px.py` et `kit.py`
+restent valables pour un détail ou une retouche, et pour le décor, l'interface et les particules.
 
 ## Les conventions
 
@@ -88,36 +89,17 @@ outils de `px.py` et `kit.py` restent valables pour un détail ou une retouche.
   (`Dendrobate`), l'or en petites touches, sur des fonds sourds ; Oiseaux = plumage noir et blanc, acier
   gris clair (`Acier`), tissus rouges, or et ocre pour les becs et les serres.
 
-## Les sorts et les artéfacts (T33)
+## Les sorts et les artéfacts (T33, remplacés)
 
-Des objets et des scènes, pas des personnages : Claude les dessine par script, dans le style du décor du
-Marécage (`interface/decor_marecage.py`) que Gabriel aime. Des Batraciens, il ne reste que la Palissade
-(`cartes/palissade_de_roseaux.py`) : la Grappe d'Œufs, la Brume du Marais, le Repli dans le Grand-Étang
-et l'Éclosion viennent depuis de Perchance.
-
-- **Une idée par carte, lisible d'un coup d'œil, qui dit l'effet** : la Palissade a tenu (des griffures de
-  serres, une plume prise entre les pieux).
-- **Pas de personnage en pied** : une serre, deux pattes qui plongent, une silhouette d'oiseau.
-- **Les aplats d'abord** (`estampe.py`) : un objet rond a trois tons (l'ombre en croissant en bas à
-  droite, le ton propre, le reflet en haut à gauche) ; une surface plane en a un ou deux. Le
-  tramage de Bayer ne sert qu'aux frontières des grands fonds (`bands`, `dither=2` : quatre lignes de
-  passage ; plus large, il fait des bandes de damier visibles).
-- **Des ambiances différentes, une même famille** : la brume du matin (les tons `Matin` de Torita, les
-  `Brume`), la nuit (`Vase`), sous l'eau (des rayons tramés). Les verts vifs (`Jade`) et le turquoise
-  des tatouages (`Tatouage`) signent les Batraciens.
-- **Ce qui n'a pas marché** : des bandes de brume ombrées comme des cylindres (des tuyaux) ; un halo
-  tramé sur une grande surface (du bruit) ; un emblème en croix sur une bannière (la Croix-Rouge) ; des
-  pieux verts (des crayons). Un contour sur une tige de 2 pixels la noircit entière : contourer le sujet
-  sans les tiges (`outline(mask=...)`).
-
-**Les cinq des Oiseaux** (T33b : `cartes/nid_de_guet.py`, `autel_des_serres_lacerantes.py`,
-`cri_de_chasse.py`, `serres_lacerantes.py`, `curee.py`), dans le même style : de grands aplats, 2 à 3 tons par matière posés d'après la silhouette (`flat()`),
-un contour franc, la lumière en haut à gauche, aucun ombrage calculé pixel par pixel. Pas de personnage
-en pied : une serre, un bec, des silhouettes lointaines au plus. Les fonds des Oiseaux : des pics
-escarpés aux faces éclairées franches et aux faces d'ombre presque noires (`estampe.Range`), un ciel en
-aplats, des nuages en bandes (`cloud_band()`) ; pas de tramage en bandes horizontales (il fait des
-lignes de pointillés). Le sujet (un objet clair, cerné de sombre) se pose là où le fond est sombre, ou
-devant une trouée claire s'il est sombre. Modèles : `cartes/serres_lacerantes.py`, `cartes/curee.py`.
+En T33, Claude avait dessiné les dix sorts et artéfacts par script, dans le style du décor du Marécage,
+avec les briques de `estampe.py` (bandes tramées, pics en clair-obscur, ombrage en aplats d'après la
+silhouette). Gabriel les a tous refaits sur Perchance les 22 et 23 décembre 2026 : la Grappe d'Œufs,
+la Brume du Marais, le Repli dans le Grand-Étang, l'Éclosion, la Palissade de Roseaux, le Nid de Guet,
+l'Autel des Serres Lacérantes, le Cri de Chasse, les Serres Lacérantes et la Curée. `estampe.py`, qui ne
+servait plus à aucune image, est retiré ; les scripts dessinés et leurs briques restent dans
+l'historique de git (jusqu'au commit 22f62b3). Ce qu'on en garde vit dans les prompts
+(`docs/art/prompts_pixellab.md`) : une idée par carte, lisible d'un coup d'œil, qui dit l'effet ; aucun
+personnage, pas même une patte ou une serre.
 
 ## Reprendre une image générée (PixelLab, T27)
 
@@ -220,8 +202,7 @@ les pixels manqués.
 
 Le chemin qui a marché pour les 24 images de T37 (toutes les créatures, le Têtard, trois commandants et
 l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-pixel-art-generator), puis
-pour la Grappe d'Œufs (22 décembre 2026), la Brume du Marais, le Repli dans le Grand-Étang, un nouveau
-Têtard et l'Éclosion (22 et 23 décembre 2026) :
+pour un nouveau Têtard et les dix sorts et artéfacts (22 et 23 décembre 2026) :
 
 1. **Générer en carré, 768×768.** Perchance dessine de faux pixels d'environ 6 px sans grille : on
    garde le JFIF tel quel, `docs/art/sources/<id>_perchance.jfif`. Pour un objet (la Grappe d'Œufs),
@@ -246,6 +227,12 @@ Têtard et l'Éclosion (22 et 23 décembre 2026) :
    tombe sur un trait fin, se lit mieux par la moyenne des cases (`Image.resize(..., Image.BOX)` puis
    `quantize(32)`, la Grande Salamandre Ancestrale) ; une tête qui touche le haut de l'image peut être
    descendue en prolongeant la ligne de fond du haut (le Crapaud à Peau Toxique, `TOP_PAD`).
+   Pour un sort ou un artéfact, la vignette garde ce qui dit la carte (la statue et ses cornes, le
+   pavillon du cor, le bouclier) ou l'objet entier s'il tient (l'œuf de l'Éclosion, le Nid de Guet et sa longue-vue).
+   Un objet fait de traits plus fins qu'une case (les brindilles du Nid de Guet) n'est qu'un bruit aux
+   largeurs où il tient, et la moyenne des cases ternit ses couleurs vives : chercher la plus petite
+   largeur où il se lit encore (80 pour le nid). Une marque dans un coin de l'original (une signature,
+   sur l'Autel) reste hors des deux fenêtres.
 5. **Le détourage** : les contours de Perchance sont doux et ouverts, `subject_mask` et
    `outlined_mask` fuient souvent. Les cartes sont opaques, le masque ne sert qu'aux silhouettes des
    aperçus ; pour un portrait 64×64, qui est détouré, tracer le buste à la main (`px.polygon`) quand les

@@ -1,171 +1,63 @@
-"""Curée : la frénésie de la chasse. Au soleil couchant, sous un ciel rouge sang, une nuée de rapaces
-tourne en spirale au-dessus d'une gorge entre deux pics noirs, de plus en plus serrée, et les premiers
-plongent, ailes repliées, vers l'oriflamme déchirée du Grand-Étang plantée au fond. Des silhouettes
-seulement, lointaines. Son effet (qui peut changer en T34) : les Oiseaux frappent plus fort les blessés.
+"""Curée : un anneau tourbillonnant de plumes noires et blanches, enlacé de rubans rouges qui s'en
+échappent, flotte au milieu d'un ciel de crépuscule orangé, jaune au centre ; des débris noirs et des
+gouttes rouges volent autour. En bas, des montagnes sombres.
+
+Sort normal · Oiseau (jusqu'à la fin du tour, quand l'attaque de l'une de vos créatures inflige des
+dégâts, elle en inflige 1 de plus). L'image vient de perchance.org, générée par Gabriel le 23 décembre
+2026 d'après le prompt de docs/art/prompts_pixellab.md ; elle remplace la curée dessinée par le calcul
+en T33 (une nuée de rapaces en spirale au-dessus d'une gorge). La reprise (tools/art/reprise.py) ramène
+ses couleurs à la palette et la recadre, sans jamais la réduire :
+- l'illustration 112×96, celle de la carte zoomée, dans une pixelisation à 112×112 (pixelise.py
+  --largeur 112 --couleurs 48 : docs/art/sources/curee_natif.png), comme la Grappe d'Œufs : un
+  échantillonnage de l'image d'origine, pas une réduction de notre pixel art. L'anneau et ses rubans
+  font presque toute la largeur du carré : à 128, la fenêtre en coupait les deux bouts de ruban. À 112,
+  tout l'anneau tient, avec les crêtes des montagnes en bas ;
+- la vignette 36×36, celle de la mini-carte, dans une pixelisation plus grossière de la même image
+  (--largeur 48 --couleurs 32 : curee_vignette_natif.png) : l'anneau presque entier, ses plumes
+  blanches, ses rubans rouges et le ciel jaune au centre. À 44, l'anneau rapetissait sans rien gagner ;
+  à 56, ses bords sortaient du cadre et il ne se lisait plus comme un anneau. La case du coût couvre le
+  bord de l'anneau en haut à gauche.
+
+Les couleurs : celles du sujet et du ciel tombaient près de la palette (écart de 1 à 5) ; mais à 32 et
+16 couleurs, la réduction fondait les tons du ciel orangé dans les bruns et éteignait le crépuscule :
+`KEEP` garde ses tons (« Roux 7 », « Dorure 2 », « Dorure 3 », « Laque rouge 3 », « Laque rouge 4 »), le
+noir et le blanc des plumes et le rouge des rubans. Aucune couleur ajoutée.
 """
 from __future__ import annotations
 
-import math
-
-from px import Canvas, compose, ellipse, polygon, sprite
-import estampe as e
+from px import Canvas, ellipse
+from reprise import Box, Source, limit_colors
 
 PEUPLE = "oiseaux"
-W, H = 112, 96
 
-SKY = ["Rouge 1", "Rouge 2", "Roux 4", "Roux 5", "Roux 6"]
-SUN = ("Roux 7", "Or 6")
-BIRD = "Contour 1"
+SOURCE = Source("curee_natif.png", content=(0, 0, 112, 112))
+VIGNETTE_SOURCE = Source("curee_vignette_natif.png", content=(0, 0, 48, 48))
 
-# Les silhouettes, vues d'en dessous : ailes en M, petite tête, queue courte. # = la silhouette.
-SOARING = {
-    "grand": [
-        "##..............##",
-        ".##.............#.",
-        ".####...##...####.",
-        "..######.##.####..",
-        "....##########....",
-        "........###.......",
-        "........#.#.......",
-    ],
-    "moyen": [
-        "#..........#",
-        ".##..##..##.",
-        "..########..",
-        "....####....",
-        ".....#.#....",
-    ],
-    "petit": [
-        "#......#",
-        ".##.###.",
-        "...###..",
-        "....#...",
-    ],
-    "infime": [
-        "#...#",
-        ".###.",
-    ],
-}
-# Un rapace qui plonge : ailes repliées en flèche, la tête en bas.
-DIVING = {
-    "grand": [
-        "#.....#",
-        "##...##",
-        ".##.##.",
-        ".#####.",
-        "..###..",
-        "..###..",
-        "...#...",
-    ],
-    "petit": [
-        "#...#",
-        "##.##",
-        ".###.",
-        "..#..",
-    ],
-}
+ILLUSTRATION: Box = (0, 4, 112, 96)     # tout l'anneau et ses rubans, les crêtes en bas
+VIGNETTE: Box = (7, 4, 36, 36)          # (image à 48) l'anneau presque entier
 
-# La spirale : des anneaux vus en perspective, de plus en plus étroits vers le fond de la gorge.
-# (centre x, centre y, rayon x, rayon y, [(angle en degrés, taille), ...]) ; 90° = devant, en bas.
-RINGS = [
-    (56, 16, 46, 9, [(200, "grand"), (330, "grand"), (75, "moyen"), (265, "moyen")]),
-    (56, 34, 30, 6, [(20, "moyen"), (150, "moyen"), (250, "petit")]),
-    (57, 47, 16, 4, [(100, "petit"), (230, "infime"), (330, "infime")]),
-]
-# Ceux qui plongent déjà : (x, y, taille).
-DIVERS = [(50, 55, "grand"), (64, 60, "petit")]
-BANNER = (58, 72)
+KEEP = ("Roux 7", "Dorure 2", "Dorure 3", "Laque rouge 3", "Laque rouge 4", "Violet 2", "Gris 11",
+        "Rouge vif", "Rainette 2")
+VIGNETTE_KEEP = ("Roux 7", "Dorure 2", "Dorure 3", "Violet 2", "Gris 11", "Rouge vif")
+
+# Le sujet (pour les silhouettes des aperçus) : l'anneau, sur l'original 768×768.
+OUTER = (395, 345, 305, 280)            # centre et demi-axes du bord extérieur
+INNER = (395, 350, 105, 95)             # et du ciel au centre
 
 
-def flip(rows: list[str]) -> list[str]:
-    return [r[::-1] for r in rows]
-
-
-def sky(cv: Canvas, ox: int = 0, oy: int = 0, stops: tuple[int, ...] = (16, 32, 46, 56), amp: float = 1.0) -> None:
-    """Le ciel du couchant en bandes ondulées, du rouge sang en haut à l'orangé de l'horizon."""
-    for y in range(cv.h):
-        for x in range(cv.w):
-            wx, wy = x - ox, y - oy
-            wave = round(amp * (1.5 * math.sin((wx + 8) / 9.0) + 1.0 * math.sin(wx / 4.3)))
-            i = sum(1 for s in stops if wy >= s + wave)
-            cv.put(x, y, SKY[i], "fond")
-
-
-def sun(cv: Canvas, cx: float, cy: float, r: float) -> None:
-    """Le soleil bas, à demi caché par les pics : un disque pâle et son halo."""
-    cv.fill(ellipse(cx, cy, r + 3, r + 3), SKY[4], "fond")
-    cv.fill(ellipse(cx, cy, r, r), SUN[0], "fond")
-    cv.fill({p for p in ellipse(cx - 1, cy - 1, r - 2, r - 2)}, SUN[1], "fond")
-
-
-def banner(cv: Canvas, x: int, y: int) -> None:
-    """L'oriflamme du Grand-Étang, déchirée, sur sa hampe plantée au fond de la gorge (6 × 11)."""
-    for k in range(11):
-        cv.put(x, y + k, "Bois 2", "fond")
-    cloth = sprite([
-        "abbb",
-        "abcb",
-        "abbb.",
-        "abb",
-        "ab.b",
-        "a..",
-    ], {"a": "Portée 1", "b": "Portée 2", "c": "Gris 10"}, x + 1, y + 1)
-    cv.stamp(cloth, "fond")
-
-
-def background(ox: int = 0, oy: int = 0, w: int = W, h: int = H) -> Canvas:
-    cv = Canvas(w, h, SKY[0])
-    sky(cv, ox, oy)
-    sun(cv, 30 + ox, 62 + oy, 9)
-    far = e.Range([(14 + ox, 60 + oy, 1.4, 1.0), (40 + ox, 66 + oy, 1.2, 1.5), (80 + ox, 58 + oy, 1.6, 1.2),
-                   (104 + ox, 64 + oy, 1.4, 1.0)], "Roux 3", "Roux 2", tag="fond")
-    e.paint_range(cv, far, h)
-    near = e.Range([(-8 + ox, 44 + oy, 1.8, 1.4), (6 + ox, 58 + oy, 2.2, 1.3), (98 + ox, 40 + oy, 2.0, 1.6),
-                    (118 + ox, 50 + oy, 1.5, 1.5)], "Roux 2", "Contour 3", ledge="Roux 1",
-                   ledges=[(104 + ox, 56 + oy, 6), (112 + ox, 72 + oy, 5)], crevices=[(0 + ox, 62 + oy, 5)],
-                   tag="fond")
-    e.paint_range(cv, near, h)
-    # le fond de la gorge : un ressaut où l'oriflamme est plantée, son bord éclairé par le couchant
-    floor = polygon([(28 + ox, 97 + oy), (42 + ox, 86 + oy), (60 + ox, 83 + oy), (80 + ox, 88 + oy),
-                     (92 + ox, 97 + oy)])
-    cv.fill({p for p in floor if cv.inside(*p)}, "Roux 1", "fond")
-    cv.fill({(x, y) for (x, y) in floor if (x, y - 1) not in floor and cv.inside(x, y)}, "Roux 3", "fond")
-    banner(cv, BANNER[0] + ox, BANNER[1] + oy)
-    return cv
-
-
-def flock(cv: Canvas, ox: int = 0, oy: int = 0) -> None:
-    for (cx, cy, rx, ry, birds) in RINGS:
-        for (deg, size) in birds:
-            a = math.radians(deg)
-            rows = SOARING[size]
-            if math.cos(a) > 0:                       # côté droit de la ronde : il vole dans l'autre sens
-                rows = flip(rows)
-            x = int(round(cx + rx * math.cos(a) - len(rows[0]) / 2)) + ox
-            y = int(round(cy + ry * math.sin(a) - len(rows) / 2)) + oy
-            cv.stamp(sprite(rows, {"#": BIRD}, x, y), "oiseau")
-    for (x, y, size) in DIVERS:
-        rows = DIVING[size]
-        cv.stamp(sprite(rows, {"#": BIRD}, x + ox - len(rows[0]) // 2, y + oy), "oiseau")
+def subject(width: int) -> frozenset[tuple[int, int]]:
+    s = width / 768
+    (cx, cy, rx, ry), (ix, iy, irx, iry) = OUTER, INNER
+    return frozenset(ellipse(cx * s, cy * s, rx * s, ry * s) - ellipse(ix * s, iy * s, irx * s, iry * s))
 
 
 def illustration() -> Canvas:
-    bg = background()
-    fg = Canvas(W, H)
-    flock(fg)
-    return compose(bg, fg)
+    canvas = SOURCE.crop(ILLUSTRATION, subject(112))
+    limit_colors(canvas, 32, keep=KEEP)
+    return canvas
 
 
 def vignette() -> Canvas:
-    """La ronde en gros plan, recomposée : le couchant, deux pics noirs, trois rapaces qui tournent et un
-    qui plonge. Les coins du haut restent au ciel (le coût s'y peint)."""
-    bg = Canvas(36, 36, SKY[0])
-    sky(bg, stops=(5, 12, 19, 25), amp=0.6)
-    sun(bg, 9, 28, 5)
-    peaks = e.Range([(-6, 22, 1.6, 1.3), (38, 18, 1.6, 1.4)], "Roux 2", "Contour 3", tag="fond")
-    e.paint_range(bg, peaks, 36)
-    fg = Canvas(36, 36)
-    for (rows, x, y) in ((SOARING["grand"], 9, 11), (SOARING["moyen"], 1, 20), (flip(SOARING["petit"]), 26, 19),
-                         (DIVING["grand"], 16, 23)):
-        fg.stamp(sprite(rows, {"#": BIRD}, x, y), "oiseau")
-    return compose(bg, fg)
+    canvas = VIGNETTE_SOURCE.crop(VIGNETTE, subject(48))
+    limit_colors(canvas, 16, keep=VIGNETTE_KEEP)
+    return canvas

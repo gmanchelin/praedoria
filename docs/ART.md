@@ -427,13 +427,15 @@ les deux cartes.
 - **Les illustrations de la nuit du 20 décembre** (scripts de `tools/art/`) suivaient l'ancienne
   direction (Oiseaux roux et ardoise, Batraciens en fer occidental) et étaient en dessous de la qualité
   voulue : depuis T37, toutes sont remplacées par les images de Perchance (les sorts et les artéfacts
-  le sont par ceux que Claude a dessinés en T33).
-- **Les sorts et les artéfacts** sont dessinés par le calcul (T33), sauf quatre cartes des Batraciens
-  dont l'image vient de Perchance, générée par Gabriel : la Grappe d'Œufs du Grand-Étang (22 décembre
-  2026), la Brume du Marais, le Repli dans le Grand-Étang (22 décembre) et l'Éclosion (23 décembre). Le
-  Têtard aussi a une nouvelle image de Perchance depuis le 23 décembre. La grappe et la brume remplissent
-  tout le carré de l'image : leur illustration se cadre dans un échantillonnage à 112×112 (et non 128),
-  pour que la relique et les deux bancs de brume tiennent en entier dans 112×96.
+  l'avaient été par ceux que Claude a dessinés en T33).
+- **Les sorts et les artéfacts** viennent eux aussi de Perchance, générés par Gabriel les 22 et 23
+  décembre 2026 : les dix images dessinées par le calcul en T33 sont remplacées (la Grappe d'Œufs, la
+  Brume du Marais, le Repli dans le Grand-Étang, l'Éclosion et la Palissade de Roseaux pour les
+  Batraciens ; le Nid de Guet, l'Autel des Serres Lacérantes, le Cri de Chasse, les Serres Lacérantes et
+  la Curée pour les Oiseaux). **Plus aucune carte n'est dessinée par le calcul.** Le Têtard aussi a une
+  nouvelle image de Perchance depuis le 23 décembre. Quand le sujet remplit tout le carré de l'image (la
+  grappe, la brume, l'autel, l'anneau de la Curée, la palissade), l'illustration se cadre dans un
+  échantillonnage à 112×112 (et non 128), pour qu'il tienne en entier dans 112×96.
 - **Les personnages viennent d'un générateur** (décidé par Gabriel, T27) : dessiner un personnage par
   le calcul a échoué trois fois (la nuit du 20 décembre, le Tritus de T24, celui de T26). Gabriel génère
   l'image à partir d'un prompt (pixel art, la pose, la tenue, le fond) ; Claude la reprend (section 10)
