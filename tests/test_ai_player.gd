@@ -14,6 +14,8 @@ const BACK: Board.Line = Board.Line.BACK
 const MATCH_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 ## T34 : la seule partie nulle de la relecture, sur le Marécage.
 const DRAWN_SEED: int = 5291
+## T40 : les parties du Marécage bloquées par la boucle des soins après T39 (71241 : un nul).
+const HEALING_LOOP_SEEDS: Array[int] = [1573, 862, 1403, 70633, 70854, 71241, 80730, 81788]
 const PEACE_THRESHOLD: int = 3
 const CONQUEST_THRESHOLD: int = 7
 const PEACE_FROM_OPPONENT_TURN: int = 2
@@ -50,6 +52,17 @@ func test_the_poc_match_of_seed_5291_has_a_winner() -> void:
 	poc.start()
 	assert_eq(MatchSimulation.play_to_the_end(poc), "")
 	assert_eq(poc.state.outcome, MatchState.Outcome.VICTORY)
+
+
+## T40 : les parties bloquées du Marécage après T39, la plus longue un nul à 200 tours (71241). Elles
+## finissent en moins de 60 tours, avec un vainqueur.
+func test_the_poc_matches_once_blocked_by_the_healing_loop_end_within_60_turns() -> void:
+	for seed_value: int in HEALING_LOOP_SEEDS:
+		var poc: Match = MatchFactory.new().create_poc(seed_value)
+		poc.start()
+		assert_eq(MatchSimulation.play_to_the_end(poc), "", "graine %d" % seed_value)
+		assert_eq(poc.state.outcome, MatchState.Outcome.VICTORY, "graine %d : un vainqueur" % seed_value)
+		assert_lt(poc.state.turn_number, SimulationReport.LONG_GAME_TURNS, "graine %d : moins de 60 tours" % seed_value)
 
 
 func test_the_ai_only_chooses_among_the_actions_the_engine_offers() -> void:
@@ -188,6 +201,36 @@ func test_a_melee_creature_replaces_a_tadpole_on_a_full_front_line() -> void:
 	var chosen: MatchAction = birds_ai.choose_action(game)
 	assert_eq(chosen.kind, MatchAction.Kind.SUMMON_FROM_DISCARD)
 	assert_eq(chosen.place.line, FRONT)
+
+
+## T40, la boucle des soins (graine 71241, un nul à 200 tours) : plateau plein, main pleine, le Hoplite
+## de la ligne arrière, d'où il n'attaque pas, est blessé à chaque tour et soigné à chaque tour. La
+## Guérisseuse ne le soigne plus : il finira par mourir, et sa place ira à une carte de la main.
+func test_with_a_full_board_and_hand_the_ai_does_not_heal_a_creature_that_cannot_attack() -> void:
+	var idle_hoplite: CardInstance = _healing_loop(RulesConfig.MAX_HAND_SIZE)
+	idle_hoplite.damage = 3
+	assert_eq(birds_ai.choose_action(game).kind, MatchAction.Kind.END_PHASE, "le Hoplite de derrière reste blessé")
+
+
+## La même position, une carte de moins en main : la partie n'est pas bloquée, la Guérisseuse soigne.
+func test_with_room_in_its_hand_the_ai_heals_the_back_line_hoplite() -> void:
+	var idle_hoplite: CardInstance = _healing_loop(RulesConfig.MAX_HAND_SIZE - 1)
+	idle_hoplite.damage = 3
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE)
+	assert_eq(chosen.card.data.id, "pretresse_de_la_couveuse")
+	assert_eq(chosen.targets.creature, idle_hoplite)
+
+
+## Plateau et main pleins, la Guérisseuse soigne encore le Hoplite de la ligne de front, qui attaque.
+func test_with_a_full_board_and_hand_the_ai_still_heals_the_front_line_hoplite() -> void:
+	var idle_hoplite: CardInstance = _healing_loop(RulesConfig.MAX_HAND_SIZE)
+	idle_hoplite.damage = 3
+	var front_hoplite: CardInstance = first.board.entity_at(FRONT, 0)
+	front_hoplite.damage = 2
+	var chosen: MatchAction = birds_ai.choose_action(game)
+	assert_eq(chosen.kind, MatchAction.Kind.ACTIVATE)
+	assert_eq(chosen.targets.creature, front_hoplite)
 
 
 func test_the_ai_ends_its_main_phase_when_nothing_is_worth_playing() -> void:
@@ -605,6 +648,25 @@ func _frogs_wall(free_back_slots: int) -> void:
 	fixture.put_card(first, "crapaud_buffle", FRONT, 2)
 	for slot: int in RulesConfig.SLOTS_PER_LINE - free_back_slots:
 		fixture.put_card(first, "crapaud_buffle" if slot == 0 else "salamandre_gardienne", BACK, slot)
+
+
+## Le plateau de la graine 71241 (T40), au premier joueur, plein : un Hoplite et deux Guérisseuses devant,
+## un Troubadour, un Hoplite et une Grappe d'Œufs derrière ; `hand_size` cartes en main, toutes des
+## créatures, et de quoi les payer. Renvoie le Hoplite de la ligne arrière.
+func _healing_loop(hand_size: int) -> CardInstance:
+	fixture.put_card(first, "crapaud_buffle", FRONT, 0)
+	fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 1)
+	fixture.put_card(first, "pretresse_de_la_couveuse", FRONT, 2)
+	fixture.put_card(first, "troubadour_batracien", BACK, 0)
+	var idle_hoplite: CardInstance = fixture.put_card(first, "crapaud_buffle", BACK, 1)
+	fixture.put_card(first, "grappe_d_oeufs_du_grand_etang", BACK, 2)
+	var hand: Array[String] = [
+		"dendrobate", "salamandre_gardienne", "grande_salamandre_ancestrale", "axolotl_regenerant"
+	]
+	for index: int in hand_size:
+		fixture.to_hand(first, hand[index % hand.size()])
+	first.resources = RulesConfig.MAX_RESOURCES
+	return idle_hoplite
 
 
 ## Un Axolotl Régénérant dans la défausse du premier joueur : il s'invoque en détruisant un Têtard,

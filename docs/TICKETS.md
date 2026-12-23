@@ -1142,14 +1142,55 @@ plus une créature de portée 1 en ligne arrière sur la dernière place libre) 
 - `--statistiques` garde les graines des parties de 60 tours ou plus (T39).
 
 **Critères d'acceptation**
-- [ ] Les parties bloquées connues finissent en moins de 60 tours. Sur le code de T39 : graines 1573,
+- [x] Les parties bloquées connues finissent en moins de 60 tours. Sur le code de T39 : graines 1573,
   862, 1403 sur les 5 000 parties de mesure ; 70633, 70854, 71241 sur les graines de contrôle ; 80730,
-  81788 sur celles de la relecture de Fable.
-- [ ] Sur 10 000 parties de chaque sorte, aucun nul. Chaque partie de 60 tours ou plus qui reste est
-  expliquée dans le bilan du ticket.
-- [ ] Les taux restent dans leurs cibles : sans terrain 48 à 52 %, Marécage 70 à 75 %.
-- [ ] Chaque blocage corrigé a son test : une position bloquée, posée à la main, où l'IA joue le coup
-  qui en sort.
+  81788 sur celles de la relecture de Fable. Avant → après : 1573 (71 → 41 tours), 862 (67 → 35), 1403
+  (61 → 41), 70633 (99 → 41), 70854 (81 → 43), 71241 (200, nul → 53), 80730 (63 → 41), 81788 (63 → 55).
+- [x] Sur 10 000 parties de chaque sorte (graines 1 à 10 000), aucun nul ni partie en erreur, avant comme
+  après. Sur le Marécage, les parties de 60 tours ou plus passent de 7 (1573, 862, 4216, 1403, 4668,
+  6824, 7383, de 61 à 71 tours) à **0** ; la plus longue fait 59 tours (graine 3345, voir le bilan). Sans
+  terrain : 0 avant comme après, la plus longue 55 tours → 49.
+- [x] Les taux restent dans leurs cibles : sans terrain **51,9 % → 51,8 %**, Marécage **72,7 % →
+  72,3 %**. Durée moyenne : 19,8 → 19,8 tours, 24,8 → 24,8.
+- [x] Chaque blocage corrigé a son test (`tests/test_ai_player.gd`) : la position de la graine 71241,
+  posée à la main (plateau plein, main pleine, le Hoplite de la ligne arrière blessé), où la Guérisseuse
+  ne le soigne plus ; avec une carte de moins en main, elle le soigne ; plateau et main pleins, elle
+  soigne encore le Hoplite de la ligne de front. Et les huit graines bloquées finissent en moins de 60
+  tours, avec un vainqueur.
+
+**Bilan**
+- **La boucle**, la même dans les huit parties : le plateau des Batraciens est plein, avec un Hoplite en
+  ligne arrière (dans les huit), d'où sa portée 1 n'atteint rien ; devant, une ou deux Guérisseuses, qui
+  n'attaquent pas ; derrière, six fois sur huit une Grappe d'Œufs, inutile sur un plateau plein. La
+  main se remplit d'Archers, de Troubadours, de la Salamandre Ancestrale, qui ne s'invoquent jamais. Un
+  Oiseau de portée 2 (le Hibou Grand-Duc, l'Aigle Royal) blesse chaque tour le Hoplite de derrière,
+  prioritaire, ou une créature de devant ; les Guérisseuses les soignent. La Paix est brisée à chaque
+  tour, et une ou deux créatures seulement attaquent : elles tuent un petit Oiseau de temps en temps, que
+  les Oiseaux remplacent. Le blocage dure jusqu'à ce qu'un Hoplite meure ou que les Oiseaux n'aient plus
+  de cartes (70633), ou 200 tours (71241).
+- **Le correctif** (`AiEffects._heal_score`, `AiView.board_and_hand_full`) : plateau plein et main
+  pleine, l'IA ne soigne plus une créature qui n'attaque pas d'où elle est (portée 1 en ligne arrière).
+  Elle finit par mourir, et sa place va à une carte de la main : une créature qui tire de derrière, par
+  la règle de T34 (`_fills_board_idle`). Seuls les Batraciens soignent : l'IA des Oiseaux ne change pas.
+  Elle change peu de parties : sur les graines 1 à 1 000 du Marécage, elle aurait retiré un soin dans 69
+  parties sur 1 000 (2 tours par partie en moyenne), et le taux bouge de 0,4 point.
+- **La plus longue partie restante**, la graine 3345 (59 tours ; 57 avant) : la même boucle, un Hoplite
+  en ligne arrière soigné jusqu'au tour 40. La main n'est pleine qu'au tour 43 (deux cartes au tour 30) ;
+  le Hoplite, plus soigné, ne perd qu'un PV tous les deux tours, et meurt au tour 57. Le correctif borne
+  la boucle, il ne la supprime pas : elle dure le temps de remplir la main, puis celui de tuer le Hoplite.
+- **Les graines de contrôle**, Marécage, avec le correctif (6 000 parties) : graines 60 001 à 62 000,
+  72,6 % ; 70 001 à 72 000, 72,6 % (73,1 % avant, avec le nul) ; 80 001 à 82 000, 71,5 %. Aucun nul,
+  aucune erreur, aucune partie de 60 tours ou plus (la plus longue : 55 tours, la graine 81788).
+- **Écarté** :
+  - Mesuré : la Grappe d'Œufs ne prend plus la dernière place libre (la variante écartée de T34), seule.
+    Les parties changent dès le début, et trois des huit graines restent au-delà de 60 tours (1573 : 113
+    tours, 70854 : 81, 1403 : 61).
+  - Pas codé : faire passer le Hoplite de derrière au front. On ne change de ligne qu'en phase de combat,
+    après les invocations de la phase principale, qui prennent la place libre ; et pendant ces blocages,
+    une place ne se libère devant que zéro à quatre fois par partie.
+  - Pas codé : viser l'Oiseau qui blesse. Ce sont surtout le Hibou Grand-Duc et l'Aigle Royal (portée 2,
+    4 et 6 PV, le Hibou à Contre-attaque), que les une ou deux créatures qui attaquent n'entament que
+    d'un PV par tour ; et la main resterait bloquée.
 
 ---
 
