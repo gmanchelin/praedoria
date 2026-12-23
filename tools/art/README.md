@@ -41,7 +41,7 @@ Après avoir ajouté des PNG : `godot --headless --path . --import`, puis commit
 |---|---|
 | `px.py` | La boîte à outils : palette, toile, formes, lumière, contour, nettoyage, export strict |
 | `kit.py` | Les briques communes : fonds (marais, ciel), yeux, acier, épaulière, ailes d'oiseau |
-| `estampe.py` | Les briques des objets et des scènes (T33), dans le style du décor : bandes tramées, trois tons d'un objet rond, ronds dans l'eau, reflets, roseaux, lisières ; et, pour les Oiseaux, ciel en bandes (`sky()`), nuages, chaînes de pics en clair-obscur (`Range`), ombrage en aplats d'après la silhouette (`flat()`), `View` (un dessin, deux échelles) |
+| `estampe.py` | Les briques des objets et des scènes (T33), dans le style du décor : bandes tramées, reflets, roseaux, lisières ; et, pour les Oiseaux, ciel en bandes (`sky()`), nuages, chaînes de pics en clair-obscur (`Range`), ombrage en aplats d'après la silhouette (`flat()`), `View` (un dessin, deux échelles) |
 | `preview.py` | Agrandissements, silhouette, planche, maquettes dans des cadres de remplacement (le portrait d'un commandant, sur le vrai fond de portrait du peuple) |
 | `build.py` | Construit une ou toutes les images, avec ou sans aperçus |
 | `check.py` | Vérifie toutes les images de `data/images/cartes` et `data/images/portraits` |
@@ -56,7 +56,8 @@ Tritus de T24 et T26) : des marionnettes raides. Torita (`portraits/general_batr
 PixelLab ; depuis T37, toutes les créatures, le Têtard, Litoria, Eprex, Bubos et l'Oracle viennent de
 Perchance (« Le chemin de Perchance », plus bas) : chaque script de `cartes/` qui reprend une créature, et
 chaque script de `portraits/`, est un script de reprise. Seuls les sorts et les artéfacts (T33) sont
-encore dessinés par le calcul, sauf la Grappe d'Œufs du Grand-Étang, elle aussi venue de Perchance ; les
+encore dessinés par le calcul, sauf la Grappe d'Œufs du Grand-Étang, la Brume du Marais, le Repli dans le
+Grand-Étang et l'Éclosion, eux aussi venus de Perchance (et le Têtard, refait le 23 décembre 2026) ; les
 outils de `px.py` et `kit.py` restent valables pour un détail ou une retouche.
 
 ## Les conventions
@@ -90,16 +91,15 @@ outils de `px.py` et `kit.py` restent valables pour un détail ou une retouche.
 ## Les sorts et les artéfacts (T33)
 
 Des objets et des scènes, pas des personnages : Claude les dessine par script, dans le style du décor du
-Marécage (`interface/decor_marecage.py`) que Gabriel aime. Les quatre des Batraciens : `cartes/palissade_de_roseaux.py`,
-`brume_du_marais.py`, `repli_dans_le_grand_etang.py`, `eclosion.py` (la Grappe d'Œufs vient depuis de Perchance).
+Marécage (`interface/decor_marecage.py`) que Gabriel aime. Des Batraciens, il ne reste que la Palissade
+(`cartes/palissade_de_roseaux.py`) : la Grappe d'Œufs, la Brume du Marais, le Repli dans le Grand-Étang
+et l'Éclosion viennent depuis de Perchance.
 
 - **Une idée par carte, lisible d'un coup d'œil, qui dit l'effet** : la Palissade a tenu (des griffures de
-  serres, une plume prise entre les pieux) ; la Brume ligote un rapace dans ses rubans ; le Repli, c'est
-  une serre qui arrive trop tard sur une gerbe d'où ne dépassent plus que deux palmes.
-- **Pas de personnage en pied** : une serre, deux pattes qui plongent, une silhouette d'oiseau, des
-  têtards minuscules.
-- **Les aplats d'abord** (`estampe.py`) : un objet rond a trois tons (`round_tones` : l'ombre en croissant
-  en bas à droite, le ton propre, le reflet en haut à gauche) ; une surface plane en a un ou deux. Le
+  serres, une plume prise entre les pieux).
+- **Pas de personnage en pied** : une serre, deux pattes qui plongent, une silhouette d'oiseau.
+- **Les aplats d'abord** (`estampe.py`) : un objet rond a trois tons (l'ombre en croissant en bas à
+  droite, le ton propre, le reflet en haut à gauche) ; une surface plane en a un ou deux. Le
   tramage de Bayer ne sert qu'aux frontières des grands fonds (`bands`, `dither=2` : quatre lignes de
   passage ; plus large, il fait des bandes de damier visibles).
 - **Des ambiances différentes, une même famille** : la brume du matin (les tons `Matin` de Torita, les
@@ -219,7 +219,9 @@ les pixels manqués.
 ### Le chemin de Perchance (T37)
 
 Le chemin qui a marché pour les 24 images de T37 (toutes les créatures, le Têtard, trois commandants et
-l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-pixel-art-generator) :
+l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-pixel-art-generator), puis
+pour la Grappe d'Œufs (22 décembre 2026), la Brume du Marais, le Repli dans le Grand-Étang, un nouveau
+Têtard et l'Éclosion (22 et 23 décembre 2026) :
 
 1. **Générer en carré, 768×768.** Perchance dessine de faux pixels d'environ 6 px sans grille : on
    garde le JFIF tel quel, `docs/art/sources/<id>_perchance.jfif`. Pour un objet (la Grappe d'Œufs),
@@ -263,6 +265,12 @@ l'Oracle), générées par Gabriel sur [perchance.org](https://perchance.org/ai-
    `Source(..., reserved=...)` dans le script qui les demande. Une couleur ajoutée sans réserve devient
    la plus proche de tons d'autres images, qui changent à leur prochain `build.py` (30 images pour les
    trois blancs menthe) : après un ajout, `build.py` puis `git status` ne doit montrer que l'image visée.
+   Une autre image peut demander les mêmes tons réservés s'ils lui sont fidèles : le Têtard, dont la
+   queue translucide virait au jaune (« Jade 6 ») sans eux.
+   Une eau qui tombe sur deux teintes de la palette (un milieu vert franc, une nappe bleue) alors que
+   l'image n'en a qu'une se ramène à une seule famille par `RETINT` : l'eau verte de l'Éclosion prend les
+   « Vase », où tombe déjà toute l'eau de sa vignette ; la rivière grise de la Brume, le bleu-vert de la
+   « Portée ».
 
 ## La structure d'un script de carte
 

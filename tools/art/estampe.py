@@ -5,23 +5,22 @@ ordonné (Bayer 4×4) seulement à la frontière de deux tons, la lumière en ha
 et des silhouettes lisibles. Pas d'ombrage calculé pixel par pixel : un objet rond a trois tons (ombre
 en croissant en bas à droite, ton propre, reflet en haut à gauche), une surface plane en a un ou deux.
 
-Deux familles de briques. Les eaux du Grand-Étang (T33a) : bandes tramées (`bands()`), trois tons d'un
-objet rond (`round_tones()`), ronds dans l'eau, reflets, roseaux, lisières. Les hauteurs des Oiseaux
-(T33b), des reliefs escarpés dans un clair-obscur marqué (docs/ART.md, section 7) : un fond se compose de
-bas en haut, `sky()`, puis des chaînes `Range` de la plus lointaine à la plus proche (`paint_range()`),
-puis des nappes de brume entre elles (`mist_band()`) ; chaque pic a une face éclairée (à gauche de son
-arête) et une face dans l'ombre (à droite). Un objet s'ombre en aplats d'après sa seule silhouette
-(`flat()`) : la bande tournée vers la lumière prend le ton clair, la bande opposée le ton sombre, le
-reste le ton moyen. `View` dessine une fois, à deux échelles (l'illustration et sa vignette).
+Deux familles de briques. Les eaux du Grand-Étang (T33a) : bandes tramées (`bands()`), reflets, roseaux,
+lisières. Les hauteurs des Oiseaux (T33b), des reliefs escarpés dans un clair-obscur marqué (docs/ART.md,
+section 7) : un fond se compose de bas en haut, `sky()`, puis des chaînes `Range` de la plus lointaine à
+la plus proche (`paint_range()`), puis des nappes de brume entre elles (`mist_band()`) ; chaque pic a une
+face éclairée (à gauche de son arête) et une face dans l'ombre (à droite). Un objet s'ombre en aplats
+d'après sa seule silhouette (`flat()`) : la bande tournée vers la lumière prend le ton clair, la bande
+opposée le ton sombre, le reste le ton moyen. `View` dessine une fois, à deux échelles (l'illustration
+et sa vignette).
 """
 from __future__ import annotations
 
-import math
 import random
 from dataclasses import dataclass, field
 from typing import Sequence
 
-from px import BAYER4, Canvas, Mask, border, ellipse, polygon, shift
+from px import BAYER4, Canvas, Mask, ellipse, polygon, shift
 
 Stop = tuple[float, str]
 Peak = tuple[float, float, float, float]      # x du sommet, y du sommet, pente gauche, pente droite
@@ -31,36 +30,6 @@ Pt = tuple[float, float]
 def bayer(x: int, y: int) -> float:
     """Seuil de tramage ordonné 4×4, entre 0 et 1."""
     return (BAYER4[y % 4][x % 4] + 0.5) / 16.0
-
-
-class Noise:
-    """Bruit de valeur 2D déterministe (graine), pour casser un bord ou une nappe de brume."""
-
-    def __init__(self, seed: int) -> None:
-        rng = random.Random(seed)
-        self.perm = list(range(256))
-        rng.shuffle(self.perm)
-        self.vals = [rng.random() for _ in range(256)]
-
-    def _v(self, ix: int, iy: int) -> float:
-        return self.vals[self.perm[(self.perm[ix & 255] + iy) & 255]]
-
-    def at(self, x: float, y: float) -> float:
-        ix, iy = math.floor(x), math.floor(y)
-        fx, fy = x - ix, y - iy
-        sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-        a = self._v(ix, iy) + (self._v(ix + 1, iy) - self._v(ix, iy)) * sx
-        b = self._v(ix, iy + 1) + (self._v(ix + 1, iy + 1) - self._v(ix, iy + 1)) * sx
-        return a + (b - a) * sy
-
-    def fbm(self, x: float, y: float, octaves: int = 3) -> float:
-        total, amp, freq, norm = 0.0, 1.0, 1.0, 0.0
-        for _ in range(octaves):
-            total += amp * self.at(x * freq, y * freq)
-            norm += amp
-            amp *= 0.5
-            freq *= 2.0
-        return total / norm
 
 
 def bands(cv: Canvas, x0: int, x1: int, stops: Sequence[Stop], y_end: int, dither: float = 3.0,
@@ -79,36 +48,6 @@ def bands(cv: Canvas, x0: int, x1: int, stops: Sequence[Stop], y_end: int, dithe
                 if into >= 1 or (into > 0 and bayer(x, y) < into):
                     tone = t
             cv.put(x, y, tone, tag)
-
-
-def round_tones(mask: Mask, cx: float, cy: float, rx: float, ry: float, dark: str, mid: str, light: str | None,
-                shift: float = 0.32, hi: float = 0.42) -> dict[tuple[int, int], str]:
-    """Trois tons pour un objet rond éclairé en haut à gauche : le croissant d'ombre en bas à droite (hors
-    de l'ellipse décalée vers la lumière), le ton propre, le reflet (une petite ellipse en haut à gauche)."""
-    lit = ellipse(cx - rx * shift * 0.6, cy - ry * shift * 0.7, rx * (1 - shift * 0.25), ry * (1 - shift * 0.25))
-    spot = ellipse(cx - rx * 0.38, cy - ry * 0.4, rx * hi, ry * hi * 0.8)
-    out: dict[tuple[int, int], str] = {}
-    for p in mask:
-        if light is not None and p in spot:
-            out[p] = light
-        elif p in lit:
-            out[p] = mid
-        else:
-            out[p] = dark
-    return out
-
-
-def ripple(cv: Canvas, cx: float, cy: float, rx: float, table: dict[str, str], ratio: float = 0.36,
-           gap: int = 5, only: Mask | None = None) -> None:
-    """Un rond dans l'eau : le bord d'une ellipse aplatie, un ton plus clair, troué tous les `gap` pixels."""
-    for (x, y) in border(ellipse(cx, cy, rx, max(1.0, rx * ratio))):
-        if only is not None and (x, y) not in only:
-            continue
-        if gap and (x * 3 + y * 7) % gap == 0:
-            continue
-        c = cv.get(x, y)
-        if c in table:
-            cv.put(x, y, table[c])
 
 
 def glints(cv: Canvas, area: tuple[int, int, int, int], n: int, table: dict[str, str], seed: int,

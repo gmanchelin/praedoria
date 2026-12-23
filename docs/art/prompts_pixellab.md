@@ -20,7 +20,8 @@ et l'anti description, puis leur traduction française pour mémoire.
   au milieu de l'image, doit se lire dans la vignette 36×36 recadrée au centre, et ne pas toucher le bas
   de l'image : la carte zoomée d'un artéfact dont le type tient sur deux lignes rogne l'illustration de
   4 pixels par le bas. Leurs images actuelles sont dessinées par script (T33) ; Gabriel les refait sur
-  Perchance (décidé le 22 décembre ; la Grappe d'Œufs est faite).
+  Perchance (décidé le 22 décembre ; la Grappe d'Œufs, la Brume du Marais, le Repli dans le Grand-Étang
+  et l'Éclosion sont faits, et le Têtard refait).
 - **Les commandants et l'Oracle** : en scène, de trois quarts, en légère contre-plongée pour les chefs,
   une pose dynamique qui dit leur caractère, jamais raides ni de face (`docs/ART.md`, section 1, « Le
   cadrage des commandants » et « Les personnages »). Claude tire de l'image d'un commandant trois
