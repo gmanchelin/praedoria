@@ -1086,6 +1086,39 @@ survoler les cibles ne les montrait plus (question 9).
 
 ---
 
+## T39 — Le Hoplite et la Salamandre moins centraux (proposition à valider)
+
+**Objectif** : réponse 6 de Gabriel au bilan du 22 décembre. « J'aimerais que les parties soient moins
+centralisées sur ces créatures [le Hoplite Crapaud-Buffle et le Soldat Salamandre Ancestrale], il faudrait
+potentiellement les nerf (stats du Hoplite moins élevées quitte à réduire son coût) et améliorer les autres
+avec des effets plus impactants, tout en gardant le % de win de base (50 sans Marécage, 70 à 75 avec). »
+
+**Périmètre**
+- **La mesure** : `--statistiques` donne le taux de victoire des Batraciens selon qu'ils ont joué le Hoplite
+  et la Salamandre Ancestrale, et selon leur tirage (le Hoplite parmi les 10 premières cartes du deck
+  mélangé, la Salamandre Ancestrale parmi les 12 premières, la Salamandre Gardien parmi les 10
+  premières). Le bilan liste les parties de 60 tours ou plus, avec leurs graines.
+- **Les cartes** (`data/deck_batrachians.csv`, avec l'accord de Gabriel pour ce ticket) : le Hoplite
+  raboté (coût 4, 2/3/5), la Salamandre Ancestrale à 4/3/6, la Salamandre Gardien prend la phrase du
+  Hoplite (attaquée en priorité), le Crapaud à Peau Toxique à 2/2/3, l'Axolotl à 2/1/3, la Rainette à
+  2/0/3, le Troubadour ne perd plus de PV.
+- Aucune règle nouvelle, aucun effet nouveau : la priorité existe déjà, l'IA la lit déjà.
+- Une proposition écrite (`docs/propositions/T39_hoplite.md`), puis le code, les tests, le GDD sur la
+  branche, et la simulation : sans terrain 48 à 52 %, Marécage 70 à 75 %, aucun nul.
+- **Rien n'est mergé** : la pull request attend la validation de Gabriel.
+
+**Critères d'acceptation**
+- [x] Les deux taux dans leurs cibles, sans nul ni erreur (5 000 parties de chaque sorte). Sur 2 000
+  graines neuves de chaque sorte (70 001 à 72 000) : 52,6 % et 73,1 %, et un nul sur le Marécage
+  (graine 71241, une partie bloquée de 200 tours : le ticket pour l'IA des Batraciens).
+- [x] La centralisation sur le Hoplite et la Salamandre Ancestrale nettement plus faible qu'avant : baisse
+  nette sur le Marécage (tirage du Hoplite 20,8 → 7,7 points) et sur les cartes jouées. Sans terrain, le
+  poids glisse sur la Salamandre Gardien (tirage 11,0 → 17,0 points, autant que le Hoplite avant) :
+  question 10 de la proposition.
+- [x] Validation par Gabriel avant tout merge : oui aux 10 questions de la proposition, le 23 décembre.
+
+---
+
 ## T40 — L'IA des Batraciens sort du blocage
 
 **Objectif** : réponse 2 de Gabriel au bilan du 22 décembre. Si T39 laisse encore des parties de plus

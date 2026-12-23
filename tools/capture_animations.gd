@@ -18,7 +18,8 @@ extends SceneTree
 ## T23 : le pivot des cartes qui s'engagent et se dégagent, filmé image par image dès qu'il commence :
 ## « pivot_attaque » (l'attaquant se couche pendant la flèche, puis bondit), « pivot_debout » (au début du
 ## tour, des créatures et un commandant se redressent ensemble), « pivot_ia » (une attaque de l'IA),
-## « pivot_mort » (le Troubadour s'engage, paie son PV et en meurt, puis couche une créature adverse),
+## « pivot_mort » (le Troubadour s'engage, paie son PV et en meurt, puis couche une créature adverse ;
+## depuis T39, il ne paie plus de PV : la scène lui rend son ancienne capacité),
 ## « pivot_ligne » (une créature se couche, puis glisse vers l'autre ligne), « pivot_commandant » (un
 ## commandant activé se couche, puis clignote).
 ##
@@ -563,11 +564,15 @@ func _scene_pivot_ai() -> void:
 
 ## T23 : à deux, au tour des Batraciens, un Troubadour Batracien à qui il ne reste qu'un PV s'engage
 ## (« Engager et perdre 1 PV ») : il se couche, paie son PV et meurt couché ; puis une Buse Chasseresse
-## adverse s'engage à son tour.
+## adverse s'engage à son tour. Depuis T39, le Troubadour ne perd plus de PV : le temps de la scène, il
+## reprend son ancienne capacité (comme dans tests/test_abilities.gd), pour filmer une carte qui meurt
+## couchée.
 func _scene_pivot_death() -> void:
 	await _new_screen(MatchScreen.NO_AI)
 	await _advance_to(BATRACHIANS, MatchState.Phase.MAIN)
 	var game: Match = _screen.game
+	var current_ability: CardEffect = EffectRegistry.effect_of("troubadour_batracien")
+	EffectRegistry._effects["troubadour_batracien"] = ActivatedAbility.new(TapAndLockEffect.new(), 1)
 	var troubadour := CardInstance.new(_cards["troubadour_batracien"])
 	game.state.players[BATRACHIANS].board.place(troubadour, Board.Line.FRONT, 1)
 	troubadour.damage = game.max_hp_of(troubadour) - 1
@@ -581,7 +586,8 @@ func _scene_pivot_death() -> void:
 			_screen.perform(action)
 			break
 	await _until(func() -> bool: return not _screen.is_animating())
-	_note("Troubadour : engagé, mort, une Buse engagée", began)
+	EffectRegistry._effects["troubadour_batracien"] = current_ability
+	_note("Troubadour (ancienne capacité) : engagé, mort, une Buse engagée", began)
 
 
 ## T23 : à deux, en phase de combat des Batraciens, une Grenouille Sentinelle de front passe en ligne

@@ -67,6 +67,34 @@ func test_a_creature_ability_cannot_be_activated_in_the_combat_phase() -> void:
 	assert_true(game.attack(FIRST_PLAYER, troubadour, hawk).ok, "il peut encore attaquer")
 
 
+## Une capacité peut coûter des PV : « Engager et perdre 1 PV : … », le Troubadour avant T39. Aucune
+## carte n'en a plus ; le temps du test, le Troubadour reprend son ancienne capacité. Il peut payer son
+## dernier PV : il en meurt, et son effet se produit.
+func test_an_ability_can_cost_hp_even_the_last_one() -> void:
+	var troubadour := fixture.put_card(first, "troubadour_batracien", Board.Line.FRONT, 0)
+	var ability := ActivatedAbility.new(TapAndLockEffect.new(), 1)
+	var previous: CardEffect = _replace_effect(troubadour.data.id, ability)
+	troubadour.damage = game.max_hp_of(troubadour) - 1
+	var enemy := fixture.put(second, MatchFixture.creature(1, 0, 5), Board.Line.FRONT, 0)
+	var kinds: Array[MatchEvents.DamageKind] = []
+	game.events.damage_dealt.connect(
+		func(_p: int, _t: CardInstance, _a: int, _s: CardInstance, kind: MatchEvents.DamageKind, dealer: int) -> void:
+			kinds.append(kind)
+			assert_eq(dealer, FIRST_PLAYER, "il paie son propre coût")
+	)
+	var causes: Array[MatchEvents.DestructionCause] = []
+	game.events.entity_destroyed.connect(
+		func(_p: int, _e: CardInstance, cause: MatchEvents.DestructionCause) -> void: causes.append(cause)
+	)
+	var result: ActionResult = game.activate(FIRST_PLAYER, troubadour, EffectTargets.on(enemy))
+	_replace_effect(troubadour.data.id, previous)
+	assert_true(result.ok)
+	assert_eq_deep(kinds, [MatchEvents.DamageKind.COST])
+	assert_true(first.discard.has(troubadour))
+	assert_eq_deep(causes, [MatchEvents.DestructionCause.COST])
+	assert_true(enemy.tapped)
+
+
 func test_a_tapped_entity_cannot_activate_its_ability() -> void:
 	var altar := fixture.put_card(first, "autel_des_serres_lacerantes", Board.Line.BACK, 0)
 	var bird := fixture.put_card(first, "buse_chasseresse", Board.Line.FRONT, 0)
@@ -150,3 +178,10 @@ func test_valid_targets_is_empty_for_a_creature_in_hand() -> void:
 func _assert_refused(result: ActionResult, reason: String) -> void:
 	assert_false(result.ok, "l'action aurait dû être refusée : " + reason)
 	assert_eq(result.reason, reason)
+
+
+## Remplace l'effet de cette carte dans le registre et renvoie l'ancien, pour le remettre.
+static func _replace_effect(card_id: String, effect: CardEffect) -> CardEffect:
+	var previous: CardEffect = EffectRegistry.effect_of(card_id)
+	EffectRegistry._effects[card_id] = effect
+	return previous

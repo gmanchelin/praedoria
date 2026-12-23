@@ -247,7 +247,7 @@ Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de r
 
 **Exemple : Troubadour Batracien** (allégeance Armée de la Paix)
 
-- Engager et perdre 1 PV : engagez une créature adverse jusqu’à la fin du prochain tour.
+- Engager : engagez une créature adverse jusqu’à la fin du prochain tour.
 - Engager : cherchez dans votre deck une carte « Armée de la Paix » et ajoutez-la à votre main.
 
 ## Système de combat : les objectifs de bataille
@@ -318,10 +318,10 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 **Précisions sur les cartes**
 
 - Hoplite Crapaud-Buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
+- Salamandre Gardien : elle porte la même phrase que le Hoplite Crapaud-Buffle, avec la même précision. Quand plusieurs créatures à priorité peuvent être attaquées (un Hoplite et un Gardien, ou deux Hoplites), l’attaquant choisit laquelle il vise ; les autres créatures restent protégées.
 - Axolotl Régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
 - Aigle Royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 - Axolotl Régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
-- Troubadour Batracien : il peut payer son dernier PV, et en meurt.
 - Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux, y compris ceux invoqués après le sort, ce tour-là. Il vaut pour leurs attaques, contre une créature comme contre un artéfact, pas pour leurs ripostes. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
 - Buse Chasseresse : son dégât de plus ne s’ajoute qu’à un coup qui inflige déjà des dégâts à une créature blessée avant ce coup. Il se cumule avec Curée.
 - Grenouille Sentinelle : elle pioche quelle que soit la cause de sa mort (combat, sort, poison), même pendant le tour adverse.

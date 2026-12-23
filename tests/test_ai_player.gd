@@ -692,8 +692,9 @@ func _peace_board() -> CardInstance:
 
 ## Une Buse attaque la créature `id` des batraciens, en ligne de front avec la créature `beside`
 ## (aucune si vide) ; ils ont Repli dans le Grand-Étang en main, et de quoi le lancer. Renvoie la
-## créature attaquée.
-func _attacked_frog(id: String, beside: String = "salamandre_gardienne") -> CardInstance:
+## créature attaquée. Par défaut, à côté : le Soldat Salamandre Ancestrale, que la Buse (Attaque 3) ne
+## blesse pas (Défense 3) et qui ne doit pas être attaqué en priorité (T39 : la Salamandre Gardien, si).
+func _attacked_frog(id: String, beside: String = "grande_salamandre_ancestrale") -> CardInstance:
 	var bird := fixture.put_card(first, "buse_chasseresse", FRONT, 0)
 	var frog := fixture.put_card(second, id, FRONT, 0)
 	if beside != "":

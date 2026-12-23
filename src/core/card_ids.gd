@@ -19,6 +19,13 @@ const POISONED_STATUS: String = "Empoisonné"
 const HEMORRHAGE_STATUS: String = "Hémorragie"
 ## Le jeton Têtard, dans data/tokens.csv.
 const TADPOLE_TOKEN: String = "tetard"
+## Hoplite Crapaud-Buffle et Soldat Salamandre Ancestrale : la simulation mesure combien les victoires
+## des Batraciens dépendent de ces deux cartes (T39, SimulationReport.CENTRAL_CARDS).
+const HOPLITE: String = "crapaud_buffle"
+const ANCESTRAL_SALAMANDER: String = "grande_salamandre_ancestrale"
+## La Salamandre Gardien, qui porte depuis T39 la priorité du Hoplite : la simulation suit aussi son
+## tirage (SimulationReport.EARLY_DRAW_CARDS).
+const GUARDIAN_SALAMANDER: String = "salamandre_gardienne"
 ## Le terrain Marécage, celui du scénario du POC (Grand Balbuzard Pêcheur y a +1/0).
 const SWAMP_TERRAIN: String = "marecage"
 ## Les types d'objectifs de data/scenarios.csv (voir ObjectiveFactory).

@@ -77,7 +77,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   T21 : `statuts_animes` (la carte zoomée d'une créature empoisonnée et en hémorragie, image par image).
   T23, le pivot d'une carte qui s'engage ou se dégage, filmé image par image : `pivot_attaque` (et
   `pivot_attaque_fenetre`, la fenêtre de l'OS en plein pivot), `pivot_debout` (début du tour),
-  `pivot_ia`, `pivot_mort` (le Troubadour), `pivot_ligne` (changement de ligne), `pivot_commandant`.
+  `pivot_ia`, `pivot_mort` (le Troubadour, qui y reprend son ancienne capacité : il paie son dernier
+  PV et meurt couché), `pivot_ligne` (changement de ligne), `pivot_commandant`.
 - Trace des sons (T16), pour vérifier sans écouter qu'un son part au bon instant : ajouter
   `--trace-sons` aux arguments du jeu ou d'un outil (`godot --path . -- --trace-sons`, ou après
   `--etats=partie`). Chaque moment d'animation et chaque son lancé s'écrivent dans la console, préfixés

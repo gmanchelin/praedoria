@@ -346,14 +346,22 @@ func _animate_move(step: AnimationStep) -> void:
 # --- Attaque -------------------------------------------------------------------------------------------
 
 
-## La flèche s'allonge vers la cible (l'écran l'a pointée), l'attaquant s'engage.
+## La flèche s'allonge vers la cible (l'écran l'a pointée), l'attaquant s'engage. La flèche dure plus
+## que son pivot : à la fin de la flèche, il est couché. La file peut se vider là, quand le défenseur
+## peut répondre (T39) : le pivot s'achève donc avec la flèche, sans attendre l'étape suivante. Son
+## minuteur et l'animation de la carte peuvent finir dans la même image, le minuteur le premier (T34).
 func _animate_attack_aimed(step: AnimationStep) -> void:
 	_attack_attacker = step.args[1]
 	_attack_target = step.args[2]
 	_attack_hit_shown = false
 	_attack_missed = false
 	_show(step)
-	await _wait(_queue.seconds(AnimationSettings.ARROW_SECONDS))
+	if not await _wait(_queue.seconds(AnimationSettings.ARROW_SECONDS)):
+		return
+	if _pivot_ends_at > 0 and await _let_pivot_finish():
+		var attacker_view: CardView = _board_view_of(_attack_attacker)
+		if attacker_view != null:
+			attacker_view.finish_pivot()
 
 
 func _animate_damage(step: AnimationStep) -> void:
