@@ -40,9 +40,6 @@
 | `gabarits/*` (gabarits et planches annotées) | Gabriel Manchelin | `gabarits/make_gabarits.py` | propriété du projet |
 | `portraits/general_batracien.png`, `portraits/general_batracien_vignette.png`, `portraits/general_batracien_illustration.png` (Torita, Shogun Kaeru, T27, 21 décembre 2026) | généré par PixelLab (IA) sur le prompt de Gabriel Manchelin, repris par Claude (IA, Anthropic) | `docs/art/sources/torita_pixellab.png` (la variante choisie, en haut à droite de `torita_pixellab_variantes.png`), repris par `tools/art/portraits/general_batracien.py` | propriété du projet (voir ci-dessous) |
 | `cartes/palissade_de_roseaux.png`, `cartes/palissade_de_roseaux_vignette.png` (Palissade de Roseaux, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/palissade_de_roseaux.py` (briques : `tools/art/estampe.py`) | propriété du projet |
-| `cartes/brume_du_marais.png`, `cartes/brume_du_marais_vignette.png` (Brume du Marais, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/brume_du_marais.py` (briques : `tools/art/estampe.py`) | propriété du projet |
-| `cartes/repli_dans_le_grand_etang.png`, `cartes/repli_dans_le_grand_etang_vignette.png` (Repli dans le Grand-Étang, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/repli_dans_le_grand_etang.py` (briques : `tools/art/estampe.py`) | propriété du projet |
-| `cartes/eclosion.png`, `cartes/eclosion_vignette.png` (Éclosion, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/eclosion.py` (briques : `tools/art/estampe.py`) | propriété du projet |
 | `cartes/nid_de_guet.png`, `cartes/nid_de_guet_vignette.png` (Nid de Guet, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/nid_de_guet.py` (et `tools/art/estampe.py`) | propriété du projet |
 | `cartes/autel_des_serres_lacerantes.png`, `cartes/autel_des_serres_lacerantes_vignette.png` (Autel des Serres Lacérantes, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/autel_des_serres_lacerantes.py` (et `tools/art/estampe.py`) | propriété du projet |
 | `cartes/cri_de_chasse.png`, `cartes/cri_de_chasse_vignette.png` (Cri de Chasse, T33, 21 décembre 2026) | Claude (IA, Anthropic) | `tools/art/cartes/cri_de_chasse.py` (et `tools/art/estampe.py`) | propriété du projet |
@@ -77,7 +74,6 @@ compte, avant de publier le jeu.
 | `cartes/pretresse_de_la_couveuse.png`, `cartes/pretresse_de_la_couveuse_vignette.png` (Guérisseuse de la Couveuse, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/pretresse_de_la_couveuse_perchance.jfif`, pixelisé en `pretresse_de_la_couveuse_natif.png` (et `pretresse_de_la_couveuse_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/pretresse_de_la_couveuse.py` | à vérifier (voir ci-dessous) |
 | `cartes/crapaud_buffle.png`, `cartes/crapaud_buffle_vignette.png` (Hoplite Crapaud-Buffle, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/crapaud_buffle_perchance.jfif`, pixelisé en `crapaud_buffle_natif.png` (et `crapaud_buffle_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/crapaud_buffle.py` | à vérifier (voir ci-dessous) |
 | `cartes/grande_salamandre_ancestrale.png`, `cartes/grande_salamandre_ancestrale_vignette.png` (Soldat Salamandre Ancestrale, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/grande_salamandre_ancestrale_perchance.jfif`, pixelisé en `grande_salamandre_ancestrale_natif.png` (et `grande_salamandre_ancestrale_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/grande_salamandre_ancestrale.py` | à vérifier (voir ci-dessous) |
-| `cartes/tetard.png`, `cartes/tetard_vignette.png` (Têtard, le jeton, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/tetard_perchance.jfif`, pixelisé en `tetard_natif.png` (et `tetard_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/tetard.py` | à vérifier (voir ci-dessous) |
 | `cartes/crecerelle_eclaireuse.png`, `cartes/crecerelle_eclaireuse_vignette.png` (Crécerelle Éclaireuse, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/crecerelle_eclaireuse_perchance.jfif`, pixelisé en `crecerelle_eclaireuse_natif.png` (et `crecerelle_eclaireuse_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/crecerelle_eclaireuse.py` | à vérifier (voir ci-dessous) |
 | `cartes/pie_grieche_ecorcheuse.png`, `cartes/pie_grieche_ecorcheuse_vignette.png` (Pie-grièche Assassine, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/pie_grieche_ecorcheuse_perchance.jfif`, pixelisé en `pie_grieche_ecorcheuse_natif.png` (et `pie_grieche_ecorcheuse_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/pie_grieche_ecorcheuse.py` | à vérifier (voir ci-dessous) |
 | `cartes/buse_chasseresse.png`, `cartes/buse_chasseresse_vignette.png` (Buse Chasseresse, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/buse_chasseresse_perchance.jfif`, pixelisé en `buse_chasseresse_natif.png` (et `buse_chasseresse_vignette_natif.png` pour la vignette), repris par `tools/art/cartes/buse_chasseresse.py` | à vérifier (voir ci-dessous) |
@@ -92,8 +88,9 @@ compte, avant de publier le jeu.
 | `portraits/grand_duc_stratege.png`, `portraits/grand_duc_stratege_vignette.png`, `portraits/grand_duc_stratege_illustration.png` (Bubos, Grand-Duc Stratège, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/grand_duc_stratege_perchance.jfif`, pixelisé en `grand_duc_stratege_natif.png` (et `grand_duc_stratege_vignette_natif.png` pour la vignette), repris par `tools/art/portraits/grand_duc_stratege.py` | à vérifier (voir ci-dessous) |
 | `portraits/crapaud_oracle.png`, `portraits/crapaud_oracle_vignette.png` (le Crapaud Oracle, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, sur son prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/crapaud_oracle_perchance.jfif`, pixelisé en `crapaud_oracle_natif.png` (et `crapaud_oracle_vignette_natif.png` pour la vignette), repris par `tools/art/portraits/crapaud_oracle.py` | à vérifier (voir ci-dessous) |
 
-**Images générées sur Perchance (T37).** Gabriel a généré ces 24 images dans la nuit du 21 au 22 décembre
-2026 sur le générateur gratuit [Perchance](https://perchance.org/ai-pixel-art-generator), format carré
+**Images générées sur Perchance (T37).** Gabriel a généré ces 24 images (dont le Têtard, refait depuis :
+voir « Têtard, Brume du Marais, Repli dans le Grand-Étang et Éclosion », plus bas) dans la nuit du 21 au 22
+décembre 2026 sur le générateur gratuit [Perchance](https://perchance.org/ai-pixel-art-generator), format carré
 768×768 (JFIF), à partir des prompts de `docs/art/prompts_pixellab.md` (l'Oracle avec sa capuche,
 voir la note de son prompt). Claude les a ramenées à de vrais pixels (`tools/art/pixelise.py --largeur 128
 --couleurs 48`, et un échantillonnage plus grossier de la même image pour les vignettes des visages trop
@@ -133,6 +130,27 @@ ajoutées, les blancs menthe des œufs, réservées à cette image : `docs/ART.m
 réduction. L'original est gardé tel quel dans `docs/art/sources/`. Comme pour T37, **les conditions
 d'usage commercial de Perchance sont à vérifier** avant toute sortie, et l'image est à déclarer comme
 contenu généré par IA (Steam, `docs/ART.md` section 10).
+
+## Têtard, Brume du Marais, Repli dans le Grand-Étang et Éclosion, venus de Perchance
+
+| Image | Auteur | Source | Licence |
+|---|---|---|---|
+| `cartes/tetard.png`, `cartes/tetard_vignette.png` (Têtard, le jeton, 23 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, d'après le prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/tetard_perchance.jfif`, pixelisé en `tetard_natif.png` (128×128) et `tetard_vignette_natif.png` (44×44, pour la vignette), repris par `tools/art/cartes/tetard.py` | à vérifier (voir la section de T37) |
+| `cartes/brume_du_marais.png`, `cartes/brume_du_marais_vignette.png` (Brume du Marais, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, d'après le prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/brume_du_marais_perchance.jfif`, pixelisé en `brume_du_marais_natif.png` (112×112) et `brume_du_marais_vignette_natif.png` (48×48, pour la vignette), repris par `tools/art/cartes/brume_du_marais.py` | à vérifier (voir la section de T37) |
+| `cartes/repli_dans_le_grand_etang.png`, `cartes/repli_dans_le_grand_etang_vignette.png` (Repli dans le Grand-Étang, 22 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, d'après le prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/repli_dans_le_grand_etang_perchance.jfif`, pixelisé en `repli_dans_le_grand_etang_natif.png` (128×128) et `repli_dans_le_grand_etang_vignette_natif.png` (56×56, pour la vignette), repris par `tools/art/cartes/repli_dans_le_grand_etang.py` | à vérifier (voir la section de T37) |
+| `cartes/eclosion.png`, `cartes/eclosion_vignette.png` (Éclosion, 23 décembre 2026) | généré sur perchance.org (IA) par Gabriel Manchelin, d'après le prompt de `docs/art/prompts_pixellab.md`, repris par Claude (IA, Anthropic) | `docs/art/sources/eclosion_perchance.jfif`, pixelisé en `eclosion_natif.png` (128×128) et `eclosion_vignette_natif.png` (56×56, pour la vignette), repris par `tools/art/cartes/eclosion.py` | à vérifier (voir la section de T37) |
+
+Gabriel a généré ces quatre images les 22 et 23 décembre 2026 sur
+[Perchance](https://perchance.org/ai-pixel-art-generator), format carré 768×768 (JFIF), d'après les prompts
+de `docs/art/prompts_pixellab.md`. Elles remplacent le Têtard de T37 (une autre image de Perchance, du 22
+décembre) et les trois sorts dessinés par Claude en T33. Claude les a ramenées à de vrais pixels
+(`tools/art/pixelise.py --couleurs 48` à la largeur du tableau, `--couleurs 32` pour la vignette), puis
+reprises : couleurs ramenées à la palette, aucune couleur ajoutée (le Têtard reçoit les blancs menthe
+réservés de la Grappe : `docs/ART.md` section 3 ; les retouches de teinte sont dans chaque script),
+recadrages sans réduction. Les originaux sont gardés tels quels dans `docs/art/sources/` (celui du Têtard de
+T37, que le nouveau remplace sous le même nom, reste dans l'historique git). Comme pour T37, **les
+conditions d'usage commercial de Perchance sont à vérifier** avant toute sortie, et ces images sont
+à déclarer comme contenu généré par IA (Steam, `docs/ART.md` section 10).
 
 ## Icônes de lancement Android
 

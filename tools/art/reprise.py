@@ -33,7 +33,7 @@ OUTLINE_LIGHTNESS = 0.32               # clarté OKLab sous laquelle un pixel co
 # Des couleurs ajoutées à la palette pour une seule image : une reprise ne les reçoit que si elle les
 # demande (`Source(..., reserved=...)`). Sans cela, elles deviendraient les plus proches de tons d'images
 # déjà livrées, qui changeraient en silence (les trois blancs menthe des œufs de la Grappe prenaient les
-# reflets de l'eau, des peaux et des plumes de 30 images).
+# reflets de l'eau, des peaux et des plumes de 30 images). Les tons « Œuf » vont à la Grappe et au Têtard.
 RESERVED: frozenset[str] = frozenset({"Œuf 1", "Œuf 2", "Œuf 3"})
 
 RGB = tuple[int, int, int]
