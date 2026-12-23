@@ -57,6 +57,19 @@ func my_peace_at_stake() -> bool:
 	return objective != null and not objective.is_peace_broken_this_combat()
 
 
+## T40 : mon plateau est plein et ma main aussi. Plus aucune carte ne s'invoque tant que rien ne meurt
+## de mon côté, et chaque pioche en fait défausser une : la partie n'avance plus.
+func board_and_hand_full() -> bool:
+	return me.board.free_slot_count() == 0 and me.hand.size() >= RulesConfig.MAX_HAND_SIZE
+
+
+## Ma créature n'atteint aucune ligne adverse d'où elle est : une portée 1 en ligne arrière (GDD,
+## Portée et lignes).
+func cannot_attack_from_its_line(creature: CardInstance) -> bool:
+	var line: Board.Line = me.board.line_of(creature)
+	return line == Board.Line.BACK and game.range_of(creature) <= RulesConfig.MIN_ATTACK_RANGE
+
+
 ## C'est ma phase de combat : un dégât que j'inflige maintenant brise la Paix adverse.
 func in_my_combat() -> bool:
 	return is_my_turn() and game.state.phase == MatchState.Phase.COMBAT

@@ -123,9 +123,18 @@ static func _damage_score(view: AiView, effect: DamageCreatureEffect, target: Ca
 	return value
 
 
+## T40, la boucle des soins : le plateau des Batraciens est plein, leur main aussi. Un Hoplite en ligne
+## arrière, d'où il n'attaque pas, est blessé à chaque tour par un Oiseau de portée 2 et soigné à
+## chaque tour par une Guérisseuse : la Paix est brisée à chaque tour, personne ne meurt, et les cartes
+## de la main ne s'invoquent jamais (graine 71241 : un nul à 200 tours). Plateau et main pleins, l'IA ne
+## soigne plus une créature qui n'attaque pas d'où elle est : elle finit par mourir, et sa place va à une
+## carte de la main (une créature qui tire de derrière : voir AiPlayer._fills_board_idle). Seuls les
+## Batraciens soignent. Les variantes mesurées : docs/TICKETS.md, T40.
 static func _heal_score(view: AiView, effect: HealCreatureEffect, target: CardInstance) -> float:
 	if not view.me.board.contains(target):
 		return AiWeights.HARMFUL
+	if view.board_and_hand_full() and view.cannot_attack_from_its_line(target):
+		return 0.0
 	return mini(effect.amount, target.damage) * AiWeights.HEAL_VALUE
 
 
