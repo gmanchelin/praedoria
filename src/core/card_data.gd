@@ -52,3 +52,9 @@ func is_spell() -> bool:
 ## Charognard ne serait pas un Oiseau. Tout effet qui vise une race passe par ici.
 func is_of_race(race_name: String) -> bool:
 	return race != "" and race == race_name
+
+
+## Comparaison exacte du nom de l'allégeance, comme pour la race : tout effet qui vise une allégeance
+## passe par ici. Un artéfact et un Têtard n'en ont pas.
+func is_of_allegiance(allegiance_name: String) -> bool:
+	return allegiance != "" and allegiance == allegiance_name
