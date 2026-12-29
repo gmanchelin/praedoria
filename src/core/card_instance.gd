@@ -29,6 +29,10 @@ var stays_tapped: bool = false
 var hemorrhaging: bool = false
 ## Le tour où son effet « une fois par tour » a servi (Aigle Royal), ou -1.
 var once_per_turn_used_on_turn: int = -1
+## Le tour où elle est arrivée en jeu (invoquée, ou créée pour un jeton), ou -1 si le match ne l'a pas
+## vue arriver : elle compte alors comme en jeu depuis toujours. Un déplacement n'y change rien. Une
+## créature arrivée pendant le tour en cours ne vole pas (GDD, Escarmouche : les bandits).
+var entered_play_on_turn: int = -1
 
 
 func _init(card_data: CardData) -> void:
@@ -58,3 +62,4 @@ func leave_play() -> void:
 	stays_tapped = false
 	hemorrhaging = false
 	once_per_turn_used_on_turn = -1
+	entered_play_on_turn = -1

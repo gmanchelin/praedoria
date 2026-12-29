@@ -1223,18 +1223,49 @@ ses simulations donnent les mêmes résultats à graine égale.
 - `data/scenarios.csv` gagne les colonnes nécessaires ; la ligne du POC garde son comportement.
 
 **Critères d'acceptation**
-- [ ] Déroute : +1 pour une mort au combat, par riposte, par sort et par poison ; rien pour un jeton, ni pour une
+- [x] Déroute : +1 pour une mort au combat, par riposte, par sort et par poison ; rien pour un jeton, ni pour une
       créature du joueur lui-même.
-- [ ] Butin : +1 avec une créature dégagée au front depuis le début du tour ; +1 seulement s'il y en a trois.
-- [ ] Pas de Butin si la créature est engagée, en ligne arrière, ou invoquée ce tour-ci.
-- [ ] Une créature qui attaque puis se dégage peut voler ; une créature avancée automatiquement aussi.
-- [ ] Le match s'arrête dès qu'un des deux compteurs atteint son seuil.
-- [ ] Avec 3 ressources de départ, le maximum vaut 3, 4, 5… jusqu'à 10, pour chaque joueur.
-- [ ] Un match se joue en entier avec un seul camp pourvu de commandants.
-- [ ] Un effet à 1 ressource est refusé, avec sa raison, sans ressource disponible ; sinon le point est dépensé.
-- [ ] À graines égales, 1 000 parties du POC donnent les mêmes résultats qu'avant le ticket.
+- [x] Butin : +1 avec une créature dégagée au front depuis le début du tour ; +1 seulement s'il y en a trois.
+- [x] Pas de Butin si la créature est engagée, en ligne arrière, ou invoquée ce tour-ci.
+- [x] Une créature qui attaque puis se dégage peut voler ; une créature avancée automatiquement aussi.
+- [x] Le match s'arrête dès qu'un des deux compteurs atteint son seuil.
+- [x] Avec 3 ressources de départ, le maximum vaut 3, 4, 5… jusqu'à 10, pour chaque joueur.
+- [x] Un match se joue en entier avec un seul camp pourvu de commandants.
+- [x] Un effet à 1 ressource est refusé, avec sa raison, sans ressource disponible ; sinon le point est dépensé.
+- [x] À graines égales, 1 000 parties du POC donnent les mêmes résultats qu'avant le ticket.
 
 **Hors périmètre** : le deck des bandits, l'IA, l'écran.
+
+**Bilan**
+- **Les objectifs** : `RoutObjective` (Mettre en fuite, compteurs Déroute, id `mettre_en_fuite`) et
+  `LootObjective` (Détrousser, compteurs Butin, id `detrousser`). La fin de la phase de combat dit si le
+  joueur actif contrôle un voleur (`combat_phase_ended`, troisième valeur) ; chaque carte retient le tour où
+  elle arrive en jeu (`CardInstance.entered_play_on_turn`).
+- **La fin du match** : la Déroute monte aussi hors des attaques. Le match se termine donc aussi une fois
+  résolus un sort et sa réponse, une capacité, l'effet d'un commandant, le poison et les effets de fin de
+  tour ; plus aucune fenêtre ne s'ouvre ensuite. Une réponse qui tue ne coupe rien : le sort ou l'attaque
+  auquel elle répond se résout d'abord. L'ordre du POC ne change pas (la Paix arrive toujours avant le
+  poison).
+- **`data/scenarios.csv`**, deux colonnes, communes aux deux lignes d'un scénario : `starting_resources`
+  (vide : 1) et `pre_combat_swap` (`oui` ou `non`). Les deux colonnes des commandants peuvent être vides
+  toutes les deux. Le POC : `1` et `oui`.
+- **Le coût en ressources** d'un effet de commandant : `ResourceCostEffect` enveloppe l'effet et porte son
+  coût. Les héros arrivent avec T42 : le test remplace l'effet d'un commandant du POC, sans rien enregistrer
+  dans le jeu.
+- **L'échange avant le combat** se refuse dans `MatchSetup.swap_starting_commanders` ; l'écran d'avant-combat
+  cache son bouton, et ne plante pas devant un camp sans commandants (son texte reste pour T44).
+- **Non-régression** : 1 000 parties du POC (graines 1 à 1 000, Marécage, `--statistiques`), en huit lots de
+  125, avant et après le ticket : les huit bilans sont identiques ligne à ligne, durée d'exécution mise à
+  part. 1 138 tests passent, dont 44 nouveaux dans `tests/test_skirmish.gd`.
+- **Choix pris, à confirmer** :
+  - « Quelle que soit la cause » est pris au pied de la lettre : une créature adverse détruite pour payer un
+    coût de son propriétaire rapporterait aussi une Déroute. Aucune carte ne le fait aujourd'hui.
+  - Un jeton est une créature : en jeu depuis le début du tour, dégagé et au front, il vole.
+  - Si une réponse remplit un objectif et fait perdre sa cible à l'attaque en cours, on ne demande pas de
+    nouvelle cible : l'attaque est ratée, et le match se termine.
+- **Reste pour la suite** : l'IA estime ses ressources du tour suivant à « maximum + 1 », faux avant le
+  premier tour d'une escarmouche (T43) ; elle ne sait pas encore lire un effet enveloppé par un coût (T43) ;
+  le test « chaque peuple d'un scénario a un commandant » devra laisser passer les bandits (T42).
 
 ---
 

@@ -14,7 +14,8 @@ var people: String = ""
 var allegiance: String = ""
 var plays_first: bool = false
 var objective: ObjectiveData = null
-## Les commandants de départ, sur la ligne de front et sur la ligne arrière.
+## Les commandants de départ, sur la ligne de front et sur la ligne arrière. Les deux, ou aucun (les
+## bandits ordinaires : deux ids vides).
 var front_commander_id: String = ""
 var back_commander_id: String = ""
 ## La condition de victoire en clair, et la prédiction de l'Oracle (vide s'il n'en dit rien), avec
@@ -22,6 +23,10 @@ var back_commander_id: String = ""
 ## on les change.
 var objective_text: String = ""
 var oracle_text: String = ""
+
+
+func has_commanders() -> bool:
+	return front_commander_id != "" and back_commander_id != ""
 
 
 ## La condition de victoire en clair, chiffres compris.

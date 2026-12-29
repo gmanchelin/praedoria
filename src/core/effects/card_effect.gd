@@ -66,6 +66,16 @@ func activation_hp_cost() -> int:
 	return 0
 
 
+# --- Effet d'un commandant ------------------------------------------------------------------------
+
+
+## Les ressources que l'effet d'un commandant coûte, en plus de l'engagement (voir ResourceCostEffect,
+## et Match.activate_commander). Seuls les effets des commandants le paient : le coût d'une carte est
+## celui de ses données.
+func activation_resource_cost() -> int:
+	return 0
+
+
 # --- Effets continus ------------------------------------------------------------------------------
 
 

@@ -66,7 +66,9 @@ func _on_damage_dealt(
 		_creature_wounded = true
 
 
-func _on_combat_phase_ended(player_index: int, creatures_controlled: Array[int]) -> void:
+func _on_combat_phase_ended(
+	player_index: int, creatures_controlled: Array[int], _controls_thief: bool
+) -> void:
 	if player_index != opponent_index():
 		return
 	_opponent_in_combat = false

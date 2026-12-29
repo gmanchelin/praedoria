@@ -14,7 +14,8 @@ var board: Board = Board.new()
 ## ne dépense pas restent disponibles pendant le tour adverse.
 var resources: int = 0
 var max_resources: int = 0
-## Nombre de tours que ce joueur a commencés. À son tour N, son maximum de ressources vaut min(N, 10).
+## Nombre de tours que ce joueur a commencés. À son tour N, son maximum de ressources vaut
+## min(D + N − 1, 10), où D est celui de son premier tour (1 dans le POC, 3 dans une escarmouche).
 var turns_started: int = 0
 ## Curée : jusqu'à la fin du tour `bonus_attack_damage_turn`, les dégâts de plus qu'infligent les
 ## attaques des créatures du joueur, par race (la clé vide : toutes ses créatures).
@@ -24,8 +25,8 @@ var bonus_attack_damage_turn: int = -1
 ## race `untap_next_killer_race` qui tue une créature au combat se dégage.
 var untap_next_killer_race: String = ""
 var untap_next_killer_turn: int = -1
-## Les commandants de la ligne de front et de la ligne arrière, ou null pour un match sans
-## commandants (les tests).
+## Les commandants de la ligne de front et de la ligne arrière, ou null pour un joueur sans
+## commandants (les tests, les bandits d'une escarmouche).
 var front_commander: Commander = null
 var back_commander: Commander = null
 ## Le tour où le joueur a échangé ses commandants, ou -1 : une fois par tour (GDD, Commandants).

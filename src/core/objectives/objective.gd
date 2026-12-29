@@ -35,7 +35,7 @@ func display_name() -> String:
 	return ""
 
 
-## Le nom de ses compteurs, affiché au joueur (Paix, Conquête).
+## Le nom de ses compteurs, affiché au joueur (Paix, Conquête, Déroute, Butin).
 func counter_name() -> String:
 	return ""
 

@@ -20,7 +20,10 @@ extends RefCounted
 ##
 ## Objectifs : objective_progressed est émis pendant l'événement qui fait progresser le compteur
 ## (entity_destroyed, combat_phase_ended, turn_ended). Si le seuil est atteint, match_ended suit, une
-## fois l'attaque résolue, la phase de combat ou le tour terminés : plus rien ne se passe ensuite.
+## fois l'attaque résolue, la phase de combat ou le tour terminés : plus rien ne se passe ensuite. La
+## Déroute monte à chaque mort, quelle qu'en soit la cause : match_ended suit alors une fois résolu ce
+## qui a tué (le sort et sa réponse, la capacité, l'effet du commandant, le poison de la fin de tour),
+## avancée automatique comprise, et aucune fenêtre ne s'ouvre ensuite.
 ##
 ## Ordre d'une attaque : entity_tapped, attack_declared, puis la réponse éventuelle du défenseur
 ## (decision_required(RESPOND), spell_cast, spell_resolved), puis damage_dealt (attaque, puis riposte),
@@ -37,9 +40,10 @@ extends RefCounted
 ## Ordre d'une capacité « Engager : » : entity_tapped, le coût en PV éventuel (damage_dealt(COST)),
 ## ability_activated, puis ses effets. Personne ne peut y répondre.
 ##
-## Ordre de l'effet d'un commandant : commander_activated, puis ses effets. S'il demande un choix,
-## decision_required(EFFECT_DISCARD) ou deck_top_looked puis decision_required(DECK_ORDER), et la
-## suite de l'effet une fois le choix fait (card_discarded, deck_reordered).
+## Ordre de l'effet d'un commandant : resources_changed s'il coûte des ressources, commander_activated,
+## puis ses effets. S'il demande un choix, decision_required(EFFECT_DISCARD) ou deck_top_looked puis
+## decision_required(DECK_ORDER), et la suite de l'effet une fois le choix fait (card_discarded,
+## deck_reordered).
 
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
 ## rapportent un compteur Conquête.
@@ -154,8 +158,10 @@ signal entity_poisoned(player_index: int, entity: CardInstance)
 signal entity_stats_changed(player_index: int, entity: CardInstance)
 ## La phase de combat du joueur actif se termine. `creatures_controlled` donne, par index de joueur, le
 ## nombre de créatures qu'il contrôle, jetons compris : les objectifs s'en servent (Paix, Conquête).
-signal combat_phase_ended(player_index: int, creatures_controlled: Array[int])
-## Le compteur d'objectif de ce joueur a progressé (Paix, Conquête).
+## `controls_thief` : le joueur actif contrôle un voleur, c'est-à-dire une créature dégagée, sur sa
+## ligne de front, en jeu depuis le début du tour (Butin ; GDD, Escarmouche : les bandits).
+signal combat_phase_ended(player_index: int, creatures_controlled: Array[int], controls_thief: bool)
+## Le compteur d'objectif de ce joueur a progressé (Paix, Conquête, Déroute, Butin).
 signal objective_progressed(player_index: int, counter: int, threshold: int)
 signal turn_ended(player_index: int, turn_number: int)
 ## Un objectif a atteint son seuil (VICTORY), ou la limite de tours est dépassée (TIE). winner_index

@@ -31,10 +31,13 @@ var _cards: Dictionary[String, CardData] = {}
 ## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut. `objectives` : celui
 ## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut. `with_commanders` : les commandants
 ## du scénario du POC (Torita, Shogun Kaeru et le Eprex, Seigneur des Serres devant), aucun par défaut.
-## `terrain` : un terrain construit par le test, à la place de celui de `terrain_id`.
+## `terrain` : un terrain construit par le test, à la place de celui de `terrain_id`. `adjust` : reçoit
+## le MatchSetup juste avant la création du match, pour y changer ce que le test veut (ressources de
+## départ, commandants d'un seul camp…). `create` : crée le match à partir du MatchSetup, à la place
+## de Match.new (un match dont le test remplace une règle).
 func _init(
 	terrain_id: String = "", objectives: Array[ObjectiveData] = [], with_commanders: bool = false,
-	terrain: TerrainData = null
+	terrain: TerrainData = null, adjust: Callable = Callable(), create: Callable = Callable()
 ) -> void:
 	for path: String in DECK_PATHS:
 		for card: CardData in CardLoader.new().load_file(path):
@@ -56,7 +59,9 @@ func _init(
 	setup.objectives = objectives
 	if with_commanders:
 		_add_poc_commanders(setup)
-	game = Match.new(setup)
+	if adjust.is_valid():
+		adjust.call(setup)
+	game = create.call(setup) if create.is_valid() else Match.new(setup)
 	first = game.state.players[FIRST_PLAYER]
 	second = game.state.players[SECOND_PLAYER]
 
