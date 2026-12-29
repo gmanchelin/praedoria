@@ -99,6 +99,8 @@ func test_the_commanders_of_every_scenario_exist_and_belong_to_their_people() ->
 	var commanders := CommanderLoader.new().load_file(COMMANDERS_PATH)
 	for scenario: ScenarioData in ScenarioLoader.new().load_file(SCENARIOS_PATH):
 		for side: ScenarioSide in scenario.sides:
+			if not side.has_commanders():
+				continue  # Un camp peut n'avoir aucun commandant (les bandits d'une escarmouche).
 			for commander_id: String in [side.front_commander_id, side.back_commander_id]:
 				var commander: CommanderData = CommanderLoader.find(commanders, commander_id)
 				assert_not_null(commander, "%s : commandant « %s » absent de %s" % [scenario.id, commander_id, COMMANDERS_PATH])

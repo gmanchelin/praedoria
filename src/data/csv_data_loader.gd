@@ -22,6 +22,7 @@ const COLUMN_LABELS: Dictionary[String, String] = {
 	"threshold": "seuil",
 	"from_opponent_turn": "tour adverse de départ",
 	"from_own_turn": "tour de départ",
+	"starting_resources": "ressources de départ",
 }
 
 var errors: Array[String] = []

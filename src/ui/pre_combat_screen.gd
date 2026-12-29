@@ -77,21 +77,28 @@ func show_setup(
 	_first_player_label.text = _first_player_text()
 	_opponent_heading.text = "Commandants adverses : %s" % scenario.sides[_opponent_index()].people
 	_show_commanders()
+	_swap_button.visible = setup.can_swap_starting_commanders(player_index)
 	visible = true
 	# Le clavier ne doit pas presser, sous l'écran, un bouton du plateau cliqué avant lui (« Nouvelle
 	# partie ») : Entrée lance le combat.
 	_launch_button.grab_focus()
 
 
-## Échange la position des deux commandants du joueur, avant le match.
+## Échange la position des deux commandants du joueur, avant le match, si le scénario le permet
+## (MatchSetup.can_swap_starting_commanders) : sinon le bouton est caché, et rien ne change.
 func swap_commanders() -> void:
-	_setup.swap_starting_commanders(_player_index)
-	_show_commanders()
+	if _setup.swap_starting_commanders(_player_index):
+		_show_commanders()
 
 
 ## Lance le combat, comme le bouton.
 func launch() -> void:
 	launch_requested.emit()
+
+
+## Le bouton d'échange des commandants est proposé : le joueur en a, et le scénario le permet.
+func is_swap_offered() -> bool:
+	return _swap_button.visible
 
 
 func has_launch_focus() -> bool:
@@ -221,6 +228,10 @@ func _fill_commanders(column: VBoxContainer, player_index: int) -> void:
 	for child: Node in column.get_children():
 		column.remove_child(child)
 		child.queue_free()
+	# Un camp sans commandants (les bandits d'une escarmouche) : la colonne reste vide. Son texte
+	# (« aucun commandant ») viendra avec l'écran de l'escarmouche (T44).
+	if not _setup.has_commanders(player_index):
+		return
 	column.add_child(_commander_box(_setup.front_commanders[player_index], Board.Line.FRONT, player_index))
 	column.add_child(_commander_box(_setup.back_commanders[player_index], Board.Line.BACK, player_index))
 

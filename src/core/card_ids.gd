@@ -33,3 +33,7 @@ const SWAMP_TERRAIN: String = "marecage"
 const CONTAIN_INVASION_OBJECTIVE: String = "contenir_l_invasion"
 ## Décimer l'ennemi : l'Armée des prédateurs gagne des compteurs Conquête.
 const DECIMATE_OBJECTIVE: String = "decimer_l_ennemi"
+## Mettre en fuite : le joueur d'une escarmouche gagne des compteurs Déroute.
+const ROUT_OBJECTIVE: String = "mettre_en_fuite"
+## Détrousser : les bandits d'une escarmouche gagnent des compteurs Butin.
+const LOOT_OBJECTIVE: String = "detrousser"

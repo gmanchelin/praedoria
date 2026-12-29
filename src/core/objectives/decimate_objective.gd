@@ -47,7 +47,9 @@ func _on_turn_started(player_index: int, _turn_number: int) -> void:
 		_own_turns += 1
 
 
-func _on_combat_phase_ended(player_index: int, creatures_controlled: Array[int]) -> void:
+func _on_combat_phase_ended(
+	player_index: int, creatures_controlled: Array[int], _controls_thief: bool
+) -> void:
 	if player_index == owner_index:
 		_opponent_had_no_creature = _own_turns >= from_own_turn and creatures_controlled[opponent_index()] == 0
 

@@ -11,6 +11,11 @@ var terrain_id: String = ""
 ## Les camps, dans l'ordre du fichier : c'est aussi l'ordre des joueurs du match (voir
 ## MatchSetup.apply_scenario).
 var sides: Array[ScenarioSide] = []
+## Le maximum de ressources de chaque joueur à son premier tour (3 dans une escarmouche).
+var starting_resources: int = RulesConfig.DEFAULT_STARTING_RESOURCES
+## Le joueur peut échanger ses commandants sur l'écran d'avant-combat. Pas dans une embuscade (GDD,
+## Escarmouche : les bandits).
+var pre_combat_swap_allowed: bool = true
 
 
 ## L'index, dans `sides`, du camp qui joue en premier.

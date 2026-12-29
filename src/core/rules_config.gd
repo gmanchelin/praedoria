@@ -6,6 +6,9 @@ extends RefCounted
 const PLAYER_COUNT: int = 2
 ## Ressources maximum d'un joueur.
 const MAX_RESOURCES: int = 10
+## Ressources maximum d'un joueur à son premier tour, quand le scénario n'en dit rien ; elles montent
+## ensuite de 1 par tour. Une escarmouche en donne 3 (GDD, Escarmouche : les bandits).
+const DEFAULT_STARTING_RESOURCES: int = 1
 ## Au-delà, le joueur dont c'est le tour se défausse en fin de tour jusqu'à revenir à ce nombre.
 const MAX_HAND_SIZE: int = 8
 ## Cartes piochées au début du match, sans mulligan.
