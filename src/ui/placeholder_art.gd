@@ -90,6 +90,36 @@ const WATER_LINE: Color = Color8(34, 70, 58)
 const LILY: Color = Color8(62, 76, 58)
 const LILY_LIGHT: Color = Color8(90, 106, 82)
 const MIST: Color = Color8(51, 96, 74)
+## Les compteurs d'objectif de l'escarmouche (T44), 12×12, ligne par ligne comme les icônes : une bourse
+## pour le Butin, un drapeau blanc sur sa hampe pour la Déroute. Éteints, ils gardent leur forme en brun.
+const COUNTER_PIXELS: Dictionary[String, Array] = {
+	"butin": [
+		"....oooo....", "...oDYYDo...", "....oYYo....", "...oooooo...", "..oYYYYYYo..", ".oYLLYYYYDo.",
+		".oYLYYYYYDo.", "oYLYYYYYYYDo", "oYYYYYYYYYDo", "oYYYYYYYYDDo", ".oYYYYYYDDo.", "..oooooooo..",
+	],
+	"deroute": [
+		".ooo........", ".oWWooo.....", ".oWLWWWooo..", ".oWLWWWWWWo.", ".oWWWWWWWSo.", ".oWWWWSSoo..",
+		".oWSooo.....", ".oHo........", ".oHo........", ".oHo........", ".oHo........", ".ooo........",
+	],
+}
+const COUNTER_PIXEL_COLORS: Dictionary[String, Color] = {
+	"o": Color8(14, 12, 22), "Y": Color8(204, 146, 44), "L": Color8(250, 220, 118), "D": Color8(110, 66, 20),
+	"W": Color8(220, 226, 228), "S": Color8(138, 150, 160), "H": Color8(122, 80, 24),
+}
+const COUNTER_PIXEL_COLORS_UNLIT: Dictionary[String, Color] = {
+	"o": Color8(14, 12, 22), "Y": Color8(78, 32, 24), "L": Color8(124, 52, 24), "D": Color8(42, 20, 24),
+	"W": Color8(78, 82, 104), "S": Color8(48, 50, 66), "H": Color8(42, 20, 24),
+}
+## Le décor provisoire de la Route (T44) : du ciel de fin de jour à la terre battue, en bandes.
+const ROAD_TERRAIN: String = "route"
+const ROAD_BANDS: Array[Color] = [
+	Color8(68, 80, 94), Color8(132, 106, 76), Color8(100, 78, 60), Color8(70, 54, 48),
+]
+const ROAD_HILL: Color = Color8(42, 50, 64)
+const ROAD_RUT: Color = Color8(44, 34, 36)
+const ROAD_STONE: Color = Color8(108, 112, 104)
+const ROAD_GRASS: Color = Color8(90, 106, 42)
+const ROAD_SLAB: Color = Color8(44, 34, 36)
 
 
 # --- Cartes --------------------------------------------------------------------------------------------
@@ -232,8 +262,11 @@ static func icon(icon_name: String) -> Image:
 	return image
 
 
-## Un compteur d'objectif 12×12 : un nénuphar échancré pour la Paix, trois griffures pour la Conquête.
+## Un compteur d'objectif 12×12 : un nénuphar échancré pour la Paix, trois griffures pour la Conquête ;
+## une bourse pour le Butin et un drapeau blanc pour la Déroute (T44, COUNTER_PIXELS).
 static func counter(counter_name: String, lit: bool) -> Image:
+	if COUNTER_PIXELS.has(counter_name):
+		return _pixel_map(COUNTER_PIXELS[counter_name], COUNTER_PIXEL_COLORS if lit else COUNTER_PIXEL_COLORS_UNLIT)
 	var ramp: Array[Color] = COUNTER_LIT if lit else COUNTER_UNLIT
 	var image: Image = _blank(ScreenLayout.COUNTER_SIZE)
 	_disc_at(image, Vector2(5.5, 5.5), 5.6, ramp[1], OUTLINE)
@@ -337,8 +370,11 @@ static func phase_band() -> Image:
 	return image
 
 
-## Le décor provisoire du Marécage, 640×400 : brume, rive lointaine, eau sombre, nénuphars et roseaux.
-static func backdrop() -> Image:
+## Le décor provisoire d'un terrain, 640×400. La Route (T44) : voir _road_backdrop ; tout autre terrain,
+## le Marécage : brume, rive lointaine, eau sombre, nénuphars et roseaux.
+static func backdrop(terrain_id: String = "") -> Image:
+	if terrain_id == ROAD_TERRAIN:
+		return _road_backdrop()
 	var size: Vector2i = ScreenLayout.BACKDROP_SIZE
 	var image: Image = _blank(size)
 	var band_height: int = size.y / SWAMP_BANDS.size()
@@ -372,7 +408,57 @@ static func backdrop() -> Image:
 	return image
 
 
+## Le décor provisoire de la Route : un ciel de fin de jour, des collines, un talus d'herbe sèche et la
+## terre battue du chemin, semée de cailloux et d'ornières ; la dalle du plateau et la pierre de la zone
+## de résolution y sont marquées d'un ton plus sombre, comme sur le décor du Marécage.
+static func _road_backdrop() -> Image:
+	var size: Vector2i = ScreenLayout.BACKDROP_SIZE
+	var image: Image = _blank(size)
+	var band_height: int = size.y / ROAD_BANDS.size()
+	for index: int in ROAD_BANDS.size():
+		image.fill_rect(Rect2i(0, index * band_height, size.x, size.y - index * band_height), ROAD_BANDS[index])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4401
+	# Les collines, au loin.
+	for x: int in size.x:
+		var height: int = 10 + int(7.0 * sin(x / 41.0)) + int(3.0 * sin(x / 11.0 + 0.7))
+		image.fill_rect(Rect2i(x, band_height - height, 1, height), ROAD_HILL)
+	# Les ornières et les cailloux du chemin.
+	for line: int in 60:
+		var y: int = rng.randi_range(band_height + 6, size.y - 4)
+		var x: int = rng.randi_range(0, size.x - 40)
+		image.fill_rect(Rect2i(x, y, rng.randi_range(10, 40), 1), ROAD_RUT)
+	for stone: int in 40:
+		var center := Vector2i(rng.randi_range(6, size.x - 6), rng.randi_range(band_height + 8, size.y - 6))
+		_ellipse(image, center, rng.randi_range(2, 4), 1, ROAD_STONE, ROAD_RUT)
+	# Les touffes d'herbe sèche, le long des bords.
+	for tuft: int in 70:
+		var x: int = rng.randi_range(0, size.x - 1)
+		if x > 110 and x < 430 and rng.randf() < 0.8:
+			continue
+		var bottom: int = size.y - rng.randi_range(0, 60)
+		var height: int = rng.randi_range(6, 16)
+		image.fill_rect(Rect2i(x, bottom - height, 1, height), ROAD_GRASS)
+	for slab: Rect2i in [ScreenLayout.BOARD, ScreenLayout.RESOLUTION_SLOT.grow(4)]:
+		var rect := Rect2i(slab.position - ScreenLayout.BACKDROP_POSITION, slab.size)
+		image.fill_rect(rect, ROAD_SLAB)
+		_rect_outline(image, rect, OUTLINE)
+	return image
+
+
 # --- Outils de dessin ---------------------------------------------------------------------------------------
+
+
+## Une image dessinée ligne par ligne : « . » transparent, les autres lettres selon `colors`.
+static func _pixel_map(rows: Array, colors: Dictionary) -> Image:
+	var first: String = rows[0]
+	var image: Image = _blank(Vector2i(first.length(), rows.size()))
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in row.length():
+			if row[x] != ".":
+				image.set_pixel(x, y, colors.get(row[x], OUTLINE))
+	return image
 
 
 static func _blank(size: Vector2i) -> Image:

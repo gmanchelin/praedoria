@@ -35,6 +35,9 @@ const VICTORY_TEXT: String = "Victoire %s !"
 const PEOPLE_WORD: String = "Peuple "
 const OF_THE_PEOPLE: String = "du "
 const OF: String = "de "
+## Un peuple au nom pluriel (T44) : « Victoire des Bandits ! ».
+const PLURAL_PEOPLES: Array[String] = ["Bandits"]
+const OF_PLURAL: String = "des "
 
 var lines: Array[String] = []
 var _game: Match
@@ -45,6 +48,8 @@ var _names: Array[String] = []
 ## L'attaque en cours est rejouée : si elle est ratée ensuite, c'est que l'attaquant a renoncé aux
 ## cibles qui restaient (GDD, Cible qui change pendant une attaque).
 var _attack_replayed: bool = false
+## Le nombre de cartes que regarde le joueur sur le dessus de son deck (Bubos : trois ; le lettré : une).
+var _cards_looked: int = 0
 
 
 func _init(game: Match, player_names: Array[String]) -> void:
@@ -57,6 +62,7 @@ func _init(game: Match, player_names: Array[String]) -> void:
 	events.deck_reshuffled.connect(_on_deck_reshuffled)
 	events.deck_top_looked.connect(_on_deck_top_looked)
 	events.deck_reordered.connect(_on_deck_reordered)
+	events.deck_top_put_under.connect(_on_deck_top_put_under)
 	events.hand_limit_discard_required.connect(_on_hand_limit_discard_required)
 	events.card_discarded.connect(_on_card_discarded)
 	events.entity_summoned.connect(_on_entity_summoned)
@@ -109,11 +115,26 @@ func _on_deck_reshuffled(player_index: int) -> void:
 
 
 func _on_deck_top_looked(player_index: int, cards: Array[CardInstance]) -> void:
-	_add("%s regarde les %d cartes du dessus de son deck." % [_names[player_index], cards.size()])
+	_cards_looked = cards.size()
+	if cards.size() == 1:
+		_add("%s regarde la carte du dessus de son deck." % _names[player_index])
+	else:
+		_add("%s regarde les %d cartes du dessus de son deck." % [_names[player_index], cards.size()])
 
 
 func _on_deck_reordered(player_index: int) -> void:
-	_add("%s les remet dans l'ordre de son choix." % _names[player_index])
+	if _cards_looked == 1:
+		_add("%s la laisse sur le dessus." % _names[player_index])
+	else:
+		_add("%s les remet dans l'ordre de son choix." % _names[player_index])
+
+
+## La carte regardée va sous le deck (le lettré, ligne de front).
+func _on_deck_top_put_under(player_index: int) -> void:
+	if _cards_looked == 1:
+		_add("%s la met sous son deck." % _names[player_index])
+	else:
+		_add("%s les met sous son deck." % _names[player_index])
 
 
 func _on_hand_limit_discard_required(player_index: int, count: int) -> void:
@@ -244,10 +265,14 @@ static func victory_text(people: String) -> String:
 	return VICTORY_TEXT % of_people(people)
 
 
-## « de » devant le nom d'un peuple : « du Peuple du Grand-Étang » ; un nom sans « Peuple » (les
-## tests) le garde tel quel : « de Grand-Étang ».
+## « de » devant le nom d'un peuple : « du Peuple du Grand-Étang », « des Bandits » (un nom pluriel) ;
+## un autre nom (les tests) le garde tel quel : « de Grand-Étang ».
 static func of_people(people: String) -> String:
-	return (OF_THE_PEOPLE if people.begins_with(PEOPLE_WORD) else OF) + people
+	if people.begins_with(PEOPLE_WORD):
+		return OF_THE_PEOPLE + people
+	if PLURAL_PEOPLES.has(people):
+		return OF_PLURAL + people
+	return OF + people
 
 
 static func _place(line: Board.Line, slot: int) -> String:

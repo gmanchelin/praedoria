@@ -467,7 +467,7 @@ func _scene_title_transition() -> void:
 	_screen.open_title()
 	await create_timer(AMBIENCE_EVERY_SECONDS).timeout
 	var began: int = Time.get_ticks_msec()
-	_screen.title_screen().buttons()[0].pressed.emit()
+	_screen.title_screen().choose_scenario(MatchFactory.POC_SCENARIO) # T44 : « Nouvelle partie », puis ce combat
 	await _film_frames("transition_titre", TRANSITION_FILM_SECONDS, TRANSITION_EVERY_FRAMES)
 	_note("transition de l'écran titre vers l'avant-combat", began)
 
@@ -708,6 +708,9 @@ func _check_screen_matches_engine() -> void:
 						_mismatches.append("%s : PV de %s" % [turn, entity.data.id])
 				if entity != null and not _turned_as(view, entity.tapped):
 					_mismatches.append("%s : %s mal tournée" % [turn, entity.data.id])
+				# T44 : la marque du voleur suit la condition du moteur.
+				if entity != null and view.shows_thief_mark() != game.will_steal(entity):
+					_mismatches.append("%s : marque du voleur de %s" % [turn, entity.data.id])
 				if view.modulate.a < 1.0:
 					_mismatches.append("%s : emplacement %d/%d/%d transparent" % [turn, player.index, line, slot])
 			var commander: Commander = player.commander_on(line) if player.has_commanders() else null

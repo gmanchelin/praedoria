@@ -21,6 +21,10 @@ func counter_name() -> String:
 	return "Butin"
 
 
+func counts_thieves() -> bool:
+	return true
+
+
 func _on_combat_phase_ended(player_index: int, _creatures_controlled: Array[int], controls_thief: bool) -> void:
 	if player_index == owner_index and controls_thief:
 		_add_point()

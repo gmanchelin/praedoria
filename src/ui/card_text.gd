@@ -18,6 +18,11 @@ const HEMORRHAGE_WORD: String = "Hémorragie"
 const TAPPED_WORD: String = "Engagée"
 const STAYS_TAPPED_WORD: String = "ne se dégage pas"
 const TAPPED_COMMANDER_WORD: String = "Engagé"
+## T44 : la marque du voleur, en toutes lettres (Match.will_steal).
+const THIEF_WORD: String = "Voleur"
+const THIEF_TEXT: String = (
+	"si rien ne change, cette créature rapporte un Butin à la fin de la prochaine phase de combat de son camp."
+)
 const COMMANDER_KIND: String = "Commandant"
 const LINE_NAMES: Dictionary[Board.Line, String] = {
 	Board.Line.FRONT: "Ligne de front", Board.Line.BACK: "Ligne arrière",
@@ -44,6 +49,8 @@ static func of_card(game: Match, card: CardInstance, glossary: CardGlossary, in_
 	var statuses: Array[String] = status_words(card, in_play)
 	if not statuses.is_empty():
 		lines.append(_colored(SEPARATOR.join(statuses), STATUS_COLOR))
+	if in_play and game.will_steal(card):
+		lines.append(_entry(THIEF_WORD, THIEF_TEXT, STATUS_COLOR))
 	if data.effect_text != "":
 		lines.append(_escaped(data.effect_text))
 	for trait_name: String in data.traits:
@@ -216,6 +223,14 @@ static func status_words(card: CardInstance, in_play: bool) -> Array[String]:
 	if card.hemorrhaging:
 		words.append(HEMORRHAGE_WORD)
 	return words
+
+
+## T44 : les ressources que coûte l'effet d'un commandant sur cette ligne, en plus de l'engagement (les
+## héros d'une escarmouche : « Engager, 1 ressource : … ») ; 0 pour un effet gratuit ou pas encore
+## programmé. Sa carte le montre dans la case du coût.
+static func commander_cost(data: CommanderData, line: Board.Line) -> int:
+	var effect: CardEffect = EffectRegistry.commander_effect_of(data.id, line)
+	return effect.activation_resource_cost() if effect != null else 0
 
 
 static func commander_effect(data: CommanderData, line: Board.Line) -> String:

@@ -6,11 +6,17 @@ extends ModalPanel
 ## numéro. « Confirmer » s'active quand toutes sont numérotées. Au doigt (T30), un appui long sur une
 ## carte la montre dans le panneau de droite sans la numéroter.
 ##
+## T44, le lettré (ligne de front) : il regarde la carte du dessus et peut la mettre sous son deck. La
+## fenêtre le propose alors par deux boutons, sans rien à numéroter : « Laisser dessus » et « Mettre
+## dessous ».
+##
 ## La fenêtre suit le gabarit (fenetre_grand_duc) : les cartes en grand format, côte à côte, sous le
 ## titre. Elle ne connaît aucune règle : elle émet l'ordre choisi, et l'écran joue l'action du moteur
 ## qui remet les cartes dans cet ordre.
 
 signal confirmed(order: Array[CardInstance])
+## « Mettre dessous » : les cartes regardées vont sous le deck (T44).
+signal put_under_requested
 ## Une carte de la fenêtre est survolée : le panneau de droite donne son texte.
 signal card_hovered(view: BigCardView)
 ## Une carte de la fenêtre est cliquée (après avoir pris ou perdu son numéro) : l'écran la montre dans le
@@ -21,6 +27,10 @@ signal card_long_pressed(view: BigCardView)
 
 const TITLE: String = "Cliquez les cartes dans l'ordre de pioche : la 1 va sur le dessus."
 const CONFIRM_TEXT: String = "Confirmer"
+## T44 : la carte regardée peut aussi aller sous le deck (le lettré).
+const UNDER_TITLE: String = "La carte du dessus de votre deck : laissez-la, ou mettez-la dessous."
+const KEEP_TEXT: String = "Laisser dessus"
+const UNDER_TEXT: String = "Mettre dessous"
 
 var _glossary: CardGlossary
 var _cards: Array[CardInstance] = []
@@ -29,6 +39,9 @@ var _selected: Array[CardInstance] = []
 var _views: Array[BigCardView] = []
 var _row: Control
 var _confirm_button: Button
+var _under_button: Button
+## Les cartes regardées peuvent aller sous le deck.
+var _may_put_under: bool = false
 
 
 func _init(glossary: CardGlossary) -> void:
@@ -41,14 +54,26 @@ func _init(glossary: CardGlossary) -> void:
 		ScreenLayout.DECK_ORDER_TITLE.size.x, ScreenLayout.DECK_ORDER_BUTTON.position.y - title_bottom - SEPARATION
 	)
 	content.add_child(_row)
-	_confirm_button = add_buttons([CONFIRM_TEXT])[0]
+	var buttons: Array[Button] = add_buttons([CONFIRM_TEXT, UNDER_TEXT])
+	_confirm_button = buttons[0]
 	_confirm_button.pressed.connect(confirm)
+	_under_button = buttons[1]
+	_under_button.pressed.connect(put_under_requested.emit)
+	_under_button.visible = false
 
 
-## Ouvre la fenêtre sur ces cartes, du joueur `owner_index`, aucune numérotée.
-func show_cards(game: Match, cards: Array[CardInstance], owner_index: int) -> void:
+## Ouvre la fenêtre sur ces cartes, du joueur `owner_index`, aucune numérotée. `may_put_under` : elles
+## peuvent aussi aller sous le deck (Match.can_put_under_deck) ; une carte seule n'a alors rien à
+## numéroter, « Laisser dessus » la remet telle quelle.
+func show_cards(game: Match, cards: Array[CardInstance], owner_index: int, may_put_under: bool = false) -> void:
 	_cards = cards.duplicate()
 	_selected.clear()
+	_may_put_under = may_put_under
+	if may_put_under and _cards.size() == 1:
+		_selected.append(_cards[0])
+	set_title(UNDER_TITLE if may_put_under else TITLE)
+	_confirm_button.text = KEEP_TEXT if may_put_under else CONFIRM_TEXT
+	_under_button.visible = may_put_under
 	for view: BigCardView in _views:
 		view.queue_free()
 	_views.clear()
@@ -95,6 +120,20 @@ func is_confirm_enabled() -> bool:
 	return not _confirm_button.disabled
 
 
+## « Mettre dessous » est proposé (le lettré).
+func is_put_under_offered() -> bool:
+	return _under_button.visible
+
+
+## Le bouton qui remet les cartes sur le deck, et celui qui les met dessous.
+func confirm_button() -> Button:
+	return _confirm_button
+
+
+func put_under_button() -> Button:
+	return _under_button
+
+
 ## Les cartes affichées, dans l'ordre où le moteur les a montrées.
 func card_views() -> Array[BigCardView]:
 	return _views.duplicate()
@@ -107,13 +146,19 @@ func confirm() -> void:
 
 
 func _on_card_clicked(view: BigCardView) -> void:
-	toggle(view.card)
+	# Une carte seule qui peut aller dessous n'a pas de numéro à prendre ni à perdre : ses boutons décident.
+	if not (_may_put_under and _cards.size() == 1):
+		toggle(view.card)
 	card_clicked.emit(view)
 
 
 func _update() -> void:
 	for view: BigCardView in _views:
 		var number: int = number_of(view.card)
-		view.set_badge(str(number) if number > 0 else "")
-		view.set_highlight(CardView.Highlight.SELECTED if number > 0 else CardView.Highlight.CLICKABLE)
+		var single: bool = _may_put_under and _cards.size() == 1
+		view.set_badge(str(number) if number > 0 and not single else "")
+		if single:
+			view.set_highlight(CardView.Highlight.NONE)
+		else:
+			view.set_highlight(CardView.Highlight.SELECTED if number > 0 else CardView.Highlight.CLICKABLE)
 	_confirm_button.disabled = not is_complete()

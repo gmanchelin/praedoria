@@ -21,8 +21,11 @@ static func of(action: MatchAction, game: Match) -> String:
 			return "Activer %s%s" % [entity_name(game, action.card, action.player_index), _targets_text(action, game)]
 		MatchAction.Kind.ACTIVATE_COMMANDER:
 			var commander: Commander = player.commander_on(action.commander_line)
-			return "Activer %s (%s)%s" % [
-				commander.data.display_name, line_name(action.commander_line), _targets_text(action, game)
+			# T44 : un effet qui coûte des ressources (un héros) le dit.
+			var cost: int = CardText.commander_cost(commander.data, action.commander_line)
+			var cost_text: String = ", %d ressource%s" % [cost, "s" if cost > 1 else ""] if cost > 0 else ""
+			return "Activer %s (%s%s)%s" % [
+				commander.data.display_name, line_name(action.commander_line), cost_text, _targets_text(action, game)
 			]
 		MatchAction.Kind.SWAP_COMMANDERS:
 			return "Échanger les commandants de ligne"

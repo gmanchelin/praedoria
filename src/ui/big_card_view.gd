@@ -360,6 +360,29 @@ func _draw_number(cell: Rect2i, text: String, color: Color) -> void:
 
 
 func _draw_commander() -> void:
+	_draw_commander_art()
+	# T44 : l'effet de sa ligne coûte des ressources (un héros) : la case du coût, dans le coin de
+	# l'illustration (le bandeau du nom d'un commandant va d'un bord à l'autre).
+	var cost: int = commander_cost()
+	if cost > 0:
+		var cell: Rect2i = commander_cost_rect()
+		draw_texture(ImageLibrary.cost_cell(true), Vector2(cell.position))
+		_draw_number(cell, str(cost), PixelTheme.STAT_NORMAL)
+
+
+## T44 : les ressources que coûte l'effet du commandant affiché, sur la ligne où il se tient ; 0 sinon.
+func commander_cost() -> int:
+	if mode != Mode.COMMANDER or commander == null:
+		return 0
+	return CardText.commander_cost(commander.data, _commander_line)
+
+
+## T44 : la case du coût d'un commandant, dans le coin haut gauche de son illustration.
+func commander_cost_rect() -> Rect2i:
+	return Rect2i(art_rect().position + ScreenLayout.BIG_COMMANDER_COST_INSET, ScreenLayout.BIG_COST.size)
+
+
+func _draw_commander_art() -> void:
 	draw_texture(ImageLibrary.card_frame(_people, ScreenLayout.CardKind.COMMANDER, true, _two_lines), Vector2.ZERO)
 	var window: Rect2 = _rect(art_rect())
 	var tint: Color = illustration_tint()

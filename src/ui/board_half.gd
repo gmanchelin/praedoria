@@ -3,7 +3,8 @@ extends Control
 ## Une moitié du plateau (GDD, Plateau), celle d'un joueur : sur chaque ligne, le commandant à gauche,
 ## les trois emplacements, puis le deck (ligne arrière) ou la défausse (ligne de front) à droite, aux
 ## places de ScreenLayout. Entre ses deux commandants, le bouton qui les échange, que l'écran ne montre
-## qu'au joueur affiché, pendant sa phase de combat (T20).
+## qu'au joueur affiché, pendant sa phase de combat (T20). Un camp sans commandants (T44) n'a ni leurs
+## emplacements, ni ce bouton.
 ##
 ## Elle affiche le plateau du joueur tel que le moteur le donne, sans aucune règle. Un clic ou un survol
 ## de l'un de ses éléments remonte à l'écran, qui décide quoi en faire ; un appui long du doigt aussi (T30).
@@ -77,6 +78,8 @@ func show_player(game: Match, player: PlayerState, faces: Dictionary[CardInstanc
 				view.key = ActionKeys.place(player.index, line, slot)
 			_keyed_views.append(view)
 		var commander_slot: CardView = _commander_views[line]
+		# T44 : un camp sans commandants (les bandits d'une escarmouche) n'a pas leurs emplacements.
+		commander_slot.visible = player.has_commanders()
 		if player.has_commanders():
 			commander_slot.show_commander(player.commander_on(line), line, player.index)
 			commander_slot.key = ActionKeys.commander(player.index, line)

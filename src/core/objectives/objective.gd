@@ -40,6 +40,12 @@ func counter_name() -> String:
 	return ""
 
 
+## Cet objectif compte-t-il les voleurs de son joueur (Détrousser) ? Le match dit alors lesquelles de
+## ses créatures voleront à son prochain combat (Match.will_steal).
+func counts_thieves() -> bool:
+	return false
+
+
 func opponent_index() -> int:
 	return (owner_index + 1) % RulesConfig.PLAYER_COUNT
 

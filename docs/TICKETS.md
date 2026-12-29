@@ -1392,14 +1392,75 @@ ses simulations donnent les mêmes résultats à graine égale.
 - Images provisoires pour les cartes, les héros et le décor de la Route.
 
 **Critères d'acceptation**
-- [ ] Les trois matchs se lancent depuis l'écran titre, et « Nouvelle partie » relance le même.
-- [ ] La marque apparaît et disparaît avec la condition réelle du moteur (engagée, déplacée, tuée).
-- [ ] En embuscade, rien ne permet d'échanger les commandants avant le combat.
-- [ ] L'or affiché suit le GDD : une victoire avec 2 Butins donne +30, une défaite −25.
-- [ ] Les captures de l'écran couvrent l'avant-combat, un voleur marqué et la fin du match.
+- [x] Les trois matchs se lancent depuis l'écran titre, et « Nouvelle partie » relance le même.
+- [x] La marque apparaît et disparaît avec la condition réelle du moteur (engagée, déplacée, tuée).
+- [x] En embuscade, rien ne permet d'échanger les commandants avant le combat.
+- [x] L'or affiché suit le GDD : une victoire avec 2 Butins donne +30, une défaite −25.
+- [x] Les captures de l'écran couvrent l'avant-combat, un voleur marqué et la fin du match.
 - [ ] Contrôle par Gabriel : on voit d'un coup d'œil quelle créature va voler.
 
 **Hors périmètre** : la bourse du joueur, « donner sa bourse », la carte du monde.
+
+**Bilan**
+- **L'écran titre** : « Nouvelle partie » ouvre le choix du combat (l'invasion du Grand-Étang, l'embuscade des
+  bandits, l'attaque des bandits, Retour) ; les six boutons ne tenaient pas dans la fenêtre du titre. « Nouvelle
+  partie », du menu ou de la fenêtre de fin, relance le même combat. En ligne de commande :
+  `godot --path . -- --scenario=embuscade` (ou `attaque`, `invasion`), qui saute l'écran titre.
+- **L'avant-combat** : « L'objectif adverse : Détrousser » en clair (l'Oracle ne prédit rien), la condition du
+  joueur, « Aucun commandant. » du côté des bandits, les deux héros du joueur. En embuscade, le bouton d'échange
+  n'existe pas : une phrase le remplace (« Pas d'échange avant ce combat : vos commandants gardent leur
+  position. »).
+- **La marque du voleur** : le moteur répond à une seule question, `Match.will_steal(créature)` : volera-t-elle à
+  la fin de la prochaine phase de combat de son camp, si rien ne change ? L'écran ne recopie pas la règle. La
+  mini-carte marquée a son illustration cernée de rouge et la bourse du Butin (12×12) en haut ; son texte, à
+  droite, le dit en toutes lettres (« Voleur : si rien ne change… »). La marque tient compte du dégagement au
+  début du tour des bandits, de l'avancée automatique et de la Brume du Marais ; elle tombe quand la créature est
+  engagée, déplacée à l'arrière ou tuée. Les particules ne passent pas devant.
+- **Les compteurs** : la bourse du Butin et le drapeau de la Déroute (12×12, provisoires), leur détail au survol
+  et au toucher ; leurs gains passent par la file d'animations, avec les sons existants.
+- **Les héros** : le coût en ressources de l'effet de leur ligne s'affiche dans une case sur leur carte (mini et
+  zoomée) et dans le nom de l'action (« Activer Le guerrier (front, 1 ressource) »). Le lettré ouvre la fenêtre
+  de la carte regardée, avec deux boutons : « Laisser dessus », « Mettre dessous ». La fenêtre de Bubos ne change
+  pas.
+- **Le camp sans commandants** n'a ni emplacements de commandants ni bouton Échanger ; ses cartes ont un cadre
+  neutre.
+- **La fin** : « +30 or » ou « −25 or » sous la phrase de victoire, le détail du calcul, et « Pour l'essai, cet or
+  s'affiche sans être gardé. » Rien pour le match du POC, à deux joueurs ou en cas de nul.
+- **Le journal** : « Victoire des Bandits ! », « regarde la carte du dessus de son deck », « la laisse sur le
+  dessus », « la met sous son deck ».
+- **Images provisoires** (aucun fichier ajouté à `data/`) : `placeholder_art.gd` dessine le décor de la Route,
+  les deux compteurs, les cartes des bandits et les héros.
+- **Fichiers du moteur touchés** : `match.gd` (`will_steal`, lecture seule ; `_is_thief`, extrait de
+  `_controls_thief` sans changer la règle ; la liste des créatures que la Brume vient de garder engagées, le
+  temps du début du tour, pour que la marque ne clignote pas), `objective.gd` et `loot_objective.gd`
+  (`counts_thieves`), `rules_config.gd` (les trois montants d'or), et le nouveau `skirmish_stakes.gd` (le calcul
+  de l'or).
+- **Vérifications** : 1 256 tests passent (75 scripts), dont 52 nouveaux : `tests/test_thief_mark.gd`,
+  `tests/test_skirmish_screen.gd`, `tests/test_skirmish_stakes.gd`. Trois parties entières jouées par l'écran à
+  la vitesse du jeu (`capture_animations.gd --etats=partie --scenario=…`), l'écran comparé au moteur à chaque
+  fois que la file se vide, marque du voleur comprise : embuscade (6 tours, 34 vérifications), attaque (7 tours,
+  44), invasion (25 tours, 229), aucun écart. Onze captures `t44_…` regardées, et celles du POC (avant-combat,
+  milieu, Grand-Duc) : rien n'a bougé. Une relecture du diff par un agent neuf : ses remarques fondées sont
+  corrigées (la marque qui clignotait au début du tour, les montants d'or hors de `RulesConfig`, la scène
+  `transition_titre` de l'outil, la marque hors des zones protégées).
+- **Choix pris, à confirmer** :
+  - **Un clic de plus** sur l'écran titre : « Nouvelle partie », puis le combat.
+  - **« À deux joueurs »** reste le match du POC ; l'escarmouche ne se joue que contre l'IA.
+  - **L'or** : seul l'or s'affiche. Le matériau commun (« parfois ») et « on ne perd jamais plus que ce qu'on a »
+    attendent la bourse.
+  - **La marque et le poison** : une voleuse que le poison tuera avant son combat reste marquée (« si rien ne
+    change » ne prévoit pas les dégâts à venir).
+  - **Le nom « Bandits »** s'accorde mal dans le journal : « Bandits pioche une carte. », « Bandits réfléchit… ».
+    Seules la phrase de victoire et « Les Bandits jouent en premier. » sont accordées. Un nom au singulier dans
+    `data/` (« Bande de détrousseurs » ?) réglerait tout d'un coup.
+  - **Les bandits ont un cadre neutre** et le dos de carte commun.
+- **Reste pour la suite** :
+  - La Pie Voleuse (race Oiseau) perd des plumes mais n'a pas le son des Oiseaux : le son suit le peuple, les
+    plumes la race.
+  - Sous la fenêtre de fin, assombris, les drapeaux allumés et éteints de la Déroute se distinguent mal.
+  - Le détail des compteurs au toucher est testé par le signal du geste, pas par un événement tactile poussé.
+  - Poudre aux Yeux (sans cible) n'a pas de test d'écran à elle.
+  - Les parties jouées par l'écran finissent en 6 ou 7 tours : l'IA d'avant T43 ne cherche pas le Butin.
 
 ---
 
