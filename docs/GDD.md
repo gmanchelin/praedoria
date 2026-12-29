@@ -382,6 +382,40 @@ Premier pas après le POC : un combat court, contre des bandits. Règles validé
 - Défaite : −25 or et 1 matériau commun, jamais un matériau rare ou unique. On ne perd jamais plus que ce qu’on a.
 - Donner sa bourse avant le combat : −25 or, et pas de combat.
 
+## L’équipement et les maîtrises
+
+Deuxième étape du RPG, après l’escarmouche. Règles validées par Gabriel le 29 décembre 2026 comme base de l’essai : les chiffres pourront bouger. Le détail des choix est dans `docs/propositions/equipement_maitrises.md`. En match, rien ne change : un seul effet par commandant et par tour, et l’échange des deux commandants.
+
+**Équipement**
+
+- Un commandant porte deux équipements, un par ligne. Celui d’une ligne donne l’effet du commandant quand il s’y trouve. Un emplacement vide ne donne aucun effet.
+- Tout équipement va sur n’importe quelle ligne et sur n’importe quel commandant. Chacun est un objet unique : posé quelque part, il n’est plus disponible ailleurs.
+
+| Équipement | Effet | Départ |
+| --- | --- | --- |
+| Épée de bois | Engager, 1 ressource : l’une de vos créatures gagne +1/0 jusqu’à la fin du tour. | Le guerrier, front |
+| Bouclier de bois | Engager, 1 ressource : l’une de vos créatures gagne +0/+1 jusqu’à votre prochain tour. | Le guerrier, arrière |
+| Longue-vue | Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en dessous. | Le lettré, front |
+| Trousse de simples | Engager, 1 ressource : soignez 1 PV à l’une de vos créatures. | Le lettré, arrière |
+| Arc de bois | Engager : l’une de vos créatures gagne +1 de portée jusqu’à la fin du tour. | |
+| Épée de fer | Engager, 1 ressource : l’une de vos créatures gagne +2/0 jusqu’à la fin du tour. | |
+| Bouclier de fer | Engager, 1 ressource : l’une de vos créatures gagne +0/+2 jusqu’à votre prochain tour. | |
+| Arc de fer | Engager : l’une de vos créatures gagne +1/0 et +1 de portée jusqu’à la fin du tour. | |
+
+**Maîtrises**
+
+- Un commandant n’a qu’une maîtrise active à la fois. Une maîtrise ne se prête pas, et chacune dit qui peut l’apprendre.
+- Une **amélioration** renforce un effet que le commandant porte, sans en augmenter le coût. Une **technique** est un effet appris : elle prend la place de l’équipement sur la ligne de son choix.
+
+| Maîtrise | Sorte | Effet | Qui | Mentor |
+| --- | --- | --- | --- | --- |
+| Garde haute | Amélioration | La créature que renforce votre épée gagne aussi +0/+1 jusqu’à votre prochain tour. | Le guerrier | Torita |
+| Feinte | Technique | Engager, 1 ressource : une créature adverse a −1 de Défense jusqu’à la fin du tour. | Les deux | Torita |
+| Main douce | Amélioration | Vos soins rendent 1 PV de plus. | Le lettré | Litoria |
+| Œil vif | Amélioration | Votre Longue-vue regarde 2 cartes : remettez-en une dessus, l’autre dessous. | Le lettré | Litoria |
+
+**Quand changer** : partout hors combat, et sur l’écran d’avant-combat, sauf en embuscade, où l’on se bat avec ce qu’on portait.
+
 ## Questions ouvertes
 
 - [ ] Quels autres peuples et terrains, et lesquels sont prédateurs ou proies ?

@@ -1569,6 +1569,113 @@ seuils actuels et jouer d'abord ; sinon, 4 Butins pour l'attaque (82 %).
 
 ---
 
+# L'équipement et les maîtrises
+
+Deuxième étape du RPG. Règles : `docs/GDD.md`, section « L'équipement et les maîtrises », validée par Gabriel le
+29 décembre 2026. Mesures, essai et risques : `docs/propositions/equipement_maitrises.md`.
+
+La question : **préparer ses héros donne-t-il envie de rejouer un combat autrement ?**
+
+Ordre : T47 → T48, puis T49 et T50 en parallèle, puis T51. Le match du POC ne change pas : mêmes résultats à
+graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur sa propre branche.)
+
+---
+
+## T47 — Un commandant porte des équipements
+
+**Objectif** : les effets d'un héros viennent de ce qu'il porte.
+
+**Périmètre**
+- `data/` : la liste des huit équipements (id, nom, texte de l'effet) et l'équipement de départ des deux héros.
+- L'effet d'un commandant se lit sur le commandant lui-même, plus seulement par son id : le moteur, l'IA et
+  l'écran passent par le même accès. Les commandants du POC gardent leurs effets fixes.
+- Le choix se fait avant le match (`MatchSetup`) : poser, retirer, échanger. Un objet n'est posé qu'une fois.
+- Un scénario d'embuscade refuse tout changement, avec sa raison.
+
+**Critères d'acceptation**
+- [ ] Avec l'équipement de départ, les deux héros ont exactement leurs effets d'aujourd'hui : mêmes résultats des
+      deux escarmouches sur 1 000 parties à graines égales.
+- [ ] Chaque équipement a son test, sur les deux lignes et sur les deux héros.
+- [ ] Un emplacement vide ne donne aucun effet, et le dit.
+- [ ] Le même objet ne peut pas être posé deux fois.
+- [ ] En embuscade, un changement est refusé.
+- [ ] À graines égales, 1 000 parties du POC donnent les mêmes résultats.
+
+**Hors périmètre** : les maîtrises, l'IA, l'écran.
+
+---
+
+## T48 — Les maîtrises
+
+**Objectif** : une maîtrise active par commandant, amélioration ou technique.
+
+**Périmètre**
+- `data/` : les quatre maîtrises (sorte, texte, qui peut l'apprendre).
+- Garde haute, Main douce et Œil vif améliorent un effet porté ; Feinte remplace celui d'une ligne au choix.
+- Œil vif : regarder 2 cartes, en remettre une dessus et l'autre dessous.
+
+**Critères d'acceptation**
+- [ ] Chaque maîtrise a son test, avec et sans l'équipement qu'elle améliore.
+- [ ] Une maîtrise est refusée à un commandant qui ne peut pas l'apprendre ; une seconde remplace la première.
+- [ ] Une amélioration ne change pas le coût de l'effet.
+- [ ] Feinte occupe une ligne : l'équipement qui s'y trouvait redevient disponible.
+- [ ] Œil vif avec une seule carte dans le deck se résout sans erreur.
+
+---
+
+## T49 — L'IA et la simulation avec équipement
+
+**Objectif** : des mesures qui comparent des équipements.
+
+**Périmètre**
+- L'IA lit les effets portés et améliorés, dont Œil vif et Garde haute.
+- Simulation : une option choisit l'équipement et les maîtrises des héros ; le bilan dit combien de fois chaque
+  effet a servi.
+
+**Critères d'acceptation**
+- [ ] L'IA utilise chaque équipement et chaque maîtrise dans une situation où il sert.
+- [ ] La simulation retrouve, à l'incertitude près, les mesures de la section 2 de la proposition.
+- [ ] L'IA du POC ne change pas : mêmes résultats à graines égales.
+
+---
+
+## T50 — L'écran d'équipement
+
+**Objectif** : Gabriel prépare ses héros, puis joue.
+
+**Périmètre**
+- Un bouton **Équipement** sur l'avant-combat, et sur l'écran titre pour l'embuscade.
+- Les deux héros, leurs deux lignes, leur maîtrise, et les objets disponibles avec leur effet en toutes lettres.
+- Le choix est gardé d'un combat à l'autre tant que le jeu reste ouvert, pas au-delà.
+- Souris et doigt. Images provisoires.
+
+**Critères d'acceptation**
+- [ ] On équipe un héros en deux clics : l'emplacement, puis l'objet.
+- [ ] Un objet déjà porté dit par qui.
+- [ ] En embuscade, l'avant-combat montre l'équipement sans permettre d'en changer.
+- [ ] Le match du POC n'a pas de bouton Équipement.
+- [ ] Les captures couvrent l'écran d'équipement, un choix en cours et l'embuscade.
+- [ ] Contrôle par Gabriel : choisir prend moins d'une minute.
+
+---
+
+## T51 — Mesures et essai de l'équipement
+
+**Objectif** : vérifier que le meilleur équipement change d'un combat à l'autre, puis faire jouer Gabriel.
+
+**Périmètre**
+- Un second combat où la défense compte. **À décider par Gabriel** : voir la section 4 de la proposition.
+- 2 000 parties par équipement comparé et par combat.
+
+**Critères d'acceptation**
+- [ ] Embuscade : 75 à 80 % de victoires avec l'équipement de départ, 90 % au plus avec le meilleur.
+- [ ] Le meilleur équipement n'est pas le même dans les deux combats.
+- [ ] Gabriel valide tout changement de chiffre avant qu'il entre dans `data/` ou le GDD.
+- [ ] Contrôle par Gabriel : il a changé d'équipement entre deux combats pour une bonne raison, et a eu envie de
+      rejouer un combat autrement.
+
+---
+
 ## Ensuite, non découpé
 
 - Le RPG (`docs/propositions/RPG_vision.md`, section 7) : équipement et maîtrises, decks et sauvegarde, puis

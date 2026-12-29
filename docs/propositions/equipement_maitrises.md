@@ -1,8 +1,7 @@
 # L'équipement et les maîtrises : proposition
 
-29 décembre 2026. **À valider par Gabriel** : rien n'est codé, rien n'est dans le GDD. Deuxième étape du RPG, après
-le combat court (`RPG_vision.md`, section 7). Ce que Gabriel a déjà décidé est repris tel quel de la vision ;
-le reste est proposé.
+29 décembre 2026. **Validée par Gabriel comme base de l'essai** : règles reprises dans le GDD, tickets T47 à T51. Rien
+n'est encore codé. **Deux points restent à décider** : voir « Le second combat », section 4.
 
 ## En bref
 
@@ -93,11 +92,30 @@ Les équipements de départ redonnent exactement les deux héros que Gabriel vie
 ## 4. L'essai
 
 - Un bouton **Équipement** sur l'écran d'avant-combat. Tout est disponible : ni boutique, ni sauvegarde.
-- Trois combats : l'attaque des bandits, l'embuscade et l'invasion du Grand-Étang, jouée avec les deux héros.
+- Trois combats : l'attaque des bandits, l'embuscade, et un combat où la défense compte (voir plus bas).
 - Pour l'embuscade, l'équipement se choisit avant de lancer le combat, depuis l'écran titre.
 - Les commandants du POC gardent leurs effets : le match du POC ne change pas.
 
 **Hors périmètre** : achat, fabrication, matériaux, changement de visuel, équipement des adversaires.
+
+**Le second combat : mesuré après la validation, à décider**
+
+L'invasion du Grand-Étang jouée avec les deux héros ne convient pas telle quelle. Trois versions, IA contre IA :
+A, l'invasion du POC (3 Paix, 8 Conquêtes) ; B, 2 Paix ; C, 2 Paix et 10 Conquêtes. A et B sur 1 000 parties, C sur
+500 (environ 4 points d'incertitude), à partir de la graine 1.
+
+| Ce qui change par rapport à l'équipement de départ | A | B | C |
+| --- | --- | --- | --- |
+| Rien | 18,3 % | 34,3 % | 46,0 % |
+| Épée de fer à la place de l'Épée de bois | 31,5 % | 47,4 % | 64,8 % |
+| Bouclier de fer (1 ressource) à la place de la Trousse | 23,0 % | 39,0 % | 53,2 % |
+| Bouclier de fer **gratuit** à la place de la Trousse | | | 63,8 % |
+| Épée de fer et Bouclier de fer gratuit | | | **73,0 %** |
+
+- **A est trop dure** pour des héros débutants, quel que soit leur équipement.
+- **À 1 ressource, le Bouclier de fer reste derrière l'épée**, même quand il faut défendre. Gratuit, il l'égale.
+- **Proposé** : la version C comme second combat, et le Bouclier de fer gratuit. Mal préparé, on perd une fois sur
+  deux ; bien préparé, on gagne trois fois sur quatre. Le bouclier gratuit reste à mesurer contre les bandits.
 
 ## 5. Comment on saura que c'est réussi
 
@@ -107,7 +125,7 @@ Les équipements de départ redonnent exactement les deux héros que Gabriel vie
 | --- | --- |
 | Embuscade, avec l'équipement de départ | 75 à 80 % de victoires, comme aujourd'hui |
 | Embuscade, avec le meilleur équipement | 90 % au plus |
-| Meilleur équipement | différent entre les bandits et l'invasion |
+| Meilleur équipement | différent entre les bandits et le second combat |
 | Match du POC | identique à graines égales |
 
 **En jeu, par Gabriel**
@@ -121,10 +139,10 @@ Les équipements de départ redonnent exactement les deux héros que Gabriel vie
   effets de défense plus forts, ou des objectifs qui les demandent.
 - **Trop de réglages avant un combat court.** Quatre équipements et deux maîtrises : si les choisir prend plus d'une
   minute, c'est trop.
-- **Les héros seront faibles dans l'invasion.** Ils y remplacent Torita et Litoria, bien plus forts. Leur score
-  est à mesurer avant de promettre ce combat.
+- **Les héros sont faibles dans l'invasion.** Ils y remplacent Torita et Litoria, bien plus forts : c'est mesuré, voir
+  la section 4.
 
-## 7. À valider
+## 7. Validé par Gabriel le 29 décembre 2026
 
 1. Deux équipements par commandant, un par ligne, sans restriction de ligne.
 2. Une seule maîtrise active par commandant : amélioration ou technique.
