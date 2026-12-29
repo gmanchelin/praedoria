@@ -1256,7 +1256,7 @@ ses simulations donnent les mêmes résultats à graine égale.
   cache son bouton, et ne plante pas devant un camp sans commandants (son texte reste pour T44).
 - **Non-régression** : 1 000 parties du POC (graines 1 à 1 000, Marécage, `--statistiques`), en huit lots de
   125, avant et après le ticket : les huit bilans sont identiques ligne à ligne, durée d'exécution mise à
-  part. 1 136 tests passent, dont 42 nouveaux dans `tests/test_skirmish.gd`.
+  part. 1 138 tests passent, dont 44 nouveaux dans `tests/test_skirmish.gd`.
 - **Choix pris, à confirmer** :
   - « Quelle que soit la cause » est pris au pied de la lettre : une créature adverse détruite pour payer un
     coût de son propriétaire rapporterait aussi une Déroute. Aucune carte ne le fait aujourd'hui.

@@ -154,6 +154,17 @@ func test_the_death_of_your_own_creature_gives_no_rout() -> void:
 	assert_eq(_loot(), 0, "tuer ne rapporte aucun Butin")
 
 
+## « Quelle que soit la cause », pris au pied de la lettre (choix de T41, à confirmer) : une créature
+## adverse détruite pour payer un coût de son propriétaire compte aussi. Aucune carte ne le fait
+## aujourd'hui : le test annonce lui-même cette mort.
+func test_an_enemy_creature_destroyed_to_pay_a_cost_gives_a_rout() -> void:
+	var paid := CardInstance.new(MatchFixture.creature(0, 0, 1))
+	game.events.entity_destroyed.emit(BANDITS, paid, MatchEvents.DestructionCause.COST)
+	assert_eq(_rout(), 1)
+	game.events.entity_destroyed.emit(HERO, paid, MatchEvents.DestructionCause.COST)
+	assert_eq(_rout(), 1, "pas pour l'une de vos créatures")
+
+
 # --- Détrousser : le Butin ------------------------------------------------------------------------
 
 
@@ -690,6 +701,22 @@ func test_a_resource_cost_wraps_an_effect_without_changing_its_targets() -> void
 	assert_eq(paid.place_target(), buff.place_target())
 	assert_eq(paid.place_count(), buff.place_count())
 	assert_false(paid.is_activated_ability(), "un commandant s'engage lui-même")
+	# Des emplacements à choisir (un Têtard à poser), puis un choix entre deux effets (Torita).
+	var tadpole := ResourceCostEffect.new(CreateTadpolesEffect.new(1), 1)
+	assert_eq(tadpole.place_target(), CardEffect.PlaceTarget.FREE_SLOTS_FOR_TOKENS)
+	assert_eq(tadpole.place_count(), 1)
+	var modes: Array[CardEffect] = [CreateTadpolesEffect.new(1), SacrificeTadpoleToDrawEffect.new()]
+	assert_eq_deep(ResourceCostEffect.new(ChooseOneEffect.new(modes), 1).modes(), modes)
+
+
+## La condition propre à l'effet enveloppé est gardée : sacrifier un Têtard ne vise qu'un jeton Têtard.
+func test_a_resource_cost_keeps_the_target_condition_of_its_effect() -> void:
+	var sacrifice := SacrificeTadpoleToDrawEffect.new()
+	var paid := ResourceCostEffect.new(sacrifice, 1)
+	var creature := fixture.put(hero, MatchFixture.creature(0, 0, 1), FRONT, 0)
+	var context := EffectContext.new(game, hero, null, EffectTargets.on(creature))
+	assert_ne(sacrifice.why_targets_rejected(context), "")
+	assert_eq(paid.why_targets_rejected(context), sacrifice.why_targets_rejected(context))
 
 
 # --- Outils ---------------------------------------------------------------------------------------
