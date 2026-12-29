@@ -57,6 +57,19 @@ func my_peace_at_stake() -> bool:
 	return objective != null and not objective.is_peace_broken_this_combat()
 
 
+## T40 : mon plateau est plein et ma main aussi. Plus aucune carte ne s'invoque tant que rien ne meurt
+## de mon côté, et chaque pioche en fait défausser une : la partie n'avance plus.
+func board_and_hand_full() -> bool:
+	return me.board.free_slot_count() == 0 and me.hand.size() >= RulesConfig.MAX_HAND_SIZE
+
+
+## Ma créature n'atteint aucune ligne adverse d'où elle est : une portée 1 en ligne arrière (GDD,
+## Portée et lignes).
+func cannot_attack_from_its_line(creature: CardInstance) -> bool:
+	var line: Board.Line = me.board.line_of(creature)
+	return line == Board.Line.BACK and game.range_of(creature) <= RulesConfig.MIN_ATTACK_RANGE
+
+
 ## C'est ma phase de combat : un dégât que j'inflige maintenant brise la Paix adverse.
 func in_my_combat() -> bool:
 	return is_my_turn() and game.state.phase == MatchState.Phase.COMBAT
@@ -84,8 +97,8 @@ func can_still_attack(creature: CardInstance) -> bool:
 
 
 ## Les entités adverses que cette créature atteindrait depuis `from_line`, avec `extra_range` de
-## portée en plus. Une créature qui doit être attaquée en priorité (Hoplite Crapaud-Buffle), si elle est à
-## portée, est la seule cible.
+## portée en plus. Les créatures qui doivent être attaquées en priorité (Hoplite Crapaud-Buffle,
+## Salamandre Gardien), s'il y en a à portée, sont les seules cibles.
 func reachable_targets(creature: CardInstance, from_line: Board.Line, extra_range: int = 0) -> Array[CardInstance]:
 	return _in_reach(opponent.board, from_line, game.range_of(creature) + extra_range, null)
 
@@ -102,7 +115,7 @@ static func empties_front_line(owner: PlayerState, creature: CardInstance) -> bo
 	return owner.board.line_of(creature) == Board.Line.FRONT and owner.board.entities_in(Board.Line.FRONT).size() == 1
 
 
-## Les dégâts qu'infligerait cette attaque (Attaque − Défense, Piqué, Curée), avec `extra_attack` pour
+## Les dégâts qu'infligerait cette attaque (Attaque − Défense, Piqué, Curée, Buse Chasseresse), avec `extra_attack` pour
 ## l'attaquant et `defense_change` pour la cible.
 func attack_damage(
 	attacker: CardInstance, target: CardInstance, extra_attack: int = 0, defense_change: int = 0
@@ -113,9 +126,7 @@ func attack_damage(
 		attack += effect.attack_bonus_when_attacking(attacker)
 	var defense: int = maxi(game.defense_of(target) + defense_change, 0)
 	var amount: int = CombatRules.damage(attack, defense)
-	if amount > 0 and target.data.is_creature() and target.damage > 0:
-		amount += game.bonus_damage_to_wounded_by(attacker)
-	return amount
+	return amount + game.extra_combat_damage(attacker, target, amount, MatchEvents.DamageKind.ATTACK)
 
 
 ## La note d'une attaque (voir AiWeights) : tuer, sinon blesser ; briser la Paix adverse ; moins ce
@@ -141,6 +152,7 @@ func attack_score(
 		score -= AiWeights.POISON_PENALTY
 	if not kills and game.has_trait(target, CardIds.COUNTER_ATTACK_TRAIT):
 		var riposte: int = CombatRules.damage(game.attack_of(target), game.defense_of(attacker))
+		riposte += game.extra_combat_damage(target, attacker, riposte, MatchEvents.DamageKind.RIPOSTE)
 		if riposte >= game.remaining_hp_of(attacker):
 			score -= value_of(attacker)
 		else:
@@ -193,7 +205,8 @@ func threat_to(creature: CardInstance) -> int:
 
 
 ## Les entités de `board` qu'une attaque de cette portée atteint depuis `from_line`, sans `excluded` :
-## celles qui doivent être attaquées en priorité (Hoplite Crapaud-Buffle), s'il y en a à portée.
+## celles qui doivent être attaquées en priorité (Hoplite Crapaud-Buffle, Salamandre Gardien), s'il y
+## en a à portée.
 func _in_reach(
 	board: Board, from_line: Board.Line, attack_range: int, excluded: CardInstance
 ) -> Array[CardInstance]:
@@ -209,7 +222,8 @@ func _in_reach(
 	return first if not first.is_empty() else in_range
 
 
-## Une autre entité adverse à portée doit être attaquée en priorité (Hoplite Crapaud-Buffle).
+## Une autre entité adverse à portée doit être attaquée en priorité (Hoplite Crapaud-Buffle, Salamandre
+## Gardien).
 func _is_forced_elsewhere(creature: CardInstance, from_line: Board.Line, target: CardInstance) -> bool:
 	for entity: CardInstance in opponent.board.entities():
 		if entity == target:

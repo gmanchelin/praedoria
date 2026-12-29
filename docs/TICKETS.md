@@ -376,7 +376,8 @@ le son. Les règles d'architecture du CLAUDE.md restent valables : l'UI lit l'é
 ses événements, sans contenir de règle.
 
 Ordre de réalisation : T12 → T19. T17 (bible artistique) n'attend pas : c'est surtout le travail de
-Gabriel, à mener en parallèle des tickets T12 à T16.
+Gabriel, à mener en parallèle des tickets T12 à T16. T20 et T21 viennent des retours de Gabriel sur le
+premier rendu (20 décembre) : ils suivent T19, comme T22 et T23, venus de ses demandes suivantes.
 
 Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 en 1080p. Gabarits dans
 `data/images/gabarits/`, premiers portraits dans `data/images/praedoria-art/`.
@@ -497,7 +498,8 @@ Direction artistique déjà fixée : pixel art en 640×360 natifs, affiché ×3 
   tuée, poison, compteur d'objectif qui monte, bouton, victoire, défaite.
 - Les sons sont des données, dans `data/audio/`. Ils partent depuis la file d'animations de T15,
   au bon moment de l'animation.
-- Musiques : combat (déjà là), avant-combat, victoire, défaite. Gabriel fournit les fichiers.
+- Musiques : combat, avant-combat, victoire, défaite. La musique de combat d'avant T16 était provisoire
+  (un fichier personnel de Gabriel) : elle est remplacée par une musique libre de droits.
 - Volumes de la musique et des effets réglables séparément.
 - Chaque son a sa source, son auteur et sa licence notés dans un fichier de crédits dans
   `data/audio/`.
@@ -577,6 +579,618 @@ son par son : CC-BY oblige à citer l'auteur).
 **Critères d'acceptation**
 - [ ] Les particules restent sur la grille des pixels : ni flou, ni rotation hors grille.
 - [ ] Les particules ne cachent jamais une information (stats, PV, marqueurs).
+
+---
+
+## T20 — Réagencement de l'écran de match
+
+**Objectif** : l'écran suit la maquette de Gabriel (`docs/maquettes/ecran_combat_2026-12-20.png`) :
+le plateau au centre, les décisions dans des fenêtres par-dessus.
+
+**Périmètre**
+- Le plateau se recentre. La zone de résolution passe à sa gauche, à mi-hauteur entre les deux camps.
+  Chaque joueur garde ses ressources et son compteur d'objectif à gauche, du côté de son camp ; le
+  bouton principal reste en bas à gauche. La main de l'IA et l'en-tête du match (scénario, terrain)
+  restent en haut, la main du joueur en bas, le panneau de droite (carte zoomée, texte, actions) à
+  droite.
+- Les noms des lignes (« Ligne de front », « Ligne arrière ») disparaissent.
+- Le bouton « Échanger » n'apparaît que pendant la phase de combat, entre les deux commandants du
+  joueur.
+- Une carte engagée se couche : tournée de 90° dans le sens horaire (bible, section 6). Les
+  emplacements sont assez espacés pour qu'une carte couchée ne chevauche jamais sa voisine.
+- Les fenêtres qui demandent une décision s'ouvrent au milieu du plateau, par-dessus :
+  - répondre ou passer ;
+  - l'invocation du Têtard par le Marécage, qui devient une fenêtre « Accepter » / « Refuser ». Après
+    « Accepter », le joueur choisit l'emplacement du Têtard, comme aujourd'hui.
+- Le bouton « Menu » devient un bouton carré à icône (une roue dentée, proposition) ; il ouvre le même
+  menu qu'Échap. À côté, un bouton carré à icône de feuille écrite ouvre le journal complet du combat,
+  comme avant T14. Le même bouton ou Échap le referme.
+- Le décor du Marécage suit le nouveau plateau : la dalle, la pierre de résolution, les marges.
+
+**Critères d'acceptation**
+- [ ] Plus aucun nom de ligne à côté du plateau (les textes des commandants les gardent, T22).
+- [ ] Le bouton « Échanger » n'est visible que pendant la phase de combat du joueur, quand l'échange
+      est permis.
+- [ ] Une carte engagée est couchée ; deux cartes couchées voisines ne se chevauchent pas.
+- [ ] La fenêtre de réponse et celle du Têtard s'ouvrent au centre du plateau.
+- [ ] Le bouton du journal montre tout le journal du match, depuis le premier tour.
+- [ ] La disposition suit la maquette (contrôle par Gabriel).
+
+**Hors périmètre** : le dessin des cartes (T21).
+
+---
+
+## T21 — Cartes refaites selon la bible
+
+**Objectif** : les cartes, leurs icônes et leurs statuts suivent l'anatomie fixée par Gabriel le
+20 décembre (`docs/ART.md`, section 6).
+
+**Périmètre**
+- Mini-carte : coût en haut à gauche, PV en haut à droite, vignette au centre, bandeau Attaque,
+  Défense, Portée en bas.
+- Carte zoomée : coût en haut à gauche, PV en haut à droite, nom entre les deux ; la grande
+  illustration ; le type et la race, sur deux lignes s'il le faut (la fenêtre de l'illustration et le
+  bandeau du bas rétrécissent de quelques pixels : l'illustration est rognée, jamais réduite) ;
+  l'Attaque et la Défense dans un petit cartouche en bas à gauche, la Portée en bas à droite.
+- Un seul dos de carte pour les deux peuples.
+- Icônes : un œil pour la portée ; la ressource devient un rond orange clair, du même orange et de la
+  même forme que la case du coût.
+- Statuts : le crâne du poison dans un cercle vert, la goutte de l'hémorragie dans un cercle noir. Ils
+  ressortent sur la carte zoomée et s'animent légèrement : le sang goutte ; des bulles de poison
+  violettes remontent, traversent le crâne et ressortent par ses yeux.
+- Les scripts de `tools/art/interface/`, le test des images et la section 6 de la bible suivent.
+
+**Critères d'acceptation**
+- [ ] La mini-carte et la carte zoomée suivent l'anatomie de la bible pour les créatures, les
+      artéfacts, les sorts, les jetons et les commandants.
+- [ ] Un type ou une race trop longs passent sur deux lignes sans rien chevaucher.
+- [ ] Les deux peuples ont le même dos de carte.
+- [ ] Les animations des statuts restent sur la grille des pixels.
+- [ ] Un statut se voit d'un coup d'œil sur la carte zoomée (contrôle par Gabriel).
+
+**Hors périmètre** : les illustrations des personnages, en attente d'une meilleure méthode de création
+(Gabriel).
+
+---
+
+## T22 — Textes des commandants et glossaire au survol
+
+**Objectif** : le texte complet d'une carte va à l'essentiel (demande de Gabriel, 20 décembre).
+
+**Périmètre**
+- Commandants : leurs deux effets s'affichent toujours dans le même ordre, la ligne de front puis la
+  ligne arrière, chacun précédé du nom de sa ligne. L'effet de la ligne où se tient le commandant est
+  en blanc, l'autre en gris. Partout où l'écran montre ces effets : le panneau de droite et l'écran
+  d'avant-combat.
+- Le texte complet d'une carte ne montre plus les traits de sa race ni le lore de son allégeance. Ils
+  s'affichent au survol de leur nom, dans la ligne du type (« Créature · Batracien – Pacifistes »), dans
+  une petite fenêtre en pixel art près de la souris.
+- Ces deux noms ressortent pour inviter au survol : une couleur à part et un soulignement d'un pixel
+  (proposition), plus clairs quand la souris passe dessus.
+- Les traits de la carte elle-même (Vol, Poison…) et l'effet de ses statuts restent dans le texte.
+
+**Critères d'acceptation**
+- [ ] Pour chaque commandant, sur l'une ou l'autre ligne, l'effet de la ligne de front s'écrit avant
+      celui de la ligne arrière.
+- [ ] L'effet de la ligne où se tient le commandant est en blanc, l'autre en gris.
+- [ ] Le texte complet d'une carte ne contient ni les traits de sa race ni le lore de son allégeance.
+- [ ] Survoler la race montre ses traits, survoler l'allégeance montre son lore ; la fenêtre se ferme
+      quand la souris s'en va.
+- [ ] La race et l'allégeance se distinguent du reste du texte d'un coup d'œil (contrôle par Gabriel).
+
+---
+
+## T23 — La carte qui se couche et se redresse
+
+**Objectif** : on voit une carte s'engager et se dégager (demande de Gabriel, 20 décembre).
+
+**Périmètre**
+- Quand une carte ou un commandant s'engage, il pivote de 90° dans le sens horaire jusqu'à être couché
+  (T20) ; quand il se dégage, il pivote en sens inverse jusqu'à être debout.
+- L'animation passe par la file de T15, au moment de l'événement qui engage ou dégage. Au dégagement
+  du début de tour, toutes les cartes du joueur se redressent ensemble.
+- Pendant le pivot, la carte reste dessinée dans la grille de 640×360 : ses pixels gardent la taille
+  de ceux du jeu, sans lissage. C'est la seule rotation permise par la bible (section 8, à compléter).
+- Durée dans le fichier de réglages des animations.
+
+**Critères d'acceptation**
+- [ ] Une carte qui s'engage pivote dans le sens horaire, une carte qui se dégage dans l'autre sens.
+- [ ] Au début du tour, les cartes engagées se redressent toutes en même temps.
+- [ ] Les tests de l'écran tournent avec des durées nulles.
+- [ ] Le pivot se voit sans ralentir le jeu (contrôle par Gabriel).
+
+---
+
+## T24 — Direction japonaise et Tritus en samouraï
+
+**Objectif** : la bible suit la direction que Gabriel a donnée le 21 décembre (Batraciens dans un Japon
+médiéval, références d'ambiance), et un premier portrait la met à l'épreuve.
+
+**Périmètre**
+- `docs/ART.md` : les réponses de Gabriel (sections 1, 3, 5, 6, 7, 10 et questions ouvertes) ; plus
+  aucune référence aux deux portraits de test de Gabriel.
+- Le portrait de test du général (`data/images/praedoria-art/portrait_crapaud_general.*`) est supprimé ;
+  celui de l'Oracle reste, tant qu'un meilleur ne le remplace pas.
+- La palette gagne les couleurs vives des Batraciens : Jade, Rainette, Dendrobate, Jaune, Tatouage,
+  Laque.
+- `docs/art/references/` : les planches d'ambiance de Gabriel, ignorées par Godot (`.gdignore`).
+- Le pilote : Tritus en samouraï, portrait 64×64 et vignette 36×36, dessinés en estampe (aplats,
+  contour franc, peu de tons).
+- Les outils de `tools/art/` : la planche de comparaison montre l'image d'avant au lieu du portrait de
+  Gabriel ; l'aperçu d'un portrait le pose sur le vrai fond de portrait du peuple.
+
+**Critères d'acceptation**
+- [ ] La bible ne cite plus les portraits de test comme référence et ne se contredit plus sur les
+  Batraciens et les Oiseaux.
+- [ ] Le portrait et la vignette de Tritus respectent les règles de livraison (`python tools/art/check.py`).
+- [ ] Le portrait de Tritus est à la hauteur du reste de l'écran (contrôle par Gabriel) ; sinon, on le
+  reprend avant de refaire les autres. Refusé le 21 décembre (trop raide, de face) : repris en T26.
+
+---
+
+## T25 — Cadres des Oiseaux en acier et rouge
+
+**Objectif** : le cadre brun-roux des cartes des Oiseaux déplaît à Gabriel (21 décembre) ; il passe aux
+couleurs des Oiseaux de la bible : acier clair, liseré rouge, noir et blanc.
+
+**Périmètre**
+- Les cadres, cases et cartouches `_oiseaux` de `data/images/interface/` (scripts de
+  `tools/art/interface/`), et les fonds de portrait des Oiseaux s'il le faut.
+
+**Critères d'acceptation**
+- [x] Plus aucun brun-roux sur les cartes des Oiseaux (test : `test_the_birds_cards_have_no_russet`).
+- [ ] Les deux camps se distinguent toujours d'un coup d'œil sur le plateau (contrôle par Gabriel).
+
+---
+
+## T26 — Tritus en scène
+
+**Objectif** : Gabriel refuse le samouraï de face de T24 (« trop rigide ») et décrit le sien : peau
+marron aux traits bordeaux, une petite tige de bambou dans la bouche, une expression ferme, de trois
+quarts, en contre-plongée, la main sur le fourreau, prêt à dégainer son katana, dans un champ dégagé aux
+teintes du marécage, un temple japonais au loin. Les commandants ont désormais une illustration en scène.
+
+**Périmètre**
+- `tools/art/portraits/general_batracien.py` : l'illustration 112×96 (`illustration()`, le personnage
+  seul dans `figure()`), le portrait 64×64 recadré du personnage, la vignette 36×36 redessinée.
+- La palette gagne Brun (6) et Bordeaux (3).
+- `ImageLibrary.commander_illustration(id)` : `portraits/<id>_illustration.png`, facultative (son absence
+  n'est pas une image manquante). La carte zoomée d'un commandant la montre quand elle existe ; sinon,
+  comme avant, le fond de portrait du peuple et le portrait 64×64.
+- `tools/art/build.py` et `check.py` : la règle de l'illustration de commandant (112×96, opaque,
+  32 couleurs).
+- `docs/ART.md` : le cadrage des commandants (pose dynamique, trois quarts, en scène), le nouveau Tritus,
+  les trois images d'un commandant.
+
+**Critères d'acceptation**
+- [x] Les images de Tritus respectent les règles de livraison (`python tools/art/check.py`).
+- [x] Un test : l'illustration d'un commandant est facultative, retrouvée par son nom, gardée en cache.
+- [ ] Tritus a une pose et une personnalité, et sa scène est à la hauteur du reste de l'écran (contrôle
+  par Gabriel) ; sinon, on le reprend avant de refaire Litoria. **Refusé** par Gabriel (« très mal
+  dessiné ») : remplacé par T27.
+
+---
+
+## T27 — Torita, Shogun Kaeru, repris de PixelLab
+
+**Objectif** : dessiner un personnage par le calcul a échoué trois fois. Gabriel a généré son commandant
+sur PixelLab, à partir de son prompt (un crapaud à la peau orange, en armure de shogun rouge, kabuto
+rouge et or, un roseau dans la bouche, la main sur son katana, un matin de brume au marais et un temple
+au loin), et l'a renommé : Tritus, Général Batracien devient **Torita, Shogun Kaeru** (l'id
+`general_batracien` ne change pas). Claude reprend l'image pour en tirer les trois images du commandant.
+
+**Périmètre**
+- `docs/art/sources/` : l'image d'origine (la variante choisie, 128×128 avec son cadre) et la planche des
+  quatre variantes, gardées telles quelles, hors de Godot.
+- `tools/art/reprise.py` : reprendre une image générée (zone utile sans le cadre, couleurs jumelles
+  fondues, couleur de palette la plus proche en OKLab sans fondre deux tons d'un dégradé, recadrage à
+  l'échelle d'origine, détourage par les couleurs du fond, limite du nombre de couleurs).
+- `tools/art/portraits/general_batracien.py` : l'illustration 112×96, le portrait 64×64 détouré et la
+  vignette 36×36, trois cadrages de l'image d'origine (122×122 utiles), jamais réduite.
+- La palette gagne Orange (3), Dorure (3) et Matin (4), les couleurs qui font l'identité de l'image.
+- Le nom, dans `data/commanders.csv`, le GDD, les commentaires et les tests.
+- `docs/ART.md`, `tools/art/README.md`, `data/images/CREDITS.md` : les personnages viennent de PixelLab,
+  la méthode de reprise, les crédits et la licence.
+
+**Critères d'acceptation**
+- [x] Les images de Torita respectent les règles de livraison (`python tools/art/check.py`), et aucune
+  autre image ne change.
+- [x] La carte et l'écran d'avant-combat affichent « Torita, Shogun Kaeru » (tests du chargement des
+  commandants et de l'écran d'avant-combat).
+- [ ] Torita, dans le jeu, est fidèle à l'image choisie sur PixelLab (contrôle par Gabriel).
+
+---
+
+## T28 — Finitions : le poison vert, la victoire, le son de la pioche
+
+**Objectif** : les retours de Gabriel du 21 décembre.
+
+**Périmètre**
+- **Le poison est vert partout**, comme son icône et ses bulles de particules : plus aucun violet dans
+  ses marqueurs de statut (mini-carte, carte zoomée, marqueurs animés de `interface/statuts/`).
+- **La phrase de fin** « Victoire de Peuple… » se reformule (par exemple « Victoire du Peuple du
+  Grand-Étang ! »), partout où elle s'affiche : fenêtre de fin, journal, à un et à deux joueurs.
+- **Le son de la pioche** est trop fort, et la pioche de départ (5 cartes) sonne comme une rafale de
+  mitraillette. Baisser son volume propre ; quand plusieurs cartes sont piochées d'un coup, un seul son,
+  ou des sons espacés et adoucis (`AudioSettings`, `SoundPlayer`, `SoundTable`).
+- Les autres points ouverts de la nuit du 20 (noms qui défilent sur la carte zoomée, chiffres des cartes
+  couchées, fenêtres sur le bandeau de phase, fenêtre d'illustration des sorts) restent tels quels
+  (décidé par Gabriel).
+
+**Critères d'acceptation**
+- [x] Plus aucun violet pour le poison (test sur les couleurs ou les images, et capture).
+- [x] Un test : la pioche de départ ne lance pas 5 sons de pioche rapprochés à plein volume.
+- [x] La phrase de fin est correcte dans les deux modes (test).
+- [ ] Le son de la pioche est agréable (contrôle par Gabriel).
+
+---
+
+## T29 — La carte zoomée à deux modes et les infobulles qui restent
+
+**Objectif** : sur PC, Gabriel perd la carte zoomée quand son curseur, en allant faire défiler le texte
+du panneau de droite, passe sur une autre carte. Sur mobile, son doigt masque l'infobulle qu'il doit
+maintenir.
+
+**Périmètre**
+- **Le survol**, comme aujourd'hui : la carte sous le curseur s'affiche dans le panneau de droite.
+- **Le verrou** : un clic sur une carte (main, plateau, commandant, zone de résolution, défausse) la
+  verrouille dans le panneau. Tant qu'elle est verrouillée, survoler d'autres cartes ne change pas la
+  vue. Un clic ailleurs (sur une autre carte, qui se verrouille à son tour, ou hors des cartes) ou Échap
+  enlève le verrou. Le clic garde son action habituelle (sélectionner, jouer, cibler). Un signe discret
+  montre le verrou (proposition : un liseré sur la carte verrouillée et un petit cadenas dans le panneau).
+- **Le texte du panneau** défile à la molette et au glisser sans perdre la carte.
+- **Les infobulles** des races et des allégeances : un clic sur le nom souligné ouvre l'infobulle et la
+  garde ouverte jusqu'au prochain clic ailleurs ; le survol continue de l'ouvrir.
+
+**Critères d'acceptation**
+- [x] Tests : verrou par un clic, survol sans effet pendant le verrou, verrou enlevé par un clic ailleurs
+  et par Échap, l'action du clic inchangée, infobulle gardée ouverte par un clic.
+- [ ] Le confort de lecture sur PC (contrôle par Gabriel).
+
+---
+
+## T30 — Jouer au doigt (Android)
+
+**Objectif** : l'export Android existe depuis le 21 décembre, mais le jeu suppose une souris : sans
+survol, on ne voit ni la carte zoomée ni les infobulles.
+
+**Périmètre**
+- **Sans survol** : toucher une carte fait ce que fait un clic (son action et le verrou de T29). Un
+  appui long la verrouille dans le panneau sans rien jouer : de quoi lire une carte adverse sans
+  l'attaquer.
+- **Les infobulles** s'ouvrent d'un appui et restent ouvertes (T29).
+- **Le texte du panneau** défile au glisser du doigt.
+- **Les zones à toucher** : les petits boutons (16×16 natifs) gagnent une zone de toucher plus large,
+  sans changer leur dessin.
+- Ne pas toucher aux réglages d'export Android de `project.godot` ni à `export_presets.cfg` (locaux à
+  Gabriel).
+
+**Critères d'acceptation**
+- [x] Tests avec des événements tactiles : appui, appui long, glisser.
+- [ ] Une partie jouée au doigt sur le téléphone de Gabriel (contrôle par Gabriel).
+
+---
+
+## T31 — L'écran titre
+
+**Objectif** : le jeu s'ouvre directement sur l'avant-combat ; il lui faut une entrée.
+
+**Périmètre**
+- Au lancement, un écran titre sur le décor du Marécage (640×400, avec son ambiance) : le titre
+  « Praedoria » (Jacquard 12), puis Nouvelle partie (l'avant-combat), À deux joueurs, Réglages (volumes,
+  plein écran : ceux du menu Échap) et Quitter.
+- Les transitions de T19 entre l'écran titre et l'avant-combat ; la musique d'avant-combat.
+- Les options de la ligne de commande (`--deux-joueurs`, `--seed=`) et les outils de capture gardent leur
+  effet (proposition : elles sautent l'écran titre). L'outil de capture gagne l'état `titre`.
+
+**Critères d'acceptation**
+- [x] Tests : chaque bouton mène où il faut ; les options de la ligne de commande sautent l'écran titre.
+- [ ] L'écran titre (contrôle par Gabriel).
+
+---
+
+## T32 — Prompts PixelLab des sorts, des artéfacts et des commandants
+
+**Périmètre**
+- `docs/art/prompts_pixellab.md` gagne, en français et en anglais, sur le même modèle : les 10 sorts et
+  artéfacts (des scènes et des objets, 128×128), les 3 commandants à refaire (Litoria, Eprex, Bubos : en
+  scène, de trois quarts, une pose qui dit leur caractère, `docs/ART.md` section 1) et l'Oracle.
+
+**Critères d'acceptation**
+- [x] 14 prompts complets, en français et en anglais.
+
+---
+
+## T33 — Les sorts et les artéfacts dessinés par Claude
+
+**Objectif** : les sorts et les artéfacts sont des objets et des scènes, plus proches du décor (que
+Gabriel aime) que les personnages. Claude les dessine ; Gabriel comparera avec PixelLab (T32).
+
+**Périmètre**
+- 10 cartes, chacune une illustration 112×96 et une vignette 36×36, un script par carte dans
+  `tools/art/cartes/` : Grappe d'Œufs du Grand-Étang, Palissade de Roseaux, Brume du Marais, Repli dans
+  le Grand-Étang, Éclosion (Batraciens) ; Nid de Guet, Autel des Serres Lacérantes, Cri de Chasse,
+  Serres Lacérantes, Curée (Oiseaux).
+- Le style du décor du Marécage (`tools/art/interface/decor_marecage.py`) : aplats, trames, lumière en
+  haut à gauche. Pas de personnage en pied ; une serre ou une silhouette lointaine au plus.
+- Les couleurs de la palette existante seulement.
+
+**Critères d'acceptation**
+- [ ] `python tools/art/check.py` sans défaut ; les images vues dans le jeu (`planche_cartes`).
+- [ ] À la hauteur du décor (contrôle par Gabriel), sinon PixelLab.
+
+---
+
+## T34 — Des cartes plus vivantes (proposition à valider)
+
+**Objectif** : Gabriel trouve Éclosion et Curée peu jouées et difficiles à utiliser, trop de cartes sans
+effet, et le Hoplite Crapaud-Buffle avec le Soldat Salamandre Ancestrale rend la partie quasi ingagnable
+pour les Oiseaux une fois en jeu. Il veut des cartes plus marquantes, même à faible coût, des deux côtés.
+
+**Périmètre**
+- **Éclosion** (proposé par Gabriel) : coût 1, invoquez un jeton Têtard, puis piochez une carte.
+- **Curée** (proposé par Gabriel) : jusqu'à la fin du tour, vos Oiseaux en jeu infligent 1 dégât de plus
+  quand leur attaque inflige des dégâts. Son coût se règle par la simulation.
+- **Un effet ou un trait** pour la plupart des créatures qui n'en ont pas, des deux côtés ; des cartes à
+  faible coût plus marquantes.
+- **Le verrou du Hoplite et de la Salamandre Ancestrale** : le casser.
+- Une proposition écrite (`docs/propositions/T34_cartes.md` : chaque changement, sa raison, les
+  chiffres), puis le code (cartes, effets, IA, textes, tests, GDD sur la branche), puis la simulation :
+  sans terrain ≈ 50 %, Batraciens 70–75 % sur le Marécage, aucun nul.
+- **Rien n'est mergé** : la pull request attend la validation de Gabriel.
+
+**Critères d'acceptation**
+- [x] La proposition, avec les taux de victoire mesurés (1 000 parties avec et sans terrain).
+- [x] L'IA joue les cartes changées (mesuré dans la simulation).
+- [ ] Validation par Gabriel avant tout merge.
+
+---
+
+## T35 — Pixeliser une image d'un générateur gratuit
+
+**Objectif** : Gabriel a atteint la limite gratuite de PixelLab. Les générateurs gratuits généralistes
+(Google Gemini, Adobe Firefly, ChatGPT…) font des images « à l'air pixel art » d'environ 1024 pixels :
+leurs faux pixels sont de gros carrés flous, sur une grille un peu irrégulière, souvent en JPEG, jamais
+sur notre palette. PixelLab donnait du vrai pixel art 128×128, que `tools/art/reprise.py` (T27) sait
+reprendre. Il faut le chemin entre les deux.
+
+**Périmètre**
+- `tools/art/pixelise.py` : d'une telle image, tirer une vraie image native. La grille des faux pixels
+  (le nombre de pixels donné, par exemple 128 de large, ou compté d'après l'écart entre les bords
+  voisins), chaque ligne posée sur un bord réel (une grille irrégulière est suivie) ; chaque case lue en
+  son centre (la médiane du tiers du milieu), jamais une moyenne à travers le bord flou de deux cases ;
+  les couleurs de bruit fondues ; au choix, le nombre de couleurs limité ou la palette imposée. Il écrit
+  `docs/art/sources/<nom>_natif.png`, que `reprise.py` reprend comme une image de PixelLab
+  (`reprise.py` ne change pas : on l'importe). Une image sans aucune grille (perchance.org) : le compte
+  ne vaut rien, le script refuse d'écrire et demande `--largeur 128`.
+- **La preuve** (`--essai`) : les deux vraies images de PixelLab, Torita et la Sentinelle (la variante en
+  bas à gauche de sa planche, gardée dans `docs/art/sources/`), sont abîmées comme par un générateur
+  (agrandies ×7,7, floutées, en JPEG), pixelisées, et comparées pixel à pixel à l'original.
+- `tools/art/README.md` : comment se servir d'un générateur gratuit (le prompt : « pixel art on a 128×128
+  grid, large clean pixels, flat colors, no gradients, no anti-aliasing » ; Torita et la Sentinelle en
+  images de référence, pour que la troupe se ressemble ; exporter en PNG plutôt qu'en JPEG), puis
+  `pixelise.py`, puis `reprise.py`.
+- `docs/ART.md`, section 10 : vérifier les conditions de chaque générateur pour l'usage commercial ;
+  le contenu généré par IA se déclare sur Steam.
+
+**Critères d'acceptation**
+- [x] `python tools/art/pixelise.py --essai` retrouve au moins 95 % des pixels de Torita et de la
+  Sentinelle abîmées (écart perçu sous 3, couleurs jumelles fondues), le nombre de pixels donné ou
+  compté (mesuré : 99,3 % et 99,8 %).
+- [x] Les résultats regardés agrandis (aperçus de l'essai : original, image abîmée, résultat, pixels
+  manqués).
+- [ ] Une vraie image d'un générateur gratuit, pixelisée puis reprise, à la hauteur de PixelLab
+  (contrôle par Gabriel).
+
+---
+
+## T36 — La Grenouille Sentinelle, reprise de PixelLab
+
+**Objectif** : Gabriel a généré la Grenouille Sentinelle (`grenouille_sentinelle`) sur PixelLab, avec
+son prompt de `docs/art/prompts_pixellab.md` (une jeune grenouille de guet vert tendre, en armure de
+fantassin de laque rouge, un jingasa sur la tête, une lance yari, une tour de guet dans les roseaux), et
+a choisi la variante en bas à gauche de la planche de quatre. Claude la reprend comme Torita (T27) et
+remplace la Sentinelle dessinée par script de la nuit du 20 décembre.
+
+**Périmètre**
+- `docs/art/sources/` : la variante choisie (128×128 avec son cadre) et la planche des quatre
+  variantes, gardées telles quelles.
+- `tools/art/cartes/grenouille_sentinelle.py` : un script de reprise sur le modèle de
+  `portraits/general_batracien.py`, l'illustration 112×96 et la vignette 36×36, deux cadrages de l'image
+  d'origine (124×124 utiles), jamais réduite. Sur la mini-carte, le coût et les PV couvrent les 9
+  premiers pixels des coins du haut : le visage et le jingasa restent lisibles entre eux.
+- `tools/art/reprise.py` : le détourage par le contour (`outlined_mask`), pour un sujet qui a les
+  couleurs de son fond (une grenouille verte dans un marais vert).
+- La palette gagne Laque rouge (4) et Vert tendre (1), les couleurs qui font l'identité de l'image ;
+  `docs/art/palette.png` redessinée, `docs/ART.md` section 3.
+- `data/images/CREDITS.md`, `tools/art/README.md`.
+
+**Critères d'acceptation**
+- [x] Les images de la Sentinelle respectent les règles de livraison (`python tools/art/check.py`), et
+  aucune autre image ne change (`python tools/art/build.py`, puis `git status`).
+- [x] Sur la mini-carte, la pointe du jingasa, les yeux et la bouche se lisent entre les cases du coût
+  et des PV (captures `planche_cartes` et `debut`).
+- [ ] La Sentinelle, dans le jeu, est fidèle à l'image choisie sur PixelLab (contrôle par Gabriel).
+
+---
+
+## T37 — Créatures, commandants et Oracle venus de Perchance
+
+**Objectif** : Gabriel a généré sur [Perchance](https://perchance.org/ai-pixel-art-generator), un
+générateur gratuit, les 20 créatures, le Têtard, trois commandants (Litoria, Eprex, Bubos) et l'Oracle,
+avec les prompts de `docs/art/prompts_pixellab.md` (l'Oracle avec sa capuche : le générateur ne savait
+pas dessiner le crâne de kappa). Claude les ramène à de vrais pixels et les reprend comme Torita (T27),
+pour en tirer les images du jeu. Elles remplacent les images dessinées la nuit du 20 décembre, la
+Sentinelle de PixelLab (T36) et le portrait de test de l'Oracle.
+
+**Périmètre**
+- `docs/art/sources/` : les 24 originaux (`<id>_perchance.jfif`, 768×768), leur version native 128×128
+  (`<id>_natif.png`, `pixelise.py --largeur 128 --couleurs 48`) et, pour 20 vignettes, une version
+  native plus grossière de la même image (`<id>_vignette_natif.png`, 96, 80, 72 ou 64 cases de large) où
+  le visage tient en 36×36.
+- `tools/art/cartes/<id>.py` (20 créatures et le Têtard) : un script de reprise par carte, l'illustration
+  112×96 et la vignette 36×36, jamais réduites. `tools/art/portraits/<id>.py` (Litoria, Eprex, Bubos,
+  l'Oracle) : l'illustration en scène 112×96 (pas pour l'Oracle), le portrait 64×64 détouré et la
+  vignette 36×36.
+- La palette gagne Axolotl (2), Cobalt (1), Toxique (2), Turquoise (1), Rouge vif (1) et Orbe (1), les
+  couleurs qui font un personnage et s'écartaient de plus de 6 ; `docs/art/palette.png` redessinée,
+  `docs/ART.md` section 3.
+- L'écran d'avant-combat montre le nouvel Oracle (`data/images/portraits/crapaud_oracle.png`, retrouvé
+  par `ImageLibrary.portrait`) ; le portrait de test de Gabriel (`data/images/praedoria-art/`) est
+  retiré.
+- `docs/ART.md` (sections 1, 3 et 7), `tools/art/README.md` (le chemin de Perchance),
+  `data/images/CREDITS.md` (les conditions d'usage commercial de Perchance ne sont pas claires : à
+  vérifier avant une sortie), `docs/art/prompts_pixellab.md` (la note de l'Oracle).
+
+**Critères d'acceptation**
+- [x] Les 24 personnages respectent les règles de livraison (`python tools/art/check.py`) ; la nouvelle
+  palette ne change aucune autre image (Torita, les sorts, les artéfacts, l'interface et le décor :
+  `python tools/art/build.py`, puis `git status`).
+- [x] Sur la mini-carte, chaque visage se lit et les yeux restent hors des cases du coût et des PV
+  (captures `planche_cartes`, `debut`, `milieu`, `survol`).
+- [x] L'écran d'avant-combat montre le portrait de l'Oracle venu de Perchance (test de l'écran
+  d'avant-combat, capture `avant_combat`).
+- [ ] Chaque personnage, dans le jeu, est fidèle à l'image générée sur Perchance (contrôle par Gabriel).
+
+---
+
+## T38 — La Rainette vise l'adversaire, pas de soin sans blessure, le verrou ne gêne plus
+
+**Objectif** : trois réponses de Gabriel au bilan du 22 décembre. La Rainette ne vise qu'une créature
+adverse (question 4) ; dans la même logique, un soin n'est pas proposé quand aucune de nos créatures
+n'est blessée. Le verrou du zoom (T29) ne gêne plus le jeu : choisir un attaquant le verrouillait, et
+survoler les cibles ne les montrait plus (question 9).
+
+**Périmètre**
+- **Magicienne Rainette** : « Engager : infligez 1 dégât à une créature adverse. »
+  (`data/deck_batrachians.csv`, avec l'accord de Gabriel ; `DamageCreatureEffect` prend la forme de ses
+  cibles). Serres Lacérantes vise toujours n'importe quelle créature.
+- **Les soins** (Guérisseuse de la Couveuse, Litoria en ligne arrière) ne ciblent qu'une créature blessée,
+  qui a perdu au moins 1 PV (`HealCreatureEffect`) : sans créature blessée, la capacité n'est pas proposée,
+  ni au joueur ni à l'IA, et ne s'engage pas pour rien. GDD, Combat et précisions sur les cartes.
+- **Le verrou** : un clic qui joue ou choisit (une carte à jouer, un attaquant, une cible, une carte de la
+  fenêtre du Grand-Duc qu'il numérote) ne verrouille plus la carte, et enlève le verrou d'avant ; seul le
+  clic qui n'a rien à faire (lire une carte) et l'appui long au doigt verrouillent. Toute action jouée,
+  même depuis la liste du panneau de droite, enlève le verrou. Le texte d'accueil du panneau le dit : « si
+  elle n'a rien à jouer, un clic l'y garde ». L'outil de capture remplace `t29_verrou_main` par
+  `t38_main_choisie` (une carte de la main choisie, sans verrou) et `t38_attaquant_cible` (un attaquant
+  choisi, sa cible lue au survol).
+
+**Critères d'acceptation**
+- [x] La Rainette ne peut viser que les créatures adverses, des deux lignes.
+- [x] Sans créature blessée, ni la Guérisseuse ni Litoria en ligne arrière ne sont proposées.
+- [x] Après avoir choisi un attaquant, le survol d'une cible la montre dans le panneau de droite.
+- [x] L'équilibre ne bouge pas : l'IA ne visait déjà pas ses créatures et ne soignait pas une créature
+  intacte (simulation de 1 000 parties avec et sans terrain).
+- [ ] Le choix d'un attaquant, puis des cibles, se lit bien en jouant (contrôle par Gabriel).
+
+---
+
+## T39 — Le Hoplite et la Salamandre moins centraux (proposition à valider)
+
+**Objectif** : réponse 6 de Gabriel au bilan du 22 décembre. « J'aimerais que les parties soient moins
+centralisées sur ces créatures [le Hoplite Crapaud-Buffle et le Soldat Salamandre Ancestrale], il faudrait
+potentiellement les nerf (stats du Hoplite moins élevées quitte à réduire son coût) et améliorer les autres
+avec des effets plus impactants, tout en gardant le % de win de base (50 sans Marécage, 70 à 75 avec). »
+
+**Périmètre**
+- **La mesure** : `--statistiques` donne le taux de victoire des Batraciens selon qu'ils ont joué le Hoplite
+  et la Salamandre Ancestrale, et selon leur tirage (le Hoplite parmi les 10 premières cartes du deck
+  mélangé, la Salamandre Ancestrale parmi les 12 premières, la Salamandre Gardien parmi les 10
+  premières). Le bilan liste les parties de 60 tours ou plus, avec leurs graines.
+- **Les cartes** (`data/deck_batrachians.csv`, avec l'accord de Gabriel pour ce ticket) : le Hoplite
+  raboté (coût 4, 2/3/5), la Salamandre Ancestrale à 4/3/6, la Salamandre Gardien prend la phrase du
+  Hoplite (attaquée en priorité), le Crapaud à Peau Toxique à 2/2/3, l'Axolotl à 2/1/3, la Rainette à
+  2/0/3, le Troubadour ne perd plus de PV.
+- Aucune règle nouvelle, aucun effet nouveau : la priorité existe déjà, l'IA la lit déjà.
+- Une proposition écrite (`docs/propositions/T39_hoplite.md`), puis le code, les tests, le GDD sur la
+  branche, et la simulation : sans terrain 48 à 52 %, Marécage 70 à 75 %, aucun nul.
+- **Rien n'est mergé** : la pull request attend la validation de Gabriel.
+
+**Critères d'acceptation**
+- [x] Les deux taux dans leurs cibles, sans nul ni erreur (5 000 parties de chaque sorte). Sur 2 000
+  graines neuves de chaque sorte (70 001 à 72 000) : 52,6 % et 73,1 %, et un nul sur le Marécage
+  (graine 71241, une partie bloquée de 200 tours : le ticket pour l'IA des Batraciens).
+- [x] La centralisation sur le Hoplite et la Salamandre Ancestrale nettement plus faible qu'avant : baisse
+  nette sur le Marécage (tirage du Hoplite 20,8 → 7,7 points) et sur les cartes jouées. Sans terrain, le
+  poids glisse sur la Salamandre Gardien (tirage 11,0 → 17,0 points, autant que le Hoplite avant) :
+  question 10 de la proposition.
+- [x] Validation par Gabriel avant tout merge : oui aux 10 questions de la proposition, le 23 décembre.
+
+---
+
+## T40 — L'IA des Batraciens sort du blocage
+
+**Objectif** : réponse 2 de Gabriel au bilan du 22 décembre. Si T39 laisse encore des parties de plus
+de 60 tours, l'IA des Batraciens doit savoir sortir du blocage. T39 en laisse : sur le Marécage, environ
+1 partie sur 1 500 dépasse 60 tours, et la graine 71241 va jusqu'à la limite de 200 tours (un nul).
+À faire après la décision de Gabriel sur T39 : ses cartes changent les parties bloquées.
+
+**Le blocage** (`docs/propositions/T39_hoplite.md`, section 4) : le plateau des Batraciens est plein
+(des Guérisseuses devant, un Hoplite en ligne arrière, qui ne peut pas attaquer de là ; parfois une
+Grappe d'Œufs sur la dernière place), la main est pleine. Un Oiseau blesse une créature à chaque tour,
+une Guérisseuse la soigne : la Paix est brisée à chaque tour, et personne ne meurt, donc pas de
+Conquête. Aucun camp n'avance vers son objectif. Le correctif de T34 (graine 5291 : l'IA n'invoque
+plus une créature de portée 1 en ligne arrière sur la dernière place libre) ne couvre pas ce cas.
+
+**Périmètre**
+- L'IA des Batraciens seulement (`src/ai/`) : aucune règle, aucune carte, l'IA des Oiseaux inchangée.
+- Étudier d'abord les journaux des parties bloquées, puis choisir le correctif. Pistes, à confirmer par
+  l'étude : l'IA repère qu'elle n'avance plus (ni Paix, ni Oiseau tué depuis plusieurs tours) et change
+  de plan, par exemple faire passer une créature de portée 1 de la ligne arrière au front, libérer un
+  emplacement pour jouer sa main, ou viser l'Oiseau qui blesse.
+- `--statistiques` garde les graines des parties de 60 tours ou plus (T39).
+
+**Critères d'acceptation**
+- [x] Les parties bloquées connues finissent en moins de 60 tours. Sur le code de T39 : graines 1573,
+  862, 1403 sur les 5 000 parties de mesure ; 70633, 70854, 71241 sur les graines de contrôle ; 80730,
+  81788 sur celles de la relecture de Fable. Avant → après : 1573 (71 → 41 tours), 862 (67 → 35), 1403
+  (61 → 41), 70633 (99 → 41), 70854 (81 → 43), 71241 (200, nul → 53), 80730 (63 → 41), 81788 (63 → 55).
+- [x] Sur 10 000 parties de chaque sorte (graines 1 à 10 000), aucun nul ni partie en erreur, avant comme
+  après. Sur le Marécage, les parties de 60 tours ou plus passent de 7 (1573, 862, 4216, 1403, 4668,
+  6824, 7383, de 61 à 71 tours) à **0** ; la plus longue fait 59 tours (graine 3345, voir le bilan). Sans
+  terrain : 0 avant comme après, la plus longue 55 tours → 49.
+- [x] Les taux restent dans leurs cibles : sans terrain **51,9 % → 51,8 %**, Marécage **72,7 % →
+  72,3 %**. Durée moyenne : 19,8 → 19,8 tours, 24,8 → 24,8.
+- [x] Chaque blocage corrigé a son test (`tests/test_ai_player.gd`) : la position de la graine 71241,
+  posée à la main (plateau plein, main pleine, le Hoplite de la ligne arrière blessé), où la Guérisseuse
+  ne le soigne plus ; avec une carte de moins en main, elle le soigne ; plateau et main pleins, elle
+  soigne encore le Hoplite de la ligne de front. Et les huit graines bloquées finissent en moins de 60
+  tours, avec un vainqueur.
+
+**Bilan**
+- **La boucle**, la même dans les huit parties : le plateau des Batraciens est plein, avec un Hoplite en
+  ligne arrière (dans les huit), d'où sa portée 1 n'atteint rien ; devant, une ou deux Guérisseuses, qui
+  n'attaquent pas ; derrière, six fois sur huit une Grappe d'Œufs, inutile sur un plateau plein. La
+  main se remplit d'Archers, de Troubadours, de la Salamandre Ancestrale, qui ne s'invoquent jamais. Un
+  Oiseau de portée 2 (le Hibou Grand-Duc, l'Aigle Royal) blesse chaque tour le Hoplite de derrière,
+  prioritaire, ou une créature de devant ; les Guérisseuses les soignent. La Paix est brisée à chaque
+  tour, et une ou deux créatures seulement attaquent : elles tuent un petit Oiseau de temps en temps, que
+  les Oiseaux remplacent. Le blocage dure jusqu'à ce qu'un Hoplite meure ou que les Oiseaux n'aient plus
+  de cartes (70633), ou 200 tours (71241).
+- **Le correctif** (`AiEffects._heal_score`, `AiView.board_and_hand_full`) : plateau plein et main
+  pleine, l'IA ne soigne plus une créature qui n'attaque pas d'où elle est (portée 1 en ligne arrière).
+  Elle finit par mourir, et sa place va à une carte de la main : une créature qui tire de derrière, par
+  la règle de T34 (`_fills_board_idle`). Seuls les Batraciens soignent : l'IA des Oiseaux ne change pas.
+  Elle change peu de parties : sur les graines 1 à 1 000 du Marécage, elle aurait retiré un soin dans 69
+  parties sur 1 000 (2 tours par partie en moyenne), et le taux bouge de 0,4 point.
+- **La plus longue partie restante**, la graine 3345 (59 tours ; 57 avant) : la même boucle, un Hoplite
+  en ligne arrière soigné jusqu'au tour 40. La main n'est pleine qu'au tour 43 (deux cartes au tour 30) ;
+  le Hoplite, plus soigné, ne perd qu'un PV tous les deux tours, et meurt au tour 57. Le correctif borne
+  la boucle, il ne la supprime pas : elle dure le temps de remplir la main, puis celui de tuer le Hoplite.
+- **Les graines de contrôle**, Marécage, avec le correctif (6 000 parties) : graines 60 001 à 62 000,
+  72,6 % ; 70 001 à 72 000, 72,6 % (73,1 % avant, avec le nul) ; 80 001 à 82 000, 71,5 %. Aucun nul,
+  aucune erreur, aucune partie de 60 tours ou plus (la plus longue : 55 tours, la graine 81788).
+- **Écarté** :
+  - Mesuré : la Grappe d'Œufs ne prend plus la dernière place libre (la variante écartée de T34), seule.
+    Les parties changent dès le début, et trois des huit graines restent au-delà de 60 tours (1573 : 113
+    tours, 70854 : 81, 1403 : 61).
+  - Pas codé : faire passer le Hoplite de derrière au front. On ne change de ligne qu'en phase de combat,
+    après les invocations de la phase principale, qui prennent la place libre ; et pendant ces blocages,
+    une place ne se libère devant que zéro à quatre fois par partie.
+  - Pas codé : viser l'Oiseau qui blesse. Ce sont surtout le Hibou Grand-Duc et l'Aigle Royal (portée 2,
+    4 et 6 PV, le Hibou à Contre-attaque), que les une ou deux créatures qui attaquent n'entament que
+    d'un PV par tour ; et la main resterait bloquée.
 
 ---
 

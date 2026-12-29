@@ -16,10 +16,10 @@ var resources: int = 0
 var max_resources: int = 0
 ## Nombre de tours que ce joueur a commencés. À son tour N, son maximum de ressources vaut min(N, 10).
 var turns_started: int = 0
-## Curée : jusqu'à la fin du tour `bonus_damage_to_wounded_turn`, les dégâts de plus que les créatures
-## du joueur infligent aux créatures déjà blessées, par race (la clé vide : toutes ses créatures).
-var bonus_damage_to_wounded: Dictionary[String, int] = {}
-var bonus_damage_to_wounded_turn: int = -1
+## Curée : jusqu'à la fin du tour `bonus_attack_damage_turn`, les dégâts de plus qu'infligent les
+## attaques des créatures du joueur, par race (la clé vide : toutes ses créatures).
+var bonus_attack_damage: Dictionary[String, int] = {}
+var bonus_attack_damage_turn: int = -1
 ## Eprex, Seigneur des Serres : pendant le tour `untap_next_killer_turn`, la première créature du joueur de
 ## race `untap_next_killer_race` qui tue une créature au combat se dégage.
 var untap_next_killer_race: String = ""

@@ -1,7 +1,7 @@
 class_name RaceBoostEffect
 extends CardEffect
 ## Vos créatures en jeu de cette race (nom exact) gagnent un bonus jusqu'à votre prochain tour
-## (Tritus, Général Batracien, ligne arrière : vos Batraciens en jeu gagnent +1/+2). Seules celles qui sont en
+## (Torita, Shogun Kaeru, ligne arrière : vos Batraciens en jeu gagnent +1/+2). Seules celles qui sont en
 ## jeu au moment de l'effet en profitent ; les Têtards, de race Bébé Batracien, n'en sont pas.
 
 var race: String

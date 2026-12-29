@@ -245,7 +245,9 @@ func test_retreat_on_the_target_replays_the_attack_when_other_creatures_are_in_r
 ## GDD, Renoncer : à chaque replay, l'attaquant peut renoncer à attaquer les cibles qui restent.
 func test_the_attacker_may_give_up_a_replay() -> void:
 	var target := fixture.put_card(second, "grenouille_sentinelle", Board.Line.FRONT, 0)
-	var other := fixture.put_card(second, "salamandre_gardienne", Board.Line.FRONT, 1)
+	# Une Salamandre Gardien sans sa priorité (T39) : Contre-attaque, Défense 3.
+	var guardian := MatchFixture.creature(2, 3, 3, 1, "", [CardIds.COUNTER_ATTACK_TRAIT] as Array[String])
+	var other := fixture.put(second, guardian, Board.Line.FRONT, 1)
 	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	var attacker := fixture.put(first, MatchFixture.creature(3, 0, 2), Board.Line.FRONT, 0)
 	var missed: Array[CardInstance] = []
@@ -261,7 +263,7 @@ func test_the_attacker_may_give_up_a_replay() -> void:
 	)
 	assert_true(game.pass_priority(FIRST_PLAYER).ok)
 	assert_eq_deep(missed, [attacker])
-	assert_eq(other.damage, 0, "la Salamandre Gardien n'est pas attaquée")
+	assert_eq(other.damage, 0, "la créature restée devant n'est pas attaquée")
 	assert_eq(attacker.damage, 0, "ni sa riposte")
 	assert_true(attacker.tapped, "l'attaquant reste engagé")
 	assert_eq(game.awaited_decision(), MatchState.Decision.PLAY)

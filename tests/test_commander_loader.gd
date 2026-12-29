@@ -27,7 +27,7 @@ func test_commander_fields_are_read() -> void:
 	var commanders := loader.load_file(COMMANDERS_PATH)
 	var general := commanders[0]
 	assert_eq(general.id, "general_batracien")
-	assert_eq(general.display_name, "Tritus, Général Batracien")
+	assert_eq(general.display_name, "Torita, Shogun Kaeru")
 	assert_string_contains(general.front_effect_text, "invoquez un jeton Têtard")
 	assert_string_contains(general.back_effect_text, "+1/+1")
 

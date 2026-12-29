@@ -57,6 +57,7 @@ func test_a_destruction_tells_its_cause() -> void:
 		"Prédateurs lance Serres Lacérantes sur Grenouille Sentinelle (front 1).",
 		"Grenouille Sentinelle (front 1) perd 2 PV (effet).",
 		"Destruction de Grenouille Sentinelle (Grand-Étang) par un effet.",
+		"Grand-Étang pioche une carte.",
 		"Serres Lacérantes se résout.",
 	])
 
@@ -68,7 +69,7 @@ func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
 	var milan := fixture.put_card(first, "milan_depeceur", FRONT, 0)
 	var retreating := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 0)
 	var other := fixture.put_card(second, "crapaud_a_peau_toxique", FRONT, 1)
-	other.damage = 1
+	other.damage = game.max_hp_of(other) - 1
 	var retreat := fixture.to_hand(second, "repli_dans_le_grand_etang")
 	second.resources = 10
 	game.end_phase(FIRST_PLAYER)
@@ -82,7 +83,7 @@ func test_two_cards_of_the_same_name_are_told_apart_by_their_place() -> void:
 		"Crapaud à Peau Toxique passe en arrière 1.",
 		"L'attaque de Saigneur Milan (front 1) est rejouée : Prédateurs choisit à nouveau sa cible.",
 		"Saigneur Milan (front 1) attaque finalement Crapaud à Peau Toxique (front 2).",
-		"Crapaud à Peau Toxique (front 2) perd 2 PV (attaque).",
+		"Crapaud à Peau Toxique (front 2) perd 1 PV (attaque).",
 		"Destruction de Crapaud à Peau Toxique (Grand-Étang) au combat.",
 	]:
 		assert_has(match_log.lines, line)
@@ -114,6 +115,21 @@ func test_an_attack_missed_for_lack_of_targets_is_logged_without_a_replay() -> v
 		"L'attaque de Saigneur Milan (front 1) sur Crapaud à Peau Toxique (arrière 1) est ratée.",
 		"Crapaud à Peau Toxique avance automatiquement en front 1.",
 	])
+
+
+## T28 : la victoire nomme le peuple gagnant avec son article, « de le Peuple » contracté en « du
+## Peuple » : « Victoire du Peuple du Grand-Étang ! », plus « Victoire de Peuple du Grand-Étang ! ». Un nom
+## sans « Peuple » garde « de ». Le match nul ne change pas.
+func test_the_victory_names_the_winning_people_with_its_article() -> void:
+	var peoples: Array[String] = ["Peuple du Grand-Étang", "Peuple des Prédateurs Aériens"]
+	var full_log := MatchLog.new(game, peoples)
+	game.events.match_ended.emit(MatchState.Outcome.VICTORY, 0)
+	assert_eq(full_log.lines[-1], "Victoire du Peuple du Grand-Étang !")
+	assert_eq(match_log.lines[-1], "Victoire de Grand-Étang !")
+	game.events.match_ended.emit(MatchState.Outcome.VICTORY, 1)
+	assert_eq(full_log.lines[-1], "Victoire du Peuple des Prédateurs Aériens !")
+	game.events.match_ended.emit(MatchState.Outcome.TIE, -1)
+	assert_eq(full_log.lines[-1], "Match nul.")
 
 
 ## Le Milan attaque un Crapaud, qui se replie en arrière 1 ; `with_other` : un autre Crapaud reste au

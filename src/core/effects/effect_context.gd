@@ -82,7 +82,7 @@ func draw_card() -> void:
 	game._draw_card(controller)
 
 
-## Détruit l'une des entités du contrôleur, comme un coût (le Têtard du Tritus, Général Batracien).
+## Détruit l'une des entités du contrôleur, comme un coût (le Têtard de Torita, Shogun Kaeru).
 func sacrifice(entity: CardInstance) -> void:
 	game._destroy_entity(controller, entity, MatchEvents.DestructionCause.COST)
 
@@ -112,7 +112,7 @@ func untap_next_killer_this_turn(race: String) -> void:
 	game._await_killer_to_untap(controller, race)
 
 
-## Jusqu'à la fin du tour, les créatures du contrôleur de race `race` (toutes si `race` est vide)
-## infligent `amount` dégâts de plus aux créatures déjà blessées (Curée).
-func add_bonus_damage_to_wounded(amount: int, race: String) -> void:
-	game._add_bonus_damage_to_wounded(controller, amount, race)
+## Jusqu'à la fin du tour, les attaques des créatures du contrôleur de race `race` (toutes si `race`
+## est vide) infligent `amount` dégâts de plus, si elles en infligent déjà (Curée).
+func add_bonus_attack_damage(amount: int, race: String) -> void:
+	game._add_bonus_attack_damage(controller, amount, race)

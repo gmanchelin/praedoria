@@ -12,6 +12,11 @@ const PLAYED_SEED: int = 11
 const MAX_ACTIONS: int = 3000
 ## Le dossier des journaux de partie des tests qui en écrivent un : les autres n'en écrivent aucun.
 const LOG_DIRECTORY: String = "user://test_journaux_ecran"
+## L'échantillon où la musique de combat reprend en boucle : la mesure 0, juste après l'anacrouse du
+## début (tools/audio/fabriquer_sons.py, recette battle_music).
+const BATTLE_MUSIC_LOOP_SAMPLE: int = 89267
+## T28 : la phrase de la victoire de chaque joueur, dans la fenêtre de fin et le journal.
+const VICTORY_TEXTS: Array[String] = ["Victoire du Peuple du Grand-Étang !", "Victoire du Peuple des Prédateurs Aériens !"]
 
 var screen: MatchScreen
 var performed: Array[MatchAction] = []
@@ -21,6 +26,8 @@ var results: Array[ActionResult] = []
 func before_each() -> void:
 	screen = (load("res://src/ui/main.tscn") as PackedScene).instantiate() as MatchScreen
 	screen.log_directory = ""
+	screen.animation_time_scale = 0.0
+	screen.settings_path = ""
 	add_child_autofree(screen)
 	screen.start_new_match(SEED)
 	screen.launch_combat()
@@ -47,22 +54,29 @@ func test_against_the_ai_the_pre_combat_screen_comes_first() -> void:
 	assert_true(screen.is_ai_thinking(), "les Prédateurs Aériens commencent")
 
 
-## La musique de combat part au lancement du combat ; l'écran d'avant-combat est silencieux.
-func test_the_battle_music_plays_during_the_combat_only() -> void:
+## La musique d'avant-combat accompagne l'écran d'avant-combat ; la musique de combat part au lancement
+## du combat (T16).
+func test_each_screen_has_its_music() -> void:
+	var sound: SoundPlayer = screen.sound_player()
 	assert_true(screen.is_music_playing(), "le combat est lancé")
+	assert_eq(sound.current_music(), SoundTable.Sound.BATTLE_MUSIC)
 	screen.start_new_match(SEED)
-	assert_false(screen.is_music_playing(), "l'écran d'avant-combat")
+	assert_true(screen.is_music_playing(), "l'écran d'avant-combat")
+	assert_eq(sound.current_music(), SoundTable.Sound.PRE_COMBAT_MUSIC)
 	screen.pre_combat_screen().launch()
 	assert_true(screen.is_music_playing())
+	assert_eq(sound.current_music(), SoundTable.Sound.BATTLE_MUSIC)
 
 
-## La musique boucle après son intro : son import fixe le point de reprise, qu'une réimportation
-## pourrait effacer.
-func test_the_battle_music_loops_after_its_intro() -> void:
-	var music: AudioStreamOggVorbis = load(MatchScreen.BATTLE_MUSIC_PATH) as AudioStreamOggVorbis
+## La musique boucle sur son point de reprise : son import le fixe (loop_offset), et une réimportation
+## pourrait l'effacer. Godot tronque loop_offset en un numéro d'échantillon : c'est lui qui doit tomber
+## juste, sans quoi le raccord, cousu à l'échantillon près, se décale.
+func test_the_battle_music_loops_from_its_first_bar() -> void:
+	var music: AudioStreamOggVorbis = load(SoundLibrary.new().path_of(SoundTable.Sound.BATTLE_MUSIC)) as AudioStreamOggVorbis
 	assert_not_null(music)
 	assert_true(music.loop)
-	assert_gt(music.loop_offset, 0.0, "l'intro ne se rejoue pas")
+	var loop_sample: int = int(music.loop_offset * music.packet_sequence.sampling_rate)
+	assert_eq(loop_sample, BATTLE_MUSIC_LOOP_SAMPLE, "l'anacrouse du début ne se rejoue pas")
 	assert_lt(music.loop_offset, music.get_length())
 
 
@@ -186,14 +200,38 @@ func test_after_an_attack_the_ai_takes_a_longer_delay() -> void:
 	assert_lt(MatchScreen.AI_ATTACK_DELAY_SECONDS, 1.0, "le délai reste sous la seconde")
 
 
-## Le délai passé, l'écran rattrape le moteur : le Têtard invoqué paraît, au plateau et au journal.
+## Le délai passé, l'écran rattrape le moteur : le sort du joueur, qui attendait dans la zone de
+## résolution, s'y résout ; les Têtards d'Éclosion paraissent, au plateau et au journal.
 func test_after_the_delay_the_screen_shows_the_player_action() -> void:
-	_screen_after_a_player_action(false)
+	_screen_after_a_player_spell(false)
 	var held_log: String = screen.log_text()
 	var held_board: String = _board_text()
+	assert_eq(screen.resolution_views().size(), 1, "pendant le délai, le sort attend dans la zone")
 	screen.finish_ai_thinking()
 	assert_ne(screen.log_text(), held_log, "le journal reprend")
-	assert_ne(_board_text(), held_board, "le plateau montre le Têtard")
+	assert_ne(_board_text(), held_board, "le plateau montre les Têtards")
+	assert_eq(screen.resolution_views().size(), 0, "le sort est résolu")
+
+
+## T15 : ce qui précède toute réponse possible s'anime sans attendre le délai de l'IA. Le Têtard que le
+## joueur invoque paraît aussitôt, que l'IA puisse y répondre ou non : son invocation ne dépend pas de
+## sa main.
+func test_during_the_delay_the_player_sees_his_own_summon() -> void:
+	for ai_has_answer: bool in [false, true]:
+		before_each()
+		_play_ai_turn()
+		_give_the_birds_an_answer(ai_has_answer)
+		var token: MatchAction = null
+		for action: MatchAction in screen.picker.actions:
+			if action.kind == MatchAction.Kind.SUMMON_TERRAIN_TOKEN:
+				token = action
+				break
+		screen.perform(token)
+		assert_true(screen.is_ai_thinking(), "l'IA prend son délai")
+		var view: CardView = screen.slot_view(BATRACHIANS, token.place.line, token.place.slot)
+		assert_not_null(view.card, "le Têtard est déjà là")
+		if view.card != null:
+			assert_eq(view.card.data.id, "tetard")
 
 
 ## À la fin du combat du joueur, l'IA qui a un sort rapide a une fenêtre en fin de tour ; sans sort
@@ -289,6 +327,15 @@ func test_a_whole_match_against_the_ai_ends() -> void:
 		screen.perform(actions[rng.randi_range(0, actions.size() - 1)])
 	assert_true(screen.game.state.is_over(), "la partie se termine")
 	assert_true(screen.is_end_panel_open())
+	# Le grand titre de la fin, vu par le joueur : sa victoire, ou sa défaite face à l'IA.
+	var lost: bool = screen.game.state.winner_index == screen.ai_player_index
+	assert_eq(screen.end_title_text(), MatchScreen.DEFEAT_TITLE if lost else MatchScreen.VICTORY_TITLE)
+	# Critère T28 : contre l'IA aussi, la phrase du gagnant, la même dans le journal.
+	assert_eq(screen.end_text(), VICTORY_TEXTS[screen.game.state.winner_index])
+	assert_has(screen.match_log.lines, screen.end_text())
+	# La musique de combat laisse la place au jingle de la fin (T16).
+	var jingle: SoundTable.Sound = SoundTable.Sound.DEFEAT if lost else SoundTable.Sound.VICTORY
+	assert_eq(screen.sound_player().current_music(), jingle)
 	for result: ActionResult in results:
 		assert_true(result.ok, result.reason)
 
@@ -313,7 +360,7 @@ func test_each_match_writes_its_log_to_a_file() -> void:
 		"L'invasion du Grand-Étang — Marécage",
 		"Graine : 7",
 		"IA : Peuple des Prédateurs Aériens",
-		"Peuple du Grand-Étang : Litoria, Prêtresse du Grand-Étang (front), Tritus, Général Batracien (arrière).",
+		"Peuple du Grand-Étang : Litoria, Prêtresse du Grand-Étang (front), Torita, Shogun Kaeru (arrière).",
 		"Peuple des Prédateurs Aériens : Eprex, Seigneur des Serres (front), Bubos, Grand-Duc Stratège (arrière).",
 	])
 	assert_string_starts_with(lines[6], "Partie lancée le ")

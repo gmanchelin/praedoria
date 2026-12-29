@@ -5,10 +5,18 @@ extends SceneTree
 ## aucune partie n'est nulle ni en erreur, 1 sinon.
 ##
 ## Avec --sans-terrain, le scénario se joue sans son terrain (T11) : ni bonus ni Têtard du Marécage.
+## Avec --statistiques (T34), le bilan donne aussi, carte par carte, la part des exemplaires piochés
+## qui ont été joués et les capacités activées par partie ; depuis T39, le taux de victoire du camp de
+## chaque carte quand il l'a jouée, et celui des Batraciens selon qu'ils ont joué le Hoplite
+## Crapaud-Buffle et le Soldat Salamandre Ancestrale (SimulationReport.CENTRAL_CARDS), et selon leur
+## tirage, et celui de la Salamandre Gardien : chacune parmi les premières cartes du deck mélangé, ou
+## non (EARLY_DRAW_CARDS). Le bilan de toute simulation compte les parties de 60 tours ou plus et donne
+## leurs graines.
 
 const GAMES_ARGUMENT: String = "--parties="
 const FIRST_SEED_ARGUMENT: String = "--graine="
 const WITHOUT_TERRAIN_ARGUMENT: String = "--sans-terrain"
+const STATISTICS_ARGUMENT: String = "--statistiques"
 const DEFAULT_GAMES: int = 1000
 const DEFAULT_FIRST_SEED: int = 1
 ## Afficher l'avancement toutes les N parties.
@@ -19,6 +27,7 @@ func _initialize() -> void:
 	var game_count: int = DEFAULT_GAMES
 	var first_seed: int = DEFAULT_FIRST_SEED
 	var without_terrain: bool = false
+	var card_statistics: bool = false
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with(GAMES_ARGUMENT):
 			game_count = argument.trim_prefix(GAMES_ARGUMENT).to_int()
@@ -26,14 +35,18 @@ func _initialize() -> void:
 			first_seed = argument.trim_prefix(FIRST_SEED_ARGUMENT).to_int()
 		elif argument == WITHOUT_TERRAIN_ARGUMENT:
 			without_terrain = true
+		elif argument == STATISTICS_ARGUMENT:
+			card_statistics = true
 	print("Simulation : %d parties à partir de la graine %d%s…" % [
 		game_count, first_seed, ", sans terrain" if without_terrain else ""
 	])
 	var started_at: int = Time.get_ticks_msec()
 	var report: SimulationReport = MatchSimulation.run(
-		game_count, first_seed, _show_progress.bind(game_count), without_terrain
+		game_count, first_seed, _show_progress.bind(game_count), without_terrain, card_statistics
 	)
 	print(report.summary())
+	if card_statistics:
+		print(report.card_statistics())
 	print("Durée : %d s" % ((Time.get_ticks_msec() - started_at) / 1000))
 	quit(0 if report.is_clean() else 1)
 

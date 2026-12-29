@@ -137,6 +137,7 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - **Contre-attaque** : si le défenseur survit et possède ce pouvoir, il riposte avec le même calcul (ici 4 − 2 = 2 dégâts). La riposte ignore la portée, et elle fonctionne même si le défenseur est engagé.
 - Les dégâts restent jusqu’à la mort de la créature : pas de soin en fin de tour. Plusieurs petites créatures peuvent abattre une grosse.
 - Un soin ne fait pas dépasser les PV max. L’Attaque et la Défense ne descendent jamais sous 0.
+- Un soin ne cible qu’une créature blessée, qui a perdu au moins 1 PV : sans créature blessée, il ne se joue pas.
 - Les dégâts qui ne viennent ni d’une attaque ni d’une riposte (sorts, poison) ignorent la Défense.
 - Chaque créature a une **portée** d’attaque.
 - **Vol** : la créature peut changer de ligne ET attaquer dans la même phase de combat : au plus un changement de ligne et une attaque.
@@ -172,13 +173,13 @@ Les créatures ont une attaque, une défense et des PV. Les dégâts infligés v
 - Leurs effets dépendent de la ligne qu’ils commandent. Ils ne coûtent pas de ressource : le commandant s’engage pour les activer, et peut avoir un coût d’activation. Un seul effet par commandant et par tour. Les effets des commandants ne se jouent que pendant sa phase principale. Comme après une capacité « Engager : », l’adversaire peut ensuite jouer un sort rapide.
 - L’échange des deux commandants se fait une fois par tour, en phase de combat, et ne les engage pas ; il faut qu’au moins l’un des deux soit dégagé. Un commandant qui a déjà utilisé son effet ce tour ne peut pas utiliser celui de sa nouvelle ligne.
 - Échanger les deux commandants en phase de combat rythme la partie : le général batracien génère des ressources en début de partie, puis passe à l’arrière pour renforcer l’armée une fois en place.
-- Exemple, Tritus, Général Batracien : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
+- Exemple, Torita, Shogun Kaeru : en ligne de front, engager pour invoquer un jeton Têtard 0/0 (1 PV), ou détruire un jeton Têtard pour piocher une carte ; en ligne arrière, +1/+1 aux Batraciens en jeu.
 - Le scénario fixe les commandants de chaque camp et leur ligne de départ ; le joueur peut les échanger sur l’écran d’avant-combat.
 
 **Précisions sur les commandants du POC**
 
-- Tritus, Général Batracien, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
-- Tritus, Général Batracien, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
+- Torita, Shogun Kaeru, front : son Têtard s’invoque sur tous les terrains, pas seulement le Marécage.
+- Torita, Shogun Kaeru, arrière : seuls les Batraciens en jeu au moment de l’effet gagnent +1 en Attaque et +1 en Défense ; pas ceux invoqués ensuite, ni les Têtards (Bébé Batracien). Le bonus dure jusqu’au début de votre prochain tour : il protège pendant le tour adverse.
 - Litoria, Prêtresse du Grand-Étang, front : on choisit la carte défaussée, qui peut être celle qu’on vient de piocher.
 - Eprex, Seigneur des Serres, arrière : activé en phase principale, son effet agit pendant le combat de ce tour. La première de vos créatures Oiseau qui tue une créature au combat se dégage : elle peut attaquer de nouveau, ou changer de ligne. Tuer un jeton compte. Si l’Oiseau s’est déjà dégagé de lui-même (Aigle Royal), l’effet attend la mort suivante. Il s’arrête à la fin du tour.
 - Bubos, Grand-Duc Stratège, front : s’il reste moins de 3 cartes dans le deck, on regarde celles qui restent, sans remélanger la défausse.
@@ -203,7 +204,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 | Artéfact | Un emplacement de la ligne arrière uniquement, jamais déplacé | Nom, coût, Défense, PV, type (biologique, religieux, technologique…), 1 ou 2 effets ; pas d’attaque |
 | Sort | Zone de résolution, puis défausse | Nom, coût, type, race et allégeance facultatives, effet. **Sort normal** : jouable pendant sa phase principale. **Sort rapide** : jouable n’importe quand, en réponse à un effet et/ou sous la condition indiquée sur la carte (par exemple pendant la phase de combat adverse). Le texte de l’effet précise sa fenêtre d’activation (phases, condition) ; sans précision, il se joue n’importe quand, y compris pendant la pioche et la fin de tour |
 
-Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (2 Têtards) demande 2 emplacements libres sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
+Un jeton n’est pas un type de carte : c’est une créature créée par un effet, hors deck (ex. Têtard, race Bébé Batracien). Un effet qui crée des jetons n’est jouable que s’il reste un emplacement libre pour chacun : Éclosion (1 Têtard) demande un emplacement libre sur les 6, et la Grappe d’Œufs ne peut pas s’engager si le plateau est plein.
 
 Un sort qui porte une race ne touche que les créatures de cette race : il ne peut cibler qu’une créature de cette race, et « vos créatures » ne désigne que vos créatures de cette race ; de même pour l’allégeance. Repli dans le Grand-Étang porte la race Batracien : il ne peut donc pas cibler un Têtard, qui n’est pas prévu pour en profiter.
 
@@ -246,7 +247,7 @@ Toutes les créatures de race Batracien ont Batramorphose, et toutes celles de r
 
 **Exemple : Troubadour Batracien** (allégeance Armée de la Paix)
 
-- Engager et perdre 1 PV : engagez une créature adverse jusqu’à la fin du prochain tour.
+- Engager : engagez une créature adverse jusqu’à la fin du prochain tour.
 - Engager : cherchez dans votre deck une carte « Armée de la Paix » et ajoutez-la à votre main.
 
 ## Système de combat : les objectifs de bataille
@@ -302,7 +303,7 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 | Allégeance | Objectif | Condition |
 | --- | --- | --- |
 | Pacifistes (Peuple du Grand-Étang) | Contenir l’invasion | À partir du 2e tour de l’adversaire, chaque fois qu’il termine sa phase de combat sans avoir blessé vos créatures, et si vous contrôlez au moins une créature : +1 compteur Paix. 3 compteurs Paix = victoire. |
-| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 7 compteurs Conquête = victoire. |
+| Armée des prédateurs (Peuple des Prédateurs Aériens) | Décimer l’ennemi | +1 compteur Conquête par créature ennemie non-jeton tuée à l’issue d’un combat ; à partir de votre 2e tour, +1 à la fin de votre tour si l’adversaire ne contrôle aucune créature à la fin de votre phase de combat. 8 compteurs Conquête = victoire. |
 
 - Seules les blessures que l’adversaire inflige à vos créatures pendant sa phase de combat brisent la Paix : un sort ou un effet joué en phase principale, ou le poison en fin de tour, ne la brisent pas ; un sort rapide de l’adversaire qui blesse l’une de vos créatures pendant sa phase de combat la brise. Vos propres sorts et coûts en PV ne la brisent pas.
 - La condition « vous contrôlez au moins une créature » se vérifie au moment où l’adversaire termine sa phase de combat.
@@ -317,12 +318,16 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 **Précisions sur les cartes**
 
 - Hoplite Crapaud-Buffle : une créature qui peut l’attaquer n’est pas obligée d’attaquer ; si elle attaque, elle doit le viser.
+- Salamandre Gardien : elle porte la même phrase que le Hoplite Crapaud-Buffle, avec la même précision. Quand plusieurs créatures à priorité peuvent être attaquées (un Hoplite et un Gardien, ou deux Hoplites), l’attaquant choisit laquelle il vise ; les autres créatures restent protégées.
 - Axolotl Régénérant : depuis la défausse, il s’invoque pendant sa phase principale en détruisant un jeton Têtard, sans payer de ressources.
 - Aigle Royal : il ne se dégage ainsi qu’une fois par tour. Sinon, il pourrait décimer à lui seul toutes les créatures adverses.
 - Axolotl Régénérant : le poison frappe avant sa régénération ; à 1 PV, il meurt empoisonné sans se soigner.
-- Troubadour Batracien : il peut payer son dernier PV, et en meurt.
-- Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
-- Guérisseuse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie.
+- Curée : sort de race Oiseau, son bonus ne profite qu’à vos Oiseaux, y compris ceux invoqués après le sort, ce tour-là. Il vaut pour leurs attaques, contre une créature comme contre un artéfact, pas pour leurs ripostes. Deux Curées se cumulent ; le bonus ne s’ajoute qu’à une attaque qui inflige déjà des dégâts.
+- Buse Chasseresse : son dégât de plus ne s’ajoute qu’à un coup qui inflige déjà des dégâts à une créature blessée avant ce coup. Il se cumule avec Curée.
+- Grenouille Sentinelle : elle pioche quelle que soit la cause de sa mort (combat, sort, poison), même pendant le tour adverse.
+- Magicienne Rainette : comme toute capacité « Engager : » de créature, la sienne ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Elle ne vise qu’une créature adverse, sur l’une ou l’autre ligne, et ses dégâts ignorent la Défense.
+- Crécerelle Éclaireuse : sa capacité ne s’active qu’en phase principale ; ce tour-là, elle n’attaque pas. Les malus de plusieurs Crécerelles (et de Bubos) sur une même créature se cumulent.
+- Guérisseuse de la Couveuse : elle ne peut pas cibler une créature qui subit Hémorragie, ni une créature qui n’a perdu aucun PV (comme Litoria en ligne arrière).
 
 **Dedans**
 
