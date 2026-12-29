@@ -28,12 +28,12 @@
 
 - Fichiers : `monde/*.png` (le sol, et `_dessus` pour ce qui passe devant les personnages) et
   `monde/personnages/*.png` (96×128 : trois images de 32×32 dans quatre sens).
-- Auteur : générés par Claude (IA, Anthropic) avec les scripts de `tools/art/monde/`, pour Praedoria.
+- Auteur : générés par Claude (IA, Anthropic) avec les scripts de `tools/art/monde/`, pour Praedoria, sauf le héros.
 - Licence : celle du projet Praedoria.
-- Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.
+- Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée, sauf le héros.
 - Pour les refaire : `python tools/art/monde/village.py`, `monde.py`, `interieurs.py`, `personnages.py`.
-- Le héros, `monde/personnages/heros_guerrier.png` : quatre images de 32×32 fournies par Gabriel (origine à
-  préciser), gardées dans `docs/art/sources/heros_guerrier_*.png`, dans leurs propres couleurs (hors palette).
+- Le héros, `monde/personnages/heros_guerrier.png` : quatre images de 32×32 générées par Gabriel sur
+  PixelLab (IA, décembre 2026 ; conditions plus bas, « Images générées par PixelLab »), gardées dans `docs/art/sources/heros_guerrier_*.png`, dans leurs propres couleurs (hors palette).
   Les pas de la marche en sont tirés par `tools/art/monde/heros.py`.
 
 ## Particules (T19)
