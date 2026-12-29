@@ -71,6 +71,17 @@ const STATES: Array[Array] = [
 	["t30_accueil_tactile", "_prepare_touch_welcome"],
 	["t30_zones_tactiles", "_prepare_touch_areas"],
 	["t30_appui_long", "_prepare_long_press"],
+	["t44_titre_combats", "_prepare_title_scenarios"],
+	["t44_avant_combat_embuscade", "_prepare_ambush_pre_combat"],
+	["t44_avant_combat_attaque", "_prepare_attack_pre_combat"],
+	["t44_debut_embuscade", "_prepare_ambush_start"],
+	["t44_voleur", "_prepare_thief"],
+	["t44_voleur_texte", "_prepare_thief_text"],
+	["t44_heros", "_prepare_heroes"],
+	["t44_lettre", "_prepare_scholar"],
+	["t44_butin", "_prepare_loot_counters"],
+	["t44_fin_victoire", "_prepare_skirmish_victory"],
+	["t44_fin_defaite", "_prepare_skirmish_defeat"],
 ]
 ## T30 : la couleur dont l'outil cerne les zones de toucher des petits boutons (le jeu ne les dessine pas).
 const TOUCH_AREA_COLOR: Color = Color(1.0, 0.0, 1.0)
@@ -103,7 +114,7 @@ func _initialize() -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), true)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(WINDOW_SIZE)
-	for path: String in ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]:
+	for path: String in ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv", "res://data/deck_bandits.csv"]:
 		for card: CardData in CardLoader.new().load_file(path):
 			_cards[card.id] = card
 	_run.call_deferred()
@@ -472,6 +483,155 @@ func _prepare_menu() -> void:
 	_launch()
 	_let_ai_play()
 	_screen.open_menu()
+
+
+# --- T44 : l'escarmouche contre les bandits ---------------------------------------------------------
+
+
+## L'écran titre, « Nouvelle partie » cliqué : le choix entre les trois combats.
+func _prepare_title_scenarios() -> void:
+	await _prepare_title()
+	_screen.title_screen().open_scenarios()
+
+
+## L'avant-combat de l'embuscade : les deux objectifs en clair, « Aucun commandant. » du côté des bandits,
+## pas de bouton d'échange.
+func _prepare_ambush_pre_combat() -> void:
+	_screen.start_scenario(MatchFactory.AMBUSH_SCENARIO, SEED)
+
+
+## L'avant-combat de l'attaque du joueur : il joue en premier, et peut échanger ses héros.
+func _prepare_attack_pre_combat() -> void:
+	_screen.start_scenario(MatchFactory.ATTACK_SCENARIO, SEED)
+
+
+## Le début d'une embuscade : les bandits ont joué leur premier tour, le joueur a la main.
+func _prepare_ambush_start() -> void:
+	_launch_skirmish(MatchFactory.AMBUSH_SCENARIO)
+	_let_ai_play()
+
+
+## Un plateau d'escarmouche, au tour du joueur : au front des bandits, un voleur dégagé (marqué), un voleur
+## engagé qui se dégagera (marqué, couché) et une créature prise dans la Brume du Marais (pas de marque) ;
+## derrière, deux créatures qui ne voleront pas. Deux Butins déjà volés, une Déroute.
+func _prepare_thief() -> void:
+	_set_up_thieves()
+	_refresh()
+
+
+## Le même plateau, la souris sur le voleur : le panneau de droite dit qu'il rapportera un Butin.
+func _prepare_thief_text() -> void:
+	_set_up_thieves()
+	_refresh()
+	await _hover(_screen.slot_view(BIRDS, Board.Line.FRONT, 0))
+
+
+func _set_up_thieves() -> void:
+	_launch_skirmish(MatchFactory.ATTACK_SCENARIO)
+	_let_ai_play()
+	var game: Match = _screen.game
+	var bandits: PlayerState = game.state.players[BIRDS]
+	var player: PlayerState = game.state.players[BATRACHIANS]
+	_put(bandits, "belette_coupe_bourse", Board.Line.FRONT, 0)
+	_put(bandits, "blaireau_cogneur", Board.Line.FRONT, 1).tapped = true
+	var caught: CardInstance = _put(bandits, "rat_chapardeur", Board.Line.FRONT, 2)
+	caught.tapped = true
+	caught.stays_tapped = true
+	_put(bandits, "hermine_arbaletriere", Board.Line.BACK, 0)
+	_put(bandits, "pie_voleuse", Board.Line.BACK, 2)
+	_put(player, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	_put(player, "crapaud_buffle", Board.Line.FRONT, 1)
+	_put(player, "dendrobate", Board.Line.BACK, 1)
+	game.objective_of(BIRDS).counter = 2
+	game.objective_of(BATRACHIANS).counter = 1
+
+
+## Le coût des héros : la case du coût sur leur mini-carte, sur la carte zoomée du guerrier survolé, dans
+## son texte et dans la liste des actions (une créature à viser est en jeu).
+func _prepare_heroes() -> void:
+	_launch_skirmish(MatchFactory.ATTACK_SCENARIO)
+	_let_ai_play()
+	_put(_screen.game.state.players[BATRACHIANS], "grenouille_sentinelle", Board.Line.FRONT, 0)
+	_refresh()
+	var warrior: CardView = _screen.board_half(BATRACHIANS).commander_view(Board.Line.FRONT)
+	_screen.click_key(warrior.key)
+	await _hover(warrior)
+
+
+## Le choix du lettré, passé devant : la carte du dessus de son deck, « Laisser dessus » ou « Mettre
+## dessous ».
+func _prepare_scholar() -> void:
+	_launch_skirmish(MatchFactory.ATTACK_SCENARIO)
+	_let_ai_play()
+	var game: Match = _screen.game
+	var player: PlayerState = game.state.players[BATRACHIANS]
+	player.swap_commanders()
+	player.deck.append(CardInstance.new(_cards["crapaud_buffle"]))
+	_refresh()
+	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.ACTIVATE_COMMANDER and action.commander_line == Board.Line.FRONT:
+			_screen.perform(action)
+			break
+	_let_ai_play()
+
+
+## Les compteurs Butin et Déroute, la souris sur ceux des bandits : leur détail dans le panneau de droite.
+func _prepare_loot_counters() -> void:
+	_set_up_thieves()
+	_refresh()
+	await _hover(_screen.counters(BIRDS))
+
+
+## La fin d'une escarmouche gagnée avec 2 Butins volés : +30 or.
+func _prepare_skirmish_victory() -> void:
+	_launch_skirmish(MatchFactory.ATTACK_SCENARIO)
+	_let_ai_play()
+	var game: Match = _screen.game
+	var bandits: PlayerState = game.state.players[BIRDS]
+	var player: PlayerState = game.state.players[BATRACHIANS]
+	bandits.hand.clear()
+	player.hand.clear()
+	var rat: CardInstance = _put(bandits, "rat_chapardeur", Board.Line.FRONT, 0)
+	rat.damage = rat.data.hp - 1
+	_put(bandits, "blaireau_cogneur", Board.Line.FRONT, 1)
+	var frog: CardInstance = _put(player, "grenouille_sentinelle", Board.Line.FRONT, 0)
+	game.objective_of(BIRDS).counter = 2
+	game.objective_of(BATRACHIANS).counter = 4
+	_refresh()
+	_click(ActionKeys.END_PHASE_BUTTON)
+	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
+		if action.kind == MatchAction.Kind.ATTACK and action.card == frog and action.target == rat:
+			_screen.perform(action)
+			break
+	_let_ai_play()
+
+
+## La fin d'une escarmouche perdue : les bandits volent leur cinquième Butin, −25 or.
+func _prepare_skirmish_defeat() -> void:
+	_launch_skirmish(MatchFactory.ATTACK_SCENARIO)
+	_let_ai_play()
+	var game: Match = _screen.game
+	var bandits: PlayerState = game.state.players[BIRDS]
+	bandits.hand.clear()
+	game.state.players[BATRACHIANS].hand.clear()
+	_put(bandits, "belette_coupe_bourse", Board.Line.FRONT, 0)
+	game.objective_of(BIRDS).counter = 4
+	game.objective_of(BATRACHIANS).counter = 3
+	_refresh()
+	for _step: int in 12:
+		if game.state.is_over():
+			break
+		bandits.hand.clear()
+		var button: String = ActionKeys.END_PHASE_BUTTON
+		if game.awaited_decision() != MatchState.Decision.PLAY:
+			button = ActionKeys.PASS_BUTTON
+		_click(button)
+
+
+## Lance ce scénario d'escarmouche (l'IA joue les bandits, le joueur du haut).
+func _launch_skirmish(scenario: String) -> void:
+	_screen.start_scenario(scenario, SEED)
+	_screen.launch_combat()
 
 
 ## T20 : le Marécage propose un Têtard au joueur, dans la fenêtre au milieu du plateau.

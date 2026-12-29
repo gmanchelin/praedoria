@@ -1,8 +1,10 @@
 extends GutTest
-## EffectRegistry : chaque carte à effet des decks du POC a son effet programmé, et chaque effet
-## programmé correspond à une carte (T05b).
+## EffectRegistry : chaque carte à effet des decks de data/ (ceux du POC, et celui des bandits d'une
+## escarmouche, T42) a son effet programmé, et chaque effet programmé correspond à une carte (T05b).
 
-const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
+const DECK_PATHS: Array[String] = [
+	"res://data/deck_batrachians.csv", "res://data/deck_birds.csv", "res://data/deck_bandits.csv",
+]
 
 
 func test_every_card_with_an_effect_text_has_a_programmed_effect() -> void:

@@ -35,6 +35,9 @@ var colors: Dictionary[Stat, Color] = {}
 ## Les icônes des statuts, dans l'ordre où elles s'affichent : poison, hémorragie, engagée, vol.
 var status_icons: Array[String] = []
 var tapped: bool = false
+## T44 : la créature volera à la fin de la prochaine phase de combat de son propriétaire si rien ne
+## change (Match.will_steal) : sa mini-carte porte la marque du voleur.
+var will_steal: bool = false
 
 
 ## La face de cette carte, de ce joueur (-1 : neutre). En jeu (`in_play`), ses stats du moment ; ailleurs,
@@ -51,6 +54,7 @@ static func of(game: Match, shown: CardInstance, owner_index: int, in_play: bool
 		face.kind = ScreenLayout.CardKind.SPELL
 	face.cost_text = "" if shown.is_token else str(data.cost)
 	face.tapped = in_play and shown.tapped
+	face.will_steal = in_play and game.will_steal(shown)
 	if data.is_creature():
 		face.stats = [Stat.ATTACK, Stat.DEFENSE, Stat.HP, Stat.RANGE]
 	elif data.is_artifact():

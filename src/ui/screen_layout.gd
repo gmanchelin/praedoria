@@ -77,6 +77,9 @@ const MINI_RANGE: Rect2i = Rect2i(27, 42, 10, 10)
 ## engagée n'en a pas : elle est couchée.
 const MINI_STATUS_ORIGIN: Vector2i = Vector2i(2, 29)
 const MINI_STATUS_STEP: int = 9
+## T44 : la marque du voleur (la bourse du Butin, 12×12), en haut de l'illustration, entre la case du
+## coût et celle des PV.
+const MINI_THIEF_MARK: Rect2i = Rect2i(14, 3, 12, 12)
 
 ## Une carte engagée se couche (T20, bible section 6) : tournée d'un quart de tour dans le sens horaire
 ## autour du centre de son emplacement. Couchée, elle fait 56×40 et déborde de 6 px de chaque côté de son
@@ -103,6 +106,9 @@ enum CardKind { CARD, TOKEN, SPELL, COMMANDER }
 
 const BIG_COST: Rect2i = Rect2i(4, 4, 14, 14)
 const BIG_HP: Rect2i = Rect2i(102, 4, 14, 14)
+## T44 : la case du coût d'un commandant dont l'effet coûte des ressources, à tant du coin haut gauche de
+## son illustration.
+const BIG_COMMANDER_COST_INSET: Vector2i = Vector2i(2, 2)
 ## Le bandeau du nom de chaque genre : entre le coût et les PV, ou jusqu'au bord quand l'un d'eux manque.
 const BIG_NAMES: Dictionary[CardKind, Rect2i] = {
 	CardKind.CARD: Rect2i(20, 4, 80, 14),

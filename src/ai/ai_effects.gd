@@ -6,6 +6,10 @@ extends RefCounted
 
 
 static func score(view: AiView, effect: CardEffect, targets: EffectTargets, source: CardInstance) -> float:
+	if effect is ResourceCostEffect:
+		# L'effet d'un héros qui coûte des ressources (T43) : ce que vaut l'effet, moins ce qu'il coûte.
+		var paid: ResourceCostEffect = effect as ResourceCostEffect
+		return score(view, paid.effect, targets, source) - paid.resource_cost * AiWeights.SPELL_COST_WEIGHT
 	var shape: CardEffect = _chosen_shape(effect, targets)
 	if shape is DamageCreatureEffect:
 		return _damage_score(view, shape as DamageCreatureEffect, targets.creature)
@@ -16,7 +20,7 @@ static func score(view: AiView, effect: CardEffect, targets: EffectTargets, sour
 	if shape is MoveCreatureEffect:
 		return _move_score(view, shape as MoveCreatureEffect, targets, source)
 	if shape is TapAndLockEffect:
-		return _lock_score(view, targets.creature)
+		return _lock_score(view, targets.creature, source)
 	if shape is CreateTadpolesEffect:
 		return _tadpoles_score(view, shape as CreateTadpolesEffect, targets.places)
 	if shape is SacrificeTadpoleToDrawEffect:
@@ -29,6 +33,10 @@ static func score(view: AiView, effect: CardEffect, targets: EffectTargets, sour
 		return _attack_bonus_score(view, source.data.race if source != null else "")
 	if shape is UntapNextKillerEffect:
 		return _untap_score(view, (shape as UntapNextKillerEffect).race)
+	if shape is UntapCreatureEffect:
+		return _untap_creature_score(view, targets.creature)
+	if shape is WeakenAttackerEffect:
+		return _weaken_attacker_score(view, shape as WeakenAttackerEffect)
 	return 0.0
 
 
@@ -56,6 +64,10 @@ static func draw_value(view: AiView) -> float:
 static func standing_value(view: AiView, effect: CardEffect) -> float:
 	if effect == null:
 		return 0.0
+	if effect is ResourceCostEffect:
+		var paid: ResourceCostEffect = effect as ResourceCostEffect
+		# Un effet payant qui ne vaut pas son prix ne s'active pas : il vaut 0, pas moins.
+		return maxf(standing_value(view, paid.effect) - paid.resource_cost * AiWeights.SPELL_COST_WEIGHT, 0.0)
 	if not effect.modes().is_empty():
 		var best: float = -INF
 		for mode: CardEffect in effect.modes():
@@ -74,7 +86,7 @@ static func standing_value(view: AiView, effect: CardEffect) -> float:
 		return mini((effect as HealCreatureEffect).amount, _most_damage(view.me)) * AiWeights.HEAL_VALUE
 	if effect is RaceBoostEffect:
 		var boost: RaceBoostEffect = effect as RaceBoostEffect
-		return _creatures_of(view.me, boost.race).size() * _stat_value(view, boost.attack, boost.defense, 0)
+		return creatures_of(view.me, boost.race).size() * _stat_value(view, boost.attack, boost.defense, 0)
 	if effect is BuffCreatureEffect:
 		return _standing_buff_value(view, effect as BuffCreatureEffect)
 	return 0.0
@@ -111,13 +123,17 @@ static func _chosen_shape(effect: CardEffect, targets: EffectTargets) -> CardEff
 
 
 ## Les dégâts d'un effet ignorent la Défense. Tuer par un sort ne compte pas pour Décimer, mais blesser
-## pendant sa phase de combat brise la Paix adverse.
+## pendant sa phase de combat brise la Paix adverse. Tuer ainsi compte pour Mettre en fuite (T43), et
+## retire un voleur.
 static func _damage_score(view: AiView, effect: DamageCreatureEffect, target: CardInstance) -> float:
 	if view.me.board.contains(target):
 		return AiWeights.HARMFUL
+	if view.is_doomed(target):
+		return 0.0
 	var value: float = float(effect.amount)
 	if effect.amount >= view.game.remaining_hp_of(target):
 		value = AiWeights.KILL_BONUS + view.value_of(target)
+		value += view.rout_reward(target) + view.loot_denial_value(target)
 	if view.in_my_combat() and view.peace_to_break() and target.data.is_creature():
 		value += AiWeights.PEACE_BREAK_BONUS
 	return value
@@ -167,7 +183,9 @@ static func own_buff_score(
 	duration: BuffCreatureEffect.Duration
 ) -> float:
 	var value: float = 0.0
-	if (attack != 0 or attack_range != 0) and view.before_my_attacks_end():
+	# T43 : le voleur que les bandits gardent dégagé n'attaquera pas, bonus ou non.
+	var will_attack: bool = view.before_my_attacks_end() and creature != view.kept_thief()
+	if (attack != 0 or attack_range != 0) and will_attack:
 		var line: Board.Line = view.me.board.line_of(creature)
 		var without_bonus: float = view.best_attack_score(creature, line)
 		var gain: float = view.best_attack_score(creature, line, attack, attack_range) - without_bonus
@@ -264,7 +282,7 @@ static func _harm(view: AiView, entity: CardInstance, damage: int) -> float:
 		return 0.0
 	var harm: float = float(damage)
 	if damage >= view.game.remaining_hp_of(entity):
-		harm = AiWeights.KILL_BONUS + view.value_of(entity)
+		harm = AiWeights.KILL_BONUS + view.value_of(entity) + view.my_death_cost(entity)
 	if not entity.data.is_creature():
 		return harm * AiWeights.ARTIFACT_WEIGHT
 	if view.my_peace_at_stake():
@@ -272,13 +290,18 @@ static func _harm(view: AiView, entity: CardInstance, damage: int) -> float:
 	return harm
 
 
-## Engager une créature adverse pour son prochain tour : elle n'attaquera pas.
-static func _lock_score(view: AiView, target: CardInstance) -> float:
+## Engager une créature adverse pour son prochain tour : elle n'attaquera pas ; et, contre des bandits
+## (T43), elle ne volera pas (AiView.lock_denial_value). `source` s'engage pour l'effet, ou null.
+static func _lock_score(view: AiView, target: CardInstance, source: CardInstance) -> float:
 	if view.me.board.contains(target):
 		return AiWeights.HARMFUL
-	if target.stays_tapped or not target.data.is_creature():
+	if target.stays_tapped or not target.data.is_creature() or view.is_doomed(target):
 		return 0.0
-	return view.game.attack_of(target) * AiWeights.LOCK_VALUE_PER_ATTACK * _wound_factor(view)
+	var tapper: CardInstance = source if source != null and view.me.board.contains(source) else null
+	return (
+		view.game.attack_of(target) * AiWeights.LOCK_VALUE_PER_ATTACK * _wound_factor(view)
+		+ view.lock_denial_value(target, tapper)
+	)
 
 
 static func _tadpoles_score(view: AiView, effect: CreateTadpolesEffect, places: Array[BoardPlace]) -> float:
@@ -292,7 +315,7 @@ static func _tadpoles_score(view: AiView, effect: CreateTadpolesEffect, places: 
 
 static func _race_boost_score(view: AiView, effect: RaceBoostEffect) -> float:
 	var value: float = 0.0
-	for creature: CardInstance in _creatures_of(view.me, effect.race):
+	for creature: CardInstance in creatures_of(view.me, effect.race):
 		value += own_buff_score(
 			view, creature, effect.attack, effect.defense, 0, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN
 		)
@@ -305,7 +328,7 @@ static func _attack_bonus_score(view: AiView, race: String) -> float:
 	if not view.before_my_attacks_end():
 		return 0.0
 	var value: float = 0.0
-	for creature: CardInstance in _creatures_of(view.me, race):
+	for creature: CardInstance in creatures_of(view.me, race):
 		if _can_wound(view, creature):
 			value += AiWeights.BONUS_DAMAGE_VALUE
 	return value
@@ -328,18 +351,22 @@ static func _can_wound(view: AiView, creature: CardInstance) -> bool:
 static func boost_still_available(view: AiView) -> int:
 	var total: int = 0
 	var in_main: bool = view.is_my_turn() and view.game.state.phase == MatchState.Phase.MAIN
+	var resources: int = view.me.resources
 	if in_main and view.me.has_commanders():
 		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
 			var commander: Commander = view.me.commander_on(line)
-			if not commander.tapped:
-				total += _boost_of(EffectRegistry.commander_effect_of(commander.data.id, line))
+			var effect: CardEffect = EffectRegistry.commander_effect_of(commander.data.id, line)
+			# Un héros d'une escarmouche paie son effet en ressources (T43).
+			var cost: int = effect.activation_resource_cost() if effect != null else 0
+			if not commander.tapped and cost <= resources and _boost_of(effect) > 0:
+				total += _boost_of(effect)
+				resources -= cost
 	for entity: CardInstance in view.me.board.entities():
 		if entity.tapped or (entity.data.is_creature() and not in_main):
 			continue
 		var ability: ActivatedAbility = EffectRegistry.effect_of(entity.data.id) as ActivatedAbility
 		if ability != null:
 			total += _boost_of(ability.effect)
-	var resources: int = view.me.resources
 	for card: CardInstance in view.me.hand:
 		if not card.data.is_spell() or card.data.cost > resources:
 			continue
@@ -353,6 +380,8 @@ static func boost_still_available(view: AiView) -> int:
 ## Ce qu'un effet ajoute à une attaque : l'Attaque d'un bonus pour l'une de mes créatures, la Défense
 ## retirée par un malus pour une créature adverse ; 0 pour tout autre effet.
 static func _boost_of(effect: CardEffect) -> int:
+	if effect is ResourceCostEffect:
+		return _boost_of((effect as ResourceCostEffect).effect)
 	var buff: BuffCreatureEffect = effect as BuffCreatureEffect
 	if buff == null:
 		return 0
@@ -365,7 +394,7 @@ static func _boost_of(effect: CardEffect) -> int:
 static func _untap_score(view: AiView, race: String) -> float:
 	if not view.before_my_attacks_end():
 		return 0.0
-	for creature: CardInstance in _creatures_of(view.me, race):
+	for creature: CardInstance in creatures_of(view.me, race):
 		if _can_kill(view, creature):
 			return AiWeights.UNTAP_VALUE
 	return 0.0
@@ -380,11 +409,38 @@ static func _can_kill(view: AiView, creature: CardInstance) -> bool:
 	return false
 
 
+## Main Leste (T43) : dégager l'une de mes créatures engagées pendant ma phase de combat. Si je veux un
+## Butin et que je n'ai plus de voleur prêt, elle le redevient : elle a frappé, elle vole. Sinon elle
+## frappe de nouveau, si ce coup vaut plus que le sort gardé en main.
+static func _untap_creature_score(view: AiView, target: CardInstance) -> float:
+	if not view.me.board.contains(target):
+		return AiWeights.HARMFUL
+	if not view.in_my_combat():
+		return 0.0
+	if view.wants_loot() and view.could_steal(target) and view.ready_thieves().is_empty():
+		return view.loot_value()
+	return view.best_attack_score_once_untapped(target) - AiWeights.UNTAP_SPELL_KEPT_VALUE
+
+
+## Poudre aux Yeux (T43) : en réponse à une attaque adverse, l'attaquant perd de l'Attaque. Elle ne
+## sert que si elle sauve l'entité visée : une blessure qui ne tue pas attend la prochaine attaque.
+static func _weaken_attacker_score(view: AiView, effect: WeakenAttackerEffect) -> float:
+	var attacker: CardInstance = view.game.pending_attacker()
+	var target: CardInstance = view.game.pending_attack_target()
+	if attacker == null or target == null or not view.me.board.contains(target):
+		return 0.0
+	var hp: int = view.game.remaining_hp_of(target)
+	var lost_attack: int = mini(effect.attack_loss, view.game.attack_of(attacker))
+	if view.attack_damage(attacker, target) < hp or view.attack_damage(attacker, target, -lost_attack) >= hp:
+		return 0.0
+	return _harm(view, target, hp) - _harm(view, target, view.attack_damage(attacker, target, -lost_attack))
+
+
 # --- Outils ---------------------------------------------------------------------------------------
 
 
 ## Mes créatures en jeu de cette race (toutes si `race` est vide).
-static func _creatures_of(player: PlayerState, race: String) -> Array[CardInstance]:
+static func creatures_of(player: PlayerState, race: String) -> Array[CardInstance]:
 	var result: Array[CardInstance] = []
 	for entity: CardInstance in player.board.entities():
 		if entity.data.is_creature() and (race == "" or entity.data.is_of_race(race)):

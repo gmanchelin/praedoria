@@ -144,12 +144,15 @@ static func _add_discards(actions: Array[MatchAction], player: PlayerState, kind
 		actions.append(action)
 
 
-## Chaque ordre possible des cartes regardées (6 au plus, pour 3 cartes).
+## Chaque ordre possible des cartes regardées (6 au plus, pour 3 cartes) ; et, quand l'effet le permet,
+## mettre la carte regardée sous le deck (le lettré).
 static func _add_deck_orders(actions: Array[MatchAction], game: Match, player_index: int) -> void:
 	for order: Array[CardInstance] in _permutations(game.cards_to_put_back()):
 		var action := MatchAction.new(MatchAction.Kind.PUT_BACK_ON_DECK, player_index)
 		action.order = order
 		actions.append(action)
+	if game.can_put_under_deck():
+		actions.append(MatchAction.new(MatchAction.Kind.PUT_UNDER_DECK, player_index))
 
 
 static func _permutations(cards: Array[CardInstance]) -> Array[Array]:

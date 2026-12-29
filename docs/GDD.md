@@ -112,7 +112,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Main de départ** : 5 cartes, sans mulligan.
 
-**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire : une fois l’attaque en cours entièrement résolue (riposte, morts, avancée automatique), à la fin de la phase de combat, ou à la fin du tour, selon le moment où le compteur progresse. Plus rien ne se passe ensuite : une victoire par la Paix arrive donc avant le poison de la fin de tour. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps : si cela arrivait, le match serait nul.
+**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire : une fois l’attaque en cours entièrement résolue (riposte, morts, avancée automatique), une fois résolus un sort et sa réponse éventuelle, une capacité « Engager : » ou l’effet d’un commandant, une fois que le poison de la fin de tour a frappé, à la fin de la phase de combat, ou à la fin du tour, selon le moment où le compteur progresse. Une réponse qui remplit une condition de victoire ne termine pas le match aussitôt : le sort ou l’attaque auquel elle répond va d’abord à son terme. Plus rien ne se passe ensuite : une victoire par la Paix arrive donc avant le poison de la fin de tour. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps : si cela arrivait, le match serait nul.
 
 **Matchs nuls** : un affrontement ne doit se terminer que par une victoire ou une défaite. Un match nul (limite de tours, ou deux conditions remplies en même temps) est un bug : on étudie ce qui l’a permis pour revoir les règles ou les interactions des cartes, et la partie devient un cas de test.
 
@@ -195,6 +195,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
 - Une créature qui se dégage pendant le tour, grâce à un effet (Aigle Royal, Eprex, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
+- Une créature engagée par la Brume du Marais ou le Troubadour Batracien ne se dégage pas au début du prochain tour de son propriétaire, mais un effet peut la dégager avant (Main Leste, des Détrousseurs) : elle peut alors attaquer, changer de ligne ou voler.
 
 ### Types de cartes
 
@@ -345,6 +346,41 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Art, son, animations
 - Peuple dévot et mécanique de deck out (première extension après le POC)
 - Collection et deckbuilding hors match
+
+## Escarmouche : les bandits
+
+Premier pas après le POC : un combat court, contre des bandits. Règles validées par Gabriel le 29 décembre 2026 comme base du premier essai : les chiffres pourront bouger après les simulations. Le détail des choix est dans `docs/propositions/escarmouche_bandits.md`. Sauf mention contraire, les règles du match s’appliquent.
+
+| Allégeance | Objectif | Condition |
+| --- | --- | --- |
+| Pacifistes (joueur) | Mettre les bandits en fuite | +1 compteur Déroute par créature adverse non-jeton détruite, quelle que soit la cause. 5 compteurs Déroute = victoire. |
+| Détrousseurs (bandits) | Détrousser | À la fin de votre phase de combat, si vous contrôlez sur votre ligne de front une créature dégagée, en jeu depuis le début du tour : +1 compteur Butin. 5 compteurs Butin = victoire. |
+
+- Un seul Butin par tour, quel que soit le nombre de créatures qui remplissent la condition.
+- Attaquer ou changer de ligne engage la créature : elle ne vole pas ce tour-là, sauf si un effet la dégage ensuite.
+- Une créature invoquée pendant le tour ne vole pas. Une créature arrivée au front par l’avancée automatique peut voler.
+- La Déroute compte les morts au combat, par un sort ou par le poison, quel que soit le tour.
+
+**Format**
+
+- **Ressources** : chaque joueur a 3 points à son premier tour, puis son maximum monte de 1 par tour, jusqu’à 10.
+- **Terrain** : la Route, un terrain neutre, sans effet.
+- **Commandants** : les bandits ordinaires n’en ont pas.
+- **Embuscade** (le bandit rattrape le joueur) : les bandits jouent en premier, et le joueur ne peut pas échanger ses commandants avant le combat.
+- **Attaque du joueur** (il engage lui-même le combat) : il joue en premier, et peut échanger ses commandants avant le combat.
+
+**Héros provisoires du joueur** (noms à choisir)
+
+| Héros | Ligne de front | Ligne arrière |
+| --- | --- | --- |
+| Le guerrier | Engager, 1 ressource : l’une de vos créatures gagne +1/0 jusqu’à la fin du tour. | Engager, 1 ressource : l’une de vos créatures gagne +0/+1 jusqu’à votre prochain tour. |
+| Le lettré | Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en dessous. | Engager, 1 ressource : soignez 1 PV à l’une de vos créatures. |
+
+**Enjeu** (montants provisoires)
+
+- Victoire : +40 or, −5 or par Butin volé, et parfois un matériau commun.
+- Défaite : −25 or et 1 matériau commun, jamais un matériau rare ou unique. On ne perd jamais plus que ce qu’on a.
+- Donner sa bourse avant le combat : −25 or, et pas de combat.
 
 ## Questions ouvertes
 

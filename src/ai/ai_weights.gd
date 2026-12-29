@@ -82,3 +82,39 @@ const STANDING_UNTAP_VALUE: float = 0.5
 ## Échanger les commandants si l'autre disposition vaut au moins ceci de plus (voir
 ## AiEffects.standing_value) : sans marge, l'IA les échangerait à chaque tour.
 const SWAP_MARGIN: float = 0.5
+
+# --- Escarmouche (T43) ----------------------------------------------------------------------------
+
+## L'action qui remplit mon objectif, ou qui empêche l'adversaire de remplir le sien à son prochain
+## tour : elle passe avant tout.
+const DECISIVE_VALUE: float = 1000.0
+## Détrousser : le Butin que rapporte un voleur gardé dégagé sur la ligne de front. Le dernier voleur
+## n'attaque (ou ne s'engage) que pour mieux.
+const LOOT_VALUE: float = 20.0
+## Mettre en fuite : empêcher le prochain Butin adverse, en tuant ou en engageant le dernier voleur
+## possible.
+const LOOT_DENIAL_VALUE: float = 20.0
+## Tuer un voleur possible quand il en restera d'autres : un pas vers un tour sans Butin.
+const THIEF_KILL_BONUS: float = 2.0
+## Mettre en fuite compte toute créature adverse détruite, quelle que soit la cause.
+const ROUT_KILL_BONUS: float = 5.0
+## Main Leste gardée en main : elle pourra faire frapper puis voler la même créature. Elle ne sert à
+## frapper une seconde fois que si ce coup vaut plus (une mise à mort).
+const UNTAP_SPELL_KEPT_VALUE: float = 4.0
+## Le lettré : une carte que je ne connais pas vaut mieux, sur le dessus de mon deck, qu'une carte que
+## je ne pourrai pas payer au prochain tour (AiWeights.FILTER_VALUE), et moins qu'une carte payable.
+const UNKNOWN_CARD_VALUE: float = 1.0
+## Mettre en fuite : empoisonner une créature adverse (Peau toxique), que le poison tuera sans autre
+## attaque.
+const POISONED_PREY_VALUE: float = 3.0
+## Mettre en fuite : une créature à Peau toxique empoisonne tout ce qu'elle attaque et tout ce qui
+## l'attaque. Contre des créatures à peu de PV, elle s'invoque avant une carte un peu plus chère.
+const TOXIC_SUMMON_BONUS: float = 3.0
+## Détrousser : le nombre de créatures que les bandits gardent en jeu. Une de plus qu'il n'en faut pour
+## voler : si l'une meurt, l'autre vole au tour suivant.
+const BANDITS_EXPOSED: int = 2
+## Une créature que les bandits gardent en main plutôt que de l'exposer (voir BANDITS_EXPOSED).
+const KEPT_IN_HAND: float = -1.0
+## Détrousser : les bandits exposent d'abord leurs créatures les plus sûres, celles que le joueur aura
+## le plus de mal à tuer. Un point de Défense y compte comme ce nombre de PV.
+const THIEF_DEFENSE_WEIGHT: float = 2.0

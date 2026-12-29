@@ -113,6 +113,32 @@ func test_the_player_swaps_his_commanders_before_the_combat() -> void:
 	assert_string_starts_with(texts[1], "Torita, Shogun Kaeru\nLigne de front : Engager : invoquez")
 
 
+## T41 : un scénario peut interdire l'échange avant le combat (une embuscade). Le bouton disparaît, et
+## l'échange ne se fait pas même si on le demande.
+func test_no_swap_is_offered_when_the_scenario_forbids_it() -> void:
+	assert_true(pre_combat.is_swap_offered(), "le scénario du POC le permet")
+	setup.pre_combat_swap_allowed = false
+	pre_combat.show_setup(setup, factory.scenario, factory.terrain, BATRACHIANS)
+	assert_false(pre_combat.is_swap_offered())
+	pre_combat.swap_commanders()
+	assert_eq(setup.front_commanders[BATRACHIANS].id, "general_batracien", "rien n'a bougé")
+	assert_string_starts_with(pre_combat.own_commander_texts()[0], "Torita, Shogun Kaeru\n")
+
+
+## T41 : un camp peut n'avoir aucun commandant (les bandits). L'écran s'affiche sans eux, et le dit
+## (T44 : « Aucun commandant. »).
+func test_a_side_without_commanders_is_shown_without_them() -> void:
+	setup.front_commanders[BIRDS] = null
+	setup.back_commanders[BIRDS] = null
+	pre_combat.show_setup(setup, factory.scenario, factory.terrain, BATRACHIANS)
+	assert_eq(pre_combat.opponent_commander_texts().size(), 0)
+	assert_eq(pre_combat.own_commander_texts().size(), 2)
+	assert_true(pre_combat.is_swap_offered())
+	pre_combat.show_setup(setup, factory.scenario, factory.terrain, BIRDS)
+	assert_eq(pre_combat.own_commander_texts().size(), 0)
+	assert_false(pre_combat.is_swap_offered(), "rien à échanger")
+
+
 func test_the_launch_button_starts_the_combat() -> void:
 	pre_combat.launch()
 	assert_eq(launches, 1)

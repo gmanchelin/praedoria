@@ -19,6 +19,10 @@ enum CreatureTarget { NONE, OWN, ENEMY, ANY }
 ## Les emplacements que l'effet demande : aucun, des emplacements libres de son plateau pour y créer
 ## des jetons, ou un emplacement libre de l'autre ligne de la créature ciblée, pour l'y déplacer.
 enum PlaceTarget { NONE, FREE_SLOTS_FOR_TOKENS, OTHER_LINE_OF_TARGET }
+## Le moment où un sort se joue, quand son texte le précise (GDD, Types de cartes) : n'importe quand
+## selon sa vitesse, seulement pendant la phase de combat de celui qui le lance (Main Leste), ou
+## seulement en réponse à une attaque adverse (Poudre aux Yeux). Match le vérifie.
+enum PlayWindow { ANY, OWN_COMBAT_PHASE, RESPONSE_TO_ENEMY_ATTACK }
 
 
 func creature_target() -> CreatureTarget:
@@ -38,6 +42,12 @@ func place_count() -> int:
 ## sont celles de l'effet choisi (voir ChooseOneEffect). Vide pour un effet sans choix.
 func modes() -> Array[CardEffect]:
 	return []
+
+
+## La fenêtre où le sort se joue, en plus des règles de sa vitesse (voir PlayWindow). Seuls les sorts en
+## ont une : une capacité ou un commandant suit les règles de son activation.
+func window() -> PlayWindow:
+	return PlayWindow.ANY
 
 
 ## Une condition de ciblage propre à la carte, vérifiée après les règles communes (TargetRules).
@@ -63,6 +73,16 @@ func is_activated_ability() -> bool:
 
 ## Les PV que la créature perd, en plus de s'engager, pour activer sa capacité (Troubadour Batracien).
 func activation_hp_cost() -> int:
+	return 0
+
+
+# --- Effet d'un commandant ------------------------------------------------------------------------
+
+
+## Les ressources que l'effet d'un commandant coûte, en plus de l'engagement (voir ResourceCostEffect,
+## et Match.activate_commander). Seuls les effets des commandants le paient : le coût d'une carte est
+## celui de ses données.
+func activation_resource_cost() -> int:
 	return 0
 
 

@@ -19,7 +19,8 @@ extends RefCounted
 ## phase principale (le Têtard du Marécage). Chaque joueur poursuit l'objectif que lui donne le
 ## scénario : le match se termine dès qu'un compteur atteint son seuil. Ses deux commandants, hors du
 ## plateau, produisent l'effet de leur ligne pendant sa phase principale, et peuvent échanger leur
-## position pendant sa phase de combat.
+## position pendant sa phase de combat. Un joueur peut ne pas en avoir, même face à un joueur qui en a
+## (les bandits d'une escarmouche).
 
 var state: MatchState = MatchState.new()
 var events: MatchEvents = MatchEvents.new()
@@ -35,6 +36,11 @@ var _terrain_bonus: StatModifier = null
 var _objectives: Array[Objective] = []
 ## Le terrain propose son jeton au joueur actif, qui ne l'a pas encore invoqué ni refusé.
 var _terrain_token_offered: bool = false
+## Le maximum de ressources de chaque joueur à son premier tour (le scénario le fixe).
+var _starting_resources: int = RulesConfig.DEFAULT_STARTING_RESOURCES
+## Les créatures qu'un effet vient d'empêcher de se dégager, le temps du début du tour (jusqu'à la phase
+## de pioche) : will_steal ne les annonce pas voleuses pendant que les autres se dégagent.
+var _kept_tapped_at_turn_start: Array[CardInstance] = []
 
 ## Le sort lancé qui attend la réponse éventuelle de l'adversaire avant de se résoudre.
 var _pending_spell: PendingSpell = null
@@ -77,6 +83,8 @@ class PendingChoice:
 	var count: int = 0
 	## DECK_ORDER : les cartes regardées, celle du dessus du deck d'abord.
 	var cards: Array[CardInstance] = []
+	## DECK_ORDER : la carte regardée peut aussi aller sous le deck (le lettré).
+	var may_put_under: bool = false
 
 	func _init(choosing_player: PlayerState, awaited: MatchState.Decision) -> void:
 		player = choosing_player
@@ -103,6 +111,11 @@ class PendingAttack:
 func _init(setup: MatchSetup) -> void:
 	assert(setup.decks.size() == RulesConfig.PLAYER_COUNT, "un match se joue avec un deck par joueur.")
 	assert(setup.first_player_index >= 0 and setup.first_player_index < RulesConfig.PLAYER_COUNT)
+	assert(
+		setup.starting_resources >= 1 and setup.starting_resources <= RulesConfig.MAX_RESOURCES,
+		"ressources de départ : de 1 à %d." % RulesConfig.MAX_RESOURCES
+	)
+	_starting_resources = setup.starting_resources
 	_rng = MatchRng.new(setup.seed_value)
 	for token: CardData in setup.tokens:
 		_tokens[token.id] = token
@@ -240,11 +253,10 @@ func summon(
 		# automatique (T04) se vérifie à la fin de la résolution, pas sur cet événement.
 		_destroy_entity(player, batramorphosis_tadpole, MatchEvents.DestructionCause.COST)
 	player.hand.erase(card)
-	player.board.place(card, line, slot)
+	_enter_play(player, card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
 	_announce_continuous_bonus_change(player, card)
-	_advance_empty_front_lines()
-	_offer_window_after_action()
+	_finish_action()
 	return ActionResult.accepted()
 
 
@@ -266,11 +278,10 @@ func summon_from_discard(
 	_destroy_entity(player, sacrificed_tadpole, MatchEvents.DestructionCause.COST)
 	player.discard.erase(card)
 	events.card_left_discard.emit(player.index, card)
-	player.board.place(card, line, slot)
+	_enter_play(player, card, line, slot)
 	events.entity_summoned.emit(player.index, card, line, slot)
 	_announce_continuous_bonus_change(player, card)
-	_advance_empty_front_lines()
-	_offer_window_after_action()
+	_finish_action()
 	return ActionResult.accepted()
 
 
@@ -429,11 +440,13 @@ func valid_ability_targets(player_index: int, source: CardInstance) -> Array[Eff
 
 
 ## Pendant sa phase principale, le joueur actif active le commandant de cette ligne, dégagé : il
-## s'engage, puis produit l'effet de sa ligne, sans coût en ressources (GDD, Commandants). Un seul
-## effet par commandant et par tour : engagé, il ne se dégage qu'au début du prochain tour de son
-## propriétaire. Comme après une capacité « Engager : », l'adversaire peut ensuite jouer un sort
-## rapide. Un effet qui demande un choix (la carte à défausser, l'ordre des cartes regardées) attend
-## ce choix avant de se terminer.
+## s'engage, puis produit l'effet de sa ligne (GDD, Commandants). Les commandants du POC ne coûtent
+## aucune ressource ; l'effet d'un héros d'escarmouche peut en coûter, en plus de l'engagement
+## (CardEffect.activation_resource_cost) : le coût se paie à l'activation, avant l'effet, et l'effet
+## est refusé sans les ressources. Un seul effet par commandant et par tour : engagé, il ne se dégage
+## qu'au début du prochain tour de son propriétaire. Comme après une capacité « Engager : »,
+## l'adversaire peut ensuite jouer un sort rapide. Un effet qui demande un choix (la carte à défausser,
+## l'ordre des cartes regardées) attend ce choix avant de se terminer.
 func activate_commander(player_index: int, line: Board.Line, targets: EffectTargets = null) -> ActionResult:
 	var chosen: EffectTargets = targets.copy() if targets != null else EffectTargets.none()
 	var player: PlayerState = state.active_player()
@@ -447,17 +460,20 @@ func activate_commander(player_index: int, line: Board.Line, targets: EffectTarg
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var commander: Commander = player.commander_on(line)
+	var effect: CardEffect = _commander_effect(player, line)
 	commander.tapped = true
+	_spend_resources(player, effect.activation_resource_cost())
 	events.commander_activated.emit(player.index, commander, line, chosen)
 	_activation_in_progress = true
-	_commander_effect(player, line).resolve(EffectContext.new(self, player, null, chosen))
+	effect.resolve(EffectContext.new(self, player, null, chosen))
 	_activation_in_progress = false
 	_end_activation_unless_choice_pending()
 	return ActionResult.accepted()
 
 
 ## Toutes les cibles valides de l'effet du commandant de cette ligne, si le joueur peut l'activer
-## maintenant : rien sinon (pas sa phase principale, commandant engagé, pas de cible).
+## maintenant : rien sinon (pas sa phase principale, commandant engagé, pas assez de ressources pour un
+## effet qui en coûte, pas de cible).
 func valid_commander_targets(player_index: int, line: Board.Line) -> Array[EffectTargets]:
 	if _why_player_cannot_play(player_index) != "":
 		return []
@@ -538,6 +554,35 @@ func put_back_on_deck(player_index: int, order: Array[CardInstance]) -> ActionRe
 	return ActionResult.accepted()
 
 
+## La carte que le joueur regarde (DECK_ORDER) peut aussi aller sous son deck : « vous pouvez la mettre
+## en dessous » (le lettré, ligne de front). Voir put_under_deck.
+func can_put_under_deck() -> bool:
+	return awaited_decision() == MatchState.Decision.DECK_ORDER and _pending_choice.may_put_under
+
+
+## Le joueur met sous son deck la carte qu'il regarde (DECK_ORDER), quand l'effet le permet, au lieu de
+## la remettre dessus (put_back_on_deck). L'effet se termine alors.
+func put_under_deck(player_index: int) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and awaited_decision() != MatchState.Decision.DECK_ORDER:
+		why_not = "Vous ne regardez aucune carte de votre deck."
+	if why_not == "" and player_index != awaited_player():
+		why_not = "Ce n'est pas à vous de remettre ces cartes."
+	if why_not == "" and not _pending_choice.may_put_under:
+		why_not = "Ces cartes se remettent sur le deck, pas en dessous."
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = _pending_choice.player
+	# Le dessus du deck est la fin du tableau : le dessous en est le début.
+	for card: CardInstance in _pending_choice.cards:
+		player.deck.erase(card)
+		player.deck.push_front(card)
+	events.deck_top_put_under.emit(player.index)
+	_pending_choice = null
+	_end_activation_unless_choice_pending()
+	return ActionResult.accepted()
+
+
 ## En phase de combat, une créature du joueur actif attaque une entité adverse à sa portée, et
 ## s'engage. Le défenseur peut répondre par un sort rapide. Puis la cible perd Attaque − Défense PV ;
 ## si elle survit et a Contre-attaque, elle riposte avec le même calcul, même engagée et quelle que
@@ -600,8 +645,7 @@ func change_line(player_index: int, creature: CardInstance, slot: int) -> Action
 	creature.has_changed_line = true
 	_tap(player, creature)
 	events.entity_moved.emit(player.index, creature, new_line, slot, MatchEvents.MoveCause.LINE_CHANGE)
-	_advance_empty_front_lines()
-	_offer_window_after_action()
+	_finish_action()
 	return ActionResult.accepted()
 
 
@@ -676,11 +720,47 @@ func terrain_id() -> String:
 	return _terrain.id if _terrain != null else ""
 
 
+## Le maximum de ressources de chaque joueur à son premier tour (1 dans le POC, 3 dans une escarmouche).
+func starting_resources() -> int:
+	return _starting_resources
+
+
 ## L'objectif de ce joueur (son compteur, son seuil, ses noms), ou null dans un match sans objectif.
 func objective_of(player_index: int) -> Objective:
 	if player_index < 0 or player_index >= _objectives.size():
 		return null
 	return _objectives[player_index]
+
+
+## Cette créature volera-t-elle à la fin de la prochaine phase de combat de son propriétaire, si rien
+## ne change d'ici là (GDD, Escarmouche : les bandits) ? Vrai seulement pour une créature en jeu d'un
+## joueur dont l'objectif compte les voleurs (Détrousser), sur sa ligne de front (l'avancée automatique
+## y a déjà amené la ligne arrière si le front était vide) :
+## - pendant le tour de son propriétaire, avant la fin de sa phase de combat : dégagée, et en jeu
+##   depuis le début du tour (la condition du Butin, _is_thief) ;
+## - sinon, le prochain combat est celui de son prochain tour : elle s'y sera dégagée, sauf si un effet
+##   l'en empêche (Brume du Marais), et elle y sera en jeu depuis le début du tour.
+## Le poison n'est pas compté : une voleuse qu'il tuera avant ce combat reste annoncée (« si rien ne
+## change » s'entend sans prévoir les dégâts à venir).
+## Une lecture pour l'affichage (la marque du voleur) : elle ne change rien au match.
+func will_steal(entity: CardInstance) -> bool:
+	var owner: PlayerState = _owner_of(entity)
+	if owner == null or state.is_over() or not entity.data.is_creature():
+		return false
+	var objective: Objective = objective_of(owner.index)
+	if objective == null or not objective.counts_thieves():
+		return false
+	if owner.board.line_of(entity) != Board.Line.FRONT:
+		return false
+	var combat_to_come: bool = (
+		owner.index == state.active_player_index
+		and state.phase in [MatchState.Phase.DRAW, MatchState.Phase.MAIN, MatchState.Phase.COMBAT]
+	)
+	if combat_to_come:
+		return _is_thief(entity)
+	if _kept_tapped_at_turn_start.has(entity):
+		return false
+	return not entity.stays_tapped
 
 
 ## Curée : les dégâts de plus qu'infligent ce tour-ci les attaques de `creature`. Le bonus d'un sort
@@ -991,7 +1071,8 @@ func _why_combat_action_is_spent(
 ## L'attaque déclarée, la réponse éventuelle résolue (GDD, Cible qui change pendant une attaque).
 ## Elle est rejouée si une créature est arrivée sur la ligne visée, ou si la cible est perdue :
 ## l'attaquant choisit à nouveau sa cible, ou y renonce, et l'attaque est ratée s'il n'en reste aucune.
-## Elle est ratée aussi si l'attaquant a quitté le plateau.
+## Elle est ratée aussi si l'attaquant a quitté le plateau. Une réponse qui remplit un objectif ne
+## termine pas le match au milieu de l'attaque : l'attaque se résout d'abord.
 func _resolve_attack() -> void:
 	var pending: PendingAttack = _pending_attack
 	var player: PlayerState = pending.attacker_owner
@@ -999,7 +1080,9 @@ func _resolve_attack() -> void:
 		_end_attack(false)
 		return
 	if _new_creature_on_target_line(pending) or _target_lost(pending):
-		if _attackable_targets(player, pending.attacker).is_empty():
+		# La réponse a déjà rempli un objectif (une Déroute) : on ne demande pas de nouvelle cible à un
+		# match gagné. L'attaque est ratée, et le match se termine avec elle (voir _end_attack).
+		if _attackable_targets(player, pending.attacker).is_empty() or _is_an_objective_met():
 			_end_attack(false)
 			return
 		_awaiting_new_target = true
@@ -1370,6 +1453,7 @@ func _untap_entities(player: PlayerState) -> void:
 		entity.reset_combat_actions()
 		if entity.stays_tapped:
 			entity.stays_tapped = false
+			_kept_tapped_at_turn_start.append(entity)
 			continue
 		if entity.tapped:
 			entity.untap()
@@ -1487,8 +1571,23 @@ func _why_player_cannot_cast(player_index: int, card: CardInstance) -> String:
 			return _why_waiting_for_another_decision(MatchState.Decision.PLAY)
 	if card.data.cost > player.resources:
 		return "Pas assez de ressources : ce sort coûte %d, vous en avez %d." % [card.data.cost, player.resources]
-	if EffectRegistry.effect_of(card.data.id) == null:
+	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
+	if effect == null:
 		return "L'effet de cette carte n'est pas encore programmé."
+	return _why_outside_window(player, effect)
+
+
+## GDD, Types de cartes : le texte d'un sort peut préciser sa fenêtre (CardEffect.PlayWindow). Main Leste ne
+## se joue que pendant la phase de combat de celui qui la lance ; Poudre aux Yeux, qu'en réponse à une
+## attaque adverse : l'attaque est déclarée, pas encore résolue, et c'est au défenseur de répondre.
+func _why_outside_window(player: PlayerState, effect: CardEffect) -> String:
+	match effect.window():
+		CardEffect.PlayWindow.OWN_COMBAT_PHASE:
+			if player.index != state.active_player_index or state.phase != MatchState.Phase.COMBAT:
+				return "Ce sort ne se joue que pendant votre phase de combat."
+		CardEffect.PlayWindow.RESPONSE_TO_ENEMY_ATTACK:
+			if _pending_attack == null or _pending_attack.attacker_owner == player:
+				return "Ce sort ne se joue qu'en réponse à une attaque adverse."
 	return ""
 
 
@@ -1506,7 +1605,9 @@ func _has_castable_fast_spell(player: PlayerState) -> bool:
 		if card.data.cost > player.resources:
 			continue
 		var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
-		if effect != null and not TargetRules.valid_targets(self, effect, player, card).is_empty():
+		if effect == null or _why_outside_window(player, effect) != "":
+			continue
+		if not TargetRules.valid_targets(self, effect, player, card).is_empty():
 			return true
 	return false
 
@@ -1551,11 +1652,14 @@ func _resolve_spell(spell: PendingSpell) -> void:
 	_refill_deck_if_empty(spell.caster)
 
 
-## Le sort et sa réponse éventuelle sont résolus : l'avancée automatique s'applique. Dans une fenêtre
-## de phase, la main revient au joueur actif. Si c'est l'adversaire du joueur actif qui l'a lancé après
-## une action adverse, il garde la main pour en lancer un autre.
+## Le sort et sa réponse éventuelle sont résolus : l'avancée automatique s'applique, et le match se
+## termine si l'un d'eux a rempli un objectif (une Déroute par un sort). Sinon, dans une fenêtre de
+## phase, la main revient au joueur actif. Si c'est l'adversaire du joueur actif qui l'a lancé après une
+## action adverse, il garde la main pour en lancer un autre.
 func _after_spell_chain(caster: PlayerState) -> void:
 	_advance_empty_front_lines()
+	if _end_match_if_objective_met():
+		return
 	if _phase_window_open:
 		_window_passes = 0
 		_run_phase_window(state.active_player())
@@ -1576,6 +1680,17 @@ func _offer_window_after_action() -> void:
 	if _has_castable_fast_spell(opponent):
 		_responder = opponent
 		events.decision_required.emit(opponent.index, MatchState.Decision.RESPOND)
+
+
+## La fin d'une action du joueur actif, une fois sa résolution terminée (invocation, changement de
+## ligne, capacité, effet d'un commandant) : la ligne arrière avance si la ligne de front s'est vidée ;
+## le match se termine si l'action a rempli un objectif (une Déroute par une capacité) ; sinon
+## l'adversaire peut jouer un sort rapide.
+func _finish_action() -> void:
+	_advance_empty_front_lines()
+	if _end_match_if_objective_met():
+		return
+	_offer_window_after_action()
 
 
 func _open_phase_window() -> void:
@@ -1622,6 +1737,7 @@ func _start_turn() -> void:
 	_untap_entities(player)
 	_untap_commanders(player)
 	_refill_resources(player)
+	_kept_tapped_at_turn_start.clear()
 	_enter_phase(MatchState.Phase.DRAW)
 	_draw_card(player)
 	# Pioche faite, les joueurs peuvent jouer des sorts rapides avant la phase principale.
@@ -1629,9 +1745,11 @@ func _start_turn() -> void:
 
 
 ## GDD : on gagne 1 point de ressource par tour, jusqu'à 10 ; les points se rechargent au début du
-## tour du joueur.
+## tour du joueur. À son premier tour, le joueur a les ressources de départ du scénario (1 dans le
+## POC, 3 dans une escarmouche).
 func _refill_resources(player: PlayerState) -> void:
-	player.max_resources = mini(player.max_resources + 1, RulesConfig.MAX_RESOURCES)
+	var gain: int = _starting_resources if player.turns_started == 1 else 1
+	player.max_resources = mini(player.max_resources + gain, RulesConfig.MAX_RESOURCES)
 	player.resources = player.max_resources
 	events.resources_changed.emit(player.index, player.resources, player.max_resources)
 
@@ -1679,31 +1797,39 @@ func _enter_main_phase() -> void:
 
 
 ## La phase de combat du joueur actif se termine : les objectifs comptent les créatures de chaque
-## joueur (Paix, Conquête). Puis la fin de tour commence, sauf si le match vient de se terminer.
+## joueur (Paix, Conquête), et apprennent si le joueur actif contrôle un voleur (Butin). Puis la fin de
+## tour commence, sauf si le match vient de se terminer.
 func _end_combat_phase() -> void:
 	var creatures_controlled: Array[int] = []
 	for player: PlayerState in state.players:
 		creatures_controlled.append(_creature_count(player))
-	events.combat_phase_ended.emit(state.active_player_index, creatures_controlled)
+	events.combat_phase_ended.emit(
+		state.active_player_index, creatures_controlled, _controls_thief(state.active_player())
+	)
 	if _end_match_if_objective_met():
 		return
 	_enter_end_phase()
 
 
 ## Fin de tour : le poison frappe en premier, avant tout autre effet ; puis une fenêtre où les joueurs
-## peuvent jouer des sorts rapides, puis la suite de la fin de tour (voir _finish_end_phase).
+## peuvent jouer des sorts rapides, puis la suite de la fin de tour (voir _finish_end_phase). Si le
+## poison remplit un objectif (une Déroute), le match se termine là, sans fenêtre.
 func _enter_end_phase() -> void:
 	_enter_phase(MatchState.Phase.END)
 	_apply_poison()
+	if _end_match_if_objective_met():
+		return
 	_open_phase_window()
 
 
 ## Les effets « Fin de votre tour : … » (le poison a déjà frappé, en premier), puis la fin des bonus
 ## « jusqu'à la fin du tour ». Ensuite, au-delà de 8 cartes en main, le joueur actif défausse jusqu'à
-## 8 : le tour attend ses choix.
+## 8 : le tour attend ses choix. Rien de cela si un effet de fin de tour vient de remplir un objectif.
 func _finish_end_phase() -> void:
 	_trigger_end_of_turn(state.active_player())
 	_expire_modifiers()
+	if _end_match_if_objective_met():
+		return
 	var discard_count: int = pending_hand_discards()
 	if discard_count > 0:
 		events.hand_limit_discard_required.emit(state.active_player_index, discard_count)
@@ -1762,8 +1888,31 @@ func _has_free_place_for(player: PlayerState, data: CardData) -> bool:
 func _place_token(player: PlayerState, data: CardData, line: Board.Line, slot: int) -> void:
 	var token := CardInstance.new(data)
 	token.is_token = true
-	player.board.place(token, line, slot)
+	_enter_play(player, token, line, slot)
 	events.token_created.emit(player.index, token, line, slot)
+
+
+## L'entité arrive en jeu (invoquée, ou créée pour un jeton) : elle retient le tour de son arrivée. Un
+## déplacement (changement de ligne, avancée automatique, effet) ne passe pas par ici.
+func _enter_play(player: PlayerState, entity: CardInstance, line: Board.Line, slot: int) -> void:
+	entity.entered_play_on_turn = state.turn_number
+	player.board.place(entity, line, slot)
+
+
+## GDD, Escarmouche : les bandits. Le joueur contrôle un voleur : sur sa ligne de front, une créature
+## dégagée, en jeu depuis le début du tour en cours. Une créature qui a attaqué puis s'est dégagée par
+## un effet en est un ; une créature avancée automatiquement aussi ; pas une créature arrivée en jeu
+## pendant ce tour. Un jeton est une créature comme une autre.
+func _controls_thief(player: PlayerState) -> bool:
+	for entity: CardInstance in player.board.entities_in(Board.Line.FRONT):
+		if _is_thief(entity):
+			return true
+	return false
+
+
+## Une créature de la ligne de front vole si elle est dégagée et en jeu depuis le début du tour en cours.
+func _is_thief(entity: CardInstance) -> bool:
+	return entity.data.is_creature() and not entity.tapped and entity.entered_play_on_turn < state.turn_number
 
 
 ## Les créatures que contrôle le joueur, jetons compris (GDD, Périmètre du POC).
@@ -1793,11 +1942,19 @@ func _on_objective_progressed(player_index: int, counter: int, threshold: int) -
 
 
 ## GDD, Fin de partie : le match se termine dès qu'une allégeance remplit sa condition de victoire.
-## Vérifié là où les objectifs du POC progressent : à la fin d'une attaque (créature tuée), à la fin
-## d'une phase de combat (Paix) et à la fin d'un tour (adversaire sans créature). Un nouveau type
-## d'objectif qui progresserait ailleurs demandera d'appeler cette fonction là aussi. Les conditions
-## d'un scénario ne se remplissent jamais en même temps ; si c'était le cas, le match serait nul.
+## Vérifié là où les objectifs progressent. Ceux du POC : à la fin d'une attaque (créature tuée), à la
+## fin d'une phase de combat (Paix, et Butin d'une escarmouche) et à la fin d'un tour (adversaire sans
+## créature). La Déroute d'une escarmouche monte à chaque mort, quelle qu'en soit la cause : aussi une
+## fois résolus un sort et sa réponse (_after_spell_chain), une capacité, l'effet d'un commandant ou
+## une invocation (_finish_action), le poison (_enter_end_phase) et les effets de fin de tour
+## (_finish_end_phase). Jamais au milieu d'une résolution : une réponse qui tue laisse d'abord se
+## résoudre le sort ou l'attaque auquel elle répond. Un nouveau type d'objectif qui progresserait
+## ailleurs demandera d'appeler cette fonction là aussi. Un match terminé le reste : un second appel
+## ne l'annonce pas deux fois. Les conditions d'un scénario ne se remplissent jamais en même temps ;
+## si c'était le cas, le match serait nul.
 func _end_match_if_objective_met() -> bool:
+	if state.is_over():
+		return true
 	var winners: Array[int] = []
 	for objective: Objective in _objectives:
 		if objective.is_met():
@@ -1811,19 +1968,33 @@ func _end_match_if_objective_met() -> bool:
 	return true
 
 
+func _is_an_objective_met() -> bool:
+	for objective: Objective in _objectives:
+		if objective.is_met():
+			return true
+	return false
+
+
 # --- Commandants ----------------------------------------------------------------------------------
 
 
+## Chaque joueur a ses deux commandants, ou aucun : un joueur peut n'en avoir aucun face à un joueur qui
+## en a deux (null pour lui dans les deux tableaux), mais jamais un seul.
 func _create_commanders(setup: MatchSetup) -> void:
 	assert(
 		setup.front_commanders.size() == setup.back_commanders.size()
 		and (setup.front_commanders.is_empty() or setup.front_commanders.size() == RulesConfig.PLAYER_COUNT),
-		"deux commandants par joueur, ou aucun."
+		"un tableau de commandants par ligne, avec une entrée par joueur, ou vides."
 	)
 	for player_index: int in setup.front_commanders.size():
+		var front: CommanderData = setup.front_commanders[player_index]
+		var back: CommanderData = setup.back_commanders[player_index]
+		assert((front == null) == (back == null), "deux commandants par joueur, ou aucun : jamais un seul.")
+		if front == null or back == null:
+			continue
 		var player: PlayerState = state.players[player_index]
-		player.front_commander = Commander.new(setup.front_commanders[player_index])
-		player.back_commander = Commander.new(setup.back_commanders[player_index])
+		player.front_commander = Commander.new(front)
+		player.back_commander = Commander.new(back)
 
 
 func _commander_effect(player: PlayerState, line: Board.Line) -> CardEffect:
@@ -1832,7 +2003,7 @@ func _commander_effect(player: PlayerState, line: Board.Line) -> CardEffect:
 
 
 ## GDD, Commandants : leurs effets ne se jouent que pendant la phase principale, un par commandant et
-## par tour.
+## par tour. Un effet qui coûte des ressources (GDD, Escarmouche : les bandits) demande de les avoir.
 func _why_commander_cannot_be_activated(player: PlayerState, line: Board.Line) -> String:
 	if not player.has_commanders():
 		return "Vous n'avez pas de commandants."
@@ -1840,8 +2011,12 @@ func _why_commander_cannot_be_activated(player: PlayerState, line: Board.Line) -
 		return "Les commandants n'agissent que pendant votre phase principale."
 	if player.commander_on(line).tapped:
 		return "Ce commandant est engagé : il a déjà produit son effet ce tour."
-	if _commander_effect(player, line) == null:
+	var effect: CardEffect = _commander_effect(player, line)
+	if effect == null:
 		return "L'effet de ce commandant n'est pas encore programmé."
+	var cost: int = effect.activation_resource_cost()
+	if cost > player.resources:
+		return "Pas assez de ressources : cet effet coûte %d, vous en avez %d." % [cost, player.resources]
 	return ""
 
 
@@ -1868,13 +2043,12 @@ func _untap_commanders(player: PlayerState) -> void:
 
 
 ## L'effet est produit : la ligne arrière avance si la ligne de front s'est vidée, puis l'adversaire
-## peut jouer un sort rapide. Sauf si l'effet attend encore un choix du joueur : cela se fera quand il
-## l'aura fait.
+## peut jouer un sort rapide, sauf si l'effet vient de donner la victoire (voir _finish_action). Si
+## l'effet attend encore un choix du joueur, cela se fera quand il l'aura fait.
 func _end_activation_unless_choice_pending() -> void:
 	if _pending_choice != null:
 		return
-	_advance_empty_front_lines()
-	_offer_window_after_action()
+	_finish_action()
 
 
 ## Le joueur défausse `count` cartes de son choix (EFFECT_DISCARD), autant que sa main en contient.
@@ -1889,13 +2063,15 @@ func _ask_effect_discard(player: PlayerState, count: int) -> void:
 
 
 ## Le joueur regarde les `count` cartes du dessus de son deck (moins s'il en reste moins), puis les
-## remet dans l'ordre de son choix (DECK_ORDER).
-func _ask_deck_order(player: PlayerState, count: int) -> void:
+## remet dans l'ordre de son choix (DECK_ORDER). Avec `may_put_under`, il peut aussi mettre la carte
+## regardée sous son deck (put_under_deck).
+func _ask_deck_order(player: PlayerState, count: int, may_put_under: bool = false) -> void:
 	_assert_choice_can_be_asked()
 	_refill_deck_if_empty(player)
 	if player.deck.is_empty():
 		return
 	_pending_choice = PendingChoice.new(player, MatchState.Decision.DECK_ORDER)
+	_pending_choice.may_put_under = may_put_under
 	var first_looked: int = maxi(player.deck.size() - count, 0)
 	for index: int in range(player.deck.size() - 1, first_looked - 1, -1):
 		_pending_choice.cards.append(player.deck[index])

@@ -12,6 +12,10 @@ const BATRACHIANS: int = 0
 const BIRDS: int = 1
 const SEED: int = 7
 const TIME_SCALE: float = 0.5
+## Le temps ralentit quand un pivot approche (_slow_down). Une image lente juste avant sa naissance lui est comptée
+## d'un coup (50 à 150 ms mesurées sur Windows) : à TIME_SCALE, où il dure 75 ms, elle le sautait en
+## entier. À celle-ci, il dure 0,45 s.
+const PIVOT_TIME_SCALE: float = 3.0
 const WAIT_STEP_SECONDS: float = 0.01
 const MAX_WAIT_SECONDS: float = 15.0
 const MAX_ACTIONS: int = 200
@@ -325,7 +329,7 @@ func test_a_new_match_in_the_middle_of_a_pivot_leaves_no_card_askew() -> void:
 			await wait_process_frames(1)
 	assert_true(interrupted[0], "la nouvelle partie part en plein pivot")
 	await _until_idle()
-	await wait_seconds(AnimationSettings.PIVOT_SECONDS * TIME_SCALE + WAIT_STEP_SECONDS)
+	await wait_seconds(AnimationSettings.PIVOT_SECONDS * PIVOT_TIME_SCALE + WAIT_STEP_SECONDS)
 	assert_eq_deep(_misturned_views(), [] as Array[String])
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		var half: BoardHalf = screen.board_half(player_index)
@@ -369,7 +373,7 @@ func test_a_creature_that_changes_line_lies_down_then_glides() -> void:
 	batrachians.board.place(mover, Board.Line.FRONT, 1)
 	batrachians.board.place(CardInstance.new(_card("res://data/deck_batrachians.csv", "salamandre_gardienne")), Board.Line.FRONT, 2)
 	await _advance_to(BATRACHIANS, MatchState.Phase.COMBAT)
-	screen.animation_queue().time_scale = TIME_SCALE
+	screen.animation_queue().time_scale = PIVOT_TIME_SCALE
 	var action: MatchAction = null
 	for legal: MatchAction in ActionCatalog.legal_actions(screen.game, BATRACHIANS):
 		if legal.kind == MatchAction.Kind.CHANGE_LINE and legal.card == mover:
@@ -425,7 +429,7 @@ func test_a_card_that_taps_an_enemy_animates_in_the_engine_order() -> void:
 	var bird := CardInstance.new(_card("res://data/deck_birds.csv", "buse_chasseresse"))
 	game.state.players[BIRDS].board.place(bird, Board.Line.FRONT, 1)
 	screen.call("_refresh")
-	screen.animation_queue().time_scale = TIME_SCALE
+	screen.animation_queue().time_scale = PIVOT_TIME_SCALE
 	var moments: Array[AnimationMoment] = _moments()
 	for action: MatchAction in ActionCatalog.legal_actions(game, BATRACHIANS):
 		if action.kind == MatchAction.Kind.ACTIVATE and action.card == troubadour:
@@ -448,7 +452,7 @@ func test_a_card_that_taps_an_enemy_animates_in_the_engine_order() -> void:
 func test_an_activated_commander_lies_down_then_flashes() -> void:
 	_open_screen(0.0)
 	await _advance_to(BATRACHIANS, MatchState.Phase.MAIN)
-	screen.animation_queue().time_scale = TIME_SCALE
+	screen.animation_queue().time_scale = PIVOT_TIME_SCALE
 	var moments: Array[AnimationMoment] = _moments()
 	var action: MatchAction = null
 	for legal: MatchAction in ActionCatalog.legal_actions(screen.game, BATRACHIANS):
@@ -658,7 +662,14 @@ func _tap_batrachians() -> Array[CardView]:
 	screen.call("_refresh")
 	for view: CardView in views:
 		assert_true(view.is_lying(), "engagée avant le tour des Batraciens")
+	_slow_down()
 	return views
+
+
+## Ralentit les animations avant un pivot (PIVOT_TIME_SCALE), sauf à l'échelle 0.
+func _slow_down() -> void:
+	if screen.animation_queue().time_scale > 0.0:
+		screen.animation_queue().time_scale = PIVOT_TIME_SCALE
 
 
 ## Les oiseaux finissent leur tour ; celui des Batraciens commence (leurs cartes se dégagent).
@@ -692,6 +703,7 @@ func _birds_in_combat_against_a_frog() -> Array[CardInstance]:
 	game.state.players[BATRACHIANS].board.place(frog, Board.Line.FRONT, 1)
 	game.state.players[BATRACHIANS].hand.clear()
 	await _advance_to(BIRDS, MatchState.Phase.COMBAT)
+	_slow_down()
 	return [bird, frog]
 
 

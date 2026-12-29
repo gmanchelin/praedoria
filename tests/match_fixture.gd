@@ -1,13 +1,16 @@
 class_name MatchFixture
 extends RefCounted
 ## Un match prêt pour les tests de sorts et d'effets : des decks de remplissage sans effet, les jetons
-## et les races de data/, et les vraies cartes des deux decks, que chaque test pose où il en a besoin
-## (en main ou en jeu). Le premier joueur est le second de la liste, comme dans le scénario du POC :
-## sur demande, chacun a les commandants que lui donne ce scénario.
+## et les races de data/, et les vraies cartes des decks (les deux du POC, et celui des bandits d'une
+## escarmouche), que chaque test pose où il en a besoin (en main ou en jeu). Le premier joueur est le
+## second de la liste, comme dans le scénario du POC : sur demande, chacun a les commandants que lui
+## donne ce scénario.
 
 const FIRST_PLAYER: int = 1
 const SECOND_PLAYER: int = 0
-const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
+const DECK_PATHS: Array[String] = [
+	"res://data/deck_batrachians.csv", "res://data/deck_birds.csv", "res://data/deck_bandits.csv",
+]
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
@@ -31,10 +34,13 @@ var _cards: Dictionary[String, CardData] = {}
 ## `terrain_id` : le terrain du match (CardIds.SWAMP_TERRAIN…), aucun par défaut. `objectives` : celui
 ## de chaque joueur, dans l'ordre des joueurs ; aucun par défaut. `with_commanders` : les commandants
 ## du scénario du POC (Torita, Shogun Kaeru et le Eprex, Seigneur des Serres devant), aucun par défaut.
-## `terrain` : un terrain construit par le test, à la place de celui de `terrain_id`.
+## `terrain` : un terrain construit par le test, à la place de celui de `terrain_id`. `adjust` : reçoit
+## le MatchSetup juste avant la création du match, pour y changer ce que le test veut (ressources de
+## départ, commandants d'un seul camp…). `create` : crée le match à partir du MatchSetup, à la place
+## de Match.new (un match dont le test remplace une règle).
 func _init(
 	terrain_id: String = "", objectives: Array[ObjectiveData] = [], with_commanders: bool = false,
-	terrain: TerrainData = null
+	terrain: TerrainData = null, adjust: Callable = Callable(), create: Callable = Callable()
 ) -> void:
 	for path: String in DECK_PATHS:
 		for card: CardData in CardLoader.new().load_file(path):
@@ -56,7 +62,9 @@ func _init(
 	setup.objectives = objectives
 	if with_commanders:
 		_add_poc_commanders(setup)
-	game = Match.new(setup)
+	if adjust.is_valid():
+		adjust.call(setup)
+	game = create.call(setup) if create.is_valid() else Match.new(setup)
 	first = game.state.players[FIRST_PLAYER]
 	second = game.state.players[SECOND_PLAYER]
 
@@ -70,7 +78,7 @@ static func _add_poc_commanders(setup: MatchSetup) -> void:
 		setup.back_commanders.append(CommanderLoader.find(commanders, side.back_commander_id))
 
 
-## Une carte des decks du POC, par son id.
+## Une carte des decks de data/, par son id.
 func card(id: String) -> CardData:
 	assert(_cards.has(id), "carte « %s » absente des decks." % id)
 	return _cards[id]

@@ -2,7 +2,9 @@ extends GutTest
 ## Cohérence entre les fichiers de data/ : une race ou un trait mal orthographié dans un deck
 ## passerait sinon inaperçu (la créature perdrait ses traits sans erreur).
 
-const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
+const DECK_PATHS: Array[String] = [
+	"res://data/deck_batrachians.csv", "res://data/deck_birds.csv", "res://data/deck_bandits.csv",
+]
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TRAITS_PATH: String = "res://data/traits.csv"
@@ -79,6 +81,8 @@ func test_the_race_and_the_token_of_every_terrain_are_described() -> void:
 			assert_has(tokens, terrain.main_phase_token_id, "%s : jeton absent de %s" % [terrain.id, TOKENS_PATH])
 
 
+## Chaque camp a le deck de son peuple. Un camp qui a des commandants (tous, sauf les bandits
+## ordinaires d'une escarmouche) appartient à un peuple qui en a dans data/commanders.csv.
 func test_the_terrain_and_the_peoples_of_every_scenario_are_described() -> void:
 	var terrains: Array[String] = []
 	for terrain: TerrainData in _load_terrains():
@@ -92,13 +96,32 @@ func test_the_terrain_and_the_peoples_of_every_scenario_are_described() -> void:
 	for scenario: ScenarioData in scenarios:
 		assert_has(terrains, scenario.terrain_id, "%s : terrain absent de %s" % [scenario.id, TERRAINS_PATH])
 		for side: ScenarioSide in scenario.sides:
-			assert_has(peoples, side.people, "%s : peuple sans commandant dans %s" % [scenario.id, COMMANDERS_PATH])
+			assert_true(MatchFactory.DECK_PATHS.has(side.people), "%s : pas de deck pour %s" % [scenario.id, side.people])
+			if side.has_commanders():
+				assert_has(peoples, side.people, "%s : peuple sans commandant dans %s" % [scenario.id, COMMANDERS_PATH])
+
+
+## Seuls les bandits d'une escarmouche n'ont pas de commandants : tout autre camp sans commandants
+## serait un oubli dans data/scenarios.csv.
+func test_only_the_bandits_have_no_commanders() -> void:
+	for scenario: ScenarioData in ScenarioLoader.new().load_file(SCENARIOS_PATH):
+		for side: ScenarioSide in scenario.sides:
+			if side.allegiance != CardIds.ROBBERS_ALLEGIANCE:
+				assert_true(side.has_commanders(), "%s : %s n'a pas de commandants" % [scenario.id, side.people])
+
+
+## Chaque deck de MatchFactory est vérifié par les tests de ce fichier.
+func test_every_deck_of_the_factory_is_checked_here() -> void:
+	for people: String in MatchFactory.DECK_PATHS:
+		assert_has(DECK_PATHS, MatchFactory.DECK_PATHS[people], "le deck de %s n'est pas vérifié" % people)
 
 
 func test_the_commanders_of_every_scenario_exist_and_belong_to_their_people() -> void:
 	var commanders := CommanderLoader.new().load_file(COMMANDERS_PATH)
 	for scenario: ScenarioData in ScenarioLoader.new().load_file(SCENARIOS_PATH):
 		for side: ScenarioSide in scenario.sides:
+			if not side.has_commanders():
+				continue  # Un camp peut n'avoir aucun commandant (les bandits d'une escarmouche).
 			for commander_id: String in [side.front_commander_id, side.back_commander_id]:
 				var commander: CommanderData = CommanderLoader.find(commanders, commander_id)
 				assert_not_null(commander, "%s : commandant « %s » absent de %s" % [scenario.id, commander_id, COMMANDERS_PATH])

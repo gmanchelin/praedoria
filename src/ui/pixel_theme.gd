@@ -59,6 +59,8 @@ const STAT_LOWERED: Color = Color8(232, 168, 90)
 const STAT_DAMAGED: Color = RED
 ## La surbrillance d'un élément cliquable, et d'un élément choisi.
 const CLICKABLE: Color = GOLD
+## T44 : le liseré de la marque du voleur, sur une créature qui volera un Butin.
+const THIEF: Color = RED
 const SELECTED: Color = WATER
 ## Le liseré de la carte verrouillée dans le panneau de droite (T29) : le blanc du texte, plus clair que
 ## le gris du survol.

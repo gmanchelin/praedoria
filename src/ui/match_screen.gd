@@ -1,6 +1,6 @@
 class_name MatchScreen
 extends Control
-## L'écran du match du POC. Le plateau reste fixe, les Batraciens en bas. Par défaut, le joueur joue
+## L'écran du match : celui du POC, et depuis T44 les deux escarmouches contre les bandits (voir plus bas). Le plateau reste fixe, les Batraciens en bas. Par défaut, le joueur joue
 ## les Batraciens contre l'IA, qui joue les Oiseaux (T09) : on ne voit que la main du joueur. Avec
 ## l'argument --deux-joueurs, deux joueurs jouent sur le même écran (T08a) : on voit la main du joueur
 ## dont le moteur attend la décision, celle de l'autre face cachée.
@@ -97,6 +97,20 @@ extends Control
 ## ouvre les volumes et le plein écran ; « Quitter » ferme le jeu. Une option de la ligne de commande
 ## (--deux-joueurs, --seed=…) saute l'écran titre, comme les tests et les outils, qui posent l'écran
 ## eux-mêmes hors de la scène principale (opens_on_title le demande). Le menu (Échap) y ramène.
+##
+## L'escarmouche (T44 ; GDD, Escarmouche : les bandits). L'écran joue le scénario `scenario_id` : celui du
+## POC par défaut, ou l'embuscade et l'attaque des bandits, choisis sur l'écran titre (« Nouvelle partie »
+## ouvre le choix du combat) ou par --scenario=… ; « Nouvelle partie », dans le menu ou la fenêtre de fin,
+## relance le même. Les cadres des cartes suivent les peuples du scénario (ImageLibrary.show_peoples) : les
+## Bandits, qui n'ont pas encore d'images, prennent les cadres neutres. Ce qui change à l'écran :
+## - les bandits n'ont pas de commandants : leur moitié du plateau n'a ni leurs emplacements, ni le bouton
+##   Échanger (BoardHalf) ;
+## - chaque créature qui volera à la fin de la prochaine phase de combat de son camp, si rien ne change,
+##   porte la marque du voleur (CardFace.will_steal, lue dans le moteur : Match.will_steal ; CardView la
+##   dessine, CardText la dit). Elle suit l'image de chaque étape de la file, comme le reste de la carte ;
+## - le lettré (ligne de front) regarde la carte du dessus : la fenêtre du Grand-Duc la montre avec deux
+##   boutons, « Laisser dessus » et « Mettre dessous » (DeckOrderPanel) ;
+## - à la fin, la fenêtre dit l'or gagné ou perdu (SkirmishStakes), affiché sans être gardé.
 
 ## Une action vient d'être jouée par l'API du match (refusée si result.ok est faux).
 signal action_performed(action: MatchAction, result: ActionResult)
@@ -145,6 +159,8 @@ const INSTRUCTION_EFFECT_DISCARD: String = "%s choisit la carte à défausser."
 const INSTRUCTION_DECK_ORDER: String = (
 	"%s remet les cartes regardées sur son deck : choisissez leur ordre dans la fenêtre."
 )
+## T44, le lettré : la carte regardée reste dessus, ou va dessous.
+const INSTRUCTION_DECK_TOP: String = "%s regarde la carte du dessus de son deck : dessus ou dessous, dans la fenêtre."
 ## Contre l'IA, pendant son délai, puis le temps de ses animations.
 const INSTRUCTION_AI_THINKING: String = "%s réfléchit…"
 const INSTRUCTION_AI_PLAYED: String = "%s a joué."
@@ -153,6 +169,13 @@ const INSTRUCTION_OVER: String = "Le match est terminé."
 const VICTORY_TITLE: String = "Victoire"
 const DEFEAT_TITLE: String = "Défaite"
 const DRAW_TITLE: String = "Match nul"
+## T44, la fin d'une escarmouche : l'or gagné ou perdu (SkirmishStakes), puis d'où il vient. Le signe moins
+## est le vrai (U+2212), que porte la police de secours.
+const GOLD_GAINED_TEXT: String = "+%d or"
+const GOLD_LOST_TEXT: String = "−%d or"
+const GOLD_VICTORY_DETAIL: String = "%d or pour la victoire, −%d par Butin volé : %d."
+const GOLD_DEFEAT_DETAIL: String = "Les bandits repartent avec votre or."
+const GOLD_NOT_KEPT_TEXT: String = "Pour l'essai, cet or s'affiche sans être gardé."
 ## La question « Que voulez-vous faire ? » : ses boutons, et la hauteur au-delà de laquelle la liste
 ## défile.
 const CHOICE_SEPARATION: int = 2
@@ -168,6 +191,13 @@ const MENU_BUTTON_SIZE: Vector2i = Vector2i(150, 18)
 const SEED_ARGUMENT: String = "--seed="
 ## Jouer à deux sur le même écran : godot --path . -- --deux-joueurs
 const TWO_PLAYERS_ARGUMENT: String = "--deux-joueurs"
+## T44, lancer un scénario sans passer par l'écran titre : godot --path . -- --scenario=embuscade
+## L'id entier du scénario (data/scenarios.csv), ou son début : invasion, embuscade, attaque.
+const SCENARIO_ARGUMENT: String = "--scenario="
+## Les combats que propose l'écran titre, dans l'ordre de ses boutons.
+const PLAYABLE_SCENARIOS: Array[String] = [
+	MatchFactory.POC_SCENARIO, MatchFactory.AMBUSH_SCENARIO, MatchFactory.ATTACK_SCENARIO,
+]
 ## ai_player_index sans IA : deux joueurs sur le même écran.
 const NO_AI: int = -1
 ## Le délai de l'IA, le même après chaque action du joueur (moins d'une seconde, GDD).
@@ -178,7 +208,8 @@ const AI_ATTACK_DELAY_SECONDS: float = 0.9
 ## Les événements du moteur que l'écran met dans la file d'animations. Pas decision_required : il dirait
 ## si le moteur attend l'IA ; ni deck_top_looked : il porte des cartes cachées.
 const ANIMATED_EVENTS: Array[StringName] = [
-	&"turn_started", &"phase_changed", &"card_drawn", &"deck_reshuffled", &"deck_reordered", &"resources_changed",
+	&"turn_started", &"phase_changed", &"card_drawn", &"deck_reshuffled", &"deck_reordered", &"deck_top_put_under",
+	&"resources_changed",
 	&"card_discarded", &"card_left_discard", &"entity_summoned", &"token_created", &"entity_destroyed",
 	&"entity_tapped", &"entity_untapped", &"entity_moved", &"attack_declared", &"damage_dealt", &"attack_missed",
 	&"attack_retargeted", &"attack_ended", &"spell_cast", &"spell_resolved", &"spell_fizzled", &"ability_activated",
@@ -203,6 +234,9 @@ const LISTED_DECISIONS: Array[MatchState.Decision] = [
 
 var game: Match = null
 var seed_value: int = 0
+## T44 : le scénario que joue l'écran (data/scenarios.csv). À choisir avant que l'écran n'entre dans
+## l'arbre, ou par start_scenario ; il vaut pour chaque nouvelle partie, jusqu'au prochain choix.
+var scenario_id: String = MatchFactory.POC_SCENARIO
 var match_log: MatchLog = null
 var picker: ActionPicker = ActionPicker.new()
 ## Le joueur dont on voit la main : le joueur face à l'IA, ou, à deux, celui que le moteur attend.
@@ -294,6 +328,9 @@ var _solo_ai_index: int = TOP_PLAYER
 var _end_panel: ModalPanel
 var _end_title: Label
 var _end_label: Label
+## T44 : l'or d'une escarmouche (cachés pour un autre match), et la phrase qui dit d'où il vient.
+var _end_gold: Label
+var _end_gold_detail: Label
 ## Le menu (Échap) : reprendre, nouvelle partie, l'écran titre, plein écran, les volumes, quitter.
 var _menu_panel: ModalPanel
 var _volume_controls: VolumeControls
@@ -331,6 +368,9 @@ func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.has(TWO_PLAYERS_ARGUMENT):
 		ai_player_index = NO_AI
+	var asked_scenario: String = scenario_from_arguments(arguments)
+	if asked_scenario != "":
+		scenario_id = asked_scenario
 	if ai_player_index != NO_AI:
 		_solo_ai_index = ai_player_index
 	_build_layout()
@@ -343,24 +383,44 @@ func _ready() -> void:
 ## Le jeu se ferme, ou l'écran quitte l'arbre : le fichier du journal se ferme avec lui.
 func _exit_tree() -> void:
 	_close_log_file()
+	# Les cadres des cartes reviennent aux peuples du POC : ils ne suivent que le match affiché.
+	ImageLibrary.show_peoples()
 
 
 ## Le jeu s'ouvre-t-il sur l'écran titre ? Oui quand l'écran est la scène principale (le jeu lancé
-## normalement), sauf si la ligne de commande demande une partie (--deux-joueurs, --seed=…) : elle
-## commence aussitôt.
+## normalement), sauf si la ligne de commande demande une partie (--deux-joueurs, --seed=…,
+## --scenario=…) : elle commence aussitôt.
 static func launches_on_title(is_main_scene: bool, arguments: PackedStringArray) -> bool:
 	if not is_main_scene:
 		return false
 	for argument: String in arguments:
 		if argument == TWO_PLAYERS_ARGUMENT or argument.begins_with(SEED_ARGUMENT):
 			return false
+		if argument.begins_with(SCENARIO_ARGUMENT):
+			return false
 	return true
+
+
+## T44 : le scénario que demande la ligne de commande (--scenario=…), ou vide. On donne son id entier,
+## ou son début (« embuscade » : l'embuscade des bandits) ; un nom inconnu est gardé tel quel : l'écran
+## dira que ce scénario n'existe pas.
+static func scenario_from_arguments(arguments: PackedStringArray) -> String:
+	for argument: String in arguments:
+		if not argument.begins_with(SCENARIO_ARGUMENT):
+			continue
+		var asked: String = argument.trim_prefix(SCENARIO_ARGUMENT)
+		for playable: String in PLAYABLE_SCENARIOS:
+			if asked != "" and playable.begins_with(asked):
+				return playable
+		return asked
+	return ""
 
 
 ## L'écran titre (T31) : le match en cours s'arrête, la musique d'avant-combat repart du début.
 func open_title() -> void:
 	_reset_screen(true)
 	_ambience.show_terrain("")
+	_title.remember_scenario(scenario_id)
 	_title.open()
 	_sound.play_music(SoundTable.Sound.PRE_COMBAT_MUSIC)
 
@@ -373,16 +433,17 @@ func is_title_open() -> bool:
 	return _title.visible
 
 
-## Monte un nouveau match du POC avec cette graine. Contre l'IA, l'écran d'avant-combat le présente
+## Monte un nouveau match du scénario de l'écran (scenario_id) avec cette graine. Contre l'IA, l'écran d'avant-combat le présente
 ## d'abord, et le joueur le lance (launch_combat) ; à deux joueurs, il se lance aussitôt. La musique
 ## repart du début, sauf `keep_music` : celle de l'écran titre continue sur l'avant-combat.
 func start_new_match(new_seed: int, keep_music: bool = false) -> void:
 	seed_value = new_seed
 	_reset_screen(not keep_music)
-	_setup = _factory.create_poc_setup(new_seed)
+	_setup = _factory.create_setup(scenario_id, new_seed)
 	if _setup == null:
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
+	ImageLibrary.show_peoples(_people_names())
 	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
 	_ambience.show_terrain(_terrain_id())
 	_particles.clear()
@@ -391,6 +452,21 @@ func start_new_match(new_seed: int, keep_music: bool = false) -> void:
 		_sound.play_music(SoundTable.Sound.PRE_COMBAT_MUSIC)
 	else:
 		launch_combat()
+
+
+## T44 : monte un nouveau match de ce scénario ; il devient celui de l'écran (« Nouvelle partie » le
+## relance).
+func start_scenario(new_scenario_id: String, new_seed: int, keep_music: bool = false) -> void:
+	scenario_id = new_scenario_id
+	start_new_match(new_seed, keep_music)
+
+
+## Le nom du peuple de chaque camp du scénario monté, dans l'ordre des joueurs.
+func _people_names() -> Array[String]:
+	var names: Array[String] = []
+	for side: ScenarioSide in _factory.scenario.sides:
+		names.append(side.people)
+	return names
 
 
 ## Remet l'écran à zéro avant une partie ou l'écran titre : plus de match, d'IA, d'animation, de
@@ -448,9 +524,7 @@ func launch_combat() -> void:
 	_pre_combat.visible = false
 	game = Match.new(_setup)
 	_glossary.set_data(_factory.traits, _factory.races, _factory.allegiances)
-	_names.clear()
-	for side: ScenarioSide in _factory.scenario.sides:
-		_names.append(side.people)
+	_names = _people_names()
 	match_log = MatchLog.new(game, _names)
 	_listen_to_events()
 	var title: String = _factory.scenario.display_name
@@ -737,6 +811,21 @@ func end_text() -> String:
 	return _end_label.text
 
 
+## T44 : l'or gagné ou perdu, dans la fenêtre de fin d'une escarmouche (« +30 or », « −25 or ») ; vide pour
+## un autre match.
+func end_gold_text() -> String:
+	return _end_gold.text if _end_gold.visible else ""
+
+
+## T44 : d'où vient cet or, et qu'il n'est pas gardé ; vide pour un autre match.
+func end_gold_detail_text() -> String:
+	return _end_gold_detail.text if _end_gold_detail.visible else ""
+
+
+func end_panel() -> ModalPanel:
+	return _end_panel
+
+
 ## Le texte de l'élément survolé, dans le panneau de droite.
 func details_text() -> String:
 	return _side_panel.details_text()
@@ -841,8 +930,9 @@ func _input(event: InputEvent) -> void:
 	if not right_click and not escape:
 		return
 	if _title.visible:
-		# L'écran titre n'a pas de menu : Échap ferme ses réglages, sans rien ouvrir.
+		# L'écran titre n'a pas de menu : Échap ferme ses réglages ou son choix du combat, sans rien ouvrir.
 		_title.close_settings()
+		_title.close_scenarios()
 	elif _menu_panel.visible:
 		_menu_panel.close()
 	elif _log_panel.visible:
@@ -1407,6 +1497,8 @@ func _instruction() -> String:
 		MatchState.Decision.EFFECT_DISCARD:
 			return INSTRUCTION_EFFECT_DISCARD % who
 		MatchState.Decision.DECK_ORDER:
+			if game.can_put_under_deck():
+				return INSTRUCTION_DECK_TOP % who
 			return INSTRUCTION_DECK_ORDER % who
 	return INSTRUCTION_OVER
 
@@ -1454,6 +1546,7 @@ func _update_panels() -> void:
 		else:
 			_end_title.text = DRAW_TITLE
 			_end_label.text = "Match nul : c'est un bug à étudier (graine %d)." % seed_value
+		_show_end_gold()
 		if not _end_shown:
 			_end_shown = true
 			# Le journal, au-dessus des autres fenêtres, cacherait la fin : il se rouvre ensuite (« Voir le
@@ -1469,6 +1562,26 @@ func _update_panels() -> void:
 		_response_panel.close()
 	_update_token_panel()
 	_update_deck_order_panel(decision)
+
+
+## T44 : la fenêtre de fin d'une escarmouche contre l'IA dit l'or gagné ou perdu (GDD, Enjeu ;
+## SkirmishStakes) : l'adversaire du joueur détrousse, et le match a un vainqueur. Sinon, rien.
+func _show_end_gold() -> void:
+	var state: MatchState = game.state
+	var loot: Objective = game.objective_of(ai_player_index) if ai != null else null
+	var staked: bool = loot != null and loot.counts_thieves() and state.outcome == MatchState.Outcome.VICTORY
+	_end_gold.visible = staked
+	_end_gold_detail.visible = staked
+	if not staked:
+		return
+	var won: bool = state.winner_index != ai_player_index
+	var gold: int = SkirmishStakes.gold(won, loot.counter)
+	_end_gold.text = (GOLD_GAINED_TEXT if gold >= 0 else GOLD_LOST_TEXT) % absi(gold)
+	_end_gold.add_theme_color_override("font_color", PixelTheme.GOLD if gold >= 0 else PixelTheme.RED)
+	var detail: String = GOLD_DEFEAT_DETAIL
+	if won:
+		detail = GOLD_VICTORY_DETAIL % [RulesConfig.SKIRMISH_VICTORY_GOLD, RulesConfig.SKIRMISH_GOLD_LOST_PER_LOOT, loot.counter]
+	_end_gold_detail.text = detail + "\n" + GOLD_NOT_KEPT_TEXT
 
 
 ## Le joueur affiché peut répondre (à une action, ou dans une fenêtre de phase) et n'a pas encore choisi
@@ -1551,7 +1664,7 @@ func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 		_deck_order_panel.close()
 	elif not _deck_order_panel.visible:
 		unlock()
-		_deck_order_panel.show_cards(game, game.cards_to_put_back(), viewer_index)
+		_deck_order_panel.show_cards(game, game.cards_to_put_back(), viewer_index, game.can_put_under_deck())
 
 
 # --- Clics ----------------------------------------------------------------------------------------
@@ -1844,6 +1957,7 @@ func _build_layout() -> void:
 	_build_menu()
 	# L'écran titre couvre tout, le menu compris ; seule la transition passe devant lui.
 	_title = TitleScreen.new(_sound, TerrainAmbience.new(self))
+	_title.set_scenarios(PLAYABLE_SCENARIOS, _scenario_names(PLAYABLE_SCENARIOS))
 	_title.new_match_requested.connect(_on_title_new_match)
 	_title.two_players_requested.connect(_on_title_two_players)
 	_title.quit_requested.connect(_request_quit)
@@ -1910,6 +2024,13 @@ func _build_panels() -> void:
 	_end_panel.content.add_child(_end_title)
 	_end_label = _end_panel.add_text("")
 	_end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_gold = _end_panel.add_text("")
+	_end_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_gold.visible = false
+	_end_gold_detail = _end_panel.add_text("")
+	_end_gold_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_gold_detail.add_theme_color_override("font_color", PixelTheme.TEXT_MUTED)
+	_end_gold_detail.visible = false
 	var end_buttons: Array[Button] = _end_panel.add_buttons(["Voir le plateau", "Nouvelle partie"])
 	end_buttons[0].pressed.connect(_end_panel.close)
 	end_buttons[1].pressed.connect(_on_new_match_pressed)
@@ -1925,6 +2046,7 @@ func _build_panels() -> void:
 	add_child(_choice_panel)
 	_deck_order_panel = DeckOrderPanel.new(_glossary)
 	_deck_order_panel.confirmed.connect(_on_deck_order_confirmed)
+	_deck_order_panel.put_under_requested.connect(_on_deck_put_under_requested)
 	_deck_order_panel.card_hovered.connect(_on_view_hovered)
 	_deck_order_panel.card_clicked.connect(_on_deck_order_card_clicked)
 	_deck_order_panel.card_long_pressed.connect(_on_view_long_pressed)
@@ -1991,6 +2113,14 @@ func _on_deck_order_confirmed(order: Array[CardInstance]) -> void:
 			return
 
 
+## T44, « Mettre dessous » : l'écran joue l'action du moteur qui met la carte regardée sous le deck.
+func _on_deck_put_under_requested() -> void:
+	for action: MatchAction in picker.actions:
+		if action.kind == MatchAction.Kind.PUT_UNDER_DECK:
+			perform(action)
+			return
+
+
 ## La question « Que voulez-vous faire ? » : un bouton par action ; au-delà de la hauteur permise, la
 ## liste défile.
 func _open_choice(actions: Array[MatchAction]) -> void:
@@ -2032,20 +2162,31 @@ func _launch_with_transition() -> void:
 	launch_combat()
 
 
-## « Nouvelle partie » sur l'écran titre : il se défait sur l'avant-combat d'une partie contre l'IA, sur
-## la même musique.
-func _on_title_new_match() -> void:
+## « Nouvelle partie », puis un combat, sur l'écran titre (T44) : il se défait sur l'avant-combat de ce
+## scénario, contre l'IA, sur la même musique.
+func _on_title_new_match(chosen_scenario: String) -> void:
 	_transition.dissolve(_queue.seconds(ParticleSettings.TITLE_TRANSITION_SECONDS))
 	ai_player_index = _solo_ai_index
-	start_new_match(randi() % MAX_RANDOM_SEED, true)
+	start_scenario(chosen_scenario, randi() % MAX_RANDOM_SEED, true)
+
+
+## Le nom de chaque scénario, lu dans data/scenarios.csv, pour les boutons de l'écran titre ; son id s'il
+## n'y est pas.
+static func _scenario_names(scenario_ids: Array[String]) -> Array[String]:
+	var scenarios: Array[ScenarioData] = ScenarioLoader.new().load_file(MatchFactory.SCENARIOS_PATH)
+	var names: Array[String] = []
+	for wanted: String in scenario_ids:
+		var found: ScenarioData = ScenarioLoader.find(scenarios, wanted)
+		names.append(found.display_name if found != null else wanted)
+	return names
 
 
 ## « À deux joueurs » sur l'écran titre : il se défait sur le plateau d'une partie à deux, aussitôt
-## lancée.
+## lancée : le match du POC, comme avant T44.
 func _on_title_two_players() -> void:
 	_transition.dissolve(_queue.seconds(ParticleSettings.TITLE_TRANSITION_SECONDS))
 	ai_player_index = NO_AI
-	start_new_match(randi() % MAX_RANDOM_SEED, true)
+	start_scenario(MatchFactory.POC_SCENARIO, randi() % MAX_RANDOM_SEED, true)
 
 
 ## « Écran titre », dans le menu : la partie s'arrête, l'écran titre revient sous la transition.

@@ -1194,8 +1194,385 @@ plus une créature de portée 1 en ligne arrière sur la dernière place libre) 
 
 ---
 
+# L'escarmouche : le combat court contre des bandits
+
+Premier pas vers le RPG (`docs/propositions/RPG_vision.md`). Règles : `docs/GDD.md`, section « Escarmouche :
+les bandits », validée par Gabriel le 29 décembre 2026. Cartes, cibles et risques :
+`docs/propositions/escarmouche_bandits.md`.
+
+La question : **un combat court est-il assez amusant pour qu'on en rejoue plusieurs de suite ?**
+
+Ordre : T41 → T42, puis T43 et T44 en parallèle, puis T45. Le match du POC ne change pas : ses tests passent, et
+ses simulations donnent les mêmes résultats à graine égale.
+
+---
+
+## T41 — Le moteur accepte une escarmouche
+
+**Objectif** : les règles du format, sans les cartes des bandits.
+
+**Périmètre**
+- Deux objectifs, une classe chacun, déclarés dans `ObjectiveFactory` : **Mettre en fuite** (Déroute) et
+  **Détrousser** (Butin).
+- L'événement de fin de phase de combat dit aussi si le joueur actif contrôle un voleur : une créature dégagée,
+  sur sa ligne de front, en jeu depuis le début du tour. L'objectif ne fouille pas l'état du match.
+- Ressources du premier tour réglables par scénario (1 par défaut).
+- Un camp peut n'avoir aucun commandant quand l'autre en a deux. Un seul commandant reste une erreur.
+- Un effet de commandant peut coûter des ressources en plus de l'engagement. Le coût se paie à l'activation.
+- Un scénario peut interdire l'échange des commandants avant le combat.
+- `data/scenarios.csv` gagne les colonnes nécessaires ; la ligne du POC garde son comportement.
+
+**Critères d'acceptation**
+- [x] Déroute : +1 pour une mort au combat, par riposte, par sort et par poison ; rien pour un jeton, ni pour une
+      créature du joueur lui-même.
+- [x] Butin : +1 avec une créature dégagée au front depuis le début du tour ; +1 seulement s'il y en a trois.
+- [x] Pas de Butin si la créature est engagée, en ligne arrière, ou invoquée ce tour-ci.
+- [x] Une créature qui attaque puis se dégage peut voler ; une créature avancée automatiquement aussi.
+- [x] Le match s'arrête dès qu'un des deux compteurs atteint son seuil.
+- [x] Avec 3 ressources de départ, le maximum vaut 3, 4, 5… jusqu'à 10, pour chaque joueur.
+- [x] Un match se joue en entier avec un seul camp pourvu de commandants.
+- [x] Un effet à 1 ressource est refusé, avec sa raison, sans ressource disponible ; sinon le point est dépensé.
+- [x] À graines égales, 1 000 parties du POC donnent les mêmes résultats qu'avant le ticket.
+
+**Hors périmètre** : le deck des bandits, l'IA, l'écran.
+
+**Bilan**
+- **Les objectifs** : `RoutObjective` (Mettre en fuite, compteurs Déroute, id `mettre_en_fuite`) et
+  `LootObjective` (Détrousser, compteurs Butin, id `detrousser`). La fin de la phase de combat dit si le
+  joueur actif contrôle un voleur (`combat_phase_ended`, troisième valeur) ; chaque carte retient le tour où
+  elle arrive en jeu (`CardInstance.entered_play_on_turn`).
+- **La fin du match** : la Déroute monte aussi hors des attaques. Le match se termine donc aussi une fois
+  résolus un sort et sa réponse, une capacité, l'effet d'un commandant, le poison et les effets de fin de
+  tour ; plus aucune fenêtre ne s'ouvre ensuite. Une réponse qui tue ne coupe rien : le sort ou l'attaque
+  auquel elle répond se résout d'abord. L'ordre du POC ne change pas (la Paix arrive toujours avant le
+  poison).
+- **`data/scenarios.csv`**, deux colonnes, communes aux deux lignes d'un scénario : `starting_resources`
+  (vide : 1) et `pre_combat_swap` (`oui` ou `non`). Les deux colonnes des commandants peuvent être vides
+  toutes les deux. Le POC : `1` et `oui`.
+- **Le coût en ressources** d'un effet de commandant : `ResourceCostEffect` enveloppe l'effet et porte son
+  coût. Les héros arrivent avec T42 : le test remplace l'effet d'un commandant du POC, sans rien enregistrer
+  dans le jeu.
+- **L'échange avant le combat** se refuse dans `MatchSetup.swap_starting_commanders` ; l'écran d'avant-combat
+  cache son bouton, et ne plante pas devant un camp sans commandants (son texte reste pour T44).
+- **Non-régression** : 1 000 parties du POC (graines 1 à 1 000, Marécage, `--statistiques`), en huit lots de
+  125, avant et après le ticket : les huit bilans sont identiques ligne à ligne, durée d'exécution mise à
+  part. 1 138 tests passent, dont 44 nouveaux dans `tests/test_skirmish.gd`.
+- **Choix pris, à confirmer** :
+  - « Quelle que soit la cause » est pris au pied de la lettre : une créature adverse détruite pour payer un
+    coût de son propriétaire rapporterait aussi une Déroute. Aucune carte ne le fait aujourd'hui.
+  - Un jeton est une créature : en jeu depuis le début du tour, dégagé et au front, il vole.
+  - Si une réponse remplit un objectif et fait perdre sa cible à l'attaque en cours, on ne demande pas de
+    nouvelle cible : l'attaque est ratée, et le match se termine.
+- **Reste pour la suite** : l'IA estime ses ressources du tour suivant à « maximum + 1 », faux avant le
+  premier tour d'une escarmouche (T43) ; elle ne sait pas encore lire un effet enveloppé par un coût (T43) ;
+  le test « chaque peuple d'un scénario a un commandant » devra laisser passer les bandits (T42).
+
+---
+
+## T42 — Les Détrousseurs et les deux héros
+
+**Objectif** : toutes les données de l'escarmouche, et leurs effets.
+
+**Périmètre**
+- `data/` : le deck des bandits (11 cartes, 30 exemplaires), les races Rongeur et Mustélidé, l'allégeance
+  Détrousseurs et son texte d'infobulle, les deux héros, le terrain Route, et deux scénarios (embuscade, attaque
+  du joueur). Gabriel a validé ces contenus le 29 décembre 2026.
+- Effets à écrire : l'aura et les bonus limités à une allégeance (Glouton, Fouine Guetteuse, Planque), Main
+  Leste, Poudre aux Yeux, et les quatre effets des héros. Réutiliser les effets existants quand ils suffisent.
+- Le joueur garde le deck des Batraciens du POC.
+
+**Critères d'acceptation**
+- [x] Le deck des bandits se charge et fait 30 cartes, dont 22 créatures.
+- [x] Chaque carte à effet et chaque effet de héros a son test.
+- [x] Un bonus Détrousseurs touche un Rat, une Belette et une Pie, mais pas une créature d'une autre allégeance.
+- [x] Main Leste ne se joue que pendant sa propre phase de combat et ne vise qu'un Détrousseur engagé. La
+      créature dégagée peut attaquer de nouveau, ou voler.
+- [x] Poudre aux Yeux ne se joue qu'en réponse à une attaque adverse ; l'Attaque ne descend pas sous 0.
+- [x] La Pie Voleuse a Vol par sa race.
+- [x] Les deux scénarios se chargent, avec le bon premier joueur et la bonne règle d'échange des commandants.
+
+**Hors périmètre** : illustrations (images provisoires), équilibrage.
+
+**Bilan**
+- **Les données** : `data/deck_bandits.csv` (11 cartes, 30 exemplaires, 22 créatures, chiffres de la
+  proposition), les races Rongeur et Mustélidé (sans trait), l'allégeance Détrousseurs et son infobulle, le
+  terrain `route` (neutre : ni bonus, ni jeton), les héros `heros_guerrier` et `heros_lettre` (« Le guerrier »,
+  « Le lettré », rattachés au Peuple du Grand-Étang), et deux scénarios : `embuscade_des_bandits` et
+  `attaque_des_bandits` (3 ressources, Déroute 5, Butin 5, le guerrier devant et le lettré derrière). Le joueur
+  est le joueur 0 et garde le deck des Batraciens ; le peuple des bandits s'appelle « Bandits ».
+- **Les bonus d'allégeance** : `AllegianceAuraEffect` (Glouton), et `BuffCreatureEffect` limité à une
+  allégeance (`for_allegiance`, Planque) ou à une autre créature que la source (`for_another_creature`, Fouine
+  Guetteuse). La Pie Voleuse a Vol par sa race, sans rien de neuf.
+- **La fenêtre d'un sort** : un effet dit quand son sort se joue (`CardEffect.PlayWindow`), et le moteur le
+  vérifie. Main Leste (`UntapCreatureEffect`) : pendant sa propre phase de combat. Poudre aux Yeux
+  (`WeakenAttackerEffect`) : en réponse à une attaque adverse, sans cible à choisir. Hors de sa fenêtre, un sort
+  n'ouvre aucune demande de réponse : le bandit qui n'a que Main Leste en main n'est jamais interrogé pendant le
+  tour adverse.
+- **Les héros** : trois effets coûtent 1 ressource (`ResourceCostEffect`, de T41). Le lettré, devant, regarde
+  la carte du dessus : la décision est celle de Bubos (`DECK_ORDER`), avec une action de plus,
+  `Match.put_under_deck` (`MatchAction.Kind.PUT_UNDER_DECK`, événement `deck_top_put_under`).
+- **Hors du moteur**, une seule ligne : le libellé de la nouvelle action (`src/ui/action_labels.gd`). L'IA n'est
+  pas touchée.
+- **Le GDD** : la règle « Fin de partie » cite maintenant les sorts et leur réponse, les capacités, les effets
+  de commandant et le poison, comme le fait le moteur depuis T41. Rien d'autre.
+- **Le test des peuples** : un camp sans commandants n'a plus besoin d'un peuple à commandants, mais tout camp
+  a besoin d'un deck, et seuls les Détrousseurs peuvent n'avoir aucun commandant.
+- **Vérifications** : 1 204 tests passent (72 scripts), dont 66 nouveaux : `tests/test_bandit_cards.gd`,
+  `tests/test_heroes.gd`, `tests/test_bandit_scenarios.gd`. Non-régression : 1 000 parties du POC (graines 1 à
+  1 000, Marécage, `--statistiques`), en huit lots de 125 : les huit bilans sont identiques ligne à ligne à
+  ceux de la référence prise avant le ticket, durée mise à part. Hors du ticket, pour s'assurer que rien ne plante : 300 parties de
+  chaque scénario jouées par l'IA du POC, sans erreur (embuscade : 266 victoires du joueur, 32 des bandits,
+  2 nuls, 12,9 tours ; attaque : 269, 28, 3 nuls, 13,9 tours). Ces chiffres ne mesurent rien : cette IA ne joue
+  ni Main Leste, ni Poudre aux Yeux, ni les héros, et ne cherche pas le Butin.
+- **Choix pris, à confirmer** :
+  - **Main Leste** : son texte devient « Pendant votre phase de combat : dégagez l'une de vos créatures
+    Détrousseurs engagées. » La proposition disait « l'une de vos créatures » ; le critère du ticket, « un
+    Détrousseur engagé ». Une créature déjà dégagée n'est pas une cible.
+  - **Main Leste contre Brume du Marais et le Troubadour Batracien** : elle dégage aussi une créature qu'ils
+    ont engagée. Leur effet empêche de se dégager au début du tour, pas d'être dégagé ensuite. Le texte du
+    Troubadour (« jusqu'à la fin du prochain tour ») pourrait se lire autrement, et la proposition compte sur
+    ces deux cartes pour arrêter un voleur : à trancher avant T45.
+  - **Poudre aux Yeux** ne cible rien : elle touche l'attaquant. Le malus dure tout le tour, même si
+    l'attaquant se dégage et attaque de nouveau. Elle ne répond ni à un sort, ni à une capacité.
+  - **Fouine Guetteuse** : comme toute capacité de créature, elle ne s'active qu'en phase principale.
+  - **Les héros** : le guerrier commence devant, le lettré derrière (l'ordre de la table). « Jusqu'à votre
+    prochain tour » dure jusqu'à la fin du tour adverse, comme pour Torita.
+  - **Des noms provisoires** : le peuple « Bandits », les scénarios « L'embuscade des bandits » et « L'attaque
+    des bandits », et l'infobulle des Détrousseurs (« Des bandits de grand chemin, de toutes races, que seul le
+    butin réunit. Ils ne cherchent pas à tuer : ils vident les bourses, puis disparaissent. »).
+  - **L'Oracle** ne prédit rien pour une escarmouche : l'objectif adverse s'affiche en clair, comme pour un
+    combat facultatif. Changé après T44 : l'Oracle annonce le vol, sur accord de Gabriel.
+- **Reste pour la suite** :
+  - T43 : l'IA ne sait estimer ni Main Leste, ni Poudre aux Yeux, ni un effet à coût en ressources, et ne met
+    jamais la carte du lettré sous le deck. Des nuls par limite de tours existent avec l'IA actuelle.
+  - T44 : le journal n'écrit rien pour `deck_top_put_under`, et dit « regarde les 1 cartes » ; la fenêtre de
+    Bubos n'a pas de bouton « dessous » (l'action existe dans la liste des actions) ; « Victoire de Bandits ! »
+    se lit mal ; les nouvelles cartes et les héros n'ont pas d'image.
+
+---
+
+## T43 — L'IA sait voler, et arrêter un voleur
+
+**Objectif** : une IA qui joue les deux camps vers leur objectif, pour que les simulations aient un sens.
+
+**Périmètre**
+- **Bandits** : à chaque combat, garder un voleur au front ou attaquer avec tout le monde ; choisir le voleur le
+  plus sûr ; jouer Main Leste au bon moment.
+- **Joueur** : viser d'abord les voleurs possibles, les engager quand elle ne peut pas les tuer, et chercher les
+  morts plutôt que la Paix.
+- **Simulation** : une option pour choisir le scénario ; le rapport donne les mesures de la section 6 de la
+  proposition (victoires, durée, parties de plus de 16 tours, Butin lors d'une victoire, nuls).
+
+**Critères d'acceptation**
+- [x] Avec une seule créature capable de voler et aucune attaque utile, le bandit la garde dégagée.
+- [x] À 4 Butins, le bandit vole au lieu d'attaquer, sauf s'il peut faire les deux.
+- [x] Le bandit joue Main Leste sur une créature qui vient d'attaquer et n'a pas d'autre voleur.
+- [x] L'IA du joueur tue le seul voleur possible quand elle le peut, plutôt qu'une créature de la ligne arrière.
+- [x] 1 000 parties de chaque scénario se terminent sans erreur ; les nuls sont listés avec leur graine.
+- [x] L'IA du POC ne change pas : mêmes résultats à graines égales.
+
+**Hors périmètre** : changer les cartes ou les seuils.
+
+**Bilan**
+- **Les bandits** (`src/ai/ai_view.gd`, section « Escarmouche ») : à chaque combat, ils gardent dégagé le
+  voleur dont l'attaque vaut le moins (`kept_thief`) ; les autres frappent. Un Butin vaut plus qu'une blessure
+  ou qu'une mise à mort ordinaire, et tout au quatrième. Main Leste part sur le seul voleur après son attaque,
+  sur un voleur que le joueur a engagé (Brume, Troubadour : la règle confirmée par Gabriel), ou pour une
+  seconde mise à mort quand un autre voleur reste. Poudre aux Yeux répond quand elle sauve la créature
+  attaquée. Ils n'exposent que deux voleurs à la fois, les plus solides d'abord (Défense, puis PV) : chaque
+  créature de plus est une Déroute de plus à prendre. Une créature engagée par le joueur ne compte pas : ils
+  en posent une autre, devant.
+- **Le joueur** : une mort vaut sa Déroute, et tout à la cinquième. Tuer le dernier voleur possible vaut le
+  Butin empêché ; engager (Troubadour, Brume) le voleur que ses attaques ne tueront pas aussi, si elles tuent
+  tous les autres. Il ne tue pas la créature engagée qui tient seule la ligne de front adverse quand cela
+  ferait avancer un voleur. Il n'attaque pas une créature que le poison tuera à la fin du tour, compte comme
+  une mort l'attaque que le poison achèvera, cherche à empoisonner, pose ses Peau toxique d'abord, et garde en
+  main une créature de portée 1 plutôt que de la poser derrière. Les héros : le guerrier paie pour une mise à
+  mort, pas pour rien ; le lettré met dessous la carte qu'il ne pourra pas payer au tour suivant.
+- **L'IA ne triche pas** : elle ne lit ni la main ni le deck adverses (un test le vérifie : mêmes notes quelle
+  que soit la main des bandits). Elle ne devine donc pas Main Leste.
+- **La simulation** : `--scenario=embuscade_des_bandits` ou `--scenario=attaque_des_bandits`. Le bilan d'une
+  escarmouche ajoute le nom du scénario, les parties de plus de 16 tours, la répartition des durées, les cinq
+  plus longues avec leur graine, et le compteur moyen du perdant lors de chaque victoire. Sans l'option, la
+  sortie du POC est identique à l'octet près.
+- **Fichier partagé touché** : `src/core/match.gd`, un seul accesseur en lecture, `starting_resources()`.
+  `Match.will_steal` (T44) n'est pas utilisée : l'IA a besoin d'hypothèses (« si cette créature mourait »).
+- **Mesures**, 3 000 parties par scénario (graines 1 à 3 000, 24 lots de 125), aucune erreur, aucun nul :
+
+  | Mesure | Cible | Embuscade | Attaque |
+  | --- | --- | --- | --- |
+  | Victoires du joueur | 75 à 80 % | 75,9 % (2 277) | 90,8 % (2 725) |
+  | Victoires des bandits | | 24,1 % (723) | 9,2 % (275) |
+  | Durée moyenne | 9 à 11 tours | 10,7 | 10,4 |
+  | Parties de plus de 16 tours | moins de 5 % | 0,2 % (5) | 0,3 % (10) |
+  | Butin moyen lors d'une victoire du joueur | 2 à 3 | 2,7 | 1,7 |
+  | Déroute moyenne lors d'une victoire des bandits | | 2,9 | 3,0 |
+  | Matchs nuls | 0 | 0 | 0 |
+  | Partie la plus longue | | 21 tours (graine 2388) | 20 tours (graine 1337) |
+
+  Par millier (joueur, embuscade puis attaque) : 75,7 % et 91,5 % ; 75,6 % et 88,8 % ; 76,4 % et 92,2 %.
+  L'embuscade est dans les cibles. L'attaque (le joueur commence) est trop facile pour lui : rien n'a été
+  réglé, c'est T45. Avec l'IA d'avant le ticket (300 parties) : 88,7 % et 89,7 %, 2 et 3 nuls.
+- **Ce que les mesures ont montré**, pour T45 :
+  - **Le poison décide** : sans la recherche du poison, le joueur tombe à 60 % et 74 % (−12 à −15 points).
+    Les Peau toxique empoisonnent même à 0 dégât, et toute mort compte pour la Déroute.
+  - **Viser les voleurs** ne rapporte que 0,5 à 1 point au joueur : tuer, n'importe qui, suffit presque.
+  - **Les bandits gagnent surtout en s'exposant peu** : sans limite, 13 % et 6 % de victoires ; deux voleurs,
+    les plus solides d'abord : 24 % et 9 %.
+  - **Les parties longues** (étudiées : graine 66 de l'attaque, 58 tours, et graine 710 de l'embuscade,
+    23 tours, avant correction ; graine 904 de l'attaque, 18 tours, après). Deux causes. L'IA : les bandits
+    ne posaient jamais de troisième créature quand le joueur engageait leurs deux voleurs à chaque tour ;
+    corrigé ici (15 tours au plus pour ces deux graines depuis). Les règles : un Troubadour engage un voleur à chaque tour, sans
+    rien payer, et les bandits n'ont que Main Leste pour répondre ; c'est le risque 8 de la proposition, il
+    reste visible dans la queue (18 à 21 tours), sans blocage.
+- **Vérifications** : 1 308 tests passent (76 scripts), dont 46 dans `tests/test_ai_skirmish.gd` et 6 nouveaux
+  dans `tests/test_match_simulation.gd`. Non-régression : 1 000 parties du POC (graines 1 à 1 000, Marécage,
+  `--statistiques`), en huit lots de 125, après le rebase sur T44 : les huit bilans sont identiques ligne à
+  ligne à ceux de la référence, durée mise à part ; un test fige en plus le vainqueur et la durée des graines
+  1 à 8 du POC. Une relecture du diff par un agent neuf a trouvé trois défauts de l'IA du joueur (voleur
+  libéré par une mise à mort, créature condamnée crue déjà partie, poison qui achève non compté) : corrigés
+  et testés, mesures refaites ensuite.
+- **Questions de règles et points à savoir** :
+  - **« Le seul voleur possible »** n'existe que si autre chose tient la ligne de front (une créature qui reste
+    engagée, un artéfact) : sinon, le voleur mort, la ligne arrière avance et vole. Le test du critère pose
+    donc un Blaireau engagé à côté du Rat.
+  - **La portée est exacte** : un même attaquant ne choisit jamais entre une cible de devant et une de
+    derrière. Le test du critère passe par la capacité de la Rainette, qui vise où elle veut.
+  - Aucune règle n'a été inventée ni changée.
+- **Faiblesses connues de l'IA**, qui pèseront sur T45 :
+  - Elle joue un coup à la fois et ne garde pas de ressources pour un sort rapide : Main Leste et Poudre aux
+    Yeux ne partent que s'il en reste, Repli presque jamais. Les bandits d'un joueur humain seront plus forts.
+  - L'IA du joueur ne voit pas Main Leste venir : elle compte un voleur engagé comme arrêté.
+  - Elle engage encore un voleur qu'elle va tuer (la note d'avant T43 : une frappe évitée), et lance la Brume
+    dès qu'elle peut la payer, sans la garder pour un vol à empêcher.
+  - Les bandits exposent toujours deux voleurs, quel que soit le score ; une Fouine engagée pour sa capacité
+    est comptée comme engagée par le joueur (une troisième créature peut alors sortir).
+  - Le plateau du joueur s'encombre parfois de créatures qui n'attaquent pas (Guérisseuses, Grappe,
+    Troubadours).
+  - La simulation n'échange jamais les héros avant le combat : le guerrier est toujours devant.
+- **Reste pour T45** : régler l'attaque des bandits (90,8 % pour le joueur, Butin à 1,7 lors de ses
+  victoires). Commande : `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1
+  --scenario=attaque_des_bandits` (environ 3 minutes ; `--statistiques` pour le détail par carte).
+
+---
+
+## T44 — L'escarmouche à l'écran
+
+**Objectif** : Gabriel peut jouer une escarmouche contre l'IA.
+
+**Périmètre**
+- Écran titre : choisir entre l'invasion du Grand-Étang, l'embuscade et l'attaque des bandits. Une option de la
+  ligne de commande lance directement un scénario.
+- Avant-combat : les deux objectifs, « aucun commandant » du côté des bandits, et pas de bouton d'échange en
+  embuscade.
+- Compteurs Déroute et Butin, avec leur détail au survol et au toucher.
+- **Une marque sur chaque créature adverse qui pourra voler** à son prochain combat, si on la laisse là.
+- Coût en ressources visible sur les effets des héros. Pas de commandants ni de bouton Échanger du côté qui n'en a pas.
+- Fin du match : l'or gagné ou perdu, affiché mais pas gardé.
+- Le nouveau gain de Butin et le nouveau gain de Déroute passent par la file d'animations. Sons existants.
+- Images provisoires pour les cartes, les héros et le décor de la Route.
+
+**Critères d'acceptation**
+- [x] Les trois matchs se lancent depuis l'écran titre, et « Nouvelle partie » relance le même.
+- [x] La marque apparaît et disparaît avec la condition réelle du moteur (engagée, déplacée, tuée).
+- [x] En embuscade, rien ne permet d'échanger les commandants avant le combat.
+- [x] L'or affiché suit le GDD : une victoire avec 2 Butins donne +30, une défaite −25.
+- [x] Les captures de l'écran couvrent l'avant-combat, un voleur marqué et la fin du match.
+- [x] Contrôle par Gabriel : on voit d'un coup d'œil quelle créature va voler.
+
+**Hors périmètre** : la bourse du joueur, « donner sa bourse », la carte du monde.
+
+**Bilan**
+- **L'écran titre** : « Nouvelle partie » ouvre le choix du combat (l'invasion du Grand-Étang, l'embuscade des
+  bandits, l'attaque des bandits, Retour) ; les six boutons ne tenaient pas dans la fenêtre du titre. « Nouvelle
+  partie », du menu ou de la fenêtre de fin, relance le même combat. En ligne de commande :
+  `godot --path . -- --scenario=embuscade` (ou `attaque`, `invasion`), qui saute l'écran titre.
+- **L'avant-combat** : la prédiction de l'Oracle sur le vol (phrase validée par Gabriel après T44), la condition du
+  joueur, « Aucun commandant. » du côté des bandits, les deux héros du joueur. En embuscade, le bouton d'échange
+  n'existe pas : une phrase le remplace (« Pas d'échange avant ce combat : vos commandants gardent leur
+  position. »).
+- **La marque du voleur** : le moteur répond à une seule question, `Match.will_steal(créature)` : volera-t-elle à
+  la fin de la prochaine phase de combat de son camp, si rien ne change ? L'écran ne recopie pas la règle. La
+  mini-carte marquée a son illustration cernée de rouge et la bourse du Butin (12×12) en haut ; son texte, à
+  droite, le dit en toutes lettres (« Voleur : si rien ne change… »). La marque tient compte du dégagement au
+  début du tour des bandits, de l'avancée automatique et de la Brume du Marais ; elle tombe quand la créature est
+  engagée, déplacée à l'arrière ou tuée. Les particules ne passent pas devant.
+- **Les compteurs** : la bourse du Butin et le drapeau de la Déroute (12×12, provisoires), leur détail au survol
+  et au toucher ; leurs gains passent par la file d'animations, avec les sons existants.
+- **Les héros** : le coût en ressources de l'effet de leur ligne s'affiche dans une case sur leur carte (mini et
+  zoomée) et dans le nom de l'action (« Activer Le guerrier (front, 1 ressource) »). Le lettré ouvre la fenêtre
+  de la carte regardée, avec deux boutons : « Laisser dessus », « Mettre dessous ». La fenêtre de Bubos ne change
+  pas.
+- **Le camp sans commandants** n'a ni emplacements de commandants ni bouton Échanger ; ses cartes ont un cadre
+  neutre.
+- **La fin** : « +30 or » ou « −25 or » sous la phrase de victoire, le détail du calcul, et « Pour l'essai, cet or
+  s'affiche sans être gardé. » Rien pour le match du POC, à deux joueurs ou en cas de nul.
+- **Le journal** : « Victoire des Bandits ! », « regarde la carte du dessus de son deck », « la laisse sur le
+  dessus », « la met sous son deck ».
+- **Images provisoires** (aucun fichier ajouté à `data/`) : `placeholder_art.gd` dessine le décor de la Route,
+  les deux compteurs, les cartes des bandits et les héros.
+- **Fichiers du moteur touchés** : `match.gd` (`will_steal`, lecture seule ; `_is_thief`, extrait de
+  `_controls_thief` sans changer la règle ; la liste des créatures que la Brume vient de garder engagées, le
+  temps du début du tour, pour que la marque ne clignote pas), `objective.gd` et `loot_objective.gd`
+  (`counts_thieves`), `rules_config.gd` (les trois montants d'or), et le nouveau `skirmish_stakes.gd` (le calcul
+  de l'or).
+- **Vérifications** : 1 256 tests passent (75 scripts), dont 52 nouveaux : `tests/test_thief_mark.gd`,
+  `tests/test_skirmish_screen.gd`, `tests/test_skirmish_stakes.gd`. Trois parties entières jouées par l'écran à
+  la vitesse du jeu (`capture_animations.gd --etats=partie --scenario=…`), l'écran comparé au moteur à chaque
+  fois que la file se vide, marque du voleur comprise : embuscade (6 tours, 34 vérifications), attaque (7 tours,
+  44), invasion (25 tours, 229), aucun écart. Onze captures `t44_…` regardées, et celles du POC (avant-combat,
+  milieu, Grand-Duc) : rien n'a bougé. Une relecture du diff par un agent neuf : ses remarques fondées sont
+  corrigées (la marque qui clignotait au début du tour, les montants d'or hors de `RulesConfig`, la scène
+  `transition_titre` de l'outil, la marque hors des zones protégées).
+- **Choix pris, à confirmer** :
+  - **Un clic de plus** sur l'écran titre : « Nouvelle partie », puis le combat.
+  - **« À deux joueurs »** reste le match du POC ; l'escarmouche ne se joue que contre l'IA.
+  - **L'or** : seul l'or s'affiche. Le matériau commun (« parfois ») et « on ne perd jamais plus que ce qu'on a »
+    attendent la bourse.
+  - **La marque et le poison** : une voleuse que le poison tuera avant son combat reste marquée (« si rien ne
+    change » ne prévoit pas les dégâts à venir).
+  - **Le nom « Bandits »** s'accorde mal dans le journal : « Bandits pioche une carte. », « Bandits réfléchit… ».
+    Seules la phrase de victoire et « Les Bandits jouent en premier. » sont accordées. Un nom au singulier dans
+    `data/` (« Bande de détrousseurs » ?) réglerait tout d'un coup.
+  - **Les bandits ont un cadre neutre** et le dos de carte commun.
+- **Reste pour la suite** :
+  - La Pie Voleuse (race Oiseau) perd des plumes mais n'a pas le son des Oiseaux : le son suit le peuple, les
+    plumes la race.
+  - Sous la fenêtre de fin, assombris, les drapeaux allumés et éteints de la Déroute se distinguent mal.
+  - Le détail des compteurs au toucher est testé par le signal du geste, pas par un événement tactile poussé.
+  - Poudre aux Yeux (sans cible) n'a pas de test d'écran à elle.
+  - Les parties jouées par l'écran finissent en 6 ou 7 tours : l'IA d'avant T43 ne cherche pas le Butin.
+
+---
+
+## T45 — Équilibrage de l'escarmouche
+
+**Objectif** : atteindre les cibles, puis faire jouer Gabriel.
+
+**Périmètre**
+- 3 000 parties de chaque scénario. Cibles : 75 à 80 % de victoires du joueur, 9 à 11 tours en moyenne, moins de 5 %
+  de parties de plus de 16 tours, 2 à 3 Butins lors d'une victoire, aucun nul.
+- Les curseurs, dans l'ordre : seuil de Déroute (4 à 6), seuil de Butin (4 à 6), ressources de départ (2 à 4). Une
+  carte ne change qu'en dernier recours.
+- Vérifier que l'horloge ne se bloque pas : étudier les parties les plus longues.
+
+**Critères d'acceptation**
+- [x] Un bilan compare les réglages essayés, avec leurs graines, et en recommande un.
+- [ ] Gabriel valide le réglage avant tout changement de `data/` ou du GDD.
+- [x] Aucun match nul sur les parties de mesure.
+- [x] Contrôle par Gabriel : moins de 7 minutes par combat, et l'envie d'un quatrième. Oui aux deux, le 29 décembre 2026 ; ses
+      journaux montrent deux embuscades gagnées (9 et 10 tours, 5 min 27 et 3 min 52), aucune attaque.
+
+**Bilan** (mesures faites, réglage à choisir par Gabriel) : `docs/propositions/T45_equilibrage.md`. L'embuscade
+atteint toutes les cibles ; l'attaque du joueur est trop facile (91 % de victoires). Recommandé : garder les
+seuils actuels et jouer d'abord ; sinon, 4 Butins pour l'attaque (82 %).
+
+---
+
 ## Ensuite, non découpé
 
+- Le RPG (`docs/propositions/RPG_vision.md`, section 7) : équipement et maîtrises, decks et sauvegarde, puis
+  exploration. À découper si l'escarmouche est amusante.
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de
   deckbuilding et carte gagnée en récompense, 2 ou 3 combats dont une quête facultative
   « risque/récompense ».

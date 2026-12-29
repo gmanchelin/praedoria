@@ -65,7 +65,7 @@ static func _why_creature_invalid(game: Match, effect: CardEffect, context: Effe
 	if source_data.is_spell():
 		if source_data.race != "" and not target.data.is_of_race(source_data.race):
 			return "Ce sort ne cible qu'une créature de race %s." % source_data.race
-		if source_data.allegiance != "" and target.data.allegiance != source_data.allegiance:
+		if source_data.allegiance != "" and not target.data.is_of_allegiance(source_data.allegiance):
 			return "Ce sort ne cible qu'une créature de l'allégeance %s." % source_data.allegiance
 	return ""
 
