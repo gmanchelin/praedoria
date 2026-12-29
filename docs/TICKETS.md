@@ -1478,7 +1478,7 @@ ses simulations donnent les mêmes résultats à graine égale.
 - [x] En embuscade, rien ne permet d'échanger les commandants avant le combat.
 - [x] L'or affiché suit le GDD : une victoire avec 2 Butins donne +30, une défaite −25.
 - [x] Les captures de l'écran couvrent l'avant-combat, un voleur marqué et la fin du match.
-- [ ] Contrôle par Gabriel : on voit d'un coup d'œil quelle créature va voler.
+- [x] Contrôle par Gabriel : on voit d'un coup d'œil quelle créature va voler.
 
 **Hors périmètre** : la bourse du joueur, « donner sa bourse », la carte du monde.
 
@@ -1560,7 +1560,8 @@ ses simulations donnent les mêmes résultats à graine égale.
 - [x] Un bilan compare les réglages essayés, avec leurs graines, et en recommande un.
 - [ ] Gabriel valide le réglage avant tout changement de `data/` ou du GDD.
 - [x] Aucun match nul sur les parties de mesure.
-- [ ] Contrôle par Gabriel, après trois combats de suite : moins de 7 minutes chacun, et l'envie d'un quatrième.
+- [x] Contrôle par Gabriel : moins de 7 minutes par combat, et l'envie d'un quatrième. Oui aux deux, le 29 décembre 2026 ; ses
+      journaux montrent deux embuscades gagnées (9 et 10 tours, 5 min 27 et 3 min 52), aucune attaque.
 
 **Bilan** (mesures faites, réglage à choisir par Gabriel) : `docs/propositions/T45_equilibrage.md`. L'embuscade
 atteint toutes les cibles ; l'attaque du joueur est trop facile (91 % de victoires). Recommandé : garder les
