@@ -346,6 +346,41 @@ Le POC doit répondre à une seule question : un match avec objectifs asymétriq
 - Peuple dévot et mécanique de deck out (première extension après le POC)
 - Collection et deckbuilding hors match
 
+## Escarmouche : les bandits
+
+Premier pas après le POC : un combat court, contre des bandits. Règles validées par Gabriel le 29 décembre 2026 comme base du premier essai : les chiffres pourront bouger après les simulations. Le détail des choix est dans `docs/propositions/escarmouche_bandits.md`. Sauf mention contraire, les règles du match s’appliquent.
+
+| Allégeance | Objectif | Condition |
+| --- | --- | --- |
+| Pacifistes (joueur) | Mettre les bandits en fuite | +1 compteur Déroute par créature adverse non-jeton détruite, quelle que soit la cause. 5 compteurs Déroute = victoire. |
+| Détrousseurs (bandits) | Détrousser | À la fin de votre phase de combat, si vous contrôlez sur votre ligne de front une créature dégagée, en jeu depuis le début du tour : +1 compteur Butin. 5 compteurs Butin = victoire. |
+
+- Un seul Butin par tour, quel que soit le nombre de créatures qui remplissent la condition.
+- Attaquer ou changer de ligne engage la créature : elle ne vole pas ce tour-là, sauf si un effet la dégage ensuite.
+- Une créature invoquée pendant le tour ne vole pas. Une créature arrivée au front par l’avancée automatique peut voler.
+- La Déroute compte les morts au combat, par un sort ou par le poison, quel que soit le tour.
+
+**Format**
+
+- **Ressources** : chaque joueur a 3 points à son premier tour, puis son maximum monte de 1 par tour, jusqu’à 10.
+- **Terrain** : la Route, un terrain neutre, sans effet.
+- **Commandants** : les bandits ordinaires n’en ont pas.
+- **Embuscade** (le bandit rattrape le joueur) : les bandits jouent en premier, et le joueur ne peut pas échanger ses commandants avant le combat.
+- **Attaque du joueur** (il engage lui-même le combat) : il joue en premier, et peut échanger ses commandants avant le combat.
+
+**Héros provisoires du joueur** (noms à choisir)
+
+| Héros | Ligne de front | Ligne arrière |
+| --- | --- | --- |
+| Le guerrier | Engager, 1 ressource : l’une de vos créatures gagne +1/0 jusqu’à la fin du tour. | Engager, 1 ressource : l’une de vos créatures gagne +0/+1 jusqu’à votre prochain tour. |
+| Le lettré | Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en dessous. | Engager, 1 ressource : soignez 1 PV à l’une de vos créatures. |
+
+**Enjeu** (montants provisoires)
+
+- Victoire : +40 or, −5 or par Butin volé, et parfois un matériau commun.
+- Défaite : −25 or et 1 matériau commun, jamais un matériau rare ou unique. On ne perd jamais plus que ce qu’on a.
+- Donner sa bourse avant le combat : −25 or, et pas de combat.
+
 ## Questions ouvertes
 
 - [ ] Quels autres peuples et terrains, et lesquels sont prédateurs ou proies ?

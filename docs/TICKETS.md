@@ -1194,8 +1194,151 @@ plus une créature de portée 1 en ligne arrière sur la dernière place libre) 
 
 ---
 
+# L'escarmouche : le combat court contre des bandits
+
+Premier pas vers le RPG (`docs/propositions/RPG_vision.md`). Règles : `docs/GDD.md`, section « Escarmouche :
+les bandits », validée par Gabriel le 29 décembre 2026. Cartes, cibles et risques :
+`docs/propositions/escarmouche_bandits.md`.
+
+La question : **un combat court est-il assez amusant pour qu'on en rejoue plusieurs de suite ?**
+
+Ordre : T41 → T42, puis T43 et T44 en parallèle, puis T45. Le match du POC ne change pas : ses tests passent, et
+ses simulations donnent les mêmes résultats à graine égale.
+
+---
+
+## T41 — Le moteur accepte une escarmouche
+
+**Objectif** : les règles du format, sans les cartes des bandits.
+
+**Périmètre**
+- Deux objectifs, une classe chacun, déclarés dans `ObjectiveFactory` : **Mettre en fuite** (Déroute) et
+  **Détrousser** (Butin).
+- L'événement de fin de phase de combat dit aussi si le joueur actif contrôle un voleur : une créature dégagée,
+  sur sa ligne de front, en jeu depuis le début du tour. L'objectif ne fouille pas l'état du match.
+- Ressources du premier tour réglables par scénario (1 par défaut).
+- Un camp peut n'avoir aucun commandant quand l'autre en a deux. Un seul commandant reste une erreur.
+- Un effet de commandant peut coûter des ressources en plus de l'engagement. Le coût se paie à l'activation.
+- Un scénario peut interdire l'échange des commandants avant le combat.
+- `data/scenarios.csv` gagne les colonnes nécessaires ; la ligne du POC garde son comportement.
+
+**Critères d'acceptation**
+- [ ] Déroute : +1 pour une mort au combat, par riposte, par sort et par poison ; rien pour un jeton, ni pour une
+      créature du joueur lui-même.
+- [ ] Butin : +1 avec une créature dégagée au front depuis le début du tour ; +1 seulement s'il y en a trois.
+- [ ] Pas de Butin si la créature est engagée, en ligne arrière, ou invoquée ce tour-ci.
+- [ ] Une créature qui attaque puis se dégage peut voler ; une créature avancée automatiquement aussi.
+- [ ] Le match s'arrête dès qu'un des deux compteurs atteint son seuil.
+- [ ] Avec 3 ressources de départ, le maximum vaut 3, 4, 5… jusqu'à 10, pour chaque joueur.
+- [ ] Un match se joue en entier avec un seul camp pourvu de commandants.
+- [ ] Un effet à 1 ressource est refusé, avec sa raison, sans ressource disponible ; sinon le point est dépensé.
+- [ ] À graines égales, 1 000 parties du POC donnent les mêmes résultats qu'avant le ticket.
+
+**Hors périmètre** : le deck des bandits, l'IA, l'écran.
+
+---
+
+## T42 — Les Détrousseurs et les deux héros
+
+**Objectif** : toutes les données de l'escarmouche, et leurs effets.
+
+**Périmètre**
+- `data/` : le deck des bandits (11 cartes, 30 exemplaires), les races Rongeur et Mustélidé, l'allégeance
+  Détrousseurs et son texte d'infobulle, les deux héros, le terrain Route, et deux scénarios (embuscade, attaque
+  du joueur). Gabriel a validé ces contenus le 29 décembre 2026.
+- Effets à écrire : l'aura et les bonus limités à une allégeance (Glouton, Fouine Guetteuse, Planque), Main
+  Leste, Poudre aux Yeux, et les quatre effets des héros. Réutiliser les effets existants quand ils suffisent.
+- Le joueur garde le deck des Batraciens du POC.
+
+**Critères d'acceptation**
+- [ ] Le deck des bandits se charge et fait 30 cartes, dont 22 créatures.
+- [ ] Chaque carte à effet et chaque effet de héros a son test.
+- [ ] Un bonus Détrousseurs touche un Rat, une Belette et une Pie, mais pas une créature d'une autre allégeance.
+- [ ] Main Leste ne se joue que pendant sa propre phase de combat et ne vise qu'un Détrousseur engagé. La
+      créature dégagée peut attaquer de nouveau, ou voler.
+- [ ] Poudre aux Yeux ne se joue qu'en réponse à une attaque adverse ; l'Attaque ne descend pas sous 0.
+- [ ] La Pie Voleuse a Vol par sa race.
+- [ ] Les deux scénarios se chargent, avec le bon premier joueur et la bonne règle d'échange des commandants.
+
+**Hors périmètre** : illustrations (images provisoires), équilibrage.
+
+---
+
+## T43 — L'IA sait voler, et arrêter un voleur
+
+**Objectif** : une IA qui joue les deux camps vers leur objectif, pour que les simulations aient un sens.
+
+**Périmètre**
+- **Bandits** : à chaque combat, garder un voleur au front ou attaquer avec tout le monde ; choisir le voleur le
+  plus sûr ; jouer Main Leste au bon moment.
+- **Joueur** : viser d'abord les voleurs possibles, les engager quand elle ne peut pas les tuer, et chercher les
+  morts plutôt que la Paix.
+- **Simulation** : une option pour choisir le scénario ; le rapport donne les mesures de la section 6 de la
+  proposition (victoires, durée, parties de plus de 16 tours, Butin lors d'une victoire, nuls).
+
+**Critères d'acceptation**
+- [ ] Avec une seule créature capable de voler et aucune attaque utile, le bandit la garde dégagée.
+- [ ] À 4 Butins, le bandit vole au lieu d'attaquer, sauf s'il peut faire les deux.
+- [ ] Le bandit joue Main Leste sur une créature qui vient d'attaquer et n'a pas d'autre voleur.
+- [ ] L'IA du joueur tue le seul voleur possible quand elle le peut, plutôt qu'une créature de la ligne arrière.
+- [ ] 1 000 parties de chaque scénario se terminent sans erreur ; les nuls sont listés avec leur graine.
+- [ ] L'IA du POC ne change pas : mêmes résultats à graines égales.
+
+**Hors périmètre** : changer les cartes ou les seuils.
+
+---
+
+## T44 — L'escarmouche à l'écran
+
+**Objectif** : Gabriel peut jouer une escarmouche contre l'IA.
+
+**Périmètre**
+- Écran titre : choisir entre l'invasion du Grand-Étang, l'embuscade et l'attaque des bandits. Une option de la
+  ligne de commande lance directement un scénario.
+- Avant-combat : les deux objectifs, « aucun commandant » du côté des bandits, et pas de bouton d'échange en
+  embuscade.
+- Compteurs Déroute et Butin, avec leur détail au survol et au toucher.
+- **Une marque sur chaque créature adverse qui pourra voler** à son prochain combat, si on la laisse là.
+- Coût en ressources visible sur les effets des héros. Pas de commandants ni de bouton Échanger du côté qui n'en a pas.
+- Fin du match : l'or gagné ou perdu, affiché mais pas gardé.
+- Le nouveau gain de Butin et le nouveau gain de Déroute passent par la file d'animations. Sons existants.
+- Images provisoires pour les cartes, les héros et le décor de la Route.
+
+**Critères d'acceptation**
+- [ ] Les trois matchs se lancent depuis l'écran titre, et « Nouvelle partie » relance le même.
+- [ ] La marque apparaît et disparaît avec la condition réelle du moteur (engagée, déplacée, tuée).
+- [ ] En embuscade, rien ne permet d'échanger les commandants avant le combat.
+- [ ] L'or affiché suit le GDD : une victoire avec 2 Butins donne +30, une défaite −25.
+- [ ] Les captures de l'écran couvrent l'avant-combat, un voleur marqué et la fin du match.
+- [ ] Contrôle par Gabriel : on voit d'un coup d'œil quelle créature va voler.
+
+**Hors périmètre** : la bourse du joueur, « donner sa bourse », la carte du monde.
+
+---
+
+## T45 — Équilibrage de l'escarmouche
+
+**Objectif** : atteindre les cibles, puis faire jouer Gabriel.
+
+**Périmètre**
+- 3 000 parties de chaque scénario. Cibles : 75 à 80 % de victoires du joueur, 9 à 11 tours en moyenne, moins de 5 %
+  de parties de plus de 16 tours, 2 à 3 Butins lors d'une victoire, aucun nul.
+- Les curseurs, dans l'ordre : seuil de Déroute (4 à 6), seuil de Butin (4 à 6), ressources de départ (2 à 4). Une
+  carte ne change qu'en dernier recours.
+- Vérifier que l'horloge ne se bloque pas : étudier les parties les plus longues.
+
+**Critères d'acceptation**
+- [ ] Un bilan compare les réglages essayés, avec leurs graines, et en recommande un.
+- [ ] Gabriel valide le réglage avant tout changement de `data/` ou du GDD.
+- [ ] Aucun match nul sur les parties de mesure.
+- [ ] Contrôle par Gabriel, après trois combats de suite : moins de 7 minutes chacun, et l'envie d'un quatrième.
+
+---
+
 ## Ensuite, non découpé
 
+- Le RPG (`docs/propositions/RPG_vision.md`, section 7) : équipement et maîtrises, decks et sauvegarde, puis
+  exploration. À découper si l'escarmouche est amusante.
 - La tranche verticale : un chapitre complet avec introduction narrative, Oracle, écran de
   deckbuilding et carte gagnée en récompense, 2 ou 3 combats dont une quête facultative
   « risque/récompense ».
