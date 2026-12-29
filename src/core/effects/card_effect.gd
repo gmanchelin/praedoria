@@ -86,6 +86,23 @@ func activation_resource_cost() -> int:
 	return 0
 
 
+# --- Effet enveloppé ------------------------------------------------------------------------------
+
+
+## L'effet que celui-ci enveloppe pour lui ajouter un coût ou une suite (ActivatedAbility,
+## ResourceCostEffect, FollowUpEffect), ou null. Une amélioration (MasteryImprovement) descend ainsi
+## jusqu'à l'effet qu'elle renforce.
+func wrapped_effect() -> CardEffect:
+	return null
+
+
+## Le même effet, autour de `inner` à la place de l'effet enveloppé : même coût, même suite.
+@warning_ignore("unused_parameter")
+func wrapping(inner: CardEffect) -> CardEffect:
+	assert(false, "cet effet n'enveloppe rien.")
+	return null
+
+
 # --- Effets continus ------------------------------------------------------------------------------
 
 

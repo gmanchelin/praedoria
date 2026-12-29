@@ -96,10 +96,11 @@ func discard_cards_of_choice(count: int) -> void:
 
 ## Le contrôleur regarde les `count` cartes du dessus de son deck, puis les remet dans l'ordre de son
 ## choix : le moteur attend ce choix avant de terminer l'effet (Bubos, Grand-Duc Stratège). Avec
-## `may_put_under`, il peut aussi mettre la carte regardée sous son deck (le lettré). Mêmes conditions
-## que discard_cards_of_choice.
-func look_at_top_of_deck(count: int, may_put_under: bool = false) -> void:
-	game._ask_deck_order(controller, count, may_put_under)
+## `may_put_under`, il peut aussi mettre la carte regardée sous son deck (le lettré). Avec
+## `rest_goes_under`, il n'en remet qu'une sur le dessus, et les autres vont dessous (Œil vif). Mêmes
+## conditions que discard_cards_of_choice.
+func look_at_top_of_deck(count: int, may_put_under: bool = false, rest_goes_under: bool = false) -> void:
+	game._ask_deck_order(controller, count, may_put_under, rest_goes_under)
 
 
 ## Dégage la carte, qui retrouve ses actions de combat (Aigle Royal).

@@ -31,6 +31,8 @@ const CONFIRM_TEXT: String = "Confirmer"
 const UNDER_TITLE: String = "La carte du dessus de votre deck : laissez-la, ou mettez-la dessous."
 const KEEP_TEXT: String = "Laisser dessus"
 const UNDER_TEXT: String = "Mettre dessous"
+## T48, Œil vif : une seule des cartes regardées revient sur le dessus, l'autre va sous le deck.
+const KEEP_ONE_TITLE: String = "Cliquez les cartes : la 1 reste sur le dessus, l'autre va sous le deck."
 
 var _glossary: CardGlossary
 var _cards: Array[CardInstance] = []
@@ -64,14 +66,21 @@ func _init(glossary: CardGlossary) -> void:
 
 ## Ouvre la fenêtre sur ces cartes, du joueur `owner_index`, aucune numérotée. `may_put_under` : elles
 ## peuvent aussi aller sous le deck (Match.can_put_under_deck) ; une carte seule n'a alors rien à
-## numéroter, « Laisser dessus » la remet telle quelle.
-func show_cards(game: Match, cards: Array[CardInstance], owner_index: int, may_put_under: bool = false) -> void:
+## numéroter, « Laisser dessus » la remet telle quelle. `keeps_one_on_top` : seule la carte numérotée 1
+## revient sur le dessus, les autres vont dessous (Match.keeps_one_on_top) ; le titre le dit.
+func show_cards(
+	game: Match, cards: Array[CardInstance], owner_index: int, may_put_under: bool = false,
+	keeps_one_on_top: bool = false
+) -> void:
 	_cards = cards.duplicate()
 	_selected.clear()
 	_may_put_under = may_put_under
 	if may_put_under and _cards.size() == 1:
 		_selected.append(_cards[0])
-	set_title(UNDER_TITLE if may_put_under else TITLE)
+	if keeps_one_on_top and _cards.size() > 1:
+		set_title(KEEP_ONE_TITLE)
+	else:
+		set_title(UNDER_TITLE if may_put_under else TITLE)
 	_confirm_button.text = KEEP_TEXT if may_put_under else CONFIRM_TEXT
 	_under_button.visible = may_put_under
 	for view: BigCardView in _views:

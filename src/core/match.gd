@@ -85,6 +85,8 @@ class PendingChoice:
 	var cards: Array[CardInstance] = []
 	## DECK_ORDER : la carte regardée peut aussi aller sous le deck (le lettré).
 	var may_put_under: bool = false
+	## DECK_ORDER : une seule des cartes regardées revient sur le dessus, les autres vont dessous (Œil vif).
+	var rest_goes_under: bool = false
 
 	func _init(choosing_player: PlayerState, awaited: MatchState.Decision) -> void:
 		player = choosing_player
@@ -533,7 +535,9 @@ func cards_to_put_back() -> Array[CardInstance]:
 
 
 ## Le joueur remet sur son deck les cartes qu'il regarde (DECK_ORDER), dans l'ordre de son choix :
-## `order` les donne toutes, la première sur le dessus du deck. L'effet se termine alors.
+## `order` les donne toutes, la première sur le dessus du deck. L'effet se termine alors. Quand une
+## seule revient sur le dessus (Œil vif, voir keeps_one_on_top), c'est la première de `order` : les
+## suivantes vont sous le deck, la dernière tout en dessous.
 func put_back_on_deck(player_index: int, order: Array[CardInstance]) -> ActionResult:
 	var why_not: String = _why_match_not_running()
 	if why_not == "" and awaited_decision() != MatchState.Decision.DECK_ORDER:
@@ -545,10 +549,17 @@ func put_back_on_deck(player_index: int, order: Array[CardInstance]) -> ActionRe
 	if why_not != "":
 		return ActionResult.refused(why_not)
 	var player: PlayerState = _pending_choice.player
+	var kept_on_top: int = 1 if _pending_choice.rest_goes_under else order.size()
 	player.deck.resize(player.deck.size() - order.size())
-	for index: int in range(order.size() - 1, -1, -1):
+	# Le dessus du deck est la fin du tableau : le dessous en est le début.
+	for index: int in range(kept_on_top, order.size()):
+		player.deck.push_front(order[index])
+	for index: int in range(kept_on_top - 1, -1, -1):
 		player.deck.append(order[index])
-	events.deck_reordered.emit(player.index)
+	if kept_on_top < order.size():
+		events.deck_top_kept.emit(player.index)
+	else:
+		events.deck_reordered.emit(player.index)
 	_pending_choice = null
 	_end_activation_unless_choice_pending()
 	return ActionResult.accepted()
@@ -558,6 +569,13 @@ func put_back_on_deck(player_index: int, order: Array[CardInstance]) -> ActionRe
 ## en dessous » (le lettré, ligne de front). Voir put_under_deck.
 func can_put_under_deck() -> bool:
 	return awaited_decision() == MatchState.Decision.DECK_ORDER and _pending_choice.may_put_under
+
+
+## Des cartes que le joueur regarde (DECK_ORDER), une seule revient sur le dessus de son deck, celle de
+## son choix ; les autres vont dessous : « remettez-en une dessus, l'autre dessous » (Œil vif). Avec
+## une seule carte regardée, elle revient sur le dessus. Voir put_back_on_deck.
+func keeps_one_on_top() -> bool:
+	return awaited_decision() == MatchState.Decision.DECK_ORDER and _pending_choice.rest_goes_under
 
 
 ## Le joueur met sous son deck la carte qu'il regarde (DECK_ORDER), quand l'effet le permet, au lieu de
@@ -2070,14 +2088,18 @@ func _ask_effect_discard(player: PlayerState, count: int) -> void:
 
 ## Le joueur regarde les `count` cartes du dessus de son deck (moins s'il en reste moins), puis les
 ## remet dans l'ordre de son choix (DECK_ORDER). Avec `may_put_under`, il peut aussi mettre la carte
-## regardée sous son deck (put_under_deck).
-func _ask_deck_order(player: PlayerState, count: int, may_put_under: bool = false) -> void:
+## regardée sous son deck (put_under_deck). Avec `rest_goes_under`, il n'en remet qu'une sur le dessus,
+## les autres vont dessous (keeps_one_on_top).
+func _ask_deck_order(
+	player: PlayerState, count: int, may_put_under: bool = false, rest_goes_under: bool = false
+) -> void:
 	_assert_choice_can_be_asked()
 	_refill_deck_if_empty(player)
 	if player.deck.is_empty():
 		return
 	_pending_choice = PendingChoice.new(player, MatchState.Decision.DECK_ORDER)
 	_pending_choice.may_put_under = may_put_under
+	_pending_choice.rest_goes_under = rest_goes_under
 	var first_looked: int = maxi(player.deck.size() - count, 0)
 	for index: int in range(player.deck.size() - 1, first_looked - 1, -1):
 		_pending_choice.cards.append(player.deck[index])

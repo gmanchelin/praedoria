@@ -8,7 +8,6 @@ const EQUIPMENT_LINE_NAMES: Dictionary[Board.Line, String] = {
 	Board.Line.FRONT: "ligne de front", Board.Line.BACK: "ligne arrière",
 }
 const AMBUSH_REFUSAL: String = "C'est une embuscade : vous vous battez avec ce que vous portiez."
-const MASTERIES_NOT_AVAILABLE: String = "Les maîtrises ne sont pas encore disponibles."
 
 ## Un deck par joueur (des Array[CardInstance], voir DeckBuilder), dans l'ordre des joueurs.
 ## Chaque joueur a ses propres exemplaires : un appel à DeckBuilder.build par deck, même si les deux
@@ -43,6 +42,8 @@ var equipment: Array[EquipmentData] = []
 ## portait (GDD, L'équipement et les maîtrises). C'est la règle de l'échange des commandants : le
 ## scénario donne les deux d'un coup (apply_scenario).
 var equipment_change_allowed: bool = true
+## Toutes les maîtrises connues (voir MasteryLoader). Aucune n'est active au départ.
+var masteries: Array[MasteryData] = []
 ## La graine de l'aléatoire du match : la même graine donne le même match.
 var seed_value: int = 0
 
@@ -53,9 +54,10 @@ var seed_value: int = 0
 ## `commanders` : tous les commandants connus (voir CommanderLoader), où trouver ceux du scénario.
 ## `all_equipment` : tous les équipements connus (voir EquipmentLoader). Les commandants qui en portent
 ## reçoivent leur équipement de départ ; l'avant-combat peut en changer, sauf en embuscade.
+## `all_masteries` : toutes les maîtrises connues (voir MasteryLoader), qu'un commandant peut activer.
 func apply_scenario(
 	scenario: ScenarioData, scenario_terrain: TerrainData, commanders: Array[CommanderData],
-	all_equipment: Array[EquipmentData]
+	all_equipment: Array[EquipmentData], all_masteries: Array[MasteryData] = []
 ) -> void:
 	assert(scenario.sides.size() == RulesConfig.PLAYER_COUNT, "un scénario a un camp par joueur.")
 	assert(
@@ -69,6 +71,7 @@ func apply_scenario(
 	pre_combat_swap_allowed = scenario.pre_combat_swap_allowed
 	equipment_change_allowed = scenario.pre_combat_swap_allowed
 	equipment = all_equipment
+	masteries = all_masteries
 	objectives.clear()
 	front_commanders.clear()
 	back_commanders.clear()
@@ -76,6 +79,8 @@ func apply_scenario(
 		objectives.append(side.objective)
 		front_commanders.append(_commander(commanders, side.front_commander_id))
 		back_commanders.append(_commander(commanders, side.back_commander_id))
+	for commander: CommanderData in equipment_bearers():
+		commander.set_mastery(null)
 	wear_starting_equipment()
 
 
@@ -171,6 +176,8 @@ func why_cannot_equip(
 	if why_not == "":
 		why_not = _why_not_an_equipment_place(commander_id)
 	if why_not == "":
+		why_not = _why_place_is_taken_by_a_technique(commander_id, line)
+	if why_not == "":
 		why_not = _why_equipment_cannot_be_put(equipment_id)
 	return why_not
 
@@ -217,6 +224,12 @@ func swap_equipment(
 		why_not = _why_not_an_equipment_place(second_commander_id)
 	if why_not != "":
 		return ActionResult.refused(why_not)
+	for why_taken: String in [
+		_why_place_is_taken_by_a_technique(first_commander_id, first_line),
+		_why_place_is_taken_by_a_technique(second_commander_id, second_line),
+	]:
+		if why_taken != "":
+			return ActionResult.refused(why_taken)
 	if first_commander_id == second_commander_id and first_line == second_line:
 		return ActionResult.refused("Choisissez deux emplacements différents.")
 	var first: CommanderData = _commander_by_id(first_commander_id)
@@ -235,10 +248,16 @@ func swap_equipment(
 ## embuscade ne refuse donc pas cette tenue, c'est celle « qu'on portait ». Refusée en bloc, sans rien
 ## changer, si un objet y figure deux fois, si un emplacement en reçoit deux, ou si un commandant ou un
 ## objet n'est pas de ce match.
+## Une technique dont la tenue garnit la ligne est retirée : la tenue donnée est entière, les maîtrises
+## se remettent après elle (learn).
 func wear(placements: Array[EquipmentPlacement]) -> ActionResult:
 	var why_not: String = _why_outfit_is_invalid(placements)
 	if why_not != "":
 		return ActionResult.refused(why_not)
+	for placement: EquipmentPlacement in placements:
+		var commander: CommanderData = _commander_by_id(placement.commander_id)
+		if commander.has_technique_on(placement.line):
+			commander.set_mastery(null)
 	for commander: CommanderData in equipment_bearers():
 		for line: Board.Line in EQUIPMENT_LINES:
 			commander.set_equipment(line, null)
@@ -264,15 +283,19 @@ func wear_starting_equipment() -> void:
 	assert(result.ok, "équipement de départ refusé : %s" % result.reason)
 
 
-# --- Maîtrises (T48) -------------------------------------------------------------------------------
+# --- Maîtrises (GDD, L'équipement et les maîtrises) ------------------------------------------------
 #
-# Une seule maîtrise active par commandant (GDD, L'équipement et les maîtrises). T47 n'en fixe que
-# l'emplacement, pour que la simulation (T49) et l'écran (T50) n'aient pas à changer leurs appels :
-# CommanderData.mastery_id et mastery_line, et les fonctions ci-dessous. T48 les remplira (qui peut
-# apprendre quoi, l'effet amélioré ou remplacé, lu par CommanderData.effect_on). `out_of_combat` y a
-# le même sens que pour l'équipement. La tenue (worn_equipment, wear) ne porte que l'équipement : la
-# maîtrise se lit par mastery_of et mastery_line_of, et se remet par set_mastery. À T48 de dire ce que
-# deviennent equip, swap_equipment et wear sur la ligne qu'occupe une technique.
+# Une seule maîtrise active par commandant ; elle ne se prête pas, et chacune dit qui peut l'apprendre
+# (MasteryData). Une amélioration renforce l'effet d'un équipement que le commandant porte, sur la
+# ligne où il le porte ; sans cet équipement, elle ne fait rien. Une technique occupe la ligne de son
+# choix : l'équipement qui s'y trouvait redevient disponible, et la ligne n'en reçoit plus tant que la
+# technique y est. L'effet qui en résulte se lit sur le commandant (CommanderData.effect_on).
+#
+# Les deux mêmes moments que pour l'équipement. Sur l'écran d'avant-combat, on active et on retire
+# (set_mastery, clear_mastery) : une embuscade le refuse. Hors combat, on change librement, même avant
+# une embuscade : l'écran titre et la simulation passent `out_of_combat` à ces mêmes fonctions, ou
+# remettent d'un coup les maîtrises gardées d'un combat à l'autre (active_masteries, puis learn, après
+# la tenue : wear). La tenue ne porte que l'équipement.
 
 
 ## L'id de la maîtrise active de ce commandant ; "" s'il n'en a pas, ou s'il n'est pas de ce match.
@@ -287,18 +310,113 @@ func mastery_line_of(commander_id: String) -> Board.Line:
 	return commander.mastery_line if commander != null else Board.Line.FRONT
 
 
-## Active cette maîtrise pour ce commandant, à la place de celle qu'il avait. `technique_line` : la
-## ligne qu'occupe une technique ; sans objet pour une amélioration. T47 : toujours refusé.
+## Les maîtrises que ce commandant peut apprendre, dans l'ordre de `masteries`.
+func masteries_for(commander_id: String) -> Array[MasteryData]:
+	var learnable: Array[MasteryData] = []
+	for mastery: MasteryData in masteries:
+		if mastery.can_be_learned_by(commander_id):
+			learnable.append(mastery)
+	return learnable
+
+
+## Les maîtrises actives, par commandant (equipment_bearers). À garder pour les remettre au combat
+## suivant (learn).
+func active_masteries() -> Array[MasteryChoice]:
+	var active: Array[MasteryChoice] = []
+	for commander: CommanderData in equipment_bearers():
+		if commander.mastery() != null:
+			active.append(MasteryChoice.new(commander.id, commander.mastery_id, commander.mastery_line))
+	return active
+
+
+## Pourquoi ce commandant ne peut pas activer cette maîtrise maintenant ; "" s'il le peut (voir
+## set_mastery).
+func why_cannot_set_mastery(commander_id: String, mastery_id: String, out_of_combat: bool = false) -> String:
+	var why_not: String = _why_equipment_cannot_change(out_of_combat)
+	if why_not == "":
+		why_not = _why_mastery_cannot_be_learned(commander_id, mastery_id)
+	return why_not
+
+
+## Avant-combat : active cette maîtrise pour ce commandant, à la place de celle qu'il avait.
+## `technique_line` : la ligne qu'occupe une technique, dont l'équipement redevient disponible ; sans
+## objet pour une amélioration. Refusé si le commandant ne peut pas l'apprendre, et en embuscade (sauf
+## `out_of_combat`).
 func set_mastery(
-	_commander_id: String, _mastery_id: String, _technique_line: Board.Line = Board.Line.FRONT,
-	_out_of_combat: bool = false
+	commander_id: String, mastery_id: String, technique_line: Board.Line = Board.Line.FRONT,
+	out_of_combat: bool = false
 ) -> ActionResult:
-	return ActionResult.refused(MASTERIES_NOT_AVAILABLE)
+	var why_not: String = why_cannot_set_mastery(commander_id, mastery_id, out_of_combat)
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	_activate_mastery(MasteryChoice.new(commander_id, mastery_id, technique_line))
+	return ActionResult.accepted()
 
 
-## Retire la maîtrise active de ce commandant. T47 : toujours refusé.
-func clear_mastery(_commander_id: String, _out_of_combat: bool = false) -> ActionResult:
-	return ActionResult.refused(MASTERIES_NOT_AVAILABLE)
+## Avant-combat : retire la maîtrise active de ce commandant. La ligne qu'occupait une technique reste
+## vide. Refusé s'il n'en a pas, et en embuscade (sauf `out_of_combat`).
+func clear_mastery(commander_id: String, out_of_combat: bool = false) -> ActionResult:
+	var why_not: String = _why_equipment_cannot_change(out_of_combat)
+	var commander: CommanderData = _commander_by_id(commander_id)
+	if why_not == "" and commander == null:
+		why_not = "Ce commandant ne prend pas part à ce combat."
+	if why_not == "" and commander.mastery() == null:
+		why_not = "%s n'a aucune maîtrise active." % commander.display_name
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	commander.set_mastery(null)
+	return ActionResult.accepted()
+
+
+## Hors combat : les maîtrises actives avec lesquelles les commandants arrivent au combat, en entier.
+## Un commandant que `choices` ne cite pas n'en a aucune. Hors combat on change librement : une
+## embuscade ne les refuse donc pas. À appeler après wear : une technique vide sa ligne. Refusées en
+## bloc, sans rien changer, si un commandant est cité deux fois ou ne peut pas apprendre la sienne.
+func learn(choices: Array[MasteryChoice]) -> ActionResult:
+	var seen_commanders: Dictionary[String, bool] = {}
+	for choice: MasteryChoice in choices:
+		var why_not: String = _why_mastery_cannot_be_learned(choice.commander_id, choice.mastery_id)
+		if why_not == "" and seen_commanders.has(choice.commander_id):
+			why_not = "Un commandant n'a qu'une maîtrise active à la fois."
+		if why_not != "":
+			return ActionResult.refused(why_not)
+		seen_commanders[choice.commander_id] = true
+	for commander: CommanderData in equipment_bearers():
+		commander.set_mastery(null)
+	for choice: MasteryChoice in choices:
+		_activate_mastery(choice)
+	return ActionResult.accepted()
+
+
+## Ce commandant prend part au combat et peut apprendre cette maîtrise, sinon la raison.
+func _why_mastery_cannot_be_learned(commander_id: String, mastery_id: String) -> String:
+	var commander: CommanderData = _commander_by_id(commander_id)
+	if commander == null:
+		return "Ce commandant ne prend pas part à ce combat."
+	var mastery: MasteryData = MasteryLoader.find(masteries, mastery_id)
+	if mastery == null:
+		return "Cette maîtrise n'existe pas."
+	if not mastery.can_be_learned_by(commander_id) or not commander.carries_equipment:
+		return "%s ne peut pas apprendre %s." % [commander.display_name, mastery.display_name]
+	return ""
+
+
+## La maîtrise devient celle du commandant ; une technique vide la ligne qu'elle occupe.
+func _activate_mastery(choice: MasteryChoice) -> void:
+	var commander: CommanderData = _commander_by_id(choice.commander_id)
+	var mastery: MasteryData = MasteryLoader.find(masteries, choice.mastery_id)
+	commander.set_mastery(mastery, choice.line)
+	if mastery.is_technique():
+		commander.set_equipment(choice.line, null)
+
+
+## La technique d'un commandant occupe cet emplacement, qui ne reçoit donc pas d'équipement : la raison,
+## ou "".
+func _why_place_is_taken_by_a_technique(commander_id: String, line: Board.Line) -> String:
+	var commander: CommanderData = _commander_by_id(commander_id)
+	if commander == null or not commander.has_technique_on(line):
+		return ""
+	return "%s occupe cet emplacement : retirez d'abord cette maîtrise." % commander.mastery().display_name
 
 
 func _why_equipment_cannot_change(out_of_combat: bool) -> String:
