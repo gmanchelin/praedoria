@@ -12,6 +12,9 @@ const HERO_LOOK: String = "heros_guerrier"
 
 ## Cases par seconde.
 const HERO_SPEED: float = 5.5
+## Quand la touche de course est tenue.
+const HERO_RUN_SPEED: float = 10.0
+const RUN_KEY: Key = KEY_SHIFT
 const VILLAGER_SPEED: float = 2.5
 ## Un habitant qui flâne attend entre deux pas, en secondes.
 const STROLL_PAUSE_MIN: float = 1.2
@@ -26,7 +29,7 @@ const DIALOGUE_MARGIN: int = 10
 const DIALOGUE_LETTERS_PER_SECOND: float = 70.0
 const PLACE_NAME_TOP: int = 14
 const PLACE_NAME_SECONDS: float = 2.2
-const HELP_TEXT: String = "Flèches ou ZQSD : marcher    Entrée ou Espace : parler    ou un clic    Échap : écran titre"
+const HELP_TEXT: String = "Flèches ou ZQSD : marcher    Maj : courir    Entrée ou Espace : parler    ou un clic    Échap : écran titre"
 const HELP_TOP: int = 344
 const TRANSITION_SECONDS: float = 0.4
 const FIREFLIES: Dictionary[String, int] = {"village": 44}

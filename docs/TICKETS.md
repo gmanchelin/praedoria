@@ -1346,7 +1346,7 @@ envie d'être exploré.
 **Périmètre**
 - Le village : quatre maisons où l'on entre, deux habitants dans chacune, huit dehors ; un pont mène au monde.
 - La carte du monde, première zone. La caverne et la citadelle des Oiseaux s'y lisent, sans s'ouvrir.
-- Marche case par case (clavier, clic ou toucher), dialogues, panneaux.
+- Marche case par case (clavier, clic ou toucher), course avec Maj, dialogues, panneaux.
 - Noms, répliques et géographie sont **provisoires** : rien n'est une règle ni un fait du GDD.
 
 **Critères d'acceptation**

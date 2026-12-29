@@ -111,6 +111,11 @@ func try_step(direction: Vector2i) -> bool:
 	return true
 
 
+## Le héros court, ou marche ; valable aussi quand il suit un clic.
+func set_running(running: bool) -> void:
+	hero.speed = WorldSettings.HERO_RUN_SPEED if running else WorldSettings.HERO_SPEED
+
+
 ## Parle à l'habitant d'en face, ou lit l'objet d'en face ; pendant un dialogue, passe à la suite.
 func interact() -> void:
 	if dialogue.visible:
@@ -167,6 +172,7 @@ func advance(seconds: float) -> void:
 func _process(delta: float) -> void:
 	if _transition.is_active():
 		return
+	set_running(Input.is_physical_key_pressed(WorldSettings.RUN_KEY))
 	var held: Vector2i = _held_direction()
 	if held != Vector2i.ZERO and not dialogue.visible:
 		_forget_target()

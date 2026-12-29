@@ -76,6 +76,24 @@ func test_hero_walks_one_cell_and_stops_at_a_wall() -> void:
 	assert_eq(_screen.hero.facing, Vector2i.UP)
 
 
+func test_running_is_faster_than_walking() -> void:
+	var durations: Array[int] = []
+	for running: bool in [false, true]:
+		_screen.hero.place(WorldSettings.START_CELL, Vector2i.DOWN)
+		_screen.set_running(running)
+		_screen.try_step(Vector2i.DOWN)
+		var ticks: int = 0
+		while _screen.hero.is_moving():
+			_screen.advance(0.01)
+			ticks += 1
+		durations.append(ticks)
+	assert_lt(durations[1], durations[0])
+
+
+func test_the_help_line_fits_on_screen() -> void:
+	assert_lt(PixelTheme.text_width(WorldSettings.HELP_TEXT), float(ScreenLayout.SCREEN_SIZE.x))
+
+
 func test_talking_shows_every_line_then_closes() -> void:
 	var guard: Walker = _villager("garde")
 	_screen.hero.place(guard.cell + Vector2i.LEFT, Vector2i.RIGHT)
