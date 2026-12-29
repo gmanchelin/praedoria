@@ -17,6 +17,7 @@ const ATTACK_SCENARIO: String = "attaque_des_bandits"
 const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
+const EQUIPMENT_PATH: String = "res://data/equipment.csv"
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TRAITS_PATH: String = "res://data/traits.csv"
@@ -82,9 +83,13 @@ func create_setup(scenario_id: String, seed_value: int) -> MatchSetup:
 	var commander_loader := CommanderLoader.new()
 	var commanders: Array[CommanderData] = commander_loader.load_file(COMMANDERS_PATH)
 	_collect_errors(commander_loader)
+	var equipment_loader := EquipmentLoader.new()
+	var equipment: Array[EquipmentData] = equipment_loader.load_file(EQUIPMENT_PATH)
+	_collect_errors(equipment_loader)
+	_check_starting_equipment(equipment, commanders)
 	if not errors.is_empty():
 		return null
-	setup.apply_scenario(scenario, terrain, commanders)
+	setup.apply_scenario(scenario, terrain, commanders, equipment)
 	return setup
 
 
@@ -130,6 +135,25 @@ func _load_terrain(terrain_id: String) -> TerrainData:
 	if found == null and errors.is_empty():
 		errors.append("%s : pas de terrain « %s »." % [TERRAINS_PATH, terrain_id])
 	return found
+
+
+## Un équipement de départ va sur un commandant qui existe et qui porte des équipements : sinon son
+## héros commencerait sans lui, sans erreur.
+func _check_starting_equipment(equipment: Array[EquipmentData], commanders: Array[CommanderData]) -> void:
+	for item: EquipmentData in equipment:
+		if not item.has_starting_place():
+			continue
+		var commander: CommanderData = CommanderLoader.find(commanders, item.starting_commander_id)
+		if commander == null:
+			errors.append(
+				"%s (%s) : pas de commandant « %s » dans %s."
+				% [EQUIPMENT_PATH, item.id, item.starting_commander_id, COMMANDERS_PATH]
+			)
+		elif not commander.carries_equipment:
+			errors.append(
+				"%s (%s) : %s a des effets fixes, il ne porte pas d'équipement."
+				% [EQUIPMENT_PATH, item.id, commander.display_name]
+			)
 
 
 ## Les erreurs de chargement d'un fichier de data/ rejoignent celles du match.

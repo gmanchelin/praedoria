@@ -1993,13 +1993,15 @@ func _create_commanders(setup: MatchSetup) -> void:
 		if front == null or back == null:
 			continue
 		var player: PlayerState = state.players[player_index]
-		player.front_commander = Commander.new(front)
-		player.back_commander = Commander.new(back)
+		# Des copies : ce que porte un commandant (T47) ne change plus une fois le match créé, même si
+		# le MatchSetup change ensuite.
+		player.front_commander = Commander.new(front.copy())
+		player.back_commander = Commander.new(back.copy())
 
 
 func _commander_effect(player: PlayerState, line: Board.Line) -> CardEffect:
 	var commander: Commander = player.commander_on(line)
-	return EffectRegistry.commander_effect_of(commander.data.id, line) if commander != null else null
+	return commander.data.effect_on(line) if commander != null else null
 
 
 ## GDD, Commandants : leurs effets ne se jouent que pendant la phase principale, un par commandant et
@@ -2013,6 +2015,10 @@ func _why_commander_cannot_be_activated(player: PlayerState, line: Board.Line) -
 		return "Ce commandant est engagé : il a déjà produit son effet ce tour."
 	var effect: CardEffect = _commander_effect(player, line)
 	if effect == null:
+		# GDD, L'équipement et les maîtrises : un emplacement vide ne donne aucun effet.
+		var data: CommanderData = player.commander_on(line).data
+		if data.carries_equipment and data.equipment_on(line) == null:
+			return "Ce commandant ne porte aucun équipement sur cette ligne : il n'a aucun effet."
 		return "L'effet de ce commandant n'est pas encore programmé."
 	var cost: int = effect.activation_resource_cost()
 	if cost > player.resources:

@@ -117,7 +117,7 @@ src/
   data/      Chargement des cartes et des scénarios depuis data/
   ai/        IA adverse (joue via la même API que le joueur)
   ui/        Scènes et scripts d'affichage, qui lisent l'état du moteur
-data/        Cartes (CSV), scénarios
+data/        Cartes (CSV), scénarios, équipements
   fonts/     Polices pixel et leurs licences (CREDITS.md)
   images/    Images du jeu, retrouvées par leur nom (docs/ART.md, sections 2 et 7)
   audio/     Musiques et jingles (.ogg), bruitages (sfx/*.wav), crédits de chaque fichier (CREDITS.md)
@@ -146,6 +146,15 @@ Règles d'architecture, non négociables :
    départ 5, 3 emplacements par ligne, deck de 30) vivent dans un seul fichier de configuration.
 6. **Les cartes sont des données.** Les stats viennent de `data/`. Chaque carte a un `id` stable en
    snake_case ; ses effets sont codés dans `src/core/effects/` et retrouvés par cet id.
+
+L'équipement (T47 ; GDD, L'équipement et les maîtrises). Un commandant du POC a deux effets fixes ; un
+héros porte deux équipements, un par ligne (`data/equipment.csv`, `EquipmentData`, effets enregistrés
+par id d'équipement dans `EffectRegistry`). L'effet d'un commandant, son texte et son coût se lisent
+sur lui, par un seul accès pour le moteur, l'IA et l'écran : `CommanderData.effect_on(ligne)`,
+`effect_text_on`, `effect_cost_on` ; jamais par son id. Le choix se fait avant le match, dans
+`MatchSetup` (`equip`, `unequip`, `swap_equipment`, `wear`, `available_equipment`…), qui garde les
+règles : un objet n'est posé qu'une fois, une embuscade refuse tout changement d'avant-combat. Le
+match copie ses commandants à sa création.
 
 L'écran du match (`src/ui/match_screen.gd`, `MatchScreen`) coordonne des zones, une par script :
 `board_half.gd` (une moitié du plateau, avec le bouton Échanger entre ses deux commandants),

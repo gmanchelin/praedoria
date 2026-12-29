@@ -69,8 +69,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 		MatchAction.Kind.ACTIVATE:
 			return _ability_score(view, action) - view.loot_given_up_by(action.card)
 		MatchAction.Kind.ACTIVATE_COMMANDER:
-			var commander_id: String = view.me.commander_on(action.commander_line).data.id
-			var effect: CardEffect = EffectRegistry.commander_effect_of(commander_id, action.commander_line)
+			var effect: CardEffect = view.me.commander_on(action.commander_line).data.effect_on(action.commander_line)
 			return AiEffects.score(view, effect, action.targets, null) - _swap_given_up(view, action.commander_line)
 		MatchAction.Kind.SWAP_COMMANDERS:
 			return AiEffects.swap_gain(view) - AiWeights.SWAP_MARGIN

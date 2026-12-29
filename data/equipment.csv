@@ -1,0 +1,9 @@
+id,name,effect,start_commander,start_line
+epee_de_bois,Épée de bois,"Engager, 1 ressource : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour.",heros_guerrier,front
+bouclier_de_bois,Bouclier de bois,"Engager, 1 ressource : l'une de vos créatures gagne +0/+1 jusqu'à votre prochain tour.",heros_guerrier,back
+longue_vue,Longue-vue,Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en dessous.,heros_lettre,front
+trousse_de_simples,Trousse de simples,"Engager, 1 ressource : soignez 1 PV à l'une de vos créatures.",heros_lettre,back
+arc_de_bois,Arc de bois,Engager : l'une de vos créatures gagne +1 de portée jusqu'à la fin du tour.,,
+epee_de_fer,Épée de fer,"Engager, 1 ressource : l'une de vos créatures gagne +2/0 jusqu'à la fin du tour.",,
+bouclier_de_fer,Bouclier de fer,"Engager, 1 ressource : l'une de vos créatures gagne +0/+2 jusqu'à votre prochain tour.",,
+arc_de_fer,Arc de fer,Engager : l'une de vos créatures gagne +1/0 et +1 de portée jusqu'à la fin du tour.,,

@@ -3,6 +3,7 @@ extends GutTest
 
 const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const POC_SCENARIO: String = "invasion_du_grand_etang"
+const NO_EQUIPMENT: Array[EquipmentData] = []
 const HEADER: String = (
 	"scenario,name,terrain,starting_resources,pre_combat_swap,people,allegiance,plays_first,objective,threshold,"
 	+ "from_opponent_turn,from_own_turn,front_commander,back_commander,objective_text,oracle_text\n"
@@ -105,7 +106,7 @@ func test_a_scenario_sets_up_the_match() -> void:
 	swamp.id = CardIds.SWAMP_TERRAIN
 	var commanders: Array[CommanderData] = _commanders(["grand_duc", "seigneur", "pretresse", "general"])
 	var setup := MatchSetup.new()
-	setup.apply_scenario(scenario, swamp, commanders)
+	setup.apply_scenario(scenario, swamp, commanders, NO_EQUIPMENT)
 	assert_eq(setup.terrain, swamp)
 	assert_eq(setup.first_player_index, 1)
 	assert_eq(setup.objectives.size(), 2)
@@ -120,7 +121,7 @@ func test_before_the_match_a_player_can_swap_their_commanders() -> void:
 	var swamp := TerrainData.new()
 	swamp.id = CardIds.SWAMP_TERRAIN
 	var setup := MatchSetup.new()
-	setup.apply_scenario(scenario, swamp, _commanders(["general", "pretresse", "seigneur", "grand_duc"]))
+	setup.apply_scenario(scenario, swamp, _commanders(["general", "pretresse", "seigneur", "grand_duc"]), NO_EQUIPMENT)
 	setup.swap_starting_commanders(0)
 	assert_eq_deep(_ids(setup.front_commanders), ["pretresse", "seigneur"])
 	assert_eq_deep(_ids(setup.back_commanders), ["general", "grand_duc"])
@@ -254,7 +255,7 @@ func test_a_skirmish_scenario_sets_up_the_match() -> void:
 	var road := TerrainData.new()
 	road.id = "route"
 	var setup := MatchSetup.new()
-	setup.apply_scenario(scenario, road, _commanders(["guerrier", "lettre"]))
+	setup.apply_scenario(scenario, road, _commanders(["guerrier", "lettre"]), NO_EQUIPMENT)
 	assert_eq(setup.starting_resources, 3)
 	assert_false(setup.pre_combat_swap_allowed)
 	assert_eq(setup.front_commanders[0].id, "guerrier")
@@ -271,7 +272,7 @@ func test_a_scenario_can_forbid_swapping_commanders_before_the_combat() -> void:
 	var road := TerrainData.new()
 	road.id = "route"
 	var setup := MatchSetup.new()
-	setup.apply_scenario(scenario, road, _commanders(["guerrier", "lettre"]))
+	setup.apply_scenario(scenario, road, _commanders(["guerrier", "lettre"]), NO_EQUIPMENT)
 	assert_false(setup.can_swap_starting_commanders(0))
 	assert_false(setup.swap_starting_commanders(0))
 	assert_eq(setup.front_commanders[0].id, "guerrier", "rien n'a bougé")

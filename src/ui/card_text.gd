@@ -229,12 +229,13 @@ static func status_words(card: CardInstance, in_play: bool) -> Array[String]:
 ## héros d'une escarmouche : « Engager, 1 ressource : … ») ; 0 pour un effet gratuit ou pas encore
 ## programmé. Sa carte le montre dans la case du coût.
 static func commander_cost(data: CommanderData, line: Board.Line) -> int:
-	var effect: CardEffect = EffectRegistry.commander_effect_of(data.id, line)
-	return effect.activation_resource_cost() if effect != null else 0
+	return data.effect_cost_on(line)
 
 
+## Le texte de l'effet d'un commandant sur cette ligne : celui de l'équipement qu'il y porte, pour un
+## héros (T47) ; un emplacement vide le dit.
 static func commander_effect(data: CommanderData, line: Board.Line) -> String:
-	return data.front_effect_text if line == Board.Line.FRONT else data.back_effect_text
+	return data.effect_text_on(line)
 
 
 ## « 1 carte », « 12 cartes ».

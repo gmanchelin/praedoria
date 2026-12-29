@@ -1,12 +1,14 @@
 class_name EffectRegistry
 extends RefCounted
 ## Les effets des cartes, retrouvés par l'id de la carte (CLAUDE.md, règle 6), et ceux des
-## commandants, par leur id et leur ligne. Une carte sans texte d'effet n'y figure pas. Le texte de
-## chaque carte est rappelé au-dessus de son enregistrement.
+## commandants aux effets fixes, par leur id et leur ligne, et ceux des équipements, par leur id. Une
+## carte sans texte d'effet n'y figure pas. Le texte de chaque carte est rappelé au-dessus de son
+## enregistrement.
 
 static var _effects: Dictionary[String, CardEffect] = {}
 static var _front_effects: Dictionary[String, CardEffect] = {}
 static var _back_effects: Dictionary[String, CardEffect] = {}
+static var _equipment_effects: Dictionary[String, CardEffect] = {}
 
 
 static func effect_of(card_id: String) -> CardEffect:
@@ -15,12 +17,20 @@ static func effect_of(card_id: String) -> CardEffect:
 	return _effects.get(card_id)
 
 
-## L'effet du commandant sur cette ligne, ou null.
-static func commander_effect_of(commander_id: String, line: Board.Line) -> CardEffect:
+## L'effet fixe d'un commandant du POC sur cette ligne, ou null. Pour l'effet d'un commandant en jeu,
+## passer par CommanderData.effect_on : celui d'un héros vient de l'équipement qu'il porte.
+static func fixed_commander_effect_of(commander_id: String, line: Board.Line) -> CardEffect:
 	if _effects.is_empty():
 		_register_all()
 	var effects: Dictionary[String, CardEffect] = _front_effects if line == Board.Line.FRONT else _back_effects
 	return effects.get(commander_id)
+
+
+## L'effet que donne un équipement, ou null. Le même sur les deux lignes et pour tout commandant.
+static func equipment_effect_of(equipment_id: String) -> CardEffect:
+	if _effects.is_empty():
+		_register_all()
+	return _equipment_effects.get(equipment_id)
 
 
 static func _register_all() -> void:
@@ -28,7 +38,7 @@ static func _register_all() -> void:
 	_register_birds()
 	_register_bandits()
 	_register_commanders()
-	_register_heroes()
+	_register_equipment()
 
 
 static func _register_batrachians() -> void:
@@ -161,21 +171,33 @@ static func _register_commanders() -> void:
 	)
 
 
-## Les deux héros provisoires du joueur d'une escarmouche (GDD, Escarmouche : les bandits), des
-## commandants plus faibles que ceux du POC. « Engager, 1 ressource : » : l'effet coûte 1 ressource en
-## plus de l'engagement (ResourceCostEffect).
-static func _register_heroes() -> void:
-	# Front : « Engager, 1 ressource : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour. »
-	_front_effects["heros_guerrier"] = ResourceCostEffect.new(
+## Les équipements (GDD, L'équipement et les maîtrises) : chacun donne son effet au commandant qui le
+## porte, sur la ligne où il est posé. Comme pour un commandant, l'effet n'est pas enveloppé dans une
+## ActivatedAbility. « Engager, 1 ressource : » : l'effet coûte 1 ressource en plus de l'engagement
+## (ResourceCostEffect). Les quatre premiers sont l'équipement de départ des deux héros d'une
+## escarmouche : leurs effets de T42, inchangés.
+static func _register_equipment() -> void:
+	# « Engager, 1 ressource : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour. »
+	_equipment_effects["epee_de_bois"] = ResourceCostEffect.new(
 		BuffCreatureEffect.new(1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN), 1
 	)
-	# Arrière : « Engager, 1 ressource : l'une de vos créatures gagne +0/+1 jusqu'à votre prochain
-	# tour. »
-	_back_effects["heros_guerrier"] = ResourceCostEffect.new(
+	# « Engager, 1 ressource : l'une de vos créatures gagne +0/+1 jusqu'à votre prochain tour. »
+	_equipment_effects["bouclier_de_bois"] = ResourceCostEffect.new(
 		BuffCreatureEffect.new(0, 1, 0, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN), 1
 	)
-	# Front : « Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en
-	# dessous. »
-	_front_effects["heros_lettre"] = LookAtTopOfDeckEffect.new(1, true)
-	# Arrière : « Engager, 1 ressource : soignez 1 PV à l'une de vos créatures. »
-	_back_effects["heros_lettre"] = ResourceCostEffect.new(HealCreatureEffect.new(1), 1)
+	# « Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en dessous. »
+	_equipment_effects["longue_vue"] = LookAtTopOfDeckEffect.new(1, true)
+	# « Engager, 1 ressource : soignez 1 PV à l'une de vos créatures. »
+	_equipment_effects["trousse_de_simples"] = ResourceCostEffect.new(HealCreatureEffect.new(1), 1)
+	# « Engager : l'une de vos créatures gagne +1 de portée jusqu'à la fin du tour. »
+	_equipment_effects["arc_de_bois"] = BuffCreatureEffect.new(0, 0, 1, BuffCreatureEffect.Duration.THIS_TURN)
+	# « Engager, 1 ressource : l'une de vos créatures gagne +2/0 jusqu'à la fin du tour. »
+	_equipment_effects["epee_de_fer"] = ResourceCostEffect.new(
+		BuffCreatureEffect.new(2, 0, 0, BuffCreatureEffect.Duration.THIS_TURN), 1
+	)
+	# « Engager, 1 ressource : l'une de vos créatures gagne +0/+2 jusqu'à votre prochain tour. »
+	_equipment_effects["bouclier_de_fer"] = ResourceCostEffect.new(
+		BuffCreatureEffect.new(0, 2, 0, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN), 1
+	)
+	# « Engager : l'une de vos créatures gagne +1/0 et +1 de portée jusqu'à la fin du tour. »
+	_equipment_effects["arc_de_fer"] = BuffCreatureEffect.new(1, 0, 1, BuffCreatureEffect.Duration.THIS_TURN)
