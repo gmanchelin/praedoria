@@ -4,7 +4,7 @@ extends Control
 ## lui annonce l'Oracle de l'objectif adverse, sa propre condition de victoire, qui joue en premier,
 ## ses commandants (qu'il peut échanger) et ceux de l'adversaire, puis un bouton pour lancer le combat.
 ##
-## Une escarmouche (T44) : l'Oracle ne prédit rien, l'objectif adverse est donné en clair avec son nom ;
+## Une escarmouche (T44) : l'Oracle prédit l'objectif des bandits, comme pour le match du POC ;
 ## les bandits n'ont « Aucun commandant. » ; en embuscade, le bouton d'échange laisse la place à une phrase
 ## qui dit que les commandants gardent leur position.
 ##

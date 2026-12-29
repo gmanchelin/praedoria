@@ -179,7 +179,7 @@ func test_an_unknown_scenario_is_explained() -> void:
 # --- L'avant-combat -----------------------------------------------------------------------------------
 
 
-## L'avant-combat d'une embuscade : les deux objectifs en clair (l'Oracle ne prédit rien), « Aucun
+## L'avant-combat d'une embuscade : la prédiction de l'Oracle, la condition du joueur, « Aucun
 ## commandant. » du côté des bandits, les deux héros du joueur, et qui joue en premier.
 func test_the_pre_combat_of_an_ambush_shows_both_objectives_and_no_bandit_commander() -> void:
 	screen = _new_screen(false, MatchFactory.AMBUSH_SCENARIO)
@@ -188,9 +188,8 @@ func test_the_pre_combat_of_an_ambush_shows_both_objectives_and_no_bandit_comman
 	assert_eq(pre_combat.title_text(), "L'embuscade des bandits — Route")
 	assert_eq(pre_combat.objective_heading(), "Votre condition de victoire : Mettre en fuite")
 	assert_string_starts_with(pre_combat.objective_text(), "+1 compteur Déroute par créature adverse non-jeton détruite")
-	assert_string_starts_with(pre_combat.oracle_text(), "À la fin de votre phase de combat, si vous contrôlez")
-	assert_string_contains(pre_combat.oracle_text(), "5 compteurs Butin = victoire.")
-	assert_false(pre_combat.is_oracle_text_italic(), "l'objectif adverse en clair")
+	assert_eq(pre_combat.oracle_text(), "« Ils n’en veulent qu’à nos bourses. Un bandit laissé au repos sur leur ligne de front nous volera à chaque tour ; au 5e Butin, ils s’enfuiront. »")
+	assert_true(pre_combat.is_oracle_text_italic(), "la prédiction de l'Oracle")
 	assert_eq(pre_combat.first_player_text(), "Les Bandits jouent en premier.")
 	assert_eq(pre_combat.opponent_heading(), "Commandants adverses : Bandits")
 	assert_eq(pre_combat.opponent_commander_texts().size(), 0)

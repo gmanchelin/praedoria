@@ -1341,7 +1341,7 @@ ses simulations donnent les mêmes résultats à graine égale.
     des bandits », et l'infobulle des Détrousseurs (« Des bandits de grand chemin, de toutes races, que seul le
     butin réunit. Ils ne cherchent pas à tuer : ils vident les bourses, puis disparaissent. »).
   - **L'Oracle** ne prédit rien pour une escarmouche : l'objectif adverse s'affiche en clair, comme pour un
-    combat facultatif.
+    combat facultatif. Changé après T44 : l'Oracle annonce le vol, sur accord de Gabriel.
 - **Reste pour la suite** :
   - T43 : l'IA ne sait estimer ni Main Leste, ni Poudre aux Yeux, ni un effet à coût en ressources, et ne met
     jamais la carte du lettré sous le deck. Des nuls par limite de tours existent avec l'IA actuelle.
@@ -1406,7 +1406,7 @@ ses simulations donnent les mêmes résultats à graine égale.
   bandits, l'attaque des bandits, Retour) ; les six boutons ne tenaient pas dans la fenêtre du titre. « Nouvelle
   partie », du menu ou de la fenêtre de fin, relance le même combat. En ligne de commande :
   `godot --path . -- --scenario=embuscade` (ou `attaque`, `invasion`), qui saute l'écran titre.
-- **L'avant-combat** : « L'objectif adverse : Détrousser » en clair (l'Oracle ne prédit rien), la condition du
+- **L'avant-combat** : la prédiction de l'Oracle sur le vol (phrase validée par Gabriel après T44), la condition du
   joueur, « Aucun commandant. » du côté des bandits, les deux héros du joueur. En embuscade, le bouton d'échange
   n'existe pas : une phrase le remplace (« Pas d'échange avant ce combat : vos commandants gardent leur
   position. »).
