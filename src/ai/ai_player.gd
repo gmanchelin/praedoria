@@ -8,6 +8,12 @@ extends RefCounted
 ## Sa stratégie, guidée par son objectif : jouer ce qu'elle peut payer, attaquer les cibles qu'elle
 ## peut tuer, briser la Paix adverse, se protéger des blessures si elle veut Contenir l'invasion. Elle
 ## ne voit que ce que voit un joueur (AiView) : jamais la main adverse.
+##
+## Dans une escarmouche (T43), les objectifs changent sa stratégie sans changer sa méthode. Les bandits
+## (Détrousser) gardent dégagé sur leur ligne de front le voleur dont l'attaque vaut le moins, et
+## frappent avec les autres ; Main Leste fait frapper puis voler la même créature. Le joueur (Mettre en
+## fuite) cherche les morts, vise d'abord les voleurs possibles, et engage celui qu'il ne peut pas tuer
+## quand cela retire le Butin du tour (voir AiView, « Escarmouche »).
 
 var player_index: int
 
@@ -61,7 +67,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 				- action.card.data.cost * AiWeights.SPELL_COST_WEIGHT
 			)
 		MatchAction.Kind.ACTIVATE:
-			return _ability_score(view, action)
+			return _ability_score(view, action) - view.loot_given_up_by(action.card)
 		MatchAction.Kind.ACTIVATE_COMMANDER:
 			var commander_id: String = view.me.commander_on(action.commander_line).data.id
 			var effect: CardEffect = EffectRegistry.commander_effect_of(commander_id, action.commander_line)
@@ -69,17 +75,22 @@ func _score(view: AiView, action: MatchAction) -> float:
 		MatchAction.Kind.SWAP_COMMANDERS:
 			return AiEffects.swap_gain(view) - AiWeights.SWAP_MARGIN
 		MatchAction.Kind.ATTACK:
-			return view.attack_score(action.card, action.target)
+			return (
+				view.attack_score(action.card, action.target)
+				- view.loot_given_up_by_attack(action.card, action.target)
+			)
 		MatchAction.Kind.CHOOSE_NEW_TARGET:
 			return view.attack_score(view.game.pending_attacker(), action.target)
 		MatchAction.Kind.CHANGE_LINE:
-			return _line_change_score(view, action.card, action.place.line)
+			return _line_change_score(view, action.card, action.place.line) - view.loot_given_up_by(action.card)
 		MatchAction.Kind.SUMMON_TERRAIN_TOKEN:
 			return _terrain_token_score(view, action.place.line)
 		MatchAction.Kind.DISCARD_FOR_HAND_LIMIT, MatchAction.Kind.DISCARD_FOR_EFFECT:
 			return -float(action.card.data.cost)
 		MatchAction.Kind.PUT_BACK_ON_DECK:
 			return _deck_order_score(view, action.order)
+		MatchAction.Kind.PUT_UNDER_DECK:
+			return AiWeights.UNKNOWN_CARD_VALUE
 	return 0.0
 
 
@@ -101,9 +112,15 @@ static func _summon_score(view: AiView, action: MatchAction) -> float:
 	var data: CardData = action.card.data
 	if _fills_board_idle(view, action):
 		return AiWeights.IDLE_LAST_SLOT
+	if _is_one_thief_too_many(view, action):
+		return AiWeights.KEPT_IN_HAND
 	var value: float = AiWeights.SUMMON_BASE + data.cost
+	if view.wants_loot() and data.is_creature():
+		value = AiWeights.SUMMON_BASE + data.defense * AiWeights.THIEF_DEFENSE_WEIGHT + data.hp
 	if data.is_creature():
 		value += AiWeights.CREATURE_SUMMON_BONUS
+	if view.counts_any_kill() and data.traits.has(CardIds.TOXIC_SKIN_TRAIT):
+		value += AiWeights.TOXIC_SUMMON_BONUS
 	if action.place.line == _preferred_line(data):
 		value += AiWeights.PREFERRED_LINE_BONUS
 	if action.tadpole != null:
@@ -121,13 +138,34 @@ static func _summon_score(view: AiView, action: MatchAction) -> float:
 ## pour le Hoplite et la Guérisseuse, qui servent de derrière, et pas pour la Grappe d'Œufs, qui ne
 ## sert plus sur un plateau plein. Les variantes mesurées : docs/propositions/T34_cartes.md, « Le
 ## match nul de la graine 5291 ».
+## T43 : le joueur d'une escarmouche (Déroute) garde toujours en main une telle créature : derrière,
+## elle ne tue rien et prend la place d'une carte qui tirerait de loin (mesuré sur 1 000 parties par
+## scénario : +1,6 et +0,9 point de victoires).
 static func _fills_board_idle(view: AiView, action: MatchAction) -> bool:
 	if action.place.line != Board.Line.BACK or _preferred_line(action.card.data) != Board.Line.FRONT:
 		return false
+	if view.counts_any_kill():
+		return true
 	var free_after: int = view.me.board.free_slot_count() - 1
 	if action.tadpole != null:
 		free_after += 1
 	return free_after <= 0
+
+
+## T43 : les bandits n'exposent que peu de créatures à la fois (AiWeights.BANDITS_EXPOSED). Chaque
+## créature de plus en jeu est une Déroute de plus à prendre pour le joueur, et un seul voleur suffit
+## pour un Butin : les autres attendent en main que l'une meure. Seules comptent les créatures qui
+## voleront (AiView.my_thieves_to_come) : pas celle que le joueur a engagée pour ce tour (Brume du
+## Marais, Troubadour), ni celles qu'elle retient en ligne arrière ; il en faut alors une autre, devant.
+## Sans cela, un Troubadour par voleur arrête l'horloge pour toujours (graine 66 de l'attaque des
+## bandits : 58 tours ; graine 710 de l'embuscade : un Blaireau engagé à chaque tour devant deux
+## Fouines qui attendaient derrière lui).
+static func _is_one_thief_too_many(view: AiView, action: MatchAction) -> bool:
+	if not view.wants_loot() or not action.card.data.is_creature():
+		return false
+	if action.place.line == Board.Line.BACK and view.my_front_is_held():
+		return true
+	return view.my_thieves_to_come().size() >= AiWeights.BANDITS_EXPOSED
 
 
 ## Une créature de portée 1 attaque depuis la ligne de front ; les autres, et les artéfacts, depuis la

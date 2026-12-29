@@ -720,6 +720,11 @@ func terrain_id() -> String:
 	return _terrain.id if _terrain != null else ""
 
 
+## Le maximum de ressources de chaque joueur à son premier tour (1 dans le POC, 3 dans une escarmouche).
+func starting_resources() -> int:
+	return _starting_resources
+
+
 ## L'objectif de ce joueur (son compteur, son seuil, ses noms), ou null dans un match sans objectif.
 func objective_of(player_index: int) -> Objective:
 	if player_index < 0 or player_index >= _objectives.size():

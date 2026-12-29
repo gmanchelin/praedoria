@@ -1,9 +1,11 @@
 extends GutTest
-## Le mode simulation (T09) : des parties du POC, IA contre IA, en headless, et leur bilan.
+## Le mode simulation (T09) : des parties IA contre IA, en headless, et leur bilan ; depuis T43, aussi
+## celles des escarmouches.
 
 const ALLEGIANCES: Array[String] = ["Pacifistes", "Armée des prédateurs"]
 const FIRST_SEED: int = 1
 const GAME_COUNT: int = 4
+const SKIRMISH_ALLEGIANCES: Array[String] = ["Pacifistes", "Détrousseurs"]
 
 
 ## Critère T09 : la simulation sort un taux de victoire par allégeance.
@@ -351,6 +353,106 @@ func test_the_simulation_gives_the_seed_of_the_longest_game() -> void:
 	var replayed := SimulationReport.new()
 	MatchSimulation.play_game(report.longest_game_seed, replayed)
 	assert_eq(replayed.total_turns, report.longest_game_turns)
+
+
+# --- Escarmouche (T43) ----------------------------------------------------------------------------
+
+
+## Critère T43 : la simulation joue le scénario qu'on lui donne. Les deux escarmouches se jouent sans
+## erreur, le joueur d'abord dans la liste des camps, et le bilan dit de quel scénario il parle.
+func test_the_simulation_plays_the_skirmish_it_is_given() -> void:
+	var names: Dictionary[String, String] = {
+		MatchFactory.AMBUSH_SCENARIO: "L'embuscade des bandits",
+		MatchFactory.ATTACK_SCENARIO: "L'attaque des bandits",
+	}
+	for scenario_id: String in MatchSimulation.SKIRMISH_SCENARIOS:
+		var report: SimulationReport = MatchSimulation.run(
+			GAME_COUNT, FIRST_SEED, Callable(), false, false, scenario_id
+		)
+		assert_eq_deep(report.allegiances, SKIRMISH_ALLEGIANCES)
+		assert_eq(report.games, GAME_COUNT, scenario_id)
+		assert_eq_deep(report.failures, [] as Array[String])
+		assert_eq(report.skirmish_name, names[scenario_id])
+		assert_eq(report.game_seeds, [1, 2, 3, 4] as Array[int])
+		var summary: String = report.summary()
+		assert_string_contains(summary, "Scénario : " + names[scenario_id])
+		assert_string_contains(summary, "Terrain : Route")
+		assert_string_contains(summary, "Parties de plus de 16 tours : ")
+		assert_string_contains(summary, "Durées (tours : parties) : ")
+		assert_string_contains(summary, "Les plus longues : graine ")
+
+
+## Le bilan du POC ne change pas : ni scénario, ni mesures d'escarmouche.
+func test_the_report_of_the_poc_has_no_skirmish_measure() -> void:
+	var report: SimulationReport = MatchSimulation.run(1, FIRST_SEED)
+	assert_eq(report.skirmish_name, "")
+	var summary: String = report.summary()
+	assert_eq(summary.find("Scénario"), -1)
+	assert_eq(summary.find("plus de 16 tours"), -1)
+	assert_eq(summary.find("Durées"), -1)
+
+
+## La partie de graine N d'un scénario est toujours la même, et n'est pas celle d'un autre scénario.
+func test_a_seed_replays_the_same_skirmish() -> void:
+	var first := SimulationReport.new()
+	var second := SimulationReport.new()
+	MatchSimulation.play_game(FIRST_SEED, first, false, MatchFactory.AMBUSH_SCENARIO)
+	MatchSimulation.play_game(FIRST_SEED, second, false, MatchFactory.AMBUSH_SCENARIO)
+	assert_eq(first.total_turns, second.total_turns)
+	assert_eq_deep(first.wins, second.wins)
+
+
+func test_an_unknown_scenario_is_a_failure_with_its_seed() -> void:
+	var report := SimulationReport.new()
+	MatchSimulation.play_game(7, report, false, "scenario_inconnu")
+	assert_eq(report.games, 0)
+	assert_eq(report.failures.size(), 1)
+	assert_string_contains(report.failures[0], "graine 7 : match impossible à monter")
+	assert_string_contains(report.failures[0], "scenario_inconnu")
+
+
+## Critère T43 : le rapport donne les mesures de la section 6 de la proposition : victoires, durée,
+## parties de plus de 16 tours, Butin lors d'une victoire du joueur, nuls avec leur graine.
+func test_the_report_of_a_skirmish_gives_the_measures_of_the_proposal() -> void:
+	var report := SimulationReport.new()
+	report.skirmish_name = "L'embuscade des bandits"
+	report.set_allegiances(SKIRMISH_ALLEGIANCES)
+	report.add_victory(SKIRMISH_ALLEGIANCES[0], 10, 21)
+	report.add_defeat_counter(SKIRMISH_ALLEGIANCES[1], 2, 5, "Butin")
+	report.add_victory(SKIRMISH_ALLEGIANCES[0], 16, 22)
+	report.add_defeat_counter(SKIRMISH_ALLEGIANCES[1], 3, 5, "Butin")
+	report.add_victory(SKIRMISH_ALLEGIANCES[1], 17, 23)
+	report.add_defeat_counter(SKIRMISH_ALLEGIANCES[0], 4, 5, "Déroute")
+	report.add_tie(24, 200)
+	assert_eq(report.games_longer_than(SimulationReport.SKIRMISH_LONG_GAME_TURNS), 2, "16 tours n'est pas plus de 16")
+	assert_eq_deep(report.games_by_turns(), {10: 1, 16: 1, 17: 1, 200: 1} as Dictionary[int, int])
+	assert_eq_deep(report.longest_games(2), [3, 2] as Array[int])
+	assert_string_contains(report.summary(), "\n".join([
+		"Simulation IA contre IA : 4 parties terminées.",
+		"Scénario : L'embuscade des bandits",
+		"Pacifistes : 2 victoires (50,0 %), compteur moyen dans ses défaites : 4,0 / 5",
+		"Détrousseurs : 1 victoires (25,0 %), compteur moyen dans ses défaites : 2,5 / 5",
+		"Matchs nuls : 1, graines à rejouer : 24",
+		"Durée moyenne : 60,8 tours (ceux des deux joueurs)",
+		"Parties de 60 tours ou plus : 1 (la plus longue : 200 tours, graine 24)",
+		"  graines : 24 (200 tours)",
+		"Parties de plus de 16 tours : 2 (50,0 %)",
+		"Durées (tours : parties) : 10 : 1, 16 : 1, 17 : 1, 200 : 1",
+		"Les plus longues : graine 24 (200 tours), graine 23 (17 tours), graine 22 (16 tours), graine 21 (10 tours)",
+		"Déroute lors d'une victoire de Détrousseurs : 4,0 / 5 en moyenne",
+		"Butin lors d'une victoire de Pacifistes : 2,5 / 5 en moyenne",
+		"Parties en erreur : 0",
+	]))
+
+
+## À durée égale, la partie jouée la première est listée la première.
+func test_the_longest_games_are_listed_longest_first_then_in_the_order_played() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(SKIRMISH_ALLEGIANCES)
+	for turns: int in [9, 12, 9, 12, 14]:
+		report.add_victory(SKIRMISH_ALLEGIANCES[0], turns, 100 + report.games)
+	assert_eq_deep(report.longest_games(3), [4, 1, 3] as Array[int])
+	assert_eq_deep(report.longest_games(9), [4, 1, 3, 0, 2] as Array[int])
 
 
 ## Une partie du camp 0 (celui des cartes centrales) : chaque camp joue ses cartes, puis la partie se

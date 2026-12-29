@@ -30,10 +30,18 @@ const EARLY_DRAW_DEPTHS: Array[int] = [10, 12, 10]
 ## T39 : une partie de ce nombre de tours ou plus (ceux des deux joueurs) est longue, souvent un
 ## plateau bloqué (docs/propositions/T34_cartes.md, « Le match nul de la graine 5291 »).
 const LONG_GAME_TURNS: int = 60
+## T43 : une escarmouche vise une dizaine de tours ; au-delà de ce nombre de tours, la partie est trop
+## longue (docs/propositions/escarmouche_bandits.md, section 6 : moins de 5 % des parties).
+const SKIRMISH_LONG_GAME_TURNS: int = 16
+## T43 : le bilan d'une escarmouche liste ce nombre de parties, les plus longues, avec leur graine.
+const LONGEST_GAMES_LISTED: int = 5
 
 var games: int = 0
 ## Le nom du terrain des parties (NO_TERRAIN sans terrain), vide si on ne le sait pas.
 var terrain_name: String = ""
+## T43 : le nom de l'escarmouche jouée ; vide pour un autre scénario (celui du POC). Avec lui, le bilan
+## donne aussi les mesures d'une escarmouche (voir _skirmish_measures).
+var skirmish_name: String = ""
 ## Les allégeances des camps, dans l'ordre des joueurs.
 var allegiances: Array[String] = []
 var wins: Dictionary[String, int] = {}
@@ -56,6 +64,11 @@ var longest_game_seed: int = -1
 var defeat_counter_totals: Dictionary[String, int] = {}
 var defeats: Dictionary[String, int] = {}
 var thresholds: Dictionary[String, int] = {}
+## T43 : le nom des compteurs de chaque allégeance (Déroute, Butin…), quand on le sait.
+var counter_names: Dictionary[String, String] = {}
+## T43 : les tours et la graine de chaque partie terminée, dans l'ordre où elles ont été jouées.
+var game_turns: Array[int] = []
+var game_seeds: Array[int] = []
 ## T34 : la simulation compte aussi, carte par carte, les exemplaires piochés, joués (invoqués ou
 ## lancés) et les capacités « Engager : » activées, pour voir quelles cartes l'IA joue.
 var collects_card_statistics: bool = false
@@ -112,6 +125,8 @@ func add_tie(seed_value: int, turns: int) -> void:
 
 func _add_turns(turns: int, seed_value: int) -> void:
 	total_turns += turns
+	game_turns.append(turns)
+	game_seeds.append(seed_value)
 	if turns >= LONG_GAME_TURNS:
 		long_games += 1
 		long_game_seeds.append(seed_value)
@@ -121,8 +136,11 @@ func _add_turns(turns: int, seed_value: int) -> void:
 		longest_game_seed = seed_value
 
 
-## Le compteur d'objectif de cette allégeance à la fin d'une partie qu'elle a perdue.
-func add_defeat_counter(allegiance: String, counter: int, threshold: int) -> void:
+## Le compteur d'objectif de cette allégeance à la fin d'une partie qu'elle a perdue ; `counter_name` :
+## le nom de ses compteurs, si on le sait.
+func add_defeat_counter(allegiance: String, counter: int, threshold: int, counter_name: String = "") -> void:
+	if counter_name != "":
+		counter_names[allegiance] = counter_name
 	defeat_counter_totals[allegiance] = defeat_counter_totals.get(allegiance, 0) + counter
 	defeats[allegiance] = defeats.get(allegiance, 0) + 1
 	thresholds[allegiance] = threshold
@@ -351,6 +369,8 @@ func is_clean() -> bool:
 func summary() -> String:
 	var lines: Array[String] = []
 	lines.append("Simulation IA contre IA : %d parties terminées." % games)
+	if skirmish_name != "":
+		lines.append("Scénario : " + skirmish_name)
 	if terrain_name != "":
 		lines.append("Terrain : " + terrain_name)
 	for allegiance: String in allegiances:
@@ -381,6 +401,8 @@ func summary() -> String:
 		for index: int in long_game_seeds.size():
 			long_list.append("%d (%d tours)" % [long_game_seeds[index], long_game_turns[index]])
 		lines.append("  graines : " + ", ".join(long_list))
+	if skirmish_name != "":
+		lines.append_array(_skirmish_measures())
 	lines.append("Parties en erreur : %d" % failures.size())
 	for failure: String in failures:
 		lines.append("  " + failure)
@@ -390,3 +412,68 @@ func summary() -> String:
 ## Un nombre à une décimale, avec la virgule française.
 static func _decimal(value: float) -> String:
 	return ("%.1f" % value).replace(".", ",")
+
+
+# --- Escarmouche (T43) ----------------------------------------------------------------------------
+
+
+## Les parties terminées de plus de `turns` tours (ceux des deux joueurs).
+func games_longer_than(turns: int) -> int:
+	var count: int = 0
+	for game_length: int in game_turns:
+		if game_length > turns:
+			count += 1
+	return count
+
+
+## Les indices, dans game_turns et game_seeds, des `count` parties les plus longues : la plus longue
+## d'abord, et à durée égale la première jouée.
+func longest_games(count: int) -> Array[int]:
+	var indices: Array[int] = []
+	indices.assign(range(game_turns.size()))
+	indices.sort_custom(func(a: int, b: int) -> bool:
+		return game_turns[a] > game_turns[b] or (game_turns[a] == game_turns[b] and a < b)
+	)
+	return indices.slice(0, count)
+
+
+## Le nombre de parties terminées par durée (tours des deux joueurs).
+func games_by_turns() -> Dictionary[int, int]:
+	var counts: Dictionary[int, int] = {}
+	for game_length: int in game_turns:
+		counts[game_length] = counts.get(game_length, 0) + 1
+	return counts
+
+
+## Les mesures d'une escarmouche qui ne sont pas déjà dans le bilan (victoires, durée moyenne, nuls) :
+## les parties trop longues, la répartition des durées, les plus longues avec leur graine, et le
+## compteur moyen du perdant sous son nom (le Butin pris lors d'une victoire du joueur).
+func _skirmish_measures() -> Array[String]:
+	var lines: Array[String] = []
+	var too_long: int = games_longer_than(SKIRMISH_LONG_GAME_TURNS)
+	lines.append("Parties de plus de %d tours : %d (%s %%)" % [
+		SKIRMISH_LONG_GAME_TURNS, too_long, _decimal(_rate(too_long, games) * 100.0)
+	])
+	var by_turns: Dictionary[int, int] = games_by_turns()
+	var lengths: Array[int] = by_turns.keys()
+	lengths.sort()
+	var spread: Array[String] = []
+	for game_length: int in lengths:
+		spread.append("%d : %d" % [game_length, by_turns[game_length]])
+	if not spread.is_empty():
+		lines.append("Durées (tours : parties) : " + ", ".join(spread))
+	var longest: Array[String] = []
+	for index: int in longest_games(LONGEST_GAMES_LISTED):
+		longest.append("graine %d (%d tours)" % [game_seeds[index], game_turns[index]])
+	if not longest.is_empty():
+		lines.append("Les plus longues : " + ", ".join(longest))
+	for index: int in allegiances.size():
+		var loser: String = allegiances[index]
+		if allegiances.size() != RulesConfig.PLAYER_COUNT or defeats.get(loser, 0) == 0:
+			continue
+		var winner: String = allegiances[(index + 1) % RulesConfig.PLAYER_COUNT]
+		lines.append("%s lors d'une victoire de %s : %s / %d en moyenne" % [
+			counter_names.get(loser, "Compteur"), winner, _decimal(average_defeat_counter(loser)),
+			thresholds[loser]
+		])
+	return lines
