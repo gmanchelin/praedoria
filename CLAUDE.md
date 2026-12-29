@@ -52,7 +52,10 @@ option par défaut, et attendre la validation avant de coder la règle.
   `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1`.
   Elle affiche le taux de victoire par allégeance et les graines des matchs nuls (code de sortie 1
   s'il y a un nul ou une partie en erreur). Comptez environ 4 minutes pour 1 000 parties. Avec
-  `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls.
+  `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls. Avec
+  `--scenario=embuscade_des_bandits` ou `--scenario=attaque_des_bandits` (T43), elle joue une escarmouche
+  au lieu du match du POC : le bilan donne en plus les parties de plus de 16 tours, la répartition des
+  durées, les plus longues avec leur graine, et le Butin moyen lors d'une victoire du joueur.
 - Captures de l'écran (contrôle visuel, sans souris) : `godot --path . -s res://tools/capture_ecran.gd --
   --dossier=C:/chemin/vers/dossier` (option `--etats=debut,survol,…` pour n'en prendre que
   certains). Elle joue des situations types (depuis T31 : `titre`, l'écran titre et son ambiance,

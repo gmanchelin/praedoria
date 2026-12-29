@@ -12,6 +12,9 @@ const FRONT: Board.Line = Board.Line.FRONT
 const BACK: Board.Line = Board.Line.BACK
 ## Des parties entières du POC, IA contre IA.
 const MATCH_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
+## T43 : le vainqueur et le nombre de tours de chacune de ces parties avant que l'IA apprenne
+## l'escarmouche. L'IA du POC ne doit pas changer : mêmes résultats à graines égales.
+const MATCH_RESULTS: Array[Array] = [[0, 29], [0, 35], [0, 25], [0, 11], [1, 21], [1, 23], [0, 27], [0, 27]]
 ## T34 : la seule partie nulle de la relecture, sur le Marécage.
 const DRAWN_SEED: int = 5291
 ## T40 : les parties du Marécage bloquées par la boucle des soins après T39 (71241 : un nul).
@@ -37,12 +40,18 @@ func before_each() -> void:
 
 ## Critères T09 : l'IA ne fait jamais d'action illégale, et un match IA contre IA se termine toujours.
 ## Chaque action que choisit l'IA est acceptée par le moteur (sinon play_to_the_end le dit).
+## Critère T43 : l'IA du POC ne change pas, ces parties ont le même vainqueur au même tour qu'avant
+## (les 1 000 parties de la non-régression se comparent par la simulation).
 func test_ai_against_ai_matches_of_the_poc_end_without_any_illegal_action() -> void:
-	for seed_value: int in MATCH_SEEDS:
+	for index: int in MATCH_SEEDS.size():
+		var seed_value: int = MATCH_SEEDS[index]
 		var poc: Match = MatchFactory.new().create_poc(seed_value)
 		poc.start()
 		assert_eq(MatchSimulation.play_to_the_end(poc), "", "graine %d" % seed_value)
 		assert_true(poc.state.is_over(), "graine %d : la partie se termine" % seed_value)
+		assert_eq_deep(
+			[poc.state.winner_index, poc.state.turn_number], MATCH_RESULTS[index]
+		)
 
 
 ## T34 : la graine 5291 du Marécage finissait en match nul, à la limite de 200 tours. Les Batraciens

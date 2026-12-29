@@ -1364,14 +1364,95 @@ ses simulations donnent les mêmes résultats à graine égale.
   proposition (victoires, durée, parties de plus de 16 tours, Butin lors d'une victoire, nuls).
 
 **Critères d'acceptation**
-- [ ] Avec une seule créature capable de voler et aucune attaque utile, le bandit la garde dégagée.
-- [ ] À 4 Butins, le bandit vole au lieu d'attaquer, sauf s'il peut faire les deux.
-- [ ] Le bandit joue Main Leste sur une créature qui vient d'attaquer et n'a pas d'autre voleur.
-- [ ] L'IA du joueur tue le seul voleur possible quand elle le peut, plutôt qu'une créature de la ligne arrière.
-- [ ] 1 000 parties de chaque scénario se terminent sans erreur ; les nuls sont listés avec leur graine.
-- [ ] L'IA du POC ne change pas : mêmes résultats à graines égales.
+- [x] Avec une seule créature capable de voler et aucune attaque utile, le bandit la garde dégagée.
+- [x] À 4 Butins, le bandit vole au lieu d'attaquer, sauf s'il peut faire les deux.
+- [x] Le bandit joue Main Leste sur une créature qui vient d'attaquer et n'a pas d'autre voleur.
+- [x] L'IA du joueur tue le seul voleur possible quand elle le peut, plutôt qu'une créature de la ligne arrière.
+- [x] 1 000 parties de chaque scénario se terminent sans erreur ; les nuls sont listés avec leur graine.
+- [x] L'IA du POC ne change pas : mêmes résultats à graines égales.
 
 **Hors périmètre** : changer les cartes ou les seuils.
+
+**Bilan**
+- **Les bandits** (`src/ai/ai_view.gd`, section « Escarmouche ») : à chaque combat, ils gardent dégagé le
+  voleur dont l'attaque vaut le moins (`kept_thief`) ; les autres frappent. Un Butin vaut plus qu'une blessure
+  ou qu'une mise à mort ordinaire, et tout au quatrième. Main Leste part sur le seul voleur après son attaque,
+  sur un voleur que le joueur a engagé (Brume, Troubadour : la règle confirmée par Gabriel), ou pour une
+  seconde mise à mort quand un autre voleur reste. Poudre aux Yeux répond quand elle sauve la créature
+  attaquée. Ils n'exposent que deux voleurs à la fois, les plus solides d'abord (Défense, puis PV) : chaque
+  créature de plus est une Déroute de plus à prendre. Une créature engagée par le joueur ne compte pas : ils
+  en posent une autre, devant.
+- **Le joueur** : une mort vaut sa Déroute, et tout à la cinquième. Tuer le dernier voleur possible vaut le
+  Butin empêché ; engager (Troubadour, Brume) le voleur que ses attaques ne tueront pas aussi, si elles tuent
+  tous les autres. Il ne tue pas la créature engagée qui tient seule la ligne de front adverse quand cela
+  ferait avancer un voleur. Il n'attaque pas une créature que le poison tuera à la fin du tour, compte comme
+  une mort l'attaque que le poison achèvera, cherche à empoisonner, pose ses Peau toxique d'abord, et garde en
+  main une créature de portée 1 plutôt que de la poser derrière. Les héros : le guerrier paie pour une mise à
+  mort, pas pour rien ; le lettré met dessous la carte qu'il ne pourra pas payer au tour suivant.
+- **L'IA ne triche pas** : elle ne lit ni la main ni le deck adverses (un test le vérifie : mêmes notes quelle
+  que soit la main des bandits). Elle ne devine donc pas Main Leste.
+- **La simulation** : `--scenario=embuscade_des_bandits` ou `--scenario=attaque_des_bandits`. Le bilan d'une
+  escarmouche ajoute le nom du scénario, les parties de plus de 16 tours, la répartition des durées, les cinq
+  plus longues avec leur graine, et le compteur moyen du perdant lors de chaque victoire. Sans l'option, la
+  sortie du POC est identique à l'octet près.
+- **Fichier partagé touché** : `src/core/match.gd`, un seul accesseur en lecture, `starting_resources()`.
+  `Match.will_steal` (T44) n'est pas utilisée : l'IA a besoin d'hypothèses (« si cette créature mourait »).
+- **Mesures**, 3 000 parties par scénario (graines 1 à 3 000, 24 lots de 125), aucune erreur, aucun nul :
+
+  | Mesure | Cible | Embuscade | Attaque |
+  | --- | --- | --- | --- |
+  | Victoires du joueur | 75 à 80 % | 75,9 % (2 277) | 90,8 % (2 725) |
+  | Victoires des bandits | | 24,1 % (723) | 9,2 % (275) |
+  | Durée moyenne | 9 à 11 tours | 10,7 | 10,4 |
+  | Parties de plus de 16 tours | moins de 5 % | 0,2 % (5) | 0,3 % (10) |
+  | Butin moyen lors d'une victoire du joueur | 2 à 3 | 2,7 | 1,7 |
+  | Déroute moyenne lors d'une victoire des bandits | | 2,9 | 3,0 |
+  | Matchs nuls | 0 | 0 | 0 |
+  | Partie la plus longue | | 21 tours (graine 2388) | 20 tours (graine 1337) |
+
+  Par millier (joueur, embuscade puis attaque) : 75,7 % et 91,5 % ; 75,6 % et 88,8 % ; 76,4 % et 92,2 %.
+  L'embuscade est dans les cibles. L'attaque (le joueur commence) est trop facile pour lui : rien n'a été
+  réglé, c'est T45. Avec l'IA d'avant le ticket (300 parties) : 88,7 % et 89,7 %, 2 et 3 nuls.
+- **Ce que les mesures ont montré**, pour T45 :
+  - **Le poison décide** : sans la recherche du poison, le joueur tombe à 60 % et 74 % (−12 à −15 points).
+    Les Peau toxique empoisonnent même à 0 dégât, et toute mort compte pour la Déroute.
+  - **Viser les voleurs** ne rapporte que 0,5 à 1 point au joueur : tuer, n'importe qui, suffit presque.
+  - **Les bandits gagnent surtout en s'exposant peu** : sans limite, 13 % et 6 % de victoires ; deux voleurs,
+    les plus solides d'abord : 24 % et 9 %.
+  - **Les parties longues** (étudiées : graine 66 de l'attaque, 58 tours, et graine 710 de l'embuscade,
+    23 tours, avant correction ; graine 904 de l'attaque, 18 tours, après). Deux causes. L'IA : les bandits
+    ne posaient jamais de troisième créature quand le joueur engageait leurs deux voleurs à chaque tour ;
+    corrigé ici (15 tours au plus pour ces deux graines depuis). Les règles : un Troubadour engage un voleur à chaque tour, sans
+    rien payer, et les bandits n'ont que Main Leste pour répondre ; c'est le risque 8 de la proposition, il
+    reste visible dans la queue (18 à 21 tours), sans blocage.
+- **Vérifications** : 1 308 tests passent (76 scripts), dont 46 dans `tests/test_ai_skirmish.gd` et 6 nouveaux
+  dans `tests/test_match_simulation.gd`. Non-régression : 1 000 parties du POC (graines 1 à 1 000, Marécage,
+  `--statistiques`), en huit lots de 125, après le rebase sur T44 : les huit bilans sont identiques ligne à
+  ligne à ceux de la référence, durée mise à part ; un test fige en plus le vainqueur et la durée des graines
+  1 à 8 du POC. Une relecture du diff par un agent neuf a trouvé trois défauts de l'IA du joueur (voleur
+  libéré par une mise à mort, créature condamnée crue déjà partie, poison qui achève non compté) : corrigés
+  et testés, mesures refaites ensuite.
+- **Questions de règles et points à savoir** :
+  - **« Le seul voleur possible »** n'existe que si autre chose tient la ligne de front (une créature qui reste
+    engagée, un artéfact) : sinon, le voleur mort, la ligne arrière avance et vole. Le test du critère pose
+    donc un Blaireau engagé à côté du Rat.
+  - **La portée est exacte** : un même attaquant ne choisit jamais entre une cible de devant et une de
+    derrière. Le test du critère passe par la capacité de la Rainette, qui vise où elle veut.
+  - Aucune règle n'a été inventée ni changée.
+- **Faiblesses connues de l'IA**, qui pèseront sur T45 :
+  - Elle joue un coup à la fois et ne garde pas de ressources pour un sort rapide : Main Leste et Poudre aux
+    Yeux ne partent que s'il en reste, Repli presque jamais. Les bandits d'un joueur humain seront plus forts.
+  - L'IA du joueur ne voit pas Main Leste venir : elle compte un voleur engagé comme arrêté.
+  - Elle engage encore un voleur qu'elle va tuer (la note d'avant T43 : une frappe évitée), et lance la Brume
+    dès qu'elle peut la payer, sans la garder pour un vol à empêcher.
+  - Les bandits exposent toujours deux voleurs, quel que soit le score ; une Fouine engagée pour sa capacité
+    est comptée comme engagée par le joueur (une troisième créature peut alors sortir).
+  - Le plateau du joueur s'encombre parfois de créatures qui n'attaquent pas (Guérisseuses, Grappe,
+    Troubadours).
+  - La simulation n'échange jamais les héros avant le combat : le guerrier est toujours devant.
+- **Reste pour T45** : régler l'attaque des bandits (90,8 % pour le joueur, Butin à 1,7 lors de ses
+  victoires). Commande : `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=1000 --graine=1
+  --scenario=attaque_des_bandits` (environ 3 minutes ; `--statistiques` pour le détail par carte).
 
 ---
 

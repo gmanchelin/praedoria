@@ -5,6 +5,10 @@ extends SceneTree
 ## aucune partie n'est nulle ni en erreur, 1 sinon.
 ##
 ## Avec --sans-terrain, le scénario se joue sans son terrain (T11) : ni bonus ni Têtard du Marécage.
+## Avec --scenario=<id> (T43), un autre scénario que celui du POC : `embuscade_des_bandits` ou
+## `attaque_des_bandits`. Le bilan d'une escarmouche donne en plus les parties de plus de 16 tours, la
+## répartition des durées, les parties les plus longues avec leur graine, et le Butin moyen lors d'une
+## victoire du joueur (docs/propositions/escarmouche_bandits.md, section 6).
 ## Avec --statistiques (T34), le bilan donne aussi, carte par carte, la part des exemplaires piochés
 ## qui ont été joués et les capacités activées par partie ; depuis T39, le taux de victoire du camp de
 ## chaque carte quand il l'a jouée, et celui des Batraciens selon qu'ils ont joué le Hoplite
@@ -17,6 +21,7 @@ const GAMES_ARGUMENT: String = "--parties="
 const FIRST_SEED_ARGUMENT: String = "--graine="
 const WITHOUT_TERRAIN_ARGUMENT: String = "--sans-terrain"
 const STATISTICS_ARGUMENT: String = "--statistiques"
+const SCENARIO_ARGUMENT: String = "--scenario="
 const DEFAULT_GAMES: int = 1000
 const DEFAULT_FIRST_SEED: int = 1
 ## Afficher l'avancement toutes les N parties.
@@ -28,6 +33,7 @@ func _initialize() -> void:
 	var first_seed: int = DEFAULT_FIRST_SEED
 	var without_terrain: bool = false
 	var card_statistics: bool = false
+	var scenario_id: String = MatchFactory.POC_SCENARIO
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with(GAMES_ARGUMENT):
 			game_count = argument.trim_prefix(GAMES_ARGUMENT).to_int()
@@ -37,12 +43,20 @@ func _initialize() -> void:
 			without_terrain = true
 		elif argument == STATISTICS_ARGUMENT:
 			card_statistics = true
-	print("Simulation : %d parties à partir de la graine %d%s…" % [
-		game_count, first_seed, ", sans terrain" if without_terrain else ""
-	])
+		elif argument.begins_with(SCENARIO_ARGUMENT):
+			scenario_id = argument.trim_prefix(SCENARIO_ARGUMENT)
+	var factory := MatchFactory.new()
+	if factory.create_setup(scenario_id, first_seed) == null:
+		printerr("Scénario « %s » impossible à monter : %s" % [scenario_id, ", ".join(factory.errors)])
+		quit(1)
+		return
+	var details: String = ", sans terrain" if without_terrain else ""
+	if scenario_id != MatchFactory.POC_SCENARIO:
+		details += ", scénario %s" % scenario_id
+	print("Simulation : %d parties à partir de la graine %d%s…" % [game_count, first_seed, details])
 	var started_at: int = Time.get_ticks_msec()
 	var report: SimulationReport = MatchSimulation.run(
-		game_count, first_seed, _show_progress.bind(game_count), without_terrain, card_statistics
+		game_count, first_seed, _show_progress.bind(game_count), without_terrain, card_statistics, scenario_id
 	)
 	print(report.summary())
 	if card_statistics:
