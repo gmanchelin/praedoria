@@ -32,6 +32,9 @@
 - Licence : celle du projet Praedoria.
 - Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.
 - Pour les refaire : `python tools/art/monde/village.py`, `monde.py`, `interieurs.py`, `personnages.py`.
+- Le héros, `monde/personnages/heros_guerrier.png` : quatre images de 32×32 fournies par Gabriel (origine à
+  préciser), gardées dans `docs/art/sources/heros_guerrier_*.png`, dans leurs propres couleurs (hors palette).
+  Les pas de la marche en sont tirés par `tools/art/monde/heros.py`.
 
 ## Particules (T19)
 

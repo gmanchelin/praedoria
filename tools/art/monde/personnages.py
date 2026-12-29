@@ -1,4 +1,5 @@
 """Les habitants : une planche de 32×32 par image, data/images/monde/personnages/<apparence>.png (96×128).
+Le héros a son propre script, heros.py.
 
 Colonnes : debout, un pas, l'autre pas. Lignes : de face, de dos, vers la droite, vers la gauche (le miroir de
 la droite). Un corps se monte par morceaux (jambes, habit, bras, tête), chacun avec son contour ; les pieds
@@ -26,7 +27,6 @@ CLOTHS = {
 
 # apparence : tête, peau, habit, ceinture, ce qui s'ajoute, enfant
 PEOPLE = {
-    "heros_guerrier": ("grenouille", "vert", "indigo", "rainette_4", ["bandeau", "katana"], False),
     "garde": ("grenouille", "orange", "laque", "or_3", ["kabuto", "lance"], False),
     "moine": ("salamandre", "jaune", "ocre", "roux_3", ["perles"], False),
     "marchande": ("grenouille", "bleu", "sarcelle", "or_5", ["paille"], False),
