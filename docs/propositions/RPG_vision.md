@@ -134,8 +134,9 @@ quelques équipements, une maîtrise, un allié à rallier. Elle répond à une 
 envie de livrer le combat suivant, et inversement ?
 
 1. **Le combat court**, contre un bandit, avec l'objectif Butin. S'il n'est pas amusant, la carte du monde
-   ne tient pas. Le moteur actuel suffit, avec un nouvel objectif et un nouveau deck.
-2. **L'équipement et les maîtrises** : des effets de commandant qu'on assigne avant le match.
+   ne tient pas. **Fait** : validé en jeu par Gabriel le 29 décembre 2026 (T41 à T45).
+2. **L'équipement et les maîtrises** : des effets de commandant qu'on assigne avant le match. Proposition :
+   `equipement_maitrises.md`.
 3. **Les decks** : composition, enregistrement, premières cartes d'allégeance, et la sauvegarde.
 4. **L'exploration** : carte, village, dialogues, donjon.
 
