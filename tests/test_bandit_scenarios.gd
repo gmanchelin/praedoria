@@ -13,6 +13,7 @@ const ROUT_TEXT: String = (
 	"+1 compteur Déroute par créature adverse non-jeton détruite, quelle que soit la cause."
 	+ " 5 compteurs Déroute = victoire."
 )
+const ORACLE_TEXT: String = "Ils n’en veulent qu’à nos bourses. Un bandit laissé au repos sur leur ligne de front nous volera à chaque tour ; au 5e Butin, ils s’enfuiront."
 const LOOT_TEXT: String = (
 	"À la fin de votre phase de combat, si vous contrôlez sur votre ligne de front une créature dégagée,"
 	+ " en jeu depuis le début du tour : +1 compteur Butin. 5 compteurs Butin = victoire."
@@ -64,9 +65,9 @@ func test_each_side_of_a_skirmish_has_its_objective_at_5() -> void:
 		assert_eq(game.objective_of(BANDITS).threshold, THRESHOLD, scenario_id)
 		assert_eq(factory.scenario.sides[PLAYER].objective_description(), ROUT_TEXT, scenario_id)
 		assert_eq(factory.scenario.sides[BANDITS].objective_description(), LOOT_TEXT, scenario_id)
-		# Un combat facultatif : les objectifs sont inscrits en clair, l'Oracle ne prédit rien.
+		# L'Oracle prédit l'objectif des bandits, jamais celui du joueur.
 		assert_eq(factory.scenario.sides[PLAYER].oracle_prediction(), "", scenario_id)
-		assert_eq(factory.scenario.sides[BANDITS].oracle_prediction(), "", scenario_id)
+		assert_eq(factory.scenario.sides[BANDITS].oracle_prediction(), ORACLE_TEXT, scenario_id)
 
 
 func test_the_player_has_the_two_heroes_and_the_bandits_no_commanders() -> void:
