@@ -195,6 +195,7 @@ Comme à Magic, les cartes s’engagent (tap) et se dégagent (untap) au début 
 - Les artéfacts et les commandants s’engagent pour produire leur effet.
 - Le Vol fait exception : en s’engageant, la créature peut attaquer et/ou changer de ligne, dans l’ordre de son choix.
 - Une créature qui se dégage pendant le tour, grâce à un effet (Aigle Royal, Eprex, Seigneur des Serres), retrouve ses actions de combat : elle peut de nouveau attaquer ou changer de ligne, les deux avec Vol.
+- Une créature engagée par la Brume du Marais ou le Troubadour Batracien ne se dégage pas au début du prochain tour de son propriétaire, mais un effet peut la dégager avant (Main Leste, des Détrousseurs) : elle peut alors attaquer, changer de ligne ou voler.
 
 ### Types de cartes
 
