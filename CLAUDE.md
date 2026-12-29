@@ -63,6 +63,10 @@ option par défaut, et attendre la validation avant de coder la règle.
   un appui long au doigt sur un ennemi pendant un combat ; depuis T38 : `t38_main_choisie`, une carte de
   la main choisie, sans verrou, `t38_attaquant_cible`, un attaquant choisi et sa cible lue au survol) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
   s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
+- L'exploration (T46, ébauche) : `godot --path . res://src/world/world.tscn`. Ses captures :
+  `godot --path . -s res://tools/capture_monde.gd -- --dossier=C:/chemin/vers/dossier`. Les cartes sont dans
+  `data/maps/*.json` (une lettre par case de 16×16, `WorldMap.WALKABLE` dit où l'on marche) ; le décor est dessiné
+  d'après elles par `tools/art/monde/` : après avoir changé une rangée, relancer le script de la carte, puis l'import.
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
   l'écran en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison),
@@ -106,6 +110,7 @@ src/
   data/      Chargement des cartes et des scénarios depuis data/
   ai/        IA adverse (joue via la même API que le joueur)
   ui/        Scènes et scripts d'affichage, qui lisent l'état du moteur
+  world/     Exploration (T46, ébauche) : village, intérieurs, carte du monde ; n'utilise pas le moteur
 data/        Cartes (CSV), scénarios
   fonts/     Polices pixel et leurs licences (CREDITS.md)
   images/    Images du jeu, retrouvées par leur nom (docs/ART.md, sections 2 et 7)

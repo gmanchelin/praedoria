@@ -1335,6 +1335,29 @@ ses simulations donnent les mêmes résultats à graine égale.
 
 ---
 
+## T46 — Ébauche : le village et la carte du monde
+
+Demandée par Gabriel le 29 décembre 2026, en parallèle de T41 à T45. Elle ne touche ni au moteur, ni à l'IA, ni à
+l'écran du match.
+
+**Objectif** : marcher dans le village du Grand-Étang, en sortir sur la carte du monde, et sentir si ce monde donne
+envie d'être exploré.
+
+**Périmètre**
+- Le village : quatre maisons où l'on entre, deux habitants dans chacune, huit dehors ; un pont mène au monde.
+- La carte du monde, première zone. La caverne et la citadelle des Oiseaux s'y lisent, sans s'ouvrir.
+- Marche case par case (clavier, clic ou toucher), dialogues, panneaux.
+- Noms, répliques et géographie sont **provisoires** : rien n'est une règle ni un fait du GDD.
+
+**Critères d'acceptation**
+- [x] Tout habitant, panneau et sortie est atteignable ; chaque sortie mène à une case libre.
+- [x] Une réplique tient toujours dans la boîte de dialogue.
+- [ ] Contrôle par Gabriel : l'ambiance du village, l'échelle des personnages, la vitesse de marche.
+
+**Hors périmètre** : combats, bandits sur la carte, sauvegarde, second héros, entrée depuis l'écran titre (après T44).
+
+---
+
 ## Ensuite, non découpé
 
 - Le RPG (`docs/propositions/RPG_vision.md`, section 7) : équipement et maîtrises, decks et sauvegarde, puis

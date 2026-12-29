@@ -1,0 +1,28 @@
+{
+	"id": "maison_forge",
+	"nom": "Forge",
+	"image": "maison_forge",
+	"rangees": [
+		"WWWWWWWWWWWWW",
+		"WWWWWWWWWWWWW",
+		"WrrrK.hh.KjjW",
+		"W...........W",
+		"W.n.........W",
+		"W.........ccW",
+		"Wj..........W",
+		"Wj..........W",
+		"WWWWWWDWWWWWW"
+	],
+	"batiments": [],
+	"sorties": [
+		{"case": [6, 8], "carte": "village", "arrivee": [11, 10], "sens": "bas"}
+	],
+	"pnj": [
+		{"id": "forgeron", "nom": "Forgeron", "apparence": "forgeron", "case": [4, 4], "sens": "gauche", "flane": 0, "repliques": ["Une épée de bois, ça suffit pour apprendre. Pas pour revenir.", "Quand j’aurai du fer, repasse me voir."]},
+		{"id": "apprentie", "nom": "Apprentie de la forge", "apparence": "apprentie", "case": [8, 3], "sens": "haut", "flane": 0, "repliques": ["Si je lâche le soufflet, le feu meurt. Si le feu meurt, je dors dehors.", "…Tu veux souffler un peu ?"]}
+	],
+	"panneaux": [
+		{"case": [2, 2], "texte": "Des lames en attente d’une poignée, et des poignées en attente d’une lame."},
+		{"case": [2, 4], "texte": "Une enclume. Elle est encore tiède."}
+	]
+}

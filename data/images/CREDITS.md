@@ -24,6 +24,15 @@
   de la carte zoomée, `interface/statuts/poison.png`, `hemorragie.png` (4 images chacun), `vol.png` et
   `engage.png`.
 
+## Village, intérieurs, carte du monde et habitants (T46, ébauche)
+
+- Fichiers : `monde/*.png` (le sol, et `_dessus` pour ce qui passe devant les personnages) et
+  `monde/personnages/*.png` (48×96 : trois images de 16×24 dans quatre sens).
+- Auteur : générés par Claude (IA, Anthropic) avec les scripts de `tools/art/monde/`, pour Praedoria.
+- Licence : celle du projet Praedoria.
+- Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.
+- Pour les refaire : `python tools/art/monde/village.py`, `monde.py`, `interieurs.py`, `personnages.py`.
+
 ## Particules (T19)
 
 - Fichiers : `particules/plumes.png`, `particules/bulles.png`, `particules/luciole.png`.

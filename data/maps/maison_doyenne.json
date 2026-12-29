@@ -1,0 +1,28 @@
+{
+	"id": "maison_doyenne",
+	"nom": "Maison de la doyenne",
+	"image": "maison_doyenne",
+	"rangees": [
+		"WWWWWWWWWWWWW",
+		"WWWWWWWWWWWWW",
+		"WbbbK...KaabW",
+		"W...........W",
+		"W....tt.....W",
+		"W....tt...f.W",
+		"Wj........f.W",
+		"W...........W",
+		"WWWWWWDWWWWWW"
+	],
+	"batiments": [],
+	"sorties": [
+		{"case": [6, 8], "carte": "village", "arrivee": [23, 7], "sens": "bas"}
+	],
+	"pnj": [
+		{"id": "doyenne", "nom": "Doyenne du village", "apparence": "doyenne", "case": [6, 3], "sens": "bas", "flane": 0, "repliques": ["Approche, jeune tête. Tu cours partout, mais sais-tu seulement vers quoi ?", "Nous ne demandons pas la fin de la prédation. Nous demandons qu’elle ait des règles.", "C’est peu de chose. C’est pour cela qu’on nous fait la guerre."]},
+		{"id": "scribe", "nom": "Scribe", "apparence": "scribe", "case": [3, 5], "sens": "droite", "flane": 0, "repliques": ["Je note tout ce que dit la doyenne.", "Elle parle vite. J’ai trois rouleaux de retard."]}
+	],
+	"panneaux": [
+		{"case": [9, 2], "texte": "Une armure de laque rouge, soigneusement entretenue. Elle n’a pas servi depuis longtemps."},
+		{"case": [2, 2], "texte": "Des rouleaux : traités, récoltes, naissances. Beaucoup de traités barrés."}
+	]
+}

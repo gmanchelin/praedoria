@@ -1,0 +1,71 @@
+{
+	"id": "village",
+	"nom": "Village du Grand-Étang",
+	"image": "village",
+	"rangees": [
+		"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~.~~~~~~~~~~~~~~~~~~~.~~~~~~~~~~~~~",
+		"~~~~~~~~~~...........HHHHH.............~~~~~~~~~",
+		"~~~~~~~~T........T...HHHHH...T...........~~~~~~~",
+		"~~~~~~~........BB....HHDHH.J...BB.........~~~~~~",
+		"~~~~~~...HHHHH.........::.........HHHHH....~~~~~",
+		"~~~~~~...HHHHH.........::...E.....HHHHH....~~~~~",
+		"~~~~~~...HHDHH.J..E....::........JHHDHHJ.T.~~~~~",
+		"~~~~~...J..:........L.:::::L........:.......~~~~",
+		"~~~~~......:........:::::::::.......:...B...~~~~",
+		"~~~~~.T....::::::::::::SSS:::::::::::.......~~~~",
+		"~~~~~......::::::::::::SSS:::::::::::..L....~~~~",
+		"~~~~..........L.....:::::::::.......:::::======~",
+		"~~~~~..............L:::::::::L..............~==~",
+		"~~~~~.....HHHHH.......:::::......T..........~==~",
+		"~~~~~.T...HHHHH.........::.....P............~~~~",
+		"~~~~~~....HHDHH.J.T.....::.......~~~~~...T.~~~~~",
+		"~~~~~....J..:.........L.::.L...~~~~~~~~~..~~~~~~",
+		"~~~~~~......:...........::.....~~~~~~~~~.~~~~~~~",
+		"~~~~~~......::::::::::::::..F..~~~~~~~~~~~~~~~~~",
+		"~~~~~~~.T...............::....T..~~~~~~~~~~~~~~~",
+		"~~~~~~~~~........T.....I::I........~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~.~~~......==.....~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~"
+	],
+	"batiments": [
+		{"type": "doyenne", "case": [21, 4]},
+		{"type": "forge", "case": [9, 7]},
+		{"type": "pecheurs", "case": [34, 7]},
+		{"type": "soins", "case": [10, 16]}
+	],
+	"sorties": [
+		{"case": [23, 6], "carte": "maison_doyenne", "arrivee": [6, 7], "sens": "haut"},
+		{"case": [11, 9], "carte": "maison_forge", "arrivee": [6, 7], "sens": "haut"},
+		{"case": [36, 9], "carte": "maison_pecheurs", "arrivee": [6, 7], "sens": "haut"},
+		{"case": [12, 18], "carte": "maison_soins", "arrivee": [6, 7], "sens": "haut"},
+		{"case": [24, 29], "carte": "monde", "arrivee": [20, 23], "sens": "bas"},
+		{"case": [25, 29], "carte": "monde", "arrivee": [20, 23], "sens": "bas"}
+	],
+	"pnj": [
+		{"id": "garde", "nom": "Garde du pont", "apparence": "garde", "case": [25, 24], "sens": "haut", "flane": 0, "repliques": ["Halte ! Ah, c’est toi. Tu peux passer.", "Au bout du pont, c’est la Route. Des bandits y détroussent les voyageurs : ouvre l’œil."]},
+		{"id": "moine", "nom": "Moine du bassin", "apparence": "moine", "case": [22, 14], "sens": "haut", "flane": 0, "repliques": ["Chut… Écoute l’eau.", "Nous sommes tous nés dans le Grand-Étang. Ce bassin est là pour que personne ne l’oublie."]},
+		{"id": "marchande", "nom": "Marchande de nénuphars", "apparence": "marchande", "case": [30, 18], "sens": "bas", "flane": 0, "repliques": ["Nénuphars frais ! Racines croquantes !", "Reviens quand mon étal sera monté : je n’ai encore rien à te vendre."]},
+		{"id": "vieux_crapaud", "nom": "Vieux crapaud", "apparence": "ancien", "case": [17, 11], "sens": "bas", "flane": 0, "repliques": ["De mon temps, on ne regardait le ciel que pour savoir s’il allait pleuvoir.", "Maintenant, on y cherche des ailes."]},
+		{"id": "enfant_courageux", "nom": "Petite rainette", "apparence": "enfant_vert", "case": [20, 17], "sens": "droite", "flane": 3, "repliques": ["Je suis une samouraï ! Et toi, tu es le méchant oiseau !", "…Pourquoi tu ne tombes pas ?"]},
+		{"id": "enfant_reveur", "nom": "Petit axolotl", "apparence": "enfant_rose", "case": [28, 17], "sens": "gauche", "flane": 3, "repliques": ["Il paraît que les hommes sont plus grands que notre maison.", "Moi, je n’en ai jamais vu. Personne n’en a jamais vu."]},
+		{"id": "pecheur", "nom": "Pêcheur", "apparence": "pecheur", "case": [46, 16], "sens": "droite", "flane": 0, "repliques": ["Ça mord mal, depuis que les Oiseaux survolent l’étang.", "Même les poissons ont peur des ombres."]},
+		{"id": "lavandiere", "nom": "Salamandre à la lessive", "apparence": "salamandre", "case": [19, 21], "sens": "droite", "flane": 1, "repliques": ["Les armures, ça se frotte. Les capes, ça se trempe.", "Et le sang, ça ne part jamais tout à fait."]}
+	],
+	"panneaux": [
+		{"case": [31, 17], "texte": "« Jardin de lotus. Prière de ne pas manger les fleurs. »"},
+		{"case": [28, 21], "texte": "L’oriflamme du Grand-Étang : un nénuphar brodé sur fond d’eau."},
+		{"case": [23, 12], "texte": "Un bassin de pierre. L’eau y luit doucement, d’un bleu qui ne vient pas du ciel."},
+		{"case": [24, 12], "texte": "Un bassin de pierre. L’eau y luit doucement, d’un bleu qui ne vient pas du ciel."},
+		{"case": [25, 12], "texte": "Un bassin de pierre. L’eau y luit doucement, d’un bleu qui ne vient pas du ciel."},
+		{"case": [23, 13], "texte": "Un bassin de pierre. L’eau y luit doucement, d’un bleu qui ne vient pas du ciel."},
+		{"case": [24, 13], "texte": "Un bassin de pierre. L’eau y luit doucement, d’un bleu qui ne vient pas du ciel."},
+		{"case": [25, 13], "texte": "Un bassin de pierre. L’eau y luit doucement, d’un bleu qui ne vient pas du ciel."}
+	]
+}

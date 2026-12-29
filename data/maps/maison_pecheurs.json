@@ -1,0 +1,27 @@
+{
+	"id": "maison_pecheurs",
+	"nom": "Maison des pêcheurs",
+	"image": "maison_pecheurs",
+	"rangees": [
+		"WWWWWWWWWWWWW",
+		"WWWWWWWWWWWWW",
+		"WmmmK...KbjjW",
+		"W...........W",
+		"W.....h.....W",
+		"W.f.f.......W",
+		"W.f.f.....ccW",
+		"W.........jjW",
+		"WWWWWWDWWWWWW"
+	],
+	"batiments": [],
+	"sorties": [
+		{"case": [6, 8], "carte": "village", "arrivee": [36, 10], "sens": "bas"}
+	],
+	"pnj": [
+		{"id": "mere_pecheurs", "nom": "Cuisinière", "apparence": "cuisiniere", "case": [7, 3], "sens": "bas", "flane": 0, "repliques": ["La soupe est aux larves, aujourd’hui. Et hier. Et demain.", "On me dit que les insectes ont un village, loin d’ici. Je préfère ne pas y penser en cuisinant."]},
+		{"id": "grand_frere", "nom": "Jeune pêcheur", "apparence": "jeune_pecheur", "case": [9, 5], "sens": "gauche", "flane": 1, "repliques": ["Père est au bout du ponton. Il ne rentre que quand il a pris quelque chose.", "Ça fait deux jours."]}
+	],
+	"panneaux": [
+		{"case": [2, 2], "texte": "Un filet troué. Quelqu’un a commencé à le réparer, puis a abandonné."}
+	]
+}

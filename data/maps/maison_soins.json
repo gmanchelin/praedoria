@@ -1,0 +1,27 @@
+{
+	"id": "maison_soins",
+	"nom": "Maison des soins",
+	"image": "maison_soins",
+	"rangees": [
+		"WWWWWWWWWWWWW",
+		"WWWWWWWWWWWWW",
+		"WbbjK...KjbpW",
+		"W...........W",
+		"W.f.f.......W",
+		"W.f.f....tt.W",
+		"W...........W",
+		"Wp.........pW",
+		"WWWWWWDWWWWWW"
+	],
+	"batiments": [],
+	"sorties": [
+		{"case": [6, 8], "carte": "village", "arrivee": [12, 19], "sens": "bas"}
+	],
+	"pnj": [
+		{"id": "soigneuse", "nom": "Soigneuse", "apparence": "soigneuse", "case": [7, 4], "sens": "gauche", "flane": 0, "repliques": ["Chez nous, une patte repousse en une lune. Chez les autres, il faut des bandages.", "Essaie de ne pas me donner de travail."]},
+		{"id": "blesse", "nom": "Sentinelle blessée", "apparence": "blesse", "case": [5, 5], "sens": "bas", "flane": 0, "repliques": ["Ils ont fondu sur nous dans le soleil. Je n’ai vu que des plumes.", "Dis au garde du pont que je reprends mon poste demain. Ne dis rien à la soigneuse."]}
+	],
+	"panneaux": [
+		{"case": [2, 2], "texte": "Des herbes séchées, des onguents, et un bocal étiqueté « NON »."}
+	]
+}
