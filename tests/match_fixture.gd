@@ -15,6 +15,7 @@ const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
+const EQUIPMENT_PATH: String = "res://data/equipment.csv"
 const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const POC_SCENARIO: String = "invasion_du_grand_etang"
 ## Garde-fou des boucles qui font avancer le match.
@@ -76,6 +77,16 @@ static func _add_poc_commanders(setup: MatchSetup) -> void:
 	for side: ScenarioSide in scenario.sides:
 		setup.front_commanders.append(CommanderLoader.find(commanders, side.front_commander_id))
 		setup.back_commanders.append(CommanderLoader.find(commanders, side.back_commander_id))
+
+
+## Tous les commandants de data/ ; ceux qui portent des équipements (les deux héros d'une escarmouche)
+## ont leur équipement de départ, comme dans un scénario (MatchSetup.apply_scenario).
+static func commanders() -> Array[CommanderData]:
+	var all := CommanderLoader.new().load_file(COMMANDERS_PATH)
+	for item: EquipmentData in EquipmentLoader.new().load_file(EQUIPMENT_PATH):
+		if item.has_starting_place():
+			CommanderLoader.find(all, item.starting_commander_id).set_equipment(item.starting_line, item)
+	return all
 
 
 ## Une carte des decks de data/, par son id.

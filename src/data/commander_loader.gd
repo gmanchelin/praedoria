@@ -1,6 +1,8 @@
 class_name CommanderLoader
 extends CsvDataLoader
 ## Charge les commandants depuis data/commanders.csv : un effet de front et un effet d'arrière chacun.
+## Un commandant dont les deux effets sont vides porte des équipements (CommanderData.carries_equipment) :
+## ses effets viennent de data/equipment.csv. Un seul effet vide est une erreur.
 
 const COLUMNS: Array[String] = ["id", "people", "name", "front_effect", "back_effect"]
 
@@ -48,12 +50,14 @@ func _parse_commander(
 	_check_id(commander.id, line, seen_ids, problems)
 	commander.people = _read_required_text(row, "people", "le peuple est vide.", problems)
 	commander.display_name = _read_required_text(row, "name", "le nom est vide.", problems)
-	commander.front_effect_text = _read_required_text(
-		row, "front_effect", "l'effet de front est vide.", problems
-	)
-	commander.back_effect_text = _read_required_text(
-		row, "back_effect", "l'effet d'arrière est vide.", problems
-	)
+	commander.carries_equipment = row["front_effect"] == "" and row["back_effect"] == ""
+	if not commander.carries_equipment:
+		commander.front_effect_text = _read_required_text(
+			row, "front_effect", "l'effet de front est vide.", problems
+		)
+		commander.back_effect_text = _read_required_text(
+			row, "back_effect", "l'effet d'arrière est vide.", problems
+		)
 	if not problems.is_empty():
 		_report_row(source_name, line, commander.id, problems)
 		return null

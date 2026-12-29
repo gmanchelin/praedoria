@@ -104,7 +104,7 @@ static func _add_combat_actions(
 static func _add_commander_actions(
 	actions: Array[MatchAction], game: Match, player: PlayerState, line: Board.Line
 ) -> void:
-	var effect: CardEffect = EffectRegistry.commander_effect_of(player.commander_on(line).data.id, line)
+	var effect: CardEffect = player.commander_on(line).data.effect_on(line)
 	var before: int = actions.size()
 	_add_effect_actions(
 		actions, game, player.index, MatchAction.Kind.ACTIVATE_COMMANDER, null,

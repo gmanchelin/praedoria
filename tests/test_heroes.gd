@@ -31,33 +31,37 @@ func before_each() -> void:
 # --- Les données ----------------------------------------------------------------------------------
 
 
-func test_the_heroes_are_described_in_commanders_csv() -> void:
-	var commanders := CommanderLoader.new().load_file(MatchFixture.COMMANDERS_PATH)
+## Avec leur équipement de départ (T47), les deux héros ont exactement leurs effets de T42.
+func test_the_heroes_with_their_starting_equipment_have_their_first_effects() -> void:
+	var commanders := MatchFixture.commanders()
 	var warrior: CommanderData = CommanderLoader.find(commanders, WARRIOR)
 	var scholar: CommanderData = CommanderLoader.find(commanders, SCHOLAR)
 	assert_eq(warrior.display_name, "Le guerrier", "les héros n'ont pas encore de nom")
 	assert_eq(scholar.display_name, "Le lettré")
 	assert_eq(
-		warrior.front_effect_text, "Engager, 1 ressource : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour."
+		warrior.effect_text_on(FRONT), "Engager, 1 ressource : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour."
 	)
 	assert_eq(
-		warrior.back_effect_text,
+		warrior.effect_text_on(BACK),
 		"Engager, 1 ressource : l'une de vos créatures gagne +0/+1 jusqu'à votre prochain tour."
 	)
 	assert_eq(
-		scholar.front_effect_text,
+		scholar.effect_text_on(FRONT),
 		"Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en dessous."
 	)
-	assert_eq(scholar.back_effect_text, "Engager, 1 ressource : soignez 1 PV à l'une de vos créatures.")
+	assert_eq(scholar.effect_text_on(BACK), "Engager, 1 ressource : soignez 1 PV à l'une de vos créatures.")
 
 
 ## « Engager, 1 ressource : » coûte 1 ressource ; « Engager : », rien. Le texte et l'effet disent la
 ## même chose.
 func test_the_cost_of_each_hero_effect_is_the_one_of_its_text() -> void:
-	assert_eq(EffectRegistry.commander_effect_of(WARRIOR, FRONT).activation_resource_cost(), 1)
-	assert_eq(EffectRegistry.commander_effect_of(WARRIOR, BACK).activation_resource_cost(), 1)
-	assert_eq(EffectRegistry.commander_effect_of(SCHOLAR, FRONT).activation_resource_cost(), 0)
-	assert_eq(EffectRegistry.commander_effect_of(SCHOLAR, BACK).activation_resource_cost(), 1)
+	var commanders := MatchFixture.commanders()
+	var warrior: CommanderData = CommanderLoader.find(commanders, WARRIOR)
+	var scholar: CommanderData = CommanderLoader.find(commanders, SCHOLAR)
+	assert_eq(warrior.effect_cost_on(FRONT), 1)
+	assert_eq(warrior.effect_cost_on(BACK), 1)
+	assert_eq(scholar.effect_cost_on(FRONT), 0)
+	assert_eq(scholar.effect_cost_on(BACK), 1)
 
 
 func test_the_hero_side_has_the_two_heroes_and_the_bandits_none() -> void:
@@ -313,7 +317,7 @@ func test_the_heroes_follow_the_rules_of_the_commanders() -> void:
 
 ## Le guerrier devant et le lettré derrière pour le héros, aucun commandant pour les bandits.
 static func _with_heroes(setup: MatchSetup) -> void:
-	var commanders := CommanderLoader.new().load_file(MatchFixture.COMMANDERS_PATH)
+	var commanders := MatchFixture.commanders()
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		var has_heroes: bool = player_index == HERO
 		setup.front_commanders.append(CommanderLoader.find(commanders, WARRIOR) if has_heroes else null)

@@ -39,8 +39,8 @@ func test_every_commander_shows_the_front_line_effect_before_the_back_line_effec
 	for data: CommanderData in _commanders():
 		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
 			var text: String = CardText.plain(CardText.of_commander(Commander.new(data), line))
-			var front: int = text.find("Ligne de front : %s" % data.front_effect_text)
-			var back: int = text.find("Ligne arrière : %s" % data.back_effect_text)
+			var front: int = text.find("Ligne de front : %s" % data.effect_text_on(Board.Line.FRONT))
+			var back: int = text.find("Ligne arrière : %s" % data.effect_text_on(Board.Line.BACK))
 			assert_gt(front, -1, "%s : l'effet de front, après le nom de sa ligne" % data.id)
 			assert_gt(back, front, "%s, en %s : la ligne arrière après la ligne de front" % [data.id, line])
 
@@ -50,8 +50,8 @@ func test_the_effect_of_the_commander_line_is_white_and_the_other_grey() -> void
 	for data: CommanderData in _commanders():
 		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
 			var bbcode: String = CardText.of_commander(Commander.new(data), line)
-			var front: Color = _color_of(bbcode, "Ligne de front : %s" % data.front_effect_text)
-			var back: Color = _color_of(bbcode, "Ligne arrière : %s" % data.back_effect_text)
+			var front: Color = _color_of(bbcode, "Ligne de front : %s" % data.effect_text_on(Board.Line.FRONT))
+			var back: Color = _color_of(bbcode, "Ligne arrière : %s" % data.effect_text_on(Board.Line.BACK))
 			var label: String = "%s en %s" % [data.id, CardText.LINE_NAMES[line]]
 			assert_eq(front, PixelTheme.TEXT if line == Board.Line.FRONT else PixelTheme.TEXT_MUTED, label)
 			assert_eq(back, PixelTheme.TEXT if line == Board.Line.BACK else PixelTheme.TEXT_MUTED, label)
@@ -429,7 +429,7 @@ static func _color_of(bbcode: String, text: String) -> Color:
 
 
 static func _commanders() -> Array[CommanderData]:
-	return CommanderLoader.new().load_file(MatchFixture.COMMANDERS_PATH)
+	return MatchFixture.commanders()
 
 
 static func _cards_and_tokens() -> Array[CardData]:

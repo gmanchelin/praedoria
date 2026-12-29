@@ -1593,15 +1593,61 @@ graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur s
 - Un scénario d'embuscade refuse tout changement, avec sa raison.
 
 **Critères d'acceptation**
-- [ ] Avec l'équipement de départ, les deux héros ont exactement leurs effets d'aujourd'hui : mêmes résultats des
+- [x] Avec l'équipement de départ, les deux héros ont exactement leurs effets d'aujourd'hui : mêmes résultats des
       deux escarmouches sur 1 000 parties à graines égales.
-- [ ] Chaque équipement a son test, sur les deux lignes et sur les deux héros.
-- [ ] Un emplacement vide ne donne aucun effet, et le dit.
-- [ ] Le même objet ne peut pas être posé deux fois.
-- [ ] En embuscade, un changement est refusé.
-- [ ] À graines égales, 1 000 parties du POC donnent les mêmes résultats.
+- [x] Chaque équipement a son test, sur les deux lignes et sur les deux héros.
+- [x] Un emplacement vide ne donne aucun effet, et le dit.
+- [x] Le même objet ne peut pas être posé deux fois.
+- [x] En embuscade, un changement est refusé.
+- [x] À graines égales, 1 000 parties du POC donnent les mêmes résultats.
 
 **Hors périmètre** : les maîtrises, l'IA, l'écran.
+
+**Bilan**
+- **Les données** : `data/equipment.csv`, les huit équipements du GDD (id, nom, texte de l'effet, et pour les
+  quatre de départ leur héros et leur ligne). Dans `data/commanders.csv`, les deux héros n'ont plus de texte
+  d'effet : c'est ce qui dit qu'ils portent des équipements. Les quatre commandants du POC ne changent pas.
+- **Un seul accès** : l'effet d'un commandant, son texte et son coût se lisent sur lui
+  (`CommanderData.effect_on`, `effect_text_on`, `effect_cost_on`). Le moteur, l'IA et l'écran ne passent plus
+  par son id. Un commandant du POC rend ses effets fixes ; un héros, ceux de l'équipement de la ligne.
+- **Le choix avant le match** (`MatchSetup`) : poser, retirer, échanger, lister ce qui est disponible, dire qui
+  porte un objet, et dire pourquoi un changement est refusé. Un objet déjà porté ne se pose pas ailleurs. Un
+  commandant du POC refuse tout équipement.
+- **L'embuscade** refuse tout changement sur l'avant-combat, avec sa raison : « C'est une embuscade : vous vous
+  battez avec ce que vous portiez. » Hors combat, on change librement : l'écran titre (T50) et la simulation
+  (T49) le disent par une option, ou remettent d'un coup une tenue gardée.
+- **Un emplacement vide** ne donne aucun effet. L'écran écrit « Aucun équipement, aucun effet. », et l'activation
+  est refusée : « Ce commandant ne porte aucun équipement sur cette ligne : il n'a aucun effet. »
+- **Le match garde sa tenue** : il copie ses commandants à sa création. Changer l'équipement ensuite ne touche
+  pas le match en cours.
+- **L'écran** : deux lignes changées dans `src/ui/card_text.gd`. Le panneau de droite, l'avant-combat et la case
+  du coût suivent ce que porte le héros. Rien de neuf à voir avec l'équipement de départ.
+- **La place des maîtrises (T48)** : un commandant a un champ pour sa maîtrise active et sa ligne, et `MatchSetup`
+  a les fonctions pour la poser et la retirer. Elles refusent tout pour l'instant.
+- **Vérifications** : 1 353 tests passent (78 scripts), dont 45 nouveaux : `tests/test_equipment.gd` (chaque
+  équipement sur les deux lignes et les deux héros) et `tests/test_equipment_loader.gd`. Non-régression, en huit
+  lots de 125 parties (graines 1 à 1 000, `--statistiques`) : le POC, l'embuscade et l'attaque des bandits donnent
+  des bilans identiques ligne à ligne à ceux d'avant le ticket, durée mise à part. Une relecture indépendante du
+  diff a été faite, et ses remarques traitées ou notées ci-dessous.
+- **Choix pris, à confirmer** :
+  - **L'embuscade fige l'équipement par la même colonne que l'échange des commandants** (`pre_combat_swap` de
+    `data/scenarios.csv`). Le GDD dit que c'est la même règle ; aucune colonne n'a été ajoutée.
+  - **Poser un objet sur un emplacement occupé** remplace l'ancien, qui redevient disponible. Poser un objet déjà
+    porté ailleurs est refusé : il faut le retirer ou l'échanger.
+  - **Échanger avec un emplacement vide** déplace l'objet. Échanger deux emplacements vides est refusé.
+  - **Le texte d'un emplacement vide** : « Aucun équipement, aucun effet. »
+  - **Le nom de l'équipement ne s'affiche pas encore** : l'écran montre le texte de l'effet, comme avant. À T50
+    de montrer les noms.
+  - **Un commandant sans aucun texte d'effet dans `data/commanders.csv`** porte des équipements. Un seul texte
+    vide reste une erreur.
+- **Reste pour la suite** :
+  - T48 : dire ce que deviennent poser, échanger et la tenue entière sur la ligne qu'occupe une technique ;
+    « votre épée » vise deux objets (Épée de bois, Épée de fer) ; les effets du registre sont partagés, une
+    amélioration doit en créer un nouveau ; l'effet de la Longue-vue n'accepte pas encore 2 cartes avec le dessous.
+  - T49 et T50 : le journal d'une partie n'écrit pas ce que portent les héros. Dès que l'équipement varie, la
+    graine et le scénario ne suffisent plus à rejouer une partie.
+  - T50 : pour cacher le bouton Équipement du POC, regarder si le match a des porteurs d'équipement. La raison
+    d'un refus se demande à l'avance pour poser ; pour retirer et échanger, il faut tenter l'action.
 
 ---
 

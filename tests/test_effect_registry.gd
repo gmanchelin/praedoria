@@ -38,13 +38,23 @@ func test_activated_abilities_are_on_creatures_and_artifacts_only() -> void:
 			assert_false(card.is_spell(), "%s : un sort n'a pas de capacité « Engager : »" % card.id)
 
 
+## Par l'accès commun (CommanderData.effect_on) : les effets fixes des commandants du POC, et ceux de
+## l'équipement de départ des héros (T47).
 func test_every_commander_has_an_effect_on_each_line() -> void:
 	var missing: Array[String] = []
-	for commander: CommanderData in CommanderLoader.new().load_file("res://data/commanders.csv"):
-		if EffectRegistry.commander_effect_of(commander.id, Board.Line.FRONT) == null:
+	for commander: CommanderData in MatchFixture.commanders():
+		if commander.effect_on(Board.Line.FRONT) == null:
 			missing.append("%s (front)" % commander.id)
-		if EffectRegistry.commander_effect_of(commander.id, Board.Line.BACK) == null:
+		if commander.effect_on(Board.Line.BACK) == null:
 			missing.append("%s (arrière)" % commander.id)
+	assert_eq_deep(missing, [] as Array[String])
+
+
+func test_every_equipment_has_a_programmed_effect() -> void:
+	var missing: Array[String] = []
+	for item: EquipmentData in EquipmentLoader.new().load_file(MatchFixture.EQUIPMENT_PATH):
+		if EffectRegistry.equipment_effect_of(item.id) == null:
+			missing.append(item.id)
 	assert_eq_deep(missing, [] as Array[String])
 
 

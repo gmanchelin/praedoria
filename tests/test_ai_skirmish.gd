@@ -747,7 +747,7 @@ static func _objective(type: String) -> ObjectiveData:
 ## Les deux héros pour le joueur, `front_id` devant et `back_id` derrière ; aucun commandant pour les
 ## bandits.
 static func _with_heroes(setup: MatchSetup, front_id: String, back_id: String) -> void:
-	var commanders := CommanderLoader.new().load_file(MatchFixture.COMMANDERS_PATH)
+	var commanders := MatchFixture.commanders()
 	for player_index: int in RulesConfig.PLAYER_COUNT:
 		var has_heroes: bool = player_index == HERO
 		setup.front_commanders.append(CommanderLoader.find(commanders, front_id) if has_heroes else null)

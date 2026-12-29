@@ -95,15 +95,15 @@ static func standing_value(view: AiView, effect: CardEffect) -> float:
 ## Ce que gagnerait l'échange des commandants : la valeur des effets dans l'autre disposition, moins
 ## celle de la disposition actuelle.
 static func swap_gain(view: AiView) -> float:
-	var front_id: String = view.me.front_commander.data.id
-	var back_id: String = view.me.back_commander.data.id
+	var front: CommanderData = view.me.front_commander.data
+	var back: CommanderData = view.me.back_commander.data
 	var current: float = (
-		standing_value(view, EffectRegistry.commander_effect_of(front_id, Board.Line.FRONT))
-		+ standing_value(view, EffectRegistry.commander_effect_of(back_id, Board.Line.BACK))
+		standing_value(view, front.effect_on(Board.Line.FRONT))
+		+ standing_value(view, back.effect_on(Board.Line.BACK))
 	)
 	var swapped: float = (
-		standing_value(view, EffectRegistry.commander_effect_of(back_id, Board.Line.FRONT))
-		+ standing_value(view, EffectRegistry.commander_effect_of(front_id, Board.Line.BACK))
+		standing_value(view, back.effect_on(Board.Line.FRONT))
+		+ standing_value(view, front.effect_on(Board.Line.BACK))
 	)
 	return swapped - current
 
@@ -355,7 +355,7 @@ static func boost_still_available(view: AiView) -> int:
 	if in_main and view.me.has_commanders():
 		for line: Board.Line in [Board.Line.FRONT, Board.Line.BACK]:
 			var commander: Commander = view.me.commander_on(line)
-			var effect: CardEffect = EffectRegistry.commander_effect_of(commander.data.id, line)
+			var effect: CardEffect = commander.data.effect_on(line)
 			# Un héros d'une escarmouche paie son effet en ressources (T43).
 			var cost: int = effect.activation_resource_cost() if effect != null else 0
 			if not commander.tapped and cost <= resources and _boost_of(effect) > 0:
