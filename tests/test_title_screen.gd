@@ -132,11 +132,15 @@ func test_the_title_plays_the_pre_combat_music() -> void:
 # --- Les boutons ------------------------------------------------------------------------------------
 
 
-## Critère : « Nouvelle partie » mène à l'avant-combat d'une partie contre l'IA ; la musique d'avant-combat
-## continue, sans repartir du début.
+## Critère : « Nouvelle partie », puis le premier combat (T44 : l'invasion du Grand-Étang), mène à
+## l'avant-combat d'une partie contre l'IA ; la musique d'avant-combat continue, sans repartir du début.
 func test_new_match_leads_to_the_pre_combat_against_the_ai() -> void:
 	var before: int = sound.played.count(SoundTable.Sound.PRE_COMBAT_MUSIC)
 	title.buttons()[0].pressed.emit()
+	assert_true(title.is_scenario_choice_open(), "le choix du combat")
+	assert_null(screen.game)
+	title.scenario_buttons()[0].pressed.emit()
+	assert_eq(screen.scenario_id, MatchFactory.POC_SCENARIO)
 	assert_false(screen.is_title_open())
 	assert_true(screen.pre_combat_screen().visible, "l'avant-combat")
 	assert_not_null(screen.ai, "contre l'IA")
@@ -219,7 +223,7 @@ func test_the_title_buttons_are_out_of_reach_under_the_settings() -> void:
 ## clavier sur « Nouvelle partie ».
 func test_the_title_reopens_on_its_own_window() -> void:
 	title.open_settings()
-	title.buttons()[0].pressed.emit()
+	title.choose_scenario(MatchFactory.POC_SCENARIO)
 	screen.open_title()
 	assert_false(title.is_settings_open())
 	assert_true(title.buttons()[0].is_visible_in_tree())
@@ -274,6 +278,7 @@ func test_the_menu_leads_back_to_the_title() -> void:
 	assert_null(screen.game, "la partie s'est arrêtée")
 	assert_eq(sound.current_music(), SoundTable.Sound.PRE_COMBAT_MUSIC)
 	title.buttons()[0].pressed.emit()
+	title.scenario_buttons()[0].pressed.emit()
 	assert_not_null(screen.ai, "de nouveau contre l'IA")
 	assert_true(screen.pre_combat_screen().visible)
 
@@ -295,6 +300,8 @@ func test_new_match_dissolves_the_title_over_the_pre_combat() -> void:
 	animated.screen_transition().snapshot_source = _snapshot
 	assert_false(animated.screen_transition().is_active(), "rien avant le clic")
 	animated.title_screen().buttons()[0].pressed.emit()
+	assert_false(animated.screen_transition().is_active(), "le choix du combat s'ouvre sans transition")
+	animated.title_screen().scenario_buttons()[0].pressed.emit()
 	assert_true(animated.screen_transition().is_active(), "l'écran titre se défait")
 	assert_false(animated.is_title_open())
 	assert_true(animated.pre_combat_screen().visible, "l'avant-combat est déjà dessous")

@@ -4,6 +4,10 @@ extends Control
 ## lui annonce l'Oracle de l'objectif adverse, sa propre condition de victoire, qui joue en premier,
 ## ses commandants (qu'il peut échanger) et ceux de l'adversaire, puis un bouton pour lancer le combat.
 ##
+## Une escarmouche (T44) : l'Oracle ne prédit rien, l'objectif adverse est donné en clair avec son nom ;
+## les bandits n'ont « Aucun commandant. » ; en embuscade, le bouton d'échange laisse la place à une phrase
+## qui dit que les commandants gardent leur position.
+##
 ## Tout vient des données du scénario (data/scenarios.csv, data/commanders.csv) : l'écran ne contient
 ## aucun texte de règle. L'échange des commandants passe par MatchSetup, avant que le match existe.
 
@@ -14,7 +18,12 @@ signal launch_requested
 ## (data/images/portraits/crapaud_oracle.png, T37) et affiché à sa taille native.
 const ORACLE_ID: String = "crapaud_oracle"
 const ORACLE_CAPTION: String = "L'Oracle a parlé :"
-const OBJECTIVE_CAPTION: String = "L'objectif adverse :"
+const OBJECTIVE_CAPTION: String = "L'objectif adverse : %s"
+## T44 : un camp sans commandants (les bandits d'une escarmouche).
+const NO_COMMANDER_TEXT: String = "Aucun commandant."
+## T44 : le joueur a des commandants, mais le scénario interdit de les échanger avant le combat (une
+## embuscade) : cette phrase prend la place du bouton.
+const NO_SWAP_TEXT: String = "Pas d'échange avant ce combat : vos commandants gardent leur position."
 const OPEN_QUOTE: String = "« "
 const CLOSE_QUOTE: String = " »"
 ## L'écran de 640×360 : deux colonnes de 308 px, à 8 px des bords et l'une de l'autre.
@@ -46,6 +55,7 @@ var _opponent_heading: Label
 var _opponent_commanders: VBoxContainer
 var _backdrop: TextureRect
 var _swap_button: Button
+var _no_swap_label: Label
 var _launch_button: Button
 
 
@@ -78,6 +88,7 @@ func show_setup(
 	_opponent_heading.text = "Commandants adverses : %s" % scenario.sides[_opponent_index()].people
 	_show_commanders()
 	_swap_button.visible = setup.can_swap_starting_commanders(player_index)
+	_no_swap_label.visible = setup.has_commanders(player_index) and not _swap_button.visible
 	visible = true
 	# Le clavier ne doit pas presser, sous l'écran, un bouton du plateau cliqué avant lui (« Nouvelle
 	# partie ») : Entrée lance le combat.
@@ -99,6 +110,24 @@ func launch() -> void:
 ## Le bouton d'échange des commandants est proposé : le joueur en a, et le scénario le permet.
 func is_swap_offered() -> bool:
 	return _swap_button.visible
+
+
+## T44 : la phrase qui dit que l'échange est interdit avant ce combat, ou vide si elle n'est pas montrée.
+func no_swap_text() -> String:
+	return _no_swap_label.text if _no_swap_label.visible else ""
+
+
+## T44 : « Aucun commandant. » dans la colonne du joueur, puis dans celle de l'adversaire ; vide pour un
+## camp qui en a.
+func no_commander_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for column: VBoxContainer in [_own_commanders, _opponent_commanders]:
+		var found: String = ""
+		for child: Node in column.get_children():
+			if child is Label and not child.is_queued_for_deletion():
+				found = (child as Label).text
+		texts.append(found)
+	return texts
 
 
 func has_launch_focus() -> bool:
@@ -169,7 +198,7 @@ func commander_tops() -> Array[float]:
 static func _commander_texts(row: Container) -> Array[String]:
 	var texts: Array[String] = []
 	for box: Node in row.get_children():
-		if box.is_queued_for_deletion():
+		if box.is_queued_for_deletion() or not box is PanelContainer:
 			continue
 		var lines: Array[String] = []
 		for label: Label in box.find_children("*", "Label", true, false):
@@ -181,7 +210,7 @@ static func _commander_texts(row: Container) -> Array[String]:
 static func _commander_colors(row: Container) -> Array[Array]:
 	var colors: Array[Array] = []
 	for box: Node in row.get_children():
-		if box.is_queued_for_deletion():
+		if box.is_queued_for_deletion() or not box is PanelContainer:
 			continue
 		var lines: Array[Color] = []
 		for label: Label in box.find_children("*", "Label", true, false):
@@ -203,7 +232,7 @@ func _show_oracle(opponent_side: ScenarioSide) -> void:
 		_oracle_label.text = OPEN_QUOTE + prediction + CLOSE_QUOTE
 		_oracle_label.add_theme_font_override("font", PixelTheme.italic_font())
 	else:
-		_oracle_caption.text = OBJECTIVE_CAPTION
+		_oracle_caption.text = OBJECTIVE_CAPTION % _objective_name(opponent_side, _opponent_index())
 		_oracle_label.text = opponent_side.objective_description()
 		_oracle_label.remove_theme_font_override("font")
 
@@ -216,7 +245,10 @@ func _first_player_text() -> String:
 	var first: int = _scenario.first_player_index()
 	if first == _player_index:
 		return "Vous jouez en premier."
-	return "%s joue en premier." % _scenario.sides[first].people
+	var people: String = _scenario.sides[first].people
+	if MatchLog.PLURAL_PEOPLES.has(people):
+		return "Les %s jouent en premier." % people
+	return "%s joue en premier." % people
 
 
 func _show_commanders() -> void:
@@ -228,9 +260,9 @@ func _fill_commanders(column: VBoxContainer, player_index: int) -> void:
 	for child: Node in column.get_children():
 		column.remove_child(child)
 		child.queue_free()
-	# Un camp sans commandants (les bandits d'une escarmouche) : la colonne reste vide. Son texte
-	# (« aucun commandant ») viendra avec l'écran de l'escarmouche (T44).
+	# Un camp sans commandants (les bandits d'une escarmouche) : la colonne le dit (T44).
 	if not _setup.has_commanders(player_index):
+		_add_label(column, NO_COMMANDER_TEXT, PixelTheme.TEXT_MUTED)
 		return
 	column.add_child(_commander_box(_setup.front_commanders[player_index], Board.Line.FRONT, player_index))
 	column.add_child(_commander_box(_setup.back_commanders[player_index], Board.Line.BACK, player_index))
@@ -311,6 +343,8 @@ func _build() -> void:
 	_swap_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_swap_button.pressed.connect(swap_commanders)
 	_add_spacer(left)
+	_no_swap_label = _add_label(left, NO_SWAP_TEXT, PixelTheme.TEXT_MUTED, COLUMN_WIDTH)
+	_no_swap_label.visible = false
 	left.add_child(_swap_button)
 	_opponent_heading = _add_label(right, "", PixelTheme.GOLD)
 	_opponent_commanders = _column(right)

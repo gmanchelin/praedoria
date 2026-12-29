@@ -66,6 +66,8 @@ const MINI_CELLS: Dictionary[CardFace.Stat, Rect2i] = {
 const BADGE_RECT: Rect2i = Rect2i(0, 0, 12, 12)
 ## Le liseré du verrou (T29) : à tant de pixels autour de la carte, dans la marge de la surbrillance.
 const LOCK_OUTLINE_GROW: int = 1
+## La marque du voleur (T44) : l'image allumée de ce compteur d'objectif, la bourse du Butin.
+const THIEF_MARK: String = "butin"
 
 ## La clé de l'élément (ActionKeys), vide s'il ne désigne rien.
 var key: String = ""
@@ -238,6 +240,18 @@ func status_icons() -> Array[String]:
 			if icon_name != CardFace.TAPPED_ICON:
 				shown.append(icon_name)
 	return shown
+
+
+## T44 : la mini-carte porte la marque du voleur : une créature en jeu qui volera à la fin de la
+## prochaine phase de combat de son propriétaire si rien ne change (CardFace.will_steal).
+func shows_thief_mark() -> bool:
+	return mode == Mode.CARD and in_play and _face != null and _face.will_steal
+
+
+## Le rectangle de la marque du voleur, dans le repère de la vue (carte debout) : la bourse du Butin,
+## entre la case du coût et celle des PV, sur le haut de l'illustration, cernée de rouge.
+func thief_mark_rect() -> Rect2i:
+	return Rect2i(ScreenLayout.CARD_IN_SLOT + ScreenLayout.MINI_THIEF_MARK.position, ScreenLayout.MINI_THIEF_MARK.size)
 
 
 ## La carte est engagée : elle est couchée.
@@ -426,6 +440,21 @@ func _draw_face(origin: Vector2) -> void:
 	for index: int in icons.size():
 		var position: Vector2 = origin + Vector2(ScreenLayout.MINI_STATUS_ORIGIN + Vector2i(index * ScreenLayout.MINI_STATUS_STEP, 0))
 		draw_texture(ImageLibrary.icon(icons[index]), position)
+	if shows_thief_mark():
+		_draw_thief_mark()
+
+
+## La marque du voleur (T44) : la bourse du Butin sur une pastille sombre cernée de rouge, en haut de
+## l'illustration, et un liseré rouge autour de l'illustration : on la voit d'un coup d'œil, même sur une
+## carte couchée (elle tourne avec elle).
+func _draw_thief_mark() -> void:
+	var origin := Vector2(ScreenLayout.CARD_IN_SLOT)
+	var art := Rect2(origin + Vector2(ScreenLayout.MINI_ART.position), Vector2(ScreenLayout.MINI_ART.size))
+	draw_rect(art, PixelTheme.THIEF, false, 1.0)
+	var mark := Rect2(thief_mark_rect())
+	draw_rect(mark.grow(1), PixelTheme.OUTLINE)
+	draw_rect(mark.grow(1), PixelTheme.THIEF, false, 1.0)
+	draw_texture(ImageLibrary.counter(THIEF_MARK, true), mark.position)
 
 
 ## Les cases que la mini-carte pose sur son cadre, par nom (cout, pv, attaque, defense, portee), dans
@@ -447,6 +476,18 @@ func _draw_commander(origin: Vector2) -> void:
 	var art_rect := Rect2(origin + Vector2(ScreenLayout.MINI_ART.position), Vector2(ScreenLayout.MINI_ART.size))
 	var art: Texture2D = ImageLibrary.portrait_thumbnail(commander.data.id, _people)
 	draw_texture_rect(art, art_rect, false, TAPPED_ART if commander.tapped else Color.WHITE)
+	# T44 : l'effet de sa ligne coûte des ressources (un héros) : la case du coût le dit, comme sur une carte.
+	var cost: int = commander_cost()
+	if cost > 0:
+		draw_texture(ImageLibrary.cost_cell(false), origin + Vector2(ScreenLayout.MINI_COST.position))
+		_draw_number(origin, ScreenLayout.MINI_COST, str(cost), PixelTheme.STAT_NORMAL)
+
+
+## T44 : les ressources que coûte l'effet du commandant affiché, sur la ligne où il se tient ; 0 sinon.
+func commander_cost() -> int:
+	if mode != Mode.COMMANDER or commander == null:
+		return 0
+	return CardText.commander_cost(commander.data, commander_line)
 
 
 ## Le deck : un dos de carte ; la défausse : sa carte du dessus ; vide : l'emplacement seul. Puis le

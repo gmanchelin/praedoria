@@ -5,6 +5,11 @@ extends Control
 ## À deux joueurs (sur le même écran), Réglages (les volumes et le plein écran, comme le menu Échap) et
 ## Quitter.
 ##
+## T44 : « Nouvelle partie » ouvre le choix du combat, à la place de la fenêtre du titre : un bouton par
+## scénario jouable (l'invasion du Grand-Étang, l'embuscade et l'attaque des bandits ; MatchScreen les lui
+## donne, avec leurs noms de data/scenarios.csv), puis Retour. Le clavier s'y pose sur le dernier combat
+## choisi : Entrée, deux fois, relance le même.
+##
 ## L'écran du match (MatchScreen) le pose par-dessus ses zones et écoute ses signaux : c'est lui qui monte
 ## la partie, sous la transition de T19, joue la musique d'avant-combat et quitte le jeu. Les boutons font
 ## le son des boutons, comme tous ceux de l'écran (SoundPlayer.watch_buttons).
@@ -12,8 +17,8 @@ extends Control
 ## La fenêtre du titre et des boutons est centrée sur la dalle du plateau (ScreenLayout.TITLE_WINDOW) :
 ## l'ambiance ne dessine jamais sur la dalle, rien ne clignote derrière le titre.
 
-## « Nouvelle partie » : l'avant-combat d'une partie contre l'IA.
-signal new_match_requested
+## « Nouvelle partie », puis un combat : l'avant-combat de ce scénario, contre l'IA.
+signal new_match_requested(scenario_id: String)
 ## « À deux joueurs » : une partie à deux sur le même écran, aussitôt lancée.
 signal two_players_requested
 ## « Quitter ».
@@ -27,6 +32,8 @@ const QUIT_TEXT: String = "Quitter"
 ## La fenêtre des réglages : les mêmes que ceux du menu Échap (MatchScreen.MENU_ITEMS).
 const FULL_SCREEN_TEXT: String = "Plein écran ou fenêtre (F11)"
 const BACK_TEXT: String = "Retour"
+## T44 : la fenêtre du choix du combat.
+const SCENARIOS_TITLE: String = "Choisir un combat"
 
 var _backdrop: TextureRect
 var _ambience: TerrainAmbience
@@ -37,6 +44,15 @@ var _settings_button: Button
 var _back_button: Button
 var _settings_panel: ModalPanel
 var _volume_controls: VolumeControls
+## T44 : le choix du combat : sa fenêtre, ses boutons (un par scénario, dans l'ordre donné), leurs
+## scénarios, et le dernier choisi.
+var _scenario_panel: ModalPanel
+var _scenario_column: VBoxContainer
+var _scenario_buttons: Array[Button] = []
+var _scenario_ids: Array[String] = []
+var _last_scenario: int = 0
+var _new_match_button: Button
+var _scenario_back_button: Button
 
 
 ## `sound` : le lecteur des sons de l'écran (ses volumes, réglés ici) ; `terrain_ambience` : l'ambiance du
@@ -56,6 +72,7 @@ func _init(sound: SoundPlayer, terrain_ambience: TerrainAmbience) -> void:
 ## la lance).
 func open() -> void:
 	close_settings()
+	close_scenarios()
 	_ambience.show_terrain(CardIds.SWAMP_TERRAIN)
 	visible = true
 	if is_inside_tree():
@@ -65,6 +82,7 @@ func open() -> void:
 ## Cache l'écran titre ; son ambiance ne vit plus.
 func close() -> void:
 	close_settings()
+	close_scenarios()
 	_ambience.show_terrain("")
 	visible = false
 
@@ -73,6 +91,7 @@ func close() -> void:
 ## du titre, cachés, ne gardent pas le clavier (Entrée lancerait une partie ou quitterait le jeu depuis
 ## les réglages) : il passe sur « Retour ».
 func open_settings() -> void:
+	close_scenarios()
 	_volume_controls.refresh()
 	_window.visible = false
 	_settings_panel.open()
@@ -92,6 +111,76 @@ func close_settings() -> void:
 
 func is_settings_open() -> bool:
 	return _settings_panel.visible
+
+
+## T44 : les combats que propose « Nouvelle partie » : leurs scénarios et leurs noms, dans l'ordre.
+func set_scenarios(scenario_ids: Array[String], scenario_names: Array[String]) -> void:
+	for button: Button in _scenario_buttons:
+		_scenario_column.remove_child(button)
+		button.queue_free()
+	_scenario_buttons.clear()
+	_scenario_ids = scenario_ids.duplicate()
+	_last_scenario = 0
+	for index: int in scenario_ids.size():
+		var added: Button = _add_button(_scenario_column, scenario_names[index], _choose_scenario.bind(index))
+		_scenario_buttons.append(added)
+
+
+## T44 : le choix du combat, ouvert à la place de la fenêtre du titre ; le clavier passe sur le dernier
+## combat choisi.
+func open_scenarios() -> void:
+	close_settings()
+	_window.visible = false
+	_scenario_panel.open()
+	if is_inside_tree() and not _scenario_buttons.is_empty():
+		_scenario_buttons[_last_scenario].grab_focus()
+
+
+## Referme le choix du combat : la fenêtre du titre revient, le clavier sur « Nouvelle partie ».
+func close_scenarios() -> void:
+	if not _scenario_panel.visible:
+		return
+	_scenario_panel.close()
+	_window.visible = true
+	if is_inside_tree():
+		_new_match_button.grab_focus()
+
+
+func is_scenario_choice_open() -> bool:
+	return _scenario_panel.visible
+
+
+## Les boutons du choix du combat, un par scénario, dans l'ordre.
+func scenario_buttons() -> Array[Button]:
+	return _scenario_buttons.duplicate()
+
+
+func scenario_panel() -> ModalPanel:
+	return _scenario_panel
+
+
+## « Retour », dans le choix du combat.
+func scenario_back_button() -> Button:
+	return _scenario_back_button
+
+
+## Lance le combat de ce scénario, comme son bouton.
+## Le combat sur lequel le clavier se posera à l'ouverture du choix (celui que joue l'écran).
+func remember_scenario(scenario_id: String) -> void:
+	var index: int = _scenario_ids.find(scenario_id)
+	if index >= 0:
+		_last_scenario = index
+
+
+func choose_scenario(scenario_id: String) -> void:
+	var index: int = _scenario_ids.find(scenario_id)
+	if index >= 0:
+		_choose_scenario(index)
+
+
+func _choose_scenario(index: int) -> void:
+	_last_scenario = index
+	new_match_requested.emit(_scenario_ids[index])
 
 
 ## Les quatre boutons, de haut en bas : Nouvelle partie, À deux joueurs, Réglages, Quitter.
@@ -162,13 +251,29 @@ func _build(sound: SoundPlayer) -> void:
 	_title_label.add_theme_color_override("font_color", PixelTheme.GOLD)
 	column.add_child(_title_label)
 	var actions: Array[Callable] = [
-		new_match_requested.emit, two_players_requested.emit, open_settings, quit_requested.emit,
+		open_scenarios, two_players_requested.emit, open_settings, quit_requested.emit,
 	]
 	var texts: Array[String] = [NEW_MATCH_TEXT, TWO_PLAYERS_TEXT, SETTINGS_TEXT, QUIT_TEXT]
 	for index: int in texts.size():
 		_buttons.append(_add_button(column, texts[index], actions[index]))
 	_settings_button = _buttons[texts.find(SETTINGS_TEXT)]
+	_new_match_button = _buttons[texts.find(NEW_MATCH_TEXT)]
 	_build_settings(sound)
+	_build_scenarios()
+
+
+## T44 : le choix du combat, bâti comme les réglages : à la place de la fenêtre du titre, sans voile ; un
+## bouton par scénario (set_scenarios), puis Retour en bas.
+func _build_scenarios() -> void:
+	_scenario_panel = ModalPanel.new(SCENARIOS_TITLE, Rect2i(Vector2i.ZERO, ScreenLayout.SCREEN_SIZE))
+	_scenario_panel.place_at(ScreenLayout.TITLE_WINDOW, ScreenLayout.WINDOW_FRAME_CORNER)
+	_scenario_panel.set_dimmed(false)
+	_scenario_column = VBoxContainer.new()
+	_scenario_column.add_theme_constant_override("separation", ScreenLayout.TITLE_BUTTON_GAP)
+	_scenario_panel.content.add_child(_scenario_column)
+	_scenario_panel.add_spacer()
+	_scenario_back_button = _add_button(_scenario_panel.content, BACK_TEXT, close_scenarios)
+	add_child(_scenario_panel)
 
 
 ## Les réglages, comme dans le menu Échap : le plein écran, les volumes (VolumeControls), puis Retour en

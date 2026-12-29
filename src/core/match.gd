@@ -38,6 +38,9 @@ var _objectives: Array[Objective] = []
 var _terrain_token_offered: bool = false
 ## Le maximum de ressources de chaque joueur à son premier tour (le scénario le fixe).
 var _starting_resources: int = RulesConfig.DEFAULT_STARTING_RESOURCES
+## Les créatures qu'un effet vient d'empêcher de se dégager, le temps du début du tour (jusqu'à la phase
+## de pioche) : will_steal ne les annonce pas voleuses pendant que les autres se dégagent.
+var _kept_tapped_at_turn_start: Array[CardInstance] = []
 
 ## Le sort lancé qui attend la réponse éventuelle de l'adversaire avant de se résoudre.
 var _pending_spell: PendingSpell = null
@@ -722,6 +725,37 @@ func objective_of(player_index: int) -> Objective:
 	if player_index < 0 or player_index >= _objectives.size():
 		return null
 	return _objectives[player_index]
+
+
+## Cette créature volera-t-elle à la fin de la prochaine phase de combat de son propriétaire, si rien
+## ne change d'ici là (GDD, Escarmouche : les bandits) ? Vrai seulement pour une créature en jeu d'un
+## joueur dont l'objectif compte les voleurs (Détrousser), sur sa ligne de front (l'avancée automatique
+## y a déjà amené la ligne arrière si le front était vide) :
+## - pendant le tour de son propriétaire, avant la fin de sa phase de combat : dégagée, et en jeu
+##   depuis le début du tour (la condition du Butin, _is_thief) ;
+## - sinon, le prochain combat est celui de son prochain tour : elle s'y sera dégagée, sauf si un effet
+##   l'en empêche (Brume du Marais), et elle y sera en jeu depuis le début du tour.
+## Le poison n'est pas compté : une voleuse qu'il tuera avant ce combat reste annoncée (« si rien ne
+## change » s'entend sans prévoir les dégâts à venir).
+## Une lecture pour l'affichage (la marque du voleur) : elle ne change rien au match.
+func will_steal(entity: CardInstance) -> bool:
+	var owner: PlayerState = _owner_of(entity)
+	if owner == null or state.is_over() or not entity.data.is_creature():
+		return false
+	var objective: Objective = objective_of(owner.index)
+	if objective == null or not objective.counts_thieves():
+		return false
+	if owner.board.line_of(entity) != Board.Line.FRONT:
+		return false
+	var combat_to_come: bool = (
+		owner.index == state.active_player_index
+		and state.phase in [MatchState.Phase.DRAW, MatchState.Phase.MAIN, MatchState.Phase.COMBAT]
+	)
+	if combat_to_come:
+		return _is_thief(entity)
+	if _kept_tapped_at_turn_start.has(entity):
+		return false
+	return not entity.stays_tapped
 
 
 ## Curée : les dégâts de plus qu'infligent ce tour-ci les attaques de `creature`. Le bonus d'un sort
@@ -1414,6 +1448,7 @@ func _untap_entities(player: PlayerState) -> void:
 		entity.reset_combat_actions()
 		if entity.stays_tapped:
 			entity.stays_tapped = false
+			_kept_tapped_at_turn_start.append(entity)
 			continue
 		if entity.tapped:
 			entity.untap()
@@ -1697,6 +1732,7 @@ func _start_turn() -> void:
 	_untap_entities(player)
 	_untap_commanders(player)
 	_refill_resources(player)
+	_kept_tapped_at_turn_start.clear()
 	_enter_phase(MatchState.Phase.DRAW)
 	_draw_card(player)
 	# Pioche faite, les joueurs peuvent jouer des sorts rapides avant la phase principale.
@@ -1864,9 +1900,14 @@ func _enter_play(player: PlayerState, entity: CardInstance, line: Board.Line, sl
 ## pendant ce tour. Un jeton est une créature comme une autre.
 func _controls_thief(player: PlayerState) -> bool:
 	for entity: CardInstance in player.board.entities_in(Board.Line.FRONT):
-		if entity.data.is_creature() and not entity.tapped and entity.entered_play_on_turn < state.turn_number:
+		if _is_thief(entity):
 			return true
 	return false
+
+
+## Une créature de la ligne de front vole si elle est dégagée et en jeu depuis le début du tour en cours.
+func _is_thief(entity: CardInstance) -> bool:
+	return entity.data.is_creature() and not entity.tapped and entity.entered_play_on_turn < state.turn_number
 
 
 ## Les créatures que contrôle le joueur, jetons compris (GDD, Périmètre du POC).

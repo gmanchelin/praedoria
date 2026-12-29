@@ -30,8 +30,15 @@ extends RefCounted
 const BATRACHIANS: String = "batraciens"
 const BIRDS: String = "oiseaux"
 const NEUTRAL: String = "neutre"
-## Le peuple de chaque joueur, dans l'ordre des joueurs (le POC : les Batraciens, puis les Oiseaux).
+## Le peuple de chaque joueur du match du POC, dans l'ordre des joueurs : les Batraciens, puis les
+## Oiseaux. Un autre scénario donne les siens (show_peoples).
 const PEOPLE_BY_PLAYER: Array[String] = [BATRACHIANS, BIRDS]
+## Les images de chaque peuple de data/scenarios.csv, par son nom. Un peuple qui n'a pas encore ses
+## images (les Bandits d'une escarmouche, T44) prend les cadres neutres.
+const PEOPLE_IMAGES: Dictionary[String, String] = {
+	"Peuple du Grand-Étang": BATRACHIANS,
+	"Peuple des Prédateurs Aériens": BIRDS,
+}
 ## Le nombre d'images de chaque marqueur de statut (interface/statuts/).
 const STATUS_FRAMES: Dictionary[String, int] = {"poison": 4, "hemorragie": 4, "vol": 1, "engage": 1}
 const DEFAULT_ROOT: String = "res://data/images/"
@@ -47,13 +54,27 @@ static var _missing: Array[String] = []
 ## Les images facultatives absentes (les illustrations en scène des commandants pas encore redessinés).
 static var _absent: Dictionary[String, bool] = {}
 static var _noted: bool = false
+## Le peuple de chaque joueur du match affiché, dans l'ordre des joueurs.
+static var _people_by_player: Array[String] = PEOPLE_BY_PLAYER.duplicate()
 
 
-## Le peuple d'un joueur, ou NEUTRAL pour un index inconnu.
+## Le peuple d'un joueur du match affiché, ou NEUTRAL pour un index inconnu.
 static func people_of_player(player_index: int) -> String:
-	if player_index >= 0 and player_index < PEOPLE_BY_PLAYER.size():
-		return PEOPLE_BY_PLAYER[player_index]
+	if player_index >= 0 and player_index < _people_by_player.size():
+		return _people_by_player[player_index]
 	return NEUTRAL
+
+
+## Le match affiché oppose ces peuples (leurs noms dans data/scenarios.csv, dans l'ordre des joueurs) :
+## chaque joueur prend les cadres du sien, les neutres si son peuple n'a pas encore d'images. Sans noms,
+## les peuples du POC reviennent.
+static func show_peoples(people_names: Array[String] = []) -> void:
+	if people_names.is_empty():
+		_people_by_player = PEOPLE_BY_PLAYER.duplicate()
+		return
+	_people_by_player.clear()
+	for people_name: String in people_names:
+		_people_by_player.append(PEOPLE_IMAGES.get(people_name, NEUTRAL))
 
 
 # --- Interface ---------------------------------------------------------------------------------------
@@ -164,7 +185,7 @@ static func icon(icon_name: String) -> Texture2D:
 	return _texture("interface/icones/%s.png" % icon_name, ScreenLayout.ICON_SIZE, PlaceholderArt.icon.bind(icon_name))
 
 
-## Un compteur d'objectif 12×12 (paix, conquete), allumé ou éteint.
+## Un compteur d'objectif 12×12 (paix, conquete, deroute, butin), allumé ou éteint.
 static func counter(counter_name: String, lit: bool) -> Texture2D:
 	var path: String = "interface/compteurs/%s_%s.png" % [counter_name, "allume" if lit else "eteint"]
 	return _texture(path, ScreenLayout.COUNTER_SIZE, PlaceholderArt.counter.bind(counter_name, lit))
@@ -172,7 +193,7 @@ static func counter(counter_name: String, lit: bool) -> Texture2D:
 
 ## Le décor d'un terrain, 640×400.
 static func backdrop(terrain_id: String) -> Texture2D:
-	return _texture("decors/%s.png" % terrain_id, ScreenLayout.BACKDROP_SIZE, PlaceholderArt.backdrop)
+	return _texture("decors/%s.png" % terrain_id, ScreenLayout.BACKDROP_SIZE, PlaceholderArt.backdrop.bind(terrain_id))
 
 
 # --- Cartes et commandants ----------------------------------------------------------------------------

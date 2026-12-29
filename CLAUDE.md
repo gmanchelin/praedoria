@@ -28,12 +28,15 @@ option par défaut, et attendre la validation avant de coder la règle.
   `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
   Code de sortie 0 si tous les tests passent, 1 sinon. Le message « GUT 0.0.0 is now available »
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
-- Lancer le jeu : `godot --path .`. Il s'ouvre sur l'écran titre (T31) : Nouvelle partie (l'avant-combat
-  du match du POC, le joueur, les Batraciens, contre l'IA, les Oiseaux), À deux joueurs, Réglages
-  (volumes, plein écran) et Quitter ; le menu (Échap) y ramène. Le jeu s'ouvre dans une fenêtre de
+- Lancer le jeu : `godot --path .`. Il s'ouvre sur l'écran titre (T31) : Nouvelle partie (contre
+  l'IA ; depuis T44, elle fait choisir le combat : l'invasion du Grand-Étang, le match du POC contre les
+  Oiseaux, ou l'une des deux escarmouches contre les bandits ; puis l'avant-combat), À deux joueurs (le
+  match du POC), Réglages (volumes, plein écran) et Quitter ; le menu (Échap) y ramène. Le jeu s'ouvre dans une fenêtre de
   1280×720, centrée ; F11 ou le menu (Échap) passe en plein écran. À deux sur le même écran :
   `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ; pour rejouer une partie :
-  `godot --path . -- --seed=1234`. Ces deux options sautent l'écran titre, comme les tests et les
+  `godot --path . -- --seed=1234`. Lancer directement un scénario contre l'IA (T44) :
+  `godot --path . -- --scenario=embuscade` (ou `attaque`, `invasion` : l'identifiant du scénario ou son
+  début). Ces trois options sautent l'écran titre, comme les tests et les
   outils (ils posent l'écran eux-mêmes, hors de la scène principale ; `opens_on_title` le demande).
 - Chaque partie écrit son journal complet dans `user://journaux` (sous Windows :
   `%APPDATA%\Godot\app_userdata\Praedoria\journaux`), un fichier par partie nommé avec sa date et sa
@@ -61,14 +64,19 @@ option par défaut, et attendre la validation avant de coder la règle.
   1000×508 ; depuis T30 : `t30_accueil_tactile`, le texte d'accueil d'un écran tactile,
   `t30_zones_tactiles`, les zones de toucher du journal et du menu tracées en magenta, `t30_appui_long`,
   un appui long au doigt sur un ennemi pendant un combat ; depuis T38 : `t38_main_choisie`, une carte de
-  la main choisie, sans verrou, `t38_attaquant_cible`, un attaquant choisi et sa cible lue au survol) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
+  la main choisie, sans verrou, `t38_attaquant_cible`, un attaquant choisi et sa cible lue au survol ; depuis T44, l'escarmouche :
+  `t44_titre_combats`, le choix du combat, `t44_avant_combat_embuscade` et `t44_avant_combat_attaque`,
+  `t44_debut_embuscade`, `t44_voleur`, des voleurs marqués, `t44_voleur_texte`, `t44_heros`, le coût d'un
+  héros, `t44_lettre`, la fenêtre du lettré, `t44_butin`, le détail du compteur, `t44_fin_victoire` et
+  `t44_fin_defaite`, la fin et son or) et enregistre chacune en taille native et en ×3 (`_x3.png`, la taille vue en 1080p). Elle a besoin d'un écran : pas de `--headless` (sa fenêtre
   s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend
   l'écran en pleine animation (carte en vol, bond, impact en rafale, chiffre, mort, compteur, poison),
   filme le premier tour de l'IA (`ia_film`) et affiche la durée de chaque scène. `--etats=partie`
   (seulement sur demande, 2 à 3 minutes) joue une partie entière contre l'IA à la vitesse du jeu et
-  vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur. Les effets de T19 :
+  vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur (avec
+  `--scenario=embuscade` ou `attaque` : une escarmouche entière, T44). Les effets de T19 :
   `poison_bulles` (le poison frappe, des bulles montent), `plumes` (`plumes_coup` : un Oiseau blessé,
   `plumes_mort` : un Oiseau tué), `ambiance` (lucioles et brume, une image toutes les 0,5 s) et
   `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image ;
@@ -142,7 +150,8 @@ L'écran du match (`src/ui/match_screen.gd`, `MatchScreen`) coordonne des zones,
 `phase_bar.gd` (le bandeau de phase entre les deux camps, la consigne et l'aide dans la colonne de
 gauche, le bouton principal en bas à gauche) et `side_panel.gd` (panneau de droite). Par-dessus tout,
 sauf la transition, `title_screen.gd` (l'écran titre, T31 : sa fenêtre et ses réglages centrés sur la
-dalle, `ScreenLayout.TITLE_WINDOW`, son propre décor et sa propre ambiance ; l'écran l'écoute). Les zones
+dalle, `ScreenLayout.TITLE_WINDOW`, son propre décor et sa propre ambiance ; l'écran l'écoute ; T44 : « Nouvelle partie » y ouvre le
+choix du combat, un bouton par scénario de `MatchScreen.PLAYABLE_SCENARIOS`). Les zones
 affichent ce que l'écran leur donne et lui remontent les clics par des signaux ; l'écran garde le
 match, la sélection, les fenêtres et le tour de l'IA. Tout événement que l'écran écoute passe par
 `MatchScreen._receive_event`, qui le distribue aux zones : c'est là que se branche la file

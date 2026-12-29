@@ -29,3 +29,8 @@ const MAX_COPIES_PER_CARD: int = 3
 ## Au-delà de ce nombre de tours (200 au total, soit 100 par joueur), le match est déclaré nul.
 ## Ne devrait jamais arriver : si c'est le cas, une boucle d'interactions imprévue est à corriger.
 const TURN_LIMIT: int = 200
+## Escarmouche contre des bandits (GDD, Enjeu ; montants provisoires) : l'or d'une victoire, l'or qu'en
+## retire chaque Butin volé, et l'or d'une défaite (négatif : perdu).
+const SKIRMISH_VICTORY_GOLD: int = 40
+const SKIRMISH_GOLD_LOST_PER_LOOT: int = 5
+const SKIRMISH_DEFEAT_GOLD: int = -25

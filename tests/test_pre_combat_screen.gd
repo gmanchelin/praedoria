@@ -125,8 +125,8 @@ func test_no_swap_is_offered_when_the_scenario_forbids_it() -> void:
 	assert_string_starts_with(pre_combat.own_commander_texts()[0], "Torita, Shogun Kaeru\n")
 
 
-## T41 : un camp peut n'avoir aucun commandant (les bandits). L'écran s'affiche sans eux ; son texte
-## viendra avec T44.
+## T41 : un camp peut n'avoir aucun commandant (les bandits). L'écran s'affiche sans eux, et le dit
+## (T44 : « Aucun commandant. »).
 func test_a_side_without_commanders_is_shown_without_them() -> void:
 	setup.front_commanders[BIRDS] = null
 	setup.back_commanders[BIRDS] = null
