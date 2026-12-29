@@ -1,7 +1,7 @@
 # L'équipement et les maîtrises : proposition
 
 29 décembre 2026. **Validée par Gabriel comme base de l'essai** : règles reprises dans le GDD, tickets T47 à T51. Rien
-n'est encore codé. **Deux points restent à décider** : voir « Le second combat », section 4.
+n'est encore codé.
 
 ## En bref
 
@@ -60,8 +60,7 @@ change à chaque fois. L'incertitude est d'environ 2 points.
 - **Les arcs peuvent rester gratuits**, comme dans les exemples de Gabriel. L'IA s'en sert peu, environ une fois par
   partie : un joueur en tirera sans doute davantage.
 - **Contre des bandits, la défense et le soin ne servent presque à rien** : ils volent au lieu de frapper. Ces
-  équipements doivent briller dans d'autres combats. L'essai doit donc se jouer sur **deux objectifs
-  différents**, sinon l'épée gagne toujours.
+  équipements attendent d'autres combats : l'essai, qui n'a que des bandits, ne les jugera pas.
 
 ## 3. Le contenu de l'essai
 
@@ -92,13 +91,13 @@ Les équipements de départ redonnent exactement les deux héros que Gabriel vie
 ## 4. L'essai
 
 - Un bouton **Équipement** sur l'écran d'avant-combat. Tout est disponible : ni boutique, ni sauvegarde.
-- Trois combats : l'attaque des bandits, l'embuscade, et un combat où la défense compte (voir plus bas).
+- Deux combats : l'attaque des bandits et l'embuscade. L'invasion garde Torita et Litoria (voir plus bas).
 - Pour l'embuscade, l'équipement se choisit avant de lancer le combat, depuis l'écran titre.
 - Les commandants du POC gardent leurs effets : le match du POC ne change pas.
 
 **Hors périmètre** : achat, fabrication, matériaux, changement de visuel, équipement des adversaires.
 
-**Le second combat : mesuré après la validation, à décider**
+**L'invasion avec les deux héros : mesurée, écartée**
 
 L'invasion du Grand-Étang jouée avec les deux héros ne convient pas telle quelle. Trois versions, IA contre IA :
 A, l'invasion du POC (3 Paix, 8 Conquêtes) ; B, 2 Paix ; C, 2 Paix et 10 Conquêtes. A et B sur 1 000 parties, C sur
@@ -114,8 +113,9 @@ A, l'invasion du POC (3 Paix, 8 Conquêtes) ; B, 2 Paix ; C, 2 Paix et 10 Conqu�
 
 - **A est trop dure** pour des héros débutants, quel que soit leur équipement.
 - **À 1 ressource, le Bouclier de fer reste derrière l'épée**, même quand il faut défendre. Gratuit, il l'égale.
-- **Proposé** : la version C comme second combat, et le Bouclier de fer gratuit. Mal préparé, on perd une fois sur
-  deux ; bien préparé, on gagne trois fois sur quatre. Le bouclier gratuit reste à mesurer contre les bandits.
+- **Décidé par Gabriel** : on n'équilibre pas l'invasion pour les deux héros. Elle reste le combat du POC, où Torita et
+  Litoria défendent le village.
+- Le Bouclier de fer garde le coût validé, 1 ressource. À revoir quand un combat demandera de se défendre.
 
 ## 5. Comment on saura que c'est réussi
 
@@ -125,7 +125,6 @@ A, l'invasion du POC (3 Paix, 8 Conquêtes) ; B, 2 Paix ; C, 2 Paix et 10 Conqu�
 | --- | --- |
 | Embuscade, avec l'équipement de départ | 75 à 80 % de victoires, comme aujourd'hui |
 | Embuscade, avec le meilleur équipement | 90 % au plus |
-| Meilleur équipement | différent entre les bandits et le second combat |
 | Match du POC | identique à graines égales |
 
 **En jeu, par Gabriel**

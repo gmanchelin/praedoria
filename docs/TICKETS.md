@@ -1661,15 +1661,15 @@ graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur s
 
 ## T51 — Mesures et essai de l'équipement
 
-**Objectif** : vérifier que le meilleur équipement change d'un combat à l'autre, puis faire jouer Gabriel.
+**Objectif** : mesurer chaque équipement contre les bandits, puis faire jouer Gabriel.
 
 **Périmètre**
-- Un second combat où la défense compte. **À décider par Gabriel** : voir la section 4 de la proposition.
+- L'embuscade et l'attaque des bandits. L'invasion reste le combat du POC, avec Torita et Litoria (décision de Gabriel).
 - 2 000 parties par équipement comparé et par combat.
 
 **Critères d'acceptation**
 - [ ] Embuscade : 75 à 80 % de victoires avec l'équipement de départ, 90 % au plus avec le meilleur.
-- [ ] Le meilleur équipement n'est pas le même dans les deux combats.
+- [ ] Le bilan dit ce que vaut chaque équipement et chaque maîtrise, et lesquels attendent un combat de défense.
 - [ ] Gabriel valide tout changement de chiffre avant qu'il entre dans `data/` ou le GDD.
 - [ ] Contrôle par Gabriel : il a changé d'équipement entre deux combats pour une bonne raison, et a eu envie de
       rejouer un combat autrement.
