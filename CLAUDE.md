@@ -65,7 +65,7 @@ option par défaut, et attendre la validation avant de coder la règle.
   s'ouvre un instant ; l'image vient du viewport, pas de l'écran).
 - L'exploration (T46, ébauche) : `godot --path . res://src/world/world.tscn`. Ses captures :
   `godot --path . -s res://tools/capture_monde.gd -- --dossier=C:/chemin/vers/dossier`. Les cartes sont dans
-  `data/maps/*.json` (une lettre par case de 16×16, `WorldMap.WALKABLE` dit où l'on marche) ; le décor est dessiné
+  `data/maps/*.json` (une lettre par case de 32×32, `WorldMap.WALKABLE` dit où l'on marche) ; le décor est dessiné
   d'après elles par `tools/art/monde/` : après avoir changé une rangée, relancer le script de la carte, puis l'import.
 - Captures des animations (T15), même usage : `godot --path . -s res://tools/capture_animations.gd --
   --dossier=C:/chemin/vers/dossier` (`--etats=pioche,invocation,ia,sort,attaque,ia_film`). Elle prend

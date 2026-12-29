@@ -1,6 +1,6 @@
 """Briques communes des décors d'exploration (village, monde, intérieurs).
 
-Une carte (data/maps/<id>.json) est une grille de cases de 16×16 pixels. Le décor se peint d'après elle :
+Une carte (data/maps/<id>.json) est une grille de cases de 32×32 pixels. Le décor se peint d'après elle :
 chaque pixel choisit sa matière parmi celles des cases voisines (mélange bilinéaire et bruit), ce qui
 arrondit les berges et les lisières sans jamais s'écarter beaucoup de la case, donc de la collision.
 
@@ -17,9 +17,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "interface"))
 from pixel import (Canvas, PAL, ROOT, ValueNoise, band, bayer, border, ellipse, lambert, line,  # noqa: E402,F401
-                   polygon, rect_mask, save_strict)
+                   outer, polygon, rect_mask, save_strict)
 
-TILE = 16
+TILE = 32
 MAPS = ROOT / "data" / "maps"
 OUT = ROOT / "data" / "images" / "monde"
 
@@ -63,7 +63,7 @@ class Scene:
     def cells(self, chars: str) -> list[tuple[int, int, str]]:
         return [(x, y, c) for y, row in enumerate(self.rows) for x, c in enumerate(row) if c in chars]
 
-    def spread(self, matter_of, rough: float = 0.5, scale: float = 9.0) -> None:
+    def spread(self, matter_of, rough: float = 0.5, scale: float = 18.0) -> None:
         """Donne sa matière à chaque pixel ; matter_of(case) -> matière."""
         kinds = sorted({matter_of(c) for row in self.rows for c in row})
         offsets = {k: i * 57.3 for i, k in enumerate(kinds)}
@@ -126,6 +126,74 @@ class Scene:
         print(f"{self.id} : {self.w}×{self.h}, {len(self.ground.colors() | self.above.colors())} couleurs")
 
 
+def big(c: Canvas) -> Canvas:
+    """Un petit dessin agrandi deux fois, aux diagonales lissées (Scale2x) : aucune couleur nouvelle."""
+    out = Canvas(c.w * 2, c.h * 2)
+    for y in range(c.h):
+        for x in range(c.w):
+            p, up, right, left, down = c.px[y][x], c.get(x, y - 1), c.get(x + 1, y), c.get(x - 1, y), c.get(x, y + 1)
+            corners = ((0, 0, up, left, right, down), (1, 0, up, right, left, down),
+                       (0, 1, down, left, right, up), (1, 1, down, right, left, up))
+            for dx, dy, a, b, not_b, not_a in corners:
+                out.px[y * 2 + dy][x * 2 + dx] = a if a == b and a != not_b and b != not_a else p
+    return out
+
+
+def thinned(c: Canvas, contour: str = "contour_2") -> Canvas:
+    """Ramène à un pixel le contour extérieur d'un dessin agrandi : on le pèle, puis on repose un seul trait
+    contre les couleurs. Une pièce faite du seul contour (un pied de lampe) reste entière."""
+    out = c.copy()
+    near = {(x + i, y + j) for y in range(c.h) for x in range(c.w) if c.px[y][x] not in (None, contour)
+            for i in range(-2, 3) for j in range(-2, 3)}
+    peeled: set[tuple[int, int]] = set()
+    for _ in range(2):
+        edge = border({(x, y) for y in range(c.h) for x in range(c.w) if out.px[y][x] is not None})
+        for (x, y) in edge:
+            if out.px[y][x] == contour and (x, y) in near:
+                out.px[y][x] = None
+                peeled.add((x, y))
+    for (x, y) in peeled:
+        if any(out.get(x + dx, y + dy) not in (None, contour) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            c.px[y][x] = contour
+        else:
+            c.px[y][x] = None
+    return c
+
+
+class Fine:
+    """Un pinceau en demi-cases de 16 : les coordonnées d'un meuble ou d'un détail, posées deux fois plus
+    grandes sur le dessin. Le bois y prend son fil, un cadre garde un trait d'un pixel."""
+
+    def __init__(self, target: Canvas):
+        self.on = target
+
+    def put(self, x: int, y: int, c: str) -> None:
+        for j in (0, 1):
+            for i in (0, 1):
+                self.on.put(x * 2 + i, y * 2 + j, c)
+
+    def rect(self, x: int, y: int, w: int, h: int, c: str) -> None:
+        grain = c.startswith("bois") and h > 2 and w > 2
+        for yy in range(y * 2, (y + h) * 2):
+            for xx in range(x * 2, (x + w) * 2):
+                streak = grain and (yy * 7 + (xx + yy * 5) // 11 * 5) % 13 == 0
+                self.on.put(xx, yy, DARKER.get(c, c) if streak else c)
+
+    def hline(self, x0: int, x1: int, y: int, c: str) -> None:
+        self.rect(x0, y, x1 - x0 + 1, 1, c)
+
+    def vline(self, x: int, y0: int, y1: int, c: str) -> None:
+        self.rect(x, y0, 1, y1 - y0 + 1, c)
+
+    def frame(self, x: int, y: int, w: int, h: int, c: str) -> None:
+        self.on.frame(x * 2 + 1, y * 2 + 1, w * 2 - 2, h * 2 - 2, c)
+
+    def sprite(self, x: int, y: int, rows: list[str], keys: dict) -> None:
+        small = Canvas(max(map(len, rows)) + 2, len(rows) + 2)
+        small.sprite(1, 1, rows, keys)
+        self.on.paste(thinned(big(small)), x * 2 - 2, y * 2 - 2)
+
+
 def outline(c: Canvas, color: str = "contour_2") -> None:
     """Un contour sombre d'un pixel autour du dessin."""
     mask = {(x, y) for y in range(c.h) for x in range(c.w) if c.px[y][x] is not None}
@@ -140,8 +208,8 @@ def foliage(c: Canvas, blobs, ramp: list[str], seed: int, thresholds=(0.1, 0.4, 
     noise = ValueNoise(seed)
     for (bx, by, rx, ry) in blobs:
         for (x, y) in ellipse(bx, by, rx, ry):
-            v = lambert(x, y, bx, by, rx, ry, 0.25) + (noise.at(x / 2.2, y / 1.7) - 0.5) * 0.55
+            v = lambert(x, y, bx, by, rx, ry, 0.25) + (noise.at(x / 3.0, y / 2.2) - 0.5) * 0.6
             d = ((x + 0.5 - bx) / rx) ** 2 + ((y + 0.5 - by) / ry) ** 2
-            if d > 0.8 and noise.at(x / 1.7 + 9, y / 1.7) > 0.62:
+            if d > 0.8 and noise.at(x / 2.6 + 9, y / 2.4) > 0.6:
                 continue
             c.put(x, y, band(v, ramp, list(thresholds)))

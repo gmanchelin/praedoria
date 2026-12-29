@@ -27,7 +27,7 @@
 ## Village, intérieurs, carte du monde et habitants (T46, ébauche)
 
 - Fichiers : `monde/*.png` (le sol, et `_dessus` pour ce qui passe devant les personnages) et
-  `monde/personnages/*.png` (48×96 : trois images de 16×24 dans quatre sens).
+  `monde/personnages/*.png` (96×128 : trois images de 32×32 dans quatre sens).
 - Auteur : générés par Claude (IA, Anthropic) avec les scripts de `tools/art/monde/`, pour Praedoria.
 - Licence : celle du projet Praedoria.
 - Palette : `docs/art/praedoria.gpl`, aucune couleur ajoutée.

@@ -2,7 +2,7 @@ class_name WorldSettings
 extends RefCounted
 ## Les réglages de l'exploration, en un seul endroit : tailles, vitesses, rectangles, touches.
 
-const TILE: int = 16
+const TILE: int = 32
 const MAPS_FOLDER: String = "res://data/maps/"
 const IMAGES_FOLDER: String = "res://data/images/monde/"
 ## Où commence l'ébauche : la carte, la case, le sens du regard.
@@ -20,9 +20,11 @@ const VILLAGER_SPEED: float = 2.5
 const STROLL_PAUSE_MIN: float = 1.2
 const STROLL_PAUSE_MAX: float = 4.0
 
-## Une image de personnage, plus haute que sa case : la tête dépasse vers le haut.
-const WALKER_SIZE: Vector2i = Vector2i(16, 24)
-const WALKER_OFFSET: Vector2 = Vector2(0, -10)
+## Une image de personnage, à la taille de sa case, posée un peu plus haut : les pieds ne touchent pas le bord.
+const WALKER_SIZE: Vector2i = Vector2i(32, 32)
+const WALKER_OFFSET: Vector2 = Vector2(0, -4)
+## Le coin de la bulle de parole, depuis celui de la case abordée.
+const BUBBLE_OFFSET: Vector2 = Vector2(9, -14)
 
 const DIALOGUE_BOX: Rect2i = Rect2i(80, 278, 480, 72)
 const DIALOGUE_MARGIN: int = 10
@@ -32,7 +34,7 @@ const PLACE_NAME_SECONDS: float = 2.2
 const HELP_TEXT: String = "Flèches ou ZQSD : marcher    Maj : courir    Entrée ou Espace : parler    ou un clic    Échap : écran titre"
 const HELP_TOP: int = 344
 const TRANSITION_SECONDS: float = 0.4
-const FIREFLIES: Dictionary[String, int] = {"village": 44}
+const FIREFLIES: Dictionary[String, int] = {"village": 130}
 
 ## Les touches par leur place sur le clavier : W A S D sont Z Q S D sur un clavier français.
 const DIRECTION_KEYS: Dictionary[Key, Vector2i] = {

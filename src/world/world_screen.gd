@@ -197,12 +197,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			walk_to(_cell_under(click.position))
 
 
-## La case cliquée ; la tête d'un habitant dépasse sur la case du dessus, un clic dessus le vise aussi.
+## La case cliquée ; le haut d'un habitant dépasse un peu sur la case du dessus, un clic dessus le vise aussi.
 func _cell_under(point: Vector2) -> Vector2i:
-	var cell := Vector2i(((point - _world.position) / WorldSettings.TILE).floor())
-	if villager_at(cell) == null and villager_at(cell + Vector2i.DOWN) != null:
-		return cell + Vector2i.DOWN
-	return cell
+	var on_map: Vector2 = point - _world.position
+	var cell := Vector2i((on_map / WorldSettings.TILE).floor())
+	var drawn_over := Vector2i(((on_map - WorldSettings.WALKER_OFFSET) / WorldSettings.TILE).floor())
+	return drawn_over if villager_at(cell) == null and villager_at(drawn_over) != null else cell
 
 
 static func _held_direction() -> Vector2i:
@@ -289,7 +289,7 @@ func _draw_overlay() -> void:
 		PixelTheme.draw_centered_text(_overlay, help_rect, WorldSettings.HELP_TEXT, PixelTheme.TEXT)
 	var faced: Vector2i = hero.cell + hero.facing
 	if not hero.is_moving() and (villager_at(faced) != null or map.signs.has(faced)):
-		var corner: Vector2 = _world.position + Vector2(faced * WorldSettings.TILE) + Vector2(2, -22)
+		var corner: Vector2 = _world.position + Vector2(faced * WorldSettings.TILE) + WorldSettings.BUBBLE_OFFSET
 		_overlay.draw_rect(Rect2(corner, Vector2(13, 8)), PixelTheme.OUTLINE)
 		_overlay.draw_rect(Rect2(corner + Vector2(5, 8), Vector2(3, 1)), PixelTheme.OUTLINE)
 		_overlay.draw_rect(Rect2(corner + Vector2.ONE, Vector2(11, 6)), PixelTheme.TEXT)
