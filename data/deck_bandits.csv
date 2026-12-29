@@ -1,0 +1,12 @@
+id,name,copies,type,cost,attack,defense,hp,range,race,allegiance,traits,effect
+rat_chapardeur,Rat Chapardeur,3,Créature,1,1,0,2,1,Rongeur,Détrousseurs,,
+belette_coupe_bourse,Belette Coupe-Bourse,3,Créature,2,2,0,3,1,Mustélidé,Détrousseurs,,
+pie_voleuse,Pie Voleuse,3,Créature,2,2,0,2,1,Oiseau,Détrousseurs,,
+rat_passeur,Rat Passeur,3,Créature,2,1,1,2,1,Rongeur,Détrousseurs,,"Quand cette créature meurt, piochez une carte."
+fouine_guetteuse,Fouine Guetteuse,3,Créature,3,1,1,3,2,Mustélidé,Détrousseurs,,Engager : l'une de vos autres créatures Détrousseurs gagne +1/0 jusqu'à la fin du tour.
+hermine_arbaletriere,Hermine Arbalétrière,3,Créature,3,3,0,2,2,Mustélidé,Détrousseurs,,
+blaireau_cogneur,Blaireau Cogneur,3,Créature,4,3,2,4,1,Mustélidé,Détrousseurs,Contre-attaque,
+glouton_chef_de_bande,"Glouton, Chef de Bande",1,Créature,6,4,2,5,1,Mustélidé,Détrousseurs,,"Tant que cette créature est en jeu, vos autres Détrousseurs ont +1/0."
+main_leste,Main Leste,3,Sort rapide,1,,,,,,Détrousseurs,,Pendant votre phase de combat : dégagez l'une de vos créatures Détrousseurs engagées.
+poudre_aux_yeux,Poudre aux Yeux,3,Sort rapide,1,,,,,,,,En réponse à une attaque adverse : l'attaquant a −2/0 jusqu'à la fin du tour.
+planque,Planque,2,Artéfact technologique,2,,1,3,,,,,Engager : l'une de vos créatures Détrousseurs gagne +0/+1 jusqu'à votre prochain tour.

@@ -43,7 +43,7 @@ extends RefCounted
 ## Ordre de l'effet d'un commandant : resources_changed s'il coûte des ressources, commander_activated,
 ## puis ses effets. S'il demande un choix, decision_required(EFFECT_DISCARD) ou deck_top_looked puis
 ## decision_required(DECK_ORDER), et la suite de l'effet une fois le choix fait (card_discarded,
-## deck_reordered).
+## deck_reordered, ou deck_top_put_under si la carte regardée va sous le deck).
 
 ## Pourquoi une entité a été détruite. Les objectifs en ont besoin : seules les morts au combat
 ## rapportent un compteur Conquête.
@@ -93,6 +93,8 @@ signal deck_reshuffled(player_index: int)
 signal deck_top_looked(player_index: int, cards: Array[CardInstance])
 ## Le joueur a remis les cartes regardées sur son deck, dans l'ordre de son choix.
 signal deck_reordered(player_index: int)
+## Le joueur a mis sous son deck la carte qu'il regardait (le lettré).
+signal deck_top_put_under(player_index: int)
 signal resources_changed(player_index: int, resources: int, max_resources: int)
 ## Le joueur a trop de cartes en main en fin de tour : il doit en défausser `count` de son choix.
 signal hand_limit_discard_required(player_index: int, count: int)

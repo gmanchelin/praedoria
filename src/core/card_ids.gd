@@ -37,3 +37,6 @@ const DECIMATE_OBJECTIVE: String = "decimer_l_ennemi"
 const ROUT_OBJECTIVE: String = "mettre_en_fuite"
 ## Détrousser : les bandits d'une escarmouche gagnent des compteurs Butin.
 const LOOT_OBJECTIVE: String = "detrousser"
+## L'allégeance des bandits d'une escarmouche : leurs bonus la visent, pas une race (Glouton, Fouine
+## Guetteuse, Planque).
+const ROBBERS_ALLEGIANCE: String = "Détrousseurs"

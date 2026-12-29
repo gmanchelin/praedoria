@@ -43,6 +43,8 @@ static func of(action: MatchAction, game: Match) -> String:
 			for card: CardInstance in action.order:
 				names.append(_card_name(card))
 			return "Remettre sur le deck, du dessus vers le dessous : %s" % ", ".join(names)
+		MatchAction.Kind.PUT_UNDER_DECK:
+			return "Mettre la carte regardée sous le deck"
 		MatchAction.Kind.END_PHASE:
 			if game.state.phase == MatchState.Phase.MAIN:
 				return "Terminer la phase principale"

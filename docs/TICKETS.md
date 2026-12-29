@@ -1282,16 +1282,72 @@ ses simulations donnent les mêmes résultats à graine égale.
 - Le joueur garde le deck des Batraciens du POC.
 
 **Critères d'acceptation**
-- [ ] Le deck des bandits se charge et fait 30 cartes, dont 22 créatures.
-- [ ] Chaque carte à effet et chaque effet de héros a son test.
-- [ ] Un bonus Détrousseurs touche un Rat, une Belette et une Pie, mais pas une créature d'une autre allégeance.
-- [ ] Main Leste ne se joue que pendant sa propre phase de combat et ne vise qu'un Détrousseur engagé. La
+- [x] Le deck des bandits se charge et fait 30 cartes, dont 22 créatures.
+- [x] Chaque carte à effet et chaque effet de héros a son test.
+- [x] Un bonus Détrousseurs touche un Rat, une Belette et une Pie, mais pas une créature d'une autre allégeance.
+- [x] Main Leste ne se joue que pendant sa propre phase de combat et ne vise qu'un Détrousseur engagé. La
       créature dégagée peut attaquer de nouveau, ou voler.
-- [ ] Poudre aux Yeux ne se joue qu'en réponse à une attaque adverse ; l'Attaque ne descend pas sous 0.
-- [ ] La Pie Voleuse a Vol par sa race.
-- [ ] Les deux scénarios se chargent, avec le bon premier joueur et la bonne règle d'échange des commandants.
+- [x] Poudre aux Yeux ne se joue qu'en réponse à une attaque adverse ; l'Attaque ne descend pas sous 0.
+- [x] La Pie Voleuse a Vol par sa race.
+- [x] Les deux scénarios se chargent, avec le bon premier joueur et la bonne règle d'échange des commandants.
 
 **Hors périmètre** : illustrations (images provisoires), équilibrage.
+
+**Bilan**
+- **Les données** : `data/deck_bandits.csv` (11 cartes, 30 exemplaires, 22 créatures, chiffres de la
+  proposition), les races Rongeur et Mustélidé (sans trait), l'allégeance Détrousseurs et son infobulle, le
+  terrain `route` (neutre : ni bonus, ni jeton), les héros `heros_guerrier` et `heros_lettre` (« Le guerrier »,
+  « Le lettré », rattachés au Peuple du Grand-Étang), et deux scénarios : `embuscade_des_bandits` et
+  `attaque_des_bandits` (3 ressources, Déroute 5, Butin 5, le guerrier devant et le lettré derrière). Le joueur
+  est le joueur 0 et garde le deck des Batraciens ; le peuple des bandits s'appelle « Bandits ».
+- **Les bonus d'allégeance** : `AllegianceAuraEffect` (Glouton), et `BuffCreatureEffect` limité à une
+  allégeance (`for_allegiance`, Planque) ou à une autre créature que la source (`for_another_creature`, Fouine
+  Guetteuse). La Pie Voleuse a Vol par sa race, sans rien de neuf.
+- **La fenêtre d'un sort** : un effet dit quand son sort se joue (`CardEffect.PlayWindow`), et le moteur le
+  vérifie. Main Leste (`UntapCreatureEffect`) : pendant sa propre phase de combat. Poudre aux Yeux
+  (`WeakenAttackerEffect`) : en réponse à une attaque adverse, sans cible à choisir. Hors de sa fenêtre, un sort
+  n'ouvre aucune demande de réponse : le bandit qui n'a que Main Leste en main n'est jamais interrogé pendant le
+  tour adverse.
+- **Les héros** : trois effets coûtent 1 ressource (`ResourceCostEffect`, de T41). Le lettré, devant, regarde
+  la carte du dessus : la décision est celle de Bubos (`DECK_ORDER`), avec une action de plus,
+  `Match.put_under_deck` (`MatchAction.Kind.PUT_UNDER_DECK`, événement `deck_top_put_under`).
+- **Hors du moteur**, une seule ligne : le libellé de la nouvelle action (`src/ui/action_labels.gd`). L'IA n'est
+  pas touchée.
+- **Le GDD** : la règle « Fin de partie » cite maintenant les sorts et leur réponse, les capacités, les effets
+  de commandant et le poison, comme le fait le moteur depuis T41. Rien d'autre.
+- **Le test des peuples** : un camp sans commandants n'a plus besoin d'un peuple à commandants, mais tout camp
+  a besoin d'un deck, et seuls les Détrousseurs peuvent n'avoir aucun commandant.
+- **Vérifications** : 1 204 tests passent (72 scripts), dont 66 nouveaux : `tests/test_bandit_cards.gd`,
+  `tests/test_heroes.gd`, `tests/test_bandit_scenarios.gd`. Non-régression : 1 000 parties du POC (graines 1 à
+  1 000, Marécage, `--statistiques`), en huit lots de 125 : les huit bilans sont identiques ligne à ligne à
+  ceux de la référence prise avant le ticket, durée mise à part. Hors du ticket, pour s'assurer que rien ne plante : 300 parties de
+  chaque scénario jouées par l'IA du POC, sans erreur (embuscade : 266 victoires du joueur, 32 des bandits,
+  2 nuls, 12,9 tours ; attaque : 269, 28, 3 nuls, 13,9 tours). Ces chiffres ne mesurent rien : cette IA ne joue
+  ni Main Leste, ni Poudre aux Yeux, ni les héros, et ne cherche pas le Butin.
+- **Choix pris, à confirmer** :
+  - **Main Leste** : son texte devient « Pendant votre phase de combat : dégagez l'une de vos créatures
+    Détrousseurs engagées. » La proposition disait « l'une de vos créatures » ; le critère du ticket, « un
+    Détrousseur engagé ». Une créature déjà dégagée n'est pas une cible.
+  - **Main Leste contre Brume du Marais et le Troubadour Batracien** : elle dégage aussi une créature qu'ils
+    ont engagée. Leur effet empêche de se dégager au début du tour, pas d'être dégagé ensuite. Le texte du
+    Troubadour (« jusqu'à la fin du prochain tour ») pourrait se lire autrement, et la proposition compte sur
+    ces deux cartes pour arrêter un voleur : à trancher avant T45.
+  - **Poudre aux Yeux** ne cible rien : elle touche l'attaquant. Le malus dure tout le tour, même si
+    l'attaquant se dégage et attaque de nouveau. Elle ne répond ni à un sort, ni à une capacité.
+  - **Fouine Guetteuse** : comme toute capacité de créature, elle ne s'active qu'en phase principale.
+  - **Les héros** : le guerrier commence devant, le lettré derrière (l'ordre de la table). « Jusqu'à votre
+    prochain tour » dure jusqu'à la fin du tour adverse, comme pour Torita.
+  - **Des noms provisoires** : le peuple « Bandits », les scénarios « L'embuscade des bandits » et « L'attaque
+    des bandits », et l'infobulle des Détrousseurs (« Des bandits de grand chemin, de toutes races, que seul le
+    butin réunit. Ils ne cherchent pas à tuer : ils vident les bourses, puis disparaissent. »).
+  - **L'Oracle** ne prédit rien pour une escarmouche : l'objectif adverse s'affiche en clair, comme pour un
+    combat facultatif.
+- **Reste pour la suite** :
+  - T43 : l'IA ne sait estimer ni Main Leste, ni Poudre aux Yeux, ni un effet à coût en ressources, et ne met
+    jamais la carte du lettré sous le deck. Des nuls par limite de tours existent avec l'IA actuelle.
+  - T44 : le journal n'écrit rien pour `deck_top_put_under`, et dit « regarde les 1 cartes » ; la fenêtre de
+    Bubos n'a pas de bouton « dessous » (l'action existe dans la liste des actions) ; « Victoire de Bandits ! »
+    se lit mal ; les nouvelles cartes et les héros n'ont pas d'image.
 
 ---
 

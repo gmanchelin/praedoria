@@ -1,13 +1,16 @@
 class_name MatchFixture
 extends RefCounted
 ## Un match prêt pour les tests de sorts et d'effets : des decks de remplissage sans effet, les jetons
-## et les races de data/, et les vraies cartes des deux decks, que chaque test pose où il en a besoin
-## (en main ou en jeu). Le premier joueur est le second de la liste, comme dans le scénario du POC :
-## sur demande, chacun a les commandants que lui donne ce scénario.
+## et les races de data/, et les vraies cartes des decks (les deux du POC, et celui des bandits d'une
+## escarmouche), que chaque test pose où il en a besoin (en main ou en jeu). Le premier joueur est le
+## second de la liste, comme dans le scénario du POC : sur demande, chacun a les commandants que lui
+## donne ce scénario.
 
 const FIRST_PLAYER: int = 1
 const SECOND_PLAYER: int = 0
-const DECK_PATHS: Array[String] = ["res://data/deck_batrachians.csv", "res://data/deck_birds.csv"]
+const DECK_PATHS: Array[String] = [
+	"res://data/deck_batrachians.csv", "res://data/deck_birds.csv", "res://data/deck_bandits.csv",
+]
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
@@ -75,7 +78,7 @@ static func _add_poc_commanders(setup: MatchSetup) -> void:
 		setup.back_commanders.append(CommanderLoader.find(commanders, side.back_commander_id))
 
 
-## Une carte des decks du POC, par son id.
+## Une carte des decks de data/, par son id.
 func card(id: String) -> CardData:
 	assert(_cards.has(id), "carte « %s » absente des decks." % id)
 	return _cards[id]

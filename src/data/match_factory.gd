@@ -9,6 +9,11 @@ extends RefCounted
 ## Les erreurs de chargement s'accumulent dans errors : un match qui ne peut pas être monté vaut null.
 
 const POC_SCENARIO: String = "invasion_du_grand_etang"
+## Les deux escarmouches contre les bandits (GDD, Escarmouche : les bandits) : l'embuscade, où les
+## bandits jouent en premier et où le joueur n'échange pas ses commandants avant le combat ; et
+## l'attaque du joueur, qui joue en premier et peut les échanger.
+const AMBUSH_SCENARIO: String = "embuscade_des_bandits"
+const ATTACK_SCENARIO: String = "attaque_des_bandits"
 const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
@@ -20,6 +25,7 @@ const ALLEGIANCES_PATH: String = "res://data/allegiances.csv"
 const DECK_PATHS: Dictionary[String, String] = {
 	"Peuple du Grand-Étang": "res://data/deck_batrachians.csv",
 	"Peuple des Prédateurs Aériens": "res://data/deck_birds.csv",
+	"Bandits": "res://data/deck_bandits.csv",
 }
 
 var errors: Array[String] = []

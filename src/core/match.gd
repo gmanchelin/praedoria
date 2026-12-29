@@ -80,6 +80,8 @@ class PendingChoice:
 	var count: int = 0
 	## DECK_ORDER : les cartes regardées, celle du dessus du deck d'abord.
 	var cards: Array[CardInstance] = []
+	## DECK_ORDER : la carte regardée peut aussi aller sous le deck (le lettré).
+	var may_put_under: bool = false
 
 	func _init(choosing_player: PlayerState, awaited: MatchState.Decision) -> void:
 		player = choosing_player
@@ -544,6 +546,35 @@ func put_back_on_deck(player_index: int, order: Array[CardInstance]) -> ActionRe
 	for index: int in range(order.size() - 1, -1, -1):
 		player.deck.append(order[index])
 	events.deck_reordered.emit(player.index)
+	_pending_choice = null
+	_end_activation_unless_choice_pending()
+	return ActionResult.accepted()
+
+
+## La carte que le joueur regarde (DECK_ORDER) peut aussi aller sous son deck : « vous pouvez la mettre
+## en dessous » (le lettré, ligne de front). Voir put_under_deck.
+func can_put_under_deck() -> bool:
+	return awaited_decision() == MatchState.Decision.DECK_ORDER and _pending_choice.may_put_under
+
+
+## Le joueur met sous son deck la carte qu'il regarde (DECK_ORDER), quand l'effet le permet, au lieu de
+## la remettre dessus (put_back_on_deck). L'effet se termine alors.
+func put_under_deck(player_index: int) -> ActionResult:
+	var why_not: String = _why_match_not_running()
+	if why_not == "" and awaited_decision() != MatchState.Decision.DECK_ORDER:
+		why_not = "Vous ne regardez aucune carte de votre deck."
+	if why_not == "" and player_index != awaited_player():
+		why_not = "Ce n'est pas à vous de remettre ces cartes."
+	if why_not == "" and not _pending_choice.may_put_under:
+		why_not = "Ces cartes se remettent sur le deck, pas en dessous."
+	if why_not != "":
+		return ActionResult.refused(why_not)
+	var player: PlayerState = _pending_choice.player
+	# Le dessus du deck est la fin du tableau : le dessous en est le début.
+	for card: CardInstance in _pending_choice.cards:
+		player.deck.erase(card)
+		player.deck.push_front(card)
+	events.deck_top_put_under.emit(player.index)
 	_pending_choice = null
 	_end_activation_unless_choice_pending()
 	return ActionResult.accepted()
@@ -1500,8 +1531,23 @@ func _why_player_cannot_cast(player_index: int, card: CardInstance) -> String:
 			return _why_waiting_for_another_decision(MatchState.Decision.PLAY)
 	if card.data.cost > player.resources:
 		return "Pas assez de ressources : ce sort coûte %d, vous en avez %d." % [card.data.cost, player.resources]
-	if EffectRegistry.effect_of(card.data.id) == null:
+	var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
+	if effect == null:
 		return "L'effet de cette carte n'est pas encore programmé."
+	return _why_outside_window(player, effect)
+
+
+## GDD, Types de cartes : le texte d'un sort peut préciser sa fenêtre (CardEffect.PlayWindow). Main Leste ne
+## se joue que pendant la phase de combat de celui qui la lance ; Poudre aux Yeux, qu'en réponse à une
+## attaque adverse : l'attaque est déclarée, pas encore résolue, et c'est au défenseur de répondre.
+func _why_outside_window(player: PlayerState, effect: CardEffect) -> String:
+	match effect.window():
+		CardEffect.PlayWindow.OWN_COMBAT_PHASE:
+			if player.index != state.active_player_index or state.phase != MatchState.Phase.COMBAT:
+				return "Ce sort ne se joue que pendant votre phase de combat."
+		CardEffect.PlayWindow.RESPONSE_TO_ENEMY_ATTACK:
+			if _pending_attack == null or _pending_attack.attacker_owner == player:
+				return "Ce sort ne se joue qu'en réponse à une attaque adverse."
 	return ""
 
 
@@ -1519,7 +1565,9 @@ func _has_castable_fast_spell(player: PlayerState) -> bool:
 		if card.data.cost > player.resources:
 			continue
 		var effect: CardEffect = EffectRegistry.effect_of(card.data.id)
-		if effect != null and not TargetRules.valid_targets(self, effect, player, card).is_empty():
+		if effect == null or _why_outside_window(player, effect) != "":
+			continue
+		if not TargetRules.valid_targets(self, effect, player, card).is_empty():
 			return true
 	return false
 
@@ -1969,13 +2017,15 @@ func _ask_effect_discard(player: PlayerState, count: int) -> void:
 
 
 ## Le joueur regarde les `count` cartes du dessus de son deck (moins s'il en reste moins), puis les
-## remet dans l'ordre de son choix (DECK_ORDER).
-func _ask_deck_order(player: PlayerState, count: int) -> void:
+## remet dans l'ordre de son choix (DECK_ORDER). Avec `may_put_under`, il peut aussi mettre la carte
+## regardée sous son deck (put_under_deck).
+func _ask_deck_order(player: PlayerState, count: int, may_put_under: bool = false) -> void:
 	_assert_choice_can_be_asked()
 	_refill_deck_if_empty(player)
 	if player.deck.is_empty():
 		return
 	_pending_choice = PendingChoice.new(player, MatchState.Decision.DECK_ORDER)
+	_pending_choice.may_put_under = may_put_under
 	var first_looked: int = maxi(player.deck.size() - count, 0)
 	for index: int in range(player.deck.size() - 1, first_looked - 1, -1):
 		_pending_choice.cards.append(player.deck[index])

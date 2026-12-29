@@ -19,6 +19,10 @@ enum CreatureTarget { NONE, OWN, ENEMY, ANY }
 ## Les emplacements que l'effet demande : aucun, des emplacements libres de son plateau pour y créer
 ## des jetons, ou un emplacement libre de l'autre ligne de la créature ciblée, pour l'y déplacer.
 enum PlaceTarget { NONE, FREE_SLOTS_FOR_TOKENS, OTHER_LINE_OF_TARGET }
+## Le moment où un sort se joue, quand son texte le précise (GDD, Types de cartes) : n'importe quand
+## selon sa vitesse, seulement pendant la phase de combat de celui qui le lance (Main Leste), ou
+## seulement en réponse à une attaque adverse (Poudre aux Yeux). Match le vérifie.
+enum PlayWindow { ANY, OWN_COMBAT_PHASE, RESPONSE_TO_ENEMY_ATTACK }
 
 
 func creature_target() -> CreatureTarget:
@@ -38,6 +42,12 @@ func place_count() -> int:
 ## sont celles de l'effet choisi (voir ChooseOneEffect). Vide pour un effet sans choix.
 func modes() -> Array[CardEffect]:
 	return []
+
+
+## La fenêtre où le sort se joue, en plus des règles de sa vitesse (voir PlayWindow). Seuls les sorts en
+## ont une : une capacité ou un commandant suit les règles de son activation.
+func window() -> PlayWindow:
+	return PlayWindow.ANY
 
 
 ## Une condition de ciblage propre à la carte, vérifiée après les règles communes (TargetRules).

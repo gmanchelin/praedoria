@@ -18,6 +18,7 @@ enum Kind {
 	DISCARD_FOR_HAND_LIMIT,
 	DISCARD_FOR_EFFECT,
 	PUT_BACK_ON_DECK,
+	PUT_UNDER_DECK,
 	END_PHASE,
 	PASS,
 }
@@ -78,6 +79,8 @@ func perform(game: Match) -> ActionResult:
 			return game.discard_for_effect(player_index, card)
 		Kind.PUT_BACK_ON_DECK:
 			return game.put_back_on_deck(player_index, order)
+		Kind.PUT_UNDER_DECK:
+			return game.put_under_deck(player_index)
 		Kind.END_PHASE:
 			return game.end_phase(player_index)
 		Kind.PASS:

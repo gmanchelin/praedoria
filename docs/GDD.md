@@ -112,7 +112,7 @@ Chaque bataille se déroule sur un terrain qui n’est pas une carte : il décou
 
 **Main de départ** : 5 cartes, sans mulligan.
 
-**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire : une fois l’attaque en cours entièrement résolue (riposte, morts, avancée automatique), à la fin de la phase de combat, ou à la fin du tour, selon le moment où le compteur progresse. Plus rien ne se passe ensuite : une victoire par la Paix arrive donc avant le poison de la fin de tour. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps : si cela arrivait, le match serait nul.
+**Fin de partie** : le match se termine dès qu’une allégeance remplit sa condition de victoire : une fois l’attaque en cours entièrement résolue (riposte, morts, avancée automatique), une fois résolus un sort et sa réponse éventuelle, une capacité « Engager : » ou l’effet d’un commandant, une fois que le poison de la fin de tour a frappé, à la fin de la phase de combat, ou à la fin du tour, selon le moment où le compteur progresse. Une réponse qui remplit une condition de victoire ne termine pas le match aussitôt : le sort ou l’attaque auquel elle répond va d’abord à son terme. Plus rien ne se passe ensuite : une victoire par la Paix arrive donc avant le poison de la fin de tour. Les conditions d’un scénario sont conçues pour ne jamais pouvoir être remplies en même temps : si cela arrivait, le match serait nul.
 
 **Matchs nuls** : un affrontement ne doit se terminer que par une victoire ou une défaite. Un match nul (limite de tours, ou deux conditions remplies en même temps) est un bug : on étudie ce qui l’a permis pour revoir les règles ou les interactions des cartes, et la partie devient un cas de test.
 

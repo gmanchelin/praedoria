@@ -26,7 +26,9 @@ static func commander_effect_of(commander_id: String, line: Board.Line) -> CardE
 static func _register_all() -> void:
 	_register_batrachians()
 	_register_birds()
+	_register_bandits()
 	_register_commanders()
+	_register_heroes()
 
 
 static func _register_batrachians() -> void:
@@ -104,6 +106,31 @@ static func _register_birds() -> void:
 	_effects["curee"] = AttackBonusDamageEffect.new(1)
 
 
+## Le deck des bandits d'une escarmouche (GDD, Escarmouche : les bandits) : ses bonus visent
+## l'allégeance Détrousseurs, qui réunit trois races (Rongeur, Mustélidé, Oiseau).
+static func _register_bandits() -> void:
+	# « Quand cette créature meurt, piochez une carte. »
+	_effects["rat_passeur"] = DrawOnDeathEffect.new()
+	# « Engager : l'une de vos autres créatures Détrousseurs gagne +1/0 jusqu'à la fin du tour. »
+	_effects["fouine_guetteuse"] = ActivatedAbility.new(
+		BuffCreatureEffect.new(1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN)
+		.for_allegiance(CardIds.ROBBERS_ALLEGIANCE)
+		.for_another_creature()
+	)
+	# « Tant que cette créature est en jeu, vos autres Détrousseurs ont +1/0. »
+	_effects["glouton_chef_de_bande"] = AllegianceAuraEffect.new(CardIds.ROBBERS_ALLEGIANCE, 1, 0)
+	# « Pendant votre phase de combat : dégagez l'une de vos créatures Détrousseurs engagées. » Le sort
+	# porte l'allégeance Détrousseurs : il ne cible qu'une créature de cette allégeance (TargetRules).
+	_effects["main_leste"] = UntapCreatureEffect.new(CardEffect.PlayWindow.OWN_COMBAT_PHASE)
+	# « En réponse à une attaque adverse : l'attaquant a −2/0 jusqu'à la fin du tour. »
+	_effects["poudre_aux_yeux"] = WeakenAttackerEffect.new(2)
+	# « Engager : l'une de vos créatures Détrousseurs gagne +0/+1 jusqu'à votre prochain tour. »
+	_effects["planque"] = ActivatedAbility.new(
+		BuffCreatureEffect.new(0, 1, 0, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN)
+		.for_allegiance(CardIds.ROBBERS_ALLEGIANCE)
+	)
+
+
 ## Les commandants s'engagent pour produire leur effet : leurs effets ne sont donc pas enveloppés
 ## dans une ActivatedAbility (voir Match.activate_commander).
 static func _register_commanders() -> void:
@@ -132,3 +159,23 @@ static func _register_commanders() -> void:
 	_back_effects["grand_duc_stratege"] = BuffCreatureEffect.new(
 		0, -1, 0, BuffCreatureEffect.Duration.THIS_TURN, CardEffect.CreatureTarget.ENEMY
 	)
+
+
+## Les deux héros provisoires du joueur d'une escarmouche (GDD, Escarmouche : les bandits), des
+## commandants plus faibles que ceux du POC. « Engager, 1 ressource : » : l'effet coûte 1 ressource en
+## plus de l'engagement (ResourceCostEffect).
+static func _register_heroes() -> void:
+	# Front : « Engager, 1 ressource : l'une de vos créatures gagne +1/0 jusqu'à la fin du tour. »
+	_front_effects["heros_guerrier"] = ResourceCostEffect.new(
+		BuffCreatureEffect.new(1, 0, 0, BuffCreatureEffect.Duration.THIS_TURN), 1
+	)
+	# Arrière : « Engager, 1 ressource : l'une de vos créatures gagne +0/+1 jusqu'à votre prochain
+	# tour. »
+	_back_effects["heros_guerrier"] = ResourceCostEffect.new(
+		BuffCreatureEffect.new(0, 1, 0, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN), 1
+	)
+	# Front : « Engager : regardez la carte du dessus de votre deck ; vous pouvez la mettre en
+	# dessous. »
+	_front_effects["heros_lettre"] = LookAtTopOfDeckEffect.new(1, true)
+	# Arrière : « Engager, 1 ressource : soignez 1 PV à l'une de vos créatures. »
+	_back_effects["heros_lettre"] = ResourceCostEffect.new(HealCreatureEffect.new(1), 1)
