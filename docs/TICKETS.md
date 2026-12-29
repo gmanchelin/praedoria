@@ -1557,10 +1557,14 @@ ses simulations donnent les mêmes résultats à graine égale.
 - Vérifier que l'horloge ne se bloque pas : étudier les parties les plus longues.
 
 **Critères d'acceptation**
-- [ ] Un bilan compare les réglages essayés, avec leurs graines, et en recommande un.
+- [x] Un bilan compare les réglages essayés, avec leurs graines, et en recommande un.
 - [ ] Gabriel valide le réglage avant tout changement de `data/` ou du GDD.
-- [ ] Aucun match nul sur les parties de mesure.
+- [x] Aucun match nul sur les parties de mesure.
 - [ ] Contrôle par Gabriel, après trois combats de suite : moins de 7 minutes chacun, et l'envie d'un quatrième.
+
+**Bilan** (mesures faites, réglage à choisir par Gabriel) : `docs/propositions/T45_equilibrage.md`. L'embuscade
+atteint toutes les cibles ; l'attaque du joueur est trop facile (91 % de victoires). Recommandé : garder les
+seuils actuels et jouer d'abord ; sinon, 4 Butins pour l'attaque (82 %).
 
 ---
 
