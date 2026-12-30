@@ -1705,9 +1705,86 @@ graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur s
   effet a servi.
 
 **Critères d'acceptation**
-- [ ] L'IA utilise chaque équipement et chaque maîtrise dans une situation où il sert.
-- [ ] La simulation retrouve, à l'incertitude près, les mesures de la section 2 de la proposition.
-- [ ] L'IA du POC ne change pas : mêmes résultats à graines égales.
+- [x] L'IA utilise chaque équipement et chaque maîtrise dans une situation où il sert.
+- [x] La simulation retrouve, à l'incertitude près, les mesures de la section 2 de la proposition.
+- [x] L'IA du POC ne change pas : mêmes résultats à graines égales.
+
+**Bilan**
+- **L'IA lit l'effet sur le commandant** (`CommanderData.effect_on`), équipement et maîtrise compris, par la forme
+  de l'effet, jamais par l'id d'un objet. Ce qu'elle sait de plus (`src/ai/`) :
+  - **Garde haute** : l'effet et sa suite comptent tous les deux (`FollowUpEffect`) ; à gain égal, l'épée va à la
+    créature menacée, et elle se paie pour la seule Défense, comme un Bouclier de bois.
+  - **Œil vif** : elle remet dessus la carte qu'elle pourra payer au prochain tour (la plus chère des deux), l'autre
+    va dessous.
+  - **Boucliers** : un ennemi qui restera engagé ne menace personne ; le bonus qui empêche une mort passe avant
+    celui qui évite une blessure (`AiWeights.SAVED_CREATURE_FACTOR`).
+  - **Feinte** : le malus de Défense est noté sur toutes ses attaques du tour réparties au mieux
+    (`AiView.best_attacks_total`) : plus de Feinte payée pour un coup que personne ne portera.
+  - **Arcs** : un bonus qui change la portée ne se cumule pas avec une épée sur une cible qu'il met hors de portée.
+  - **Emplacement vide** : aucune action, aucune erreur ; l'IA échange ses héros sans marge quand l'autre disposition
+    donne un effet de plus.
+- **L'IA ne triche pas** : elle ne lit que les plateaux, sa main et les cartes que l'effet lui montre.
+- **La simulation** : `--equipement=commandant:ligne:objet,…` et `--maitrises=commandant:maitrise[:ligne],…`
+  (`src/ai/simulation_outfit.gd`). On part de l'équipement de départ ; `ligne` vaut `front` ou `arriere` ; `objet` est
+  un id de `data/equipment.csv`, ou `vide`. Un objet porté ailleurs quitte son ancien emplacement. Sont refusés,
+  avec leur raison : un emplacement ou un objet cité deux fois, une ligne donnée à une amélioration, une technique
+  sur une ligne que l'option équipe, un id inconnu, une option inconnue. La tenue passe par `MatchSetup.wear` puis
+  `learn` : l'embuscade l'accepte, les règles y tiennent.
+- **Le bilan** d'une escarmouche dit ce que portent les héros (« Équipement, Le guerrier : … ») et combien de fois
+  chaque effet de commandant a servi par partie terminée, même zéro, sous le nom de l'objet ou de la maîtrise
+  (« Épée de fer + Garde haute (Le guerrier, ligne de front) : 2,97 (5934) »), puis les échanges de commandants.
+  Avec `--statistiques`, le match du POC donne aussi ce bloc. Sans l'option, sa sortie est identique à l'octet près.
+- **Mesures**, embuscade, 2 000 parties par ligne (graines 1 à 2 000), aucun nul, aucune erreur, 0,2 % au plus de
+  parties de plus de 16 tours. Un seul changement par ligne, à partir de l'équipement de départ :
+
+  | Ce qui change | Proposition, section 2 | Mesuré | Activations par partie |
+  | --- | --- | --- | --- |
+  | Rien (équipement de départ) | 75,7 % | 75,6 % (1 513) | Épée de bois 2,69 ; Trousse 0,65 |
+  | Épée de fer au front du guerrier | 82,8 % | 82,8 % (1 657) | 2,97 |
+  | Arc de bois au front du guerrier | 67,7 % | 67,5 % (1 350) | 0,96 |
+  | Arc de fer au front du guerrier | 70,0 % | 69,8 % (1 396) | 1,36 |
+  | Main douce (soin de 2) | 75,8 % | 75,8 % (1 516) | 0,63 |
+  | Bouclier de bois à l'arrière du lettré | 75,7 % | 75,5 % (1 511) | 1,04 |
+  | Bouclier de fer à l'arrière du lettré | 75,7 % | 75,4 % (1 508) | 1,12 |
+  | Longue-vue à l'arrière du lettré | 75,0 % | 75,0 % (1 501) | 5,21 |
+  | Feinte à l'arrière du lettré | 81,8 % | 81,7 % (1 633) | 1,40 |
+  | Garde haute | non mesurée | 75,1 % (1 502) | 2,83 |
+  | Longue-vue à l'arrière du lettré et Œil vif | non mesurée | 74,5 % (1 490) | 5,22 |
+  | Épée de fer, Garde haute et Feinte à l'arrière du lettré | non mesurée | 88,9 % (1 779) | 2,97 et 1,14 |
+
+  Toutes les lignes de la section 2 qui correspondent à un objet ou à une maîtrise sont retrouvées à 0,3 point près
+  (incertitude : 2 points). Les lignes « coût 0 » de l'épée et « coût 1 » de l'Arc de fer ne sont pas des objets : non
+  rejouées. L'IA joue un peu autrement qu'au moment de la proposition (boucliers, Feinte) : les résultats ne sont
+  plus identiques graine à graine à ceux d'avant T49, y compris avec l'équipement de départ, mais l'écart reste dans
+  le bruit (sur 500 parties : 76,6 % → 77,0 % en embuscade, 92,0 % → 91,8 % en attaque).
+- **Ce que les mesures disent déjà**, pour T51 : la meilleure tenue essayée atteint 88,9 %, sous le plafond de 90 % ;
+  Garde haute, Œil vif, les boucliers et Main douce ne changent rien contre des bandits ; l'IA n'échange jamais ses
+  héros en embuscade (les effets de la ligne où ils ne se tiennent pas : 0 activation).
+- **Vérifications** : 1 533 tests passent (84 scripts), dont 46 dans `tests/test_ai_equipment.gd` (chaque objet et
+  chaque maîtrise, cas où il sert et cas où il ne sert pas, les deux lignes, les deux héros, parties entières) et 28
+  dans `tests/test_simulation_outfit.gd`. POC : 1 000 parties (graines 1 à 1 000, `--statistiques`, huit lots de 125)
+  comparées à la référence d'avant l'epic : toutes les anciennes lignes sont identiques, durée mise à part ; seul le
+  bloc « Effets des commandants » s'ajoute. Une relecture du diff par un agent neuf n'a trouvé ni bloquant, ni
+  chemin qui change l'IA du POC, ni triche ; corrigés d'après elle : les activations d'une partie en erreur ne
+  comptent plus, un effet jamais utilisé est cité, les demandes contradictoires de l'option sont refusées.
+- **Fichiers partagés** : aucun dans `src/core`, `src/data`, `src/ui` ni `data/`. `CLAUDE.md` : le paragraphe de la
+  simulation.
+- **Faiblesses connues de l'IA**, qui pèseront sur T51 :
+  - Elle paie un bouclier, ou Garde haute, contre un ennemi qu'elle va tuer au même tour, et ignore que les bandits
+    volent souvent au lieu de frapper : l'usage des boucliers est surestimé, leur effet reste nul.
+  - L'épée et Feinte sont payées pour un seul dégât de plus, sans mise à mort (comportement de T43).
+  - Feinte compte une cible pour un seul attaquant : elle peut être payée pour une mort que deux attaques
+    obtenaient déjà.
+  - La Trousse soigne le premier blessé venu, pas le plus en danger (avec Main douce : le plus blessé).
+  - L'échange des héros repose sur des valeurs fixes par effet, pas sur le plateau : entre deux dispositions
+    pleines, elle n'échange presque jamais. Les mesures ne jugent donc que la ligne où le héros commence.
+  - La Longue-vue, gratuite, est activée à chaque tour ; Œil vif ne rapporte rien à l'IA, un joueur en tirera plus.
+  - La simulation n'échange jamais les héros avant le combat.
+- **Questions de règles** : aucune. Rien n'a été inventé, aucun chiffre du jeu n'a changé.
+- **Commandes pour T51** (depuis la racine ; `--scenario=attaque_des_bandits` pour l'autre combat ; environ 4 minutes
+  par ligne de 2 000 parties) :
+  `godot --headless --path . -s res://src/ai/simulate.gd -- --parties=2000 --graine=1
+  --scenario=embuscade_des_bandits --equipement=heros_guerrier:front:epee_de_fer --maitrises=heros_lettre:feinte:arriere`
 
 ---
 

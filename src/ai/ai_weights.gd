@@ -52,6 +52,10 @@ const FILTER_VALUE: float = 0.5
 const HEAL_VALUE: float = 1.0
 ## Un point de Défense en plus, quand l'adversaire peut attaquer la créature.
 const DEFENSE_VALUE: float = 0.75
+## Le bonus de Défense qui empêche la mort d'une créature vaut en plus cette part de sa valeur (T49,
+## commandants à équipement). Assez pour choisir la créature à sauver, pas assez pour passer avant une
+## invocation.
+const SAVED_CREATURE_FACTOR: float = 0.5
 ## Pour qui veut Contenir l'invasion, éviter les blessures compte davantage.
 const CONTAIN_DEFENSE_FACTOR: float = 1.5
 ## Engager une créature adverse pour son prochain tour : chaque point de son Attaque.
@@ -80,7 +84,7 @@ const STANDING_RANGE_VALUE: float = 0.5
 ## Se dégager après une mise à mort (Eprex, Seigneur des Serres), sans savoir encore s'il y en aura une.
 const STANDING_UNTAP_VALUE: float = 0.5
 ## Échanger les commandants si l'autre disposition vaut au moins ceci de plus (voir
-## AiEffects.standing_value) : sans marge, l'IA les échangerait à chaque tour.
+## AiEffects.standing_value et swap_margin) : sans marge, l'IA les échangerait à chaque tour.
 const SWAP_MARGIN: float = 0.5
 
 # --- Escarmouche (T43) ----------------------------------------------------------------------------

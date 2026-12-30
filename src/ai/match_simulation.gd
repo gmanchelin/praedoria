@@ -17,15 +17,16 @@ const SKIRMISH_SCENARIOS: Array[String] = [MatchFactory.AMBUSH_SCENARIO, MatchFa
 ## Joue `game_count` parties, de graines first_seed, first_seed + 1… `on_game_played`, s'il est donné,
 ## est appelé après chaque partie avec le nombre de parties jouées. `card_statistics` : le bilan compte
 ## aussi ce que deviennent les cartes (SimulationReport.card_statistics). `scenario_id` : le scénario
-## joué (data/scenarios.csv), celui du POC par défaut.
+## joué (data/scenarios.csv), celui du POC par défaut. `outfit` (T49) : l'équipement et les maîtrises des
+## héros, ceux de départ par défaut.
 static func run(
 	game_count: int, first_seed: int, on_game_played: Callable = Callable(), without_terrain: bool = false,
-	card_statistics: bool = false, scenario_id: String = MatchFactory.POC_SCENARIO
+	card_statistics: bool = false, scenario_id: String = MatchFactory.POC_SCENARIO, outfit: SimulationOutfit = null
 ) -> SimulationReport:
 	var report := SimulationReport.new()
 	report.collects_card_statistics = card_statistics
 	for offset: int in game_count:
-		play_game(first_seed + offset, report, without_terrain, scenario_id)
+		play_game(first_seed + offset, report, without_terrain, scenario_id, outfit)
 		if on_game_played.is_valid():
 			on_game_played.call(offset + 1)
 	return report
@@ -34,13 +35,19 @@ static func run(
 ## Joue la partie de cette graine jusqu'au bout et l'ajoute au bilan.
 static func play_game(
 	seed_value: int, report: SimulationReport, without_terrain: bool = false,
-	scenario_id: String = MatchFactory.POC_SCENARIO
+	scenario_id: String = MatchFactory.POC_SCENARIO, outfit: SimulationOutfit = null
 ) -> void:
 	var factory := MatchFactory.new()
 	var setup: MatchSetup = factory.create_setup(scenario_id, seed_value)
 	if setup == null:
 		report.add_failure(seed_value, "match impossible à monter : " + ", ".join(factory.errors))
 		return
+	if outfit != null:
+		var why_not: String = outfit.apply(setup)
+		if why_not != "":
+			report.add_failure(seed_value, "tenue refusée : " + why_not)
+			return
+	report.outfit = SimulationOutfit.describe(setup)
 	if without_terrain:
 		setup.terrain = null
 	report.terrain_name = setup.terrain.display_name if setup.terrain != null else SimulationReport.NO_TERRAIN
@@ -51,6 +58,7 @@ static func play_game(
 	for side: ScenarioSide in factory.scenario.sides:
 		allegiances.append(side.allegiance)
 	report.set_allegiances(allegiances)
+	_watch_commanders(game, report, allegiances)
 	var central_player: int = -1
 	if report.collects_card_statistics:
 		central_player = _central_player(game)
@@ -81,6 +89,36 @@ static func _watch_cards(game: Match, report: SimulationReport, central_player: 
 		func(_player_index: int, source: CardInstance, _targets: EffectTargets) -> void:
 			report.add_ability_activated(source.data)
 	)
+
+
+## T49 : le bilan compte les effets de commandant activés, sous leur libellé, et les échanges de
+## commandants de chaque camp. Toujours compté : écouter ne change pas la partie.
+static func _watch_commanders(game: Match, report: SimulationReport, allegiances: Array[String]) -> void:
+	for player: PlayerState in game.state.players:
+		if not player.has_commanders():
+			continue
+		for commander: Commander in [player.front_commander, player.back_commander]:
+			for line: Board.Line in MatchSetup.EQUIPMENT_LINES:
+				if commander.data.effect_on(line) != null:
+					report.note_commander_effect(commander_effect_label(commander, line))
+	game.events.commander_activated.connect(
+		func(_player_index: int, commander: Commander, line: Board.Line, _targets: EffectTargets) -> void:
+			report.add_commander_effect(commander_effect_label(commander, line))
+	)
+	game.events.commanders_swapped.connect(
+		func(player_index: int, _front: Commander, _back: Commander) -> void:
+			report.add_commander_swap(allegiances[player_index])
+	)
+
+
+## Le libellé, dans le bilan, de l'effet de ce commandant sur cette ligne : le commandant et la ligne ;
+## pour un héros, d'abord l'équipement ou la maîtrise qui donne l'effet (« Épée de bois + Garde haute (Le
+## guerrier, ligne de front) »).
+static func commander_effect_label(commander: Commander, line: Board.Line) -> String:
+	var place: String = "%s, %s" % [commander.data.display_name, MatchSetup.EQUIPMENT_LINE_NAMES[line]]
+	if not commander.data.carries_equipment:
+		return place
+	return "%s (%s)" % [SimulationOutfit.effect_name(commander.data, line), place]
 
 
 ## T39 : les ids des cartes de ce joueur dans l'ordre où il les pioche, la première piochée d'abord :

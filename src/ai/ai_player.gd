@@ -72,7 +72,7 @@ func _score(view: AiView, action: MatchAction) -> float:
 			var effect: CardEffect = view.me.commander_on(action.commander_line).data.effect_on(action.commander_line)
 			return AiEffects.score(view, effect, action.targets, null) - _swap_given_up(view, action.commander_line)
 		MatchAction.Kind.SWAP_COMMANDERS:
-			return AiEffects.swap_gain(view) - AiWeights.SWAP_MARGIN
+			return AiEffects.swap_gain(view) - AiEffects.swap_margin(view)
 		MatchAction.Kind.ATTACK:
 			return (
 				view.attack_score(action.card, action.target)
@@ -101,7 +101,7 @@ static func _swap_given_up(view: AiView, line: Board.Line) -> float:
 	var other_line: Board.Line = Board.Line.BACK if line == Board.Line.FRONT else Board.Line.FRONT
 	if not view.me.commander_on(other_line).tapped:
 		return 0.0
-	return maxf(0.0, AiEffects.swap_gain(view) - AiWeights.SWAP_MARGIN)
+	return maxf(0.0, AiEffects.swap_gain(view) - AiEffects.swap_margin(view))
 
 
 ## Invoquer passe avant le reste, la carte la plus chère d'abord (une créature avant un artéfact), sur
@@ -214,6 +214,9 @@ static func _line_change_score(view: AiView, creature: CardInstance, new_line: B
 ## Bubos, Grand-Duc Stratège : les cartes que l'IA pourra payer au prochain tour sur le dessus, la plus
 ## chère d'abord. order[0] est piochée la première.
 static func _deck_order_score(view: AiView, order: Array[CardInstance]) -> float:
+	if view.game.keeps_one_on_top():
+		# Œil vif (T49) : seule order[0] revient sur le dessus, les autres vont sous le deck.
+		return _desirability(view, order[0].data)
 	var value: float = 0.0
 	for index: int in order.size():
 		value += (order.size() - index) * _desirability(view, order[index].data)
