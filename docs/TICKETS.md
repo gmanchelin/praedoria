@@ -1849,11 +1849,15 @@ graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur s
 - 2 000 parties par équipement comparé et par combat.
 
 **Critères d'acceptation**
-- [ ] Embuscade : 75 à 80 % de victoires avec l'équipement de départ, 90 % au plus avec le meilleur.
-- [ ] Le bilan dit ce que vaut chaque équipement et chaque maîtrise, et lesquels attendent un combat de défense.
+- [x] Embuscade : 75 à 80 % de victoires avec l'équipement de départ, 90 % au plus avec le meilleur.
+- [x] Le bilan dit ce que vaut chaque équipement et chaque maîtrise, et lesquels attendent un combat de défense.
 - [ ] Gabriel valide tout changement de chiffre avant qu'il entre dans `data/` ou le GDD.
 - [ ] Contrôle par Gabriel : il a changé d'équipement entre deux combats pour une bonne raison, et a eu envie de
       rejouer un combat autrement.
+
+**Bilan** (30 décembre 2026) : `docs/propositions/T51_equipement_mesures.md`. Embuscade : 75,6 % au départ, 88,9 % avec la
+meilleure tenue essayée. Attaque : 90,1 % et 98,2 %, trop facile. Aucun chiffre changé. Restent l'essai de Gabriel et ses
+décisions (seuil de Butin de l'attaque, choix à confirmer).
 
 ---
 
