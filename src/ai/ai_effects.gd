@@ -10,6 +10,10 @@ static func score(view: AiView, effect: CardEffect, targets: EffectTargets, sour
 		# L'effet d'un héros qui coûte des ressources (T43) : ce que vaut l'effet, moins ce qu'il coûte.
 		var paid: ResourceCostEffect = effect as ResourceCostEffect
 		return score(view, paid.effect, targets, source) - paid.resource_cost * AiWeights.SPELL_COST_WEIGHT
+	if effect is FollowUpEffect:
+		# Un effet et sa suite sur la même cible (T49, Garde haute : l'épée, puis +0/+1) : les deux comptent.
+		var chained: FollowUpEffect = effect as FollowUpEffect
+		return score(view, chained.effect, targets, source) + score(view, chained.follow_up, targets, source)
 	var shape: CardEffect = _chosen_shape(effect, targets)
 	if shape is DamageCreatureEffect:
 		return _damage_score(view, shape as DamageCreatureEffect, targets.creature)
@@ -68,6 +72,9 @@ static func standing_value(view: AiView, effect: CardEffect) -> float:
 		var paid: ResourceCostEffect = effect as ResourceCostEffect
 		# Un effet payant qui ne vaut pas son prix ne s'active pas : il vaut 0, pas moins.
 		return maxf(standing_value(view, paid.effect) - paid.resource_cost * AiWeights.SPELL_COST_WEIGHT, 0.0)
+	if effect is FollowUpEffect:
+		var chained: FollowUpEffect = effect as FollowUpEffect
+		return standing_value(view, chained.effect) + standing_value(view, chained.follow_up)
 	if not effect.modes().is_empty():
 		var best: float = -INF
 		for mode: CardEffect in effect.modes():
@@ -106,6 +113,22 @@ static func swap_gain(view: AiView) -> float:
 		+ standing_value(view, front.effect_on(Board.Line.BACK))
 	)
 	return swapped - current
+
+
+## Ce que l'échange doit rapporter au moins : AiWeights.SWAP_MARGIN. Rien de tel (T49) si l'autre
+## disposition remplit un emplacement vide : elle donne un effet de plus par tour, et le
+## retour, qui en ferait perdre un, garde sa marge. Les commandants du POC ont toujours leurs
+## deux effets.
+static func swap_margin(view: AiView) -> float:
+	var front: CommanderData = view.me.front_commander.data
+	var back: CommanderData = view.me.back_commander.data
+	var current: int = _effect_count(front, back)
+	return 0.0 if _effect_count(back, front) > current else AiWeights.SWAP_MARGIN
+
+
+## Le nombre d'effets que donnent ces deux commandants, `front` devant et `back` derrière.
+static func _effect_count(front: CommanderData, back: CommanderData) -> int:
+	return int(front.effect_on(Board.Line.FRONT) != null) + int(back.effect_on(Board.Line.BACK) != null)
 
 
 # --- Effets joués maintenant ----------------------------------------------------------------------
@@ -163,17 +186,25 @@ static func _buff_score(
 		return AiWeights.HARMFUL
 	if not view.before_my_attacks_end():
 		return 0.0
-	var line: Board.Line = view.opponent.board.line_of(target)
-	var without_malus: float = view.best_attack_on(target, line, 0, source)
-	var gain: float = view.best_attack_on(target, line, effect.defense, source) - without_malus
+	var gain: float = _malus_gain(view, target, effect.defense, source)
 	if gain > 0.0:
 		return gain
 	# Le malus seul ne suffit pas : avec tous les bonus encore à réunir ce tour, peut-être.
 	var others: int = boost_still_available(view) + effect.defense
 	if others <= 0:
 		return gain
-	var planned: float = view.best_attack_on(target, line, effect.defense - others, source) - without_malus
+	var planned: float = _malus_gain(view, target, effect.defense - others, source)
 	return planned * AiWeights.COMBO_PLAN_FACTOR if planned > 0.0 else gain
+
+
+## Ce que gagnent mes attaques si la Défense de cette créature adverse change de `defense_change`. T49,
+## avec des équipements (Feinte) : ce que toutes mes attaques du tour y gagnent ensemble. Les commandants
+## du POC gardent leur note.
+static func _malus_gain(view: AiView, target: CardInstance, defense_change: int, source: CardInstance) -> float:
+	if view.wears_equipment() and source == null:
+		return view.best_attacks_total(target, defense_change) - view.best_attacks_total()
+	var line: Board.Line = view.opponent.board.line_of(target)
+	return view.best_attack_on(target, line, defense_change, source) - view.best_attack_on(target, line, 0, source)
 
 
 ## Un bonus pour l'une de mes créatures : ce que gagne sa meilleure attaque de ce tour (Attaque,
@@ -191,7 +222,8 @@ static func own_buff_score(
 		var gain: float = view.best_attack_score(creature, line, attack, attack_range) - without_bonus
 		if gain <= 0.0 and attack > 0:
 			# Le bonus seul ne suffit pas : avec tous ceux encore à réunir ce tour, peut-être.
-			var others: int = boost_still_available(view) - attack
+			# Un bonus qui change la portée n'y est pas compté (voir _boost_of) : rien à en retirer.
+			var others: int = boost_still_available(view) - (attack if attack_range == 0 else 0)
 			if others > 0:
 				var planned: float = (
 					view.best_attack_score(creature, line, attack + others, attack_range) - without_bonus
@@ -203,7 +235,22 @@ static func own_buff_score(
 		duration == BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN or not view.is_my_turn()
 	)
 	if defense > 0 and lasts_opponent_turn:
-		value += mini(defense, view.threat_to(creature)) * _defense_value(view)
+		value += _protection_value(view, creature, defense)
+	return value
+
+
+## La Défense qui protège ma créature pendant le tour adverse : chaque dégât évité. T49, si mes
+## commandants portent des équipements : un ennemi qui ne pourra pas attaquer ne menace personne, et le
+## bonus qui empêche une mort passe avant celui qui n'évite qu'une blessure. Les commandants du POC
+## gardent leur note.
+static func _protection_value(view: AiView, creature: CardInstance, defense: int) -> float:
+	if not view.wears_equipment():
+		return mini(defense, view.threat_to(creature)) * _defense_value(view)
+	var threat: int = view.threat_next_turn(creature)
+	var value: float = mini(defense, threat) * _defense_value(view)
+	var hp: int = view.game.remaining_hp_of(creature)
+	if threat >= hp and threat - defense < hp:
+		value += view.value_of(creature) * AiWeights.SAVED_CREATURE_FACTOR
 	return value
 
 
@@ -378,12 +425,16 @@ static func boost_still_available(view: AiView) -> int:
 
 
 ## Ce qu'un effet ajoute à une attaque : l'Attaque d'un bonus pour l'une de mes créatures, la Défense
-## retirée par un malus pour une créature adverse ; 0 pour tout autre effet.
+## retirée par un malus pour une créature adverse ; 0 pour tout autre effet. 0 aussi pour un bonus qui
+## change la portée (l'Arc de fer) : la portée est exacte, il ne s'ajoute pas à une attaque sur la cible
+## que la créature atteint déjà.
 static func _boost_of(effect: CardEffect) -> int:
 	if effect is ResourceCostEffect:
 		return _boost_of((effect as ResourceCostEffect).effect)
+	if effect is FollowUpEffect:
+		return _boost_of((effect as FollowUpEffect).effect)
 	var buff: BuffCreatureEffect = effect as BuffCreatureEffect
-	if buff == null:
+	if buff == null or buff.attack_range != 0:
 		return 0
 	if buff.target == CardEffect.CreatureTarget.ENEMY:
 		return maxi(-buff.defense, 0)

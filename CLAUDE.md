@@ -55,7 +55,13 @@ option par défaut, et attendre la validation avant de coder la règle.
   `--sans-terrain`, le scénario se joue sans son terrain, pour mesurer les deux decks seuls. Avec
   `--scenario=embuscade_des_bandits` ou `--scenario=attaque_des_bandits` (T43), elle joue une escarmouche
   au lieu du match du POC : le bilan donne en plus les parties de plus de 16 tours, la répartition des
-  durées, les plus longues avec leur graine, et le Butin moyen lors d'une victoire du joueur.
+  durées, les plus longues avec leur graine, et le Butin moyen lors d'une victoire du joueur. Dans une
+  escarmouche (T49), `--equipement=commandant:ligne:objet,…` et `--maitrises=commandant:maitrise[:ligne],…`
+  changent la tenue des héros (`SimulationOutfit` ; ligne : `front` ou `arriere` ; objet : un id de
+  `data/equipment.csv`, ou `vide`), par exemple `--equipement=heros_guerrier:front:epee_de_fer
+  --maitrises=heros_lettre:feinte:arriere` ; le bilan dit ce que portent les héros et combien de fois
+  chaque effet de commandant a servi par partie (aussi avec `--statistiques`). Une option inconnue arrête
+  la simulation.
 - Captures de l'écran (contrôle visuel, sans souris) : `godot --path . -s res://tools/capture_ecran.gd --
   --dossier=C:/chemin/vers/dossier` (option `--etats=debut,survol,…` pour n'en prendre que
   certains). Elle joue des situations types (depuis T31 : `titre`, l'écran titre et son ambiance,

@@ -497,3 +497,44 @@ static func _card(id: String, display_name: String) -> CardData:
 	card.id = id
 	card.display_name = display_name
 	return card
+
+
+# --- Effets des commandants (T49) -----------------------------------------------------------------
+
+
+## Le bilan dit combien de fois chaque effet de commandant a servi, par partie, et les échanges.
+func test_the_report_gives_the_activations_of_each_commander_effect_per_game() -> void:
+	var report := SimulationReport.new()
+	report.set_allegiances(SKIRMISH_ALLEGIANCES)
+	assert_eq(report.commander_statistics(), "", "rien n'a servi : rien à dire")
+	for _activation: int in 5:
+		report.add_commander_effect("Le guerrier, ligne de front")
+	report.add_commander_effect("Le lettré, ligne arrière")
+	report.add_commander_swap(SKIRMISH_ALLEGIANCES[0])
+	for seed_value: int in 4:
+		report.add_victory(SKIRMISH_ALLEGIANCES[0], 10, seed_value)
+	assert_eq(report.commander_effect_rate("Le guerrier, ligne de front"), 1.25)
+	assert_eq(report.commander_effect_rate("jamais activé"), 0.0)
+	assert_eq(report.commander_statistics(), "\n".join([
+		"Effets des commandants (activations par partie) :",
+		"  Le guerrier, ligne de front : 1,25 (5)",
+		"  Le lettré, ligne arrière : 0,25 (1)",
+		"  Échanges des commandants, Pacifistes : 0,25 (1)",
+	]))
+
+
+## La simulation compte les effets des commandants de chaque partie, sans que cela change la partie
+## ni le bilan du POC (summary et card_statistics n'en disent rien).
+func test_the_simulation_counts_the_commander_effects_of_each_game() -> void:
+	var report: SimulationReport = MatchSimulation.run(GAME_COUNT, FIRST_SEED, Callable(), false, true)
+	var activations: int = 0
+	for label: String in report.commander_effects:
+		activations += report.commander_effects[label]
+	assert_gt(activations, 0, "les commandants du POC s'activent")
+	assert_string_contains(report.commander_statistics(), "Torita, Shogun Kaeru, ligne arrière : ")
+	assert_eq(report.summary().find("Effets des commandants"), -1)
+	assert_eq(report.card_statistics().find("Effets des commandants"), -1)
+	var skirmish: SimulationReport = MatchSimulation.run(
+		GAME_COUNT, FIRST_SEED, Callable(), false, false, MatchFactory.AMBUSH_SCENARIO
+	)
+	assert_string_contains(skirmish.commander_statistics(), "Épée de bois (Le guerrier, ligne de front) : ")

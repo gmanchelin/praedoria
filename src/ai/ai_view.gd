@@ -222,12 +222,56 @@ func best_attack_on(
 	return best
 
 
+## Ce que valent ensemble mes attaques de ce tour, réparties au mieux : chaque créature attaque une fois,
+## chaque cible est comptée une fois (T49). `weakened` : une cible dont la Défense changerait de
+## `defense_change`. best_attack_on, lui, ne regarde qu'une cible : il compte une blessure que personne
+## n'infligera si l'attaquant a mieux à faire, et oublie la seconde créature quand une première tue déjà.
+func best_attacks_total(weakened: CardInstance = null, defense_change: int = 0) -> float:
+	var targets: Array[CardInstance] = opponent.board.entities()
+	# totals[prises] : le mieux que valent les attaques déjà réparties sur ces cibles, un bit par cible.
+	var totals: Array[float] = []
+	totals.resize(1 << targets.size())
+	for creature: CardInstance in me.board.entities():
+		if not can_still_attack(creature):
+			continue
+		var before: Array[float] = totals.duplicate()
+		for target: CardInstance in reachable_targets(creature, me.board.line_of(creature)):
+			var change: int = defense_change if target == weakened else 0
+			var value: float = attack_score(creature, target, 0, change)
+			var bit: int = 1 << targets.find(target)
+			for taken: int in before.size():
+				if taken & bit == 0:
+					totals[taken | bit] = maxf(totals[taken | bit], before[taken] + value)
+	return totals.max()
+
+
 ## Les dégâts que la pire attaque adverse infligerait à ma créature, depuis les lignes du moment.
 func threat_to(creature: CardInstance) -> int:
 	var line: Board.Line = me.board.line_of(creature)
 	var worst: int = 0
 	for enemy: CardInstance in opponent.board.entities():
 		if not enemy.data.is_creature():
+			continue
+		if CombatRules.is_in_range(opponent.board.line_of(enemy), line, game.range_of(enemy)):
+			worst = maxi(worst, attack_damage(enemy, creature))
+	return worst
+
+
+## Mes commandants portent des équipements (GDD, L'équipement et les maîtrises) ; pas ceux du POC, dont
+## les effets sont fixes.
+func wears_equipment() -> bool:
+	return me.has_commanders() and (
+		me.front_commander.data.carries_equipment or me.back_commander.data.carries_equipment
+	)
+
+
+## La même menace, pour le prochain tour adverse, vue de mon tour : sans les ennemis qui resteront
+## engagés (Troubadour, Brume du Marais) ni ceux que le poison tuera d'ici là.
+func threat_next_turn(creature: CardInstance) -> int:
+	var line: Board.Line = me.board.line_of(creature)
+	var worst: int = 0
+	for enemy: CardInstance in opponent.board.entities():
+		if not enemy.data.is_creature() or enemy.stays_tapped or is_doomed(enemy):
 			continue
 		if CombatRules.is_in_range(opponent.board.line_of(enemy), line, game.range_of(enemy)):
 			worst = maxi(worst, attack_damage(enemy, creature))

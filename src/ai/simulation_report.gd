@@ -101,6 +101,17 @@ var _central_together: bool = false
 ## Pour chaque carte de CENTRAL_CARDS, si elle arrive tôt dans la partie en cours ; vide si on ne connaît
 ## pas le tirage (set_draw_order).
 var _early_this_game: Array[bool] = []
+## T49 : par effet de commandant (voir MatchSimulation.commander_effect_label), le nombre de fois où il
+## a été activé, toutes parties confondues.
+var commander_effects: Dictionary[String, int] = {}
+## T49 : ce que portent les héros des parties jouées, une ligne par héros (SimulationOutfit.describe) ;
+## vide si aucun commandant ne porte d'équipement (le POC).
+var outfit: Array[String] = []
+## T49 : par allégeance, le nombre d'échanges de ses deux commandants pendant les parties.
+var commander_swaps: Dictionary[String, int] = {}
+## Les activations et les échanges de la partie en cours, versés au bilan si elle se termine.
+var _pending_commander_effects: Dictionary[String, int] = {}
+var _pending_commander_swaps: Dictionary[String, int] = {}
 
 
 func set_allegiances(names: Array[String]) -> void:
@@ -113,12 +124,14 @@ func set_allegiances(names: Array[String]) -> void:
 
 func add_victory(allegiance: String, turns: int, seed_value: int = -1) -> void:
 	games += 1
+	_close_commander_game(true)
 	wins[allegiance] = wins.get(allegiance, 0) + 1
 	_add_turns(turns, seed_value)
 
 
 func add_tie(seed_value: int, turns: int) -> void:
 	games += 1
+	_close_commander_game(true)
 	tie_seeds.append(seed_value)
 	_add_turns(turns, seed_value)
 
@@ -147,6 +160,7 @@ func add_defeat_counter(allegiance: String, counter: int, threshold: int, counte
 
 
 func add_failure(seed_value: int, reason: String) -> void:
+	_close_commander_game(false)
 	failures.append("graine %d : %s" % [seed_value, reason])
 
 
@@ -373,6 +387,8 @@ func summary() -> String:
 		lines.append("Scénario : " + skirmish_name)
 	if terrain_name != "":
 		lines.append("Terrain : " + terrain_name)
+	for outfit_line: String in outfit:
+		lines.append("Équipement, " + outfit_line)
 	for allegiance: String in allegiances:
 		var line: String = "%s : %d victoires (%s %%)" % [
 			allegiance, wins[allegiance], _decimal(win_rate(allegiance) * 100.0)
@@ -477,3 +493,66 @@ func _skirmish_measures() -> Array[String]:
 			thresholds[loser]
 		])
 	return lines
+
+
+# --- Effets des commandants (T49) -----------------------------------------------------------------
+
+
+## L'effet de commandant de ce libellé (le commandant et sa ligne, ou l'équipement ou la maîtrise qui
+## le donne) a été activé une fois.
+func add_commander_effect(label: String) -> void:
+	_pending_commander_effects[label] = _pending_commander_effects.get(label, 0) + 1
+
+
+## Un commandant des parties jouées a cet effet : le bilan le cite même s'il ne sert jamais.
+func note_commander_effect(label: String) -> void:
+	if not commander_effects.has(label):
+		commander_effects[label] = 0
+
+
+## Cette allégeance a échangé une fois ses deux commandants pendant une partie.
+func add_commander_swap(allegiance: String) -> void:
+	_pending_commander_swaps[allegiance] = _pending_commander_swaps.get(allegiance, 0) + 1
+
+
+## La partie en cours se termine : ses activations et ses échanges comptent si elle est allée au bout
+## (`finished`), pas si elle s'est arrêtée sur une erreur, puisque les moyennes sont par partie terminée.
+func _close_commander_game(finished: bool) -> void:
+	if finished:
+		for label: String in _pending_commander_effects:
+			commander_effects[label] = commander_effects.get(label, 0) + _pending_commander_effects[label]
+		for allegiance: String in _pending_commander_swaps:
+			commander_swaps[allegiance] = commander_swaps.get(allegiance, 0) + _pending_commander_swaps[allegiance]
+	_pending_commander_effects.clear()
+	_pending_commander_swaps.clear()
+
+
+## Le nombre moyen d'activations de cet effet par partie terminée ; 0 sans partie.
+func commander_effect_rate(label: String) -> float:
+	return float(commander_effects.get(label, 0)) / games if games > 0 else 0.0
+
+
+## Combien de fois chaque effet de commandant a servi, par partie, une ligne par effet dans l'ordre
+## alphabétique (un effet porté qui n'a jamais servi : 0), puis les échanges de commandants de chaque
+## allégeance. Vide si aucun commandant n'a d'effet.
+func commander_statistics() -> String:
+	if commander_effects.is_empty() and commander_swaps.is_empty():
+		return ""
+	var lines: Array[String] = ["Effets des commandants (activations par partie) :"]
+	var labels: Array[String] = []
+	labels.assign(commander_effects.keys())
+	labels.sort()
+	for label: String in labels:
+		lines.append("  %s : %s (%d)" % [label, _two_decimals(commander_effect_rate(label)), commander_effects[label]])
+	for allegiance: String in allegiances:
+		if commander_swaps.has(allegiance):
+			var swaps: int = commander_swaps[allegiance]
+			lines.append("  Échanges des commandants, %s : %s (%d)" % [
+				allegiance, _two_decimals(float(swaps) / games if games > 0 else 0.0), swaps
+			])
+	return "\n".join(lines)
+
+
+## Un nombre à deux décimales, avec la virgule française.
+static func _two_decimals(value: float) -> String:
+	return ("%.2f" % value).replace(".", ",")
