@@ -196,8 +196,8 @@ func test_the_pre_combat_of_an_ambush_shows_both_objectives_and_no_bandit_comman
 	assert_eq(pre_combat.no_commander_texts(), ["", "Aucun commandant."] as Array[String])
 	var heroes: Array[String] = pre_combat.own_commander_texts()
 	assert_eq(heroes.size(), 2)
-	assert_string_starts_with(heroes[0], "Le guerrier\nLigne de front : Engager, 1 ressource : ")
-	assert_string_starts_with(heroes[1], "Le lettré\nLigne de front : Engager : regardez la carte du dessus")
+	assert_string_starts_with(heroes[0], "Le guerrier\nLigne de front, Épée de bois : Engager, 1 ressource : ")
+	assert_string_starts_with(heroes[1], "Le lettré\nLigne de front, Longue-vue : Engager : regardez la carte du dessus")
 
 
 ## Critère : en embuscade, rien ne permet d'échanger les commandants avant le combat : pas de bouton, une

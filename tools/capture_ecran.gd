@@ -82,7 +82,18 @@ const STATES: Array[Array] = [
 	["t44_butin", "_prepare_loot_counters"],
 	["t44_fin_victoire", "_prepare_skirmish_victory"],
 	["t44_fin_defaite", "_prepare_skirmish_defeat"],
+	["t50_titre_equipement", "_prepare_title_equipment_button"],
+	["t50_equipement", "_prepare_equipment"],
+	["t50_choix_en_cours", "_prepare_equipment_choice"],
+	["t50_equipement_change", "_prepare_equipment_changed"],
+	["t50_refus", "_prepare_equipment_refusal"],
+	["t50_maitrises", "_prepare_masteries"],
+	["t50_avant_combat_attaque", "_prepare_equipped_attack_pre_combat"],
+	["t50_avant_combat_embuscade", "_prepare_equipped_ambush_pre_combat"],
 ]
+## T50 : les deux héros (data/commanders.csv).
+const WARRIOR: String = "heros_guerrier"
+const SCHOLAR: String = "heros_lettre"
 ## T30 : la couleur dont l'outil cerne les zones de toucher des petits boutons (le jeu ne les dessine pas).
 const TOUCH_AREA_COLOR: Color = Color(1.0, 0.0, 1.0)
 ## La planche des cartes (T21) : chaque genre de carte de chaque peuple, mini et zoomée, debout et
@@ -626,6 +637,82 @@ func _prepare_skirmish_defeat() -> void:
 		if game.awaited_decision() != MatchState.Decision.PLAY:
 			button = ActionKeys.PASS_BUTTON
 		_click(button)
+
+
+# --- T50 : l'écran d'équipement ----------------------------------------------------------------------
+
+
+## L'écran titre, « Nouvelle partie » cliqué : sous les trois combats, le bouton « Équipement ».
+func _prepare_title_equipment_button() -> void:
+	await _prepare_title()
+	_screen.title_screen().open_scenarios()
+	_screen.title_screen().equipment_button().grab_focus()
+
+
+## L'écran d'équipement, ouvert depuis l'avant-combat de l'attaque des bandits : les deux héros avec
+## leur équipement de départ, et les huit objets.
+func _prepare_equipment() -> void:
+	_screen.start_scenario(MatchFactory.ATTACK_SCENARIO, SEED)
+	_screen.open_equipment()
+
+
+## Un choix en cours : la ligne de front du guerrier est choisie, il reste à cliquer un objet.
+func _prepare_equipment_choice() -> void:
+	_prepare_equipment()
+	_screen.equipment_screen().select_slot(WARRIOR, Board.Line.FRONT)
+
+
+## Après quelques choix : l'Épée de fer au guerrier, l'Arc de bois au lettré, la Trousse retirée.
+func _prepare_equipment_changed() -> void:
+	_prepare_equipment()
+	_change_equipment()
+	_screen.equipment_screen().select_slot(SCHOLAR, Board.Line.BACK)
+
+
+## Un refus : le moteur dit pourquoi, en rouge (un équipement sur la ligne qu'occupe une technique).
+func _prepare_equipment_refusal() -> void:
+	_prepare_equipment()
+	var equipment: EquipmentScreen = _screen.equipment_screen()
+	equipment.select_mastery_slot(WARRIOR)
+	equipment.choose_mastery("feinte", Board.Line.BACK)
+	equipment.select_slot(WARRIOR, Board.Line.BACK)
+	equipment.choose_equipment("arc_de_fer")
+
+
+## Les maîtrises que le lettré peut apprendre : son emplacement de maîtrise est choisi.
+func _prepare_masteries() -> void:
+	_prepare_equipment()
+	_screen.equipment_screen().select_mastery_slot(SCHOLAR)
+
+
+## L'avant-combat de l'attaque, l'équipement changé : chaque héros montre ce qu'il porte, et le bouton
+## « Équipement » est à côté de l'échange.
+func _prepare_equipped_attack_pre_combat() -> void:
+	_prepare_equipment()
+	_change_equipment()
+	_screen.equipment_screen().close()
+
+
+## L'avant-combat de l'embuscade, après avoir préparé ses héros depuis l'écran titre : il montre
+## l'équipement, sans bouton pour en changer, et le moteur dit pourquoi.
+func _prepare_equipped_ambush_pre_combat() -> void:
+	_screen.open_title()
+	_screen.title_screen().open_scenarios()
+	_screen.open_title_equipment()
+	_change_equipment()
+	_screen.equipment_screen().close()
+	_screen.title_screen().choose_scenario(MatchFactory.AMBUSH_SCENARIO)
+
+
+## Quelques choix sur l'écran d'équipement ouvert, deux clics chacun.
+func _change_equipment() -> void:
+	var equipment: EquipmentScreen = _screen.equipment_screen()
+	equipment.select_slot(WARRIOR, Board.Line.FRONT)
+	equipment.choose_equipment("epee_de_fer")
+	equipment.select_slot(SCHOLAR, Board.Line.FRONT)
+	equipment.choose_equipment("arc_de_bois")
+	equipment.select_mastery_slot(WARRIOR)
+	equipment.choose_mastery("garde_haute")
 
 
 ## Lance ce scénario d'escarmouche (l'IA joue les bandits, le joueur du haut).

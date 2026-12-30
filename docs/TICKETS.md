@@ -1722,12 +1722,44 @@ graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur s
 - Souris et doigt. Images provisoires.
 
 **Critères d'acceptation**
-- [ ] On équipe un héros en deux clics : l'emplacement, puis l'objet.
-- [ ] Un objet déjà porté dit par qui.
-- [ ] En embuscade, l'avant-combat montre l'équipement sans permettre d'en changer.
-- [ ] Le match du POC n'a pas de bouton Équipement.
-- [ ] Les captures couvrent l'écran d'équipement, un choix en cours et l'embuscade.
+- [x] On équipe un héros en deux clics : l'emplacement, puis l'objet.
+- [x] Un objet déjà porté dit par qui.
+- [x] En embuscade, l'avant-combat montre l'équipement sans permettre d'en changer.
+- [x] Le match du POC n'a pas de bouton Équipement.
+- [x] Les captures couvrent l'écran d'équipement, un choix en cours et l'embuscade.
 - [ ] Contrôle par Gabriel : choisir prend moins d'une minute.
+
+**Bilan**
+- **L'écran d'équipement** (`src/ui/equipment_screen.gd`) : en haut les deux héros (portrait provisoire, la ligne
+  où chacun commence, ses deux emplacements, sa maîtrise) ; au milieu les huit objets sur deux colonnes, chacun avec
+  son effet en toutes lettres et, s'il est porté, par qui ; en bas l'effet de l'emplacement choisi, maîtrise
+  comprise. Deux clics : l'emplacement, puis l'objet. Un objet libre se pose, un objet porté ailleurs s'échange avec
+  celui de l'emplacement, « Retirer » le vide. La maîtrise se choisit de même : son emplacement, puis une des
+  maîtrises que ce héros peut apprendre ; Feinte se propose une fois par ligne, puisqu'elle en occupe une.
+- **Aucune règle dans l'écran** : noms et effets viennent de `data/equipment.csv` et `data/masteries.csv`, tout
+  changement passe par `MatchSetup`, et un refus affiche en rouge la raison du moteur (par exemple un objet posé
+  sur la ligne qu'occupe Feinte).
+- **D'où on y va** : le bouton « Équipement » de l'avant-combat de l'attaque des bandits, à côté de l'échange ; et,
+  sur l'écran titre, « Nouvelle partie » puis « Équipement », sous les trois combats (un cinquième bouton ne tenait
+  pas dans la fenêtre du titre, comme en T44). C'est par là qu'on se prépare à l'embuscade.
+- **En embuscade**, l'avant-combat n'a pas le bouton : la phrase du moteur (« C'est une embuscade : vous vous
+  battez avec ce que vous portiez. ») prend sa place. Chaque héros y montre ce qu'il porte sur chaque ligne, par
+  son nom et son effet, et sa maîtrise par son nom.
+- **La tenue est gardée** d'un combat à l'autre, maîtrises comprises, tant que le jeu reste ouvert
+  (`src/ui/hero_outfit.gd`) : ni fichier ni sauvegarde. Le match du POC n'a ni bouton ni changement.
+- **Souris, doigt et clavier** : ce sont des boutons. Le clavier ne sort pas de l'écran d'équipement, et Échap le
+  referme.
+- **Captures** : `capture_ecran.gd`, états `t50_titre_equipement`, `t50_equipement`, `t50_choix_en_cours`,
+  `t50_equipement_change`, `t50_refus`, `t50_maitrises`, `t50_avant_combat_attaque`,
+  `t50_avant_combat_embuscade`. `capture_animations.gd --etats=t50_partie_equipee --scenario=embuscade` joue une
+  escarmouche entière avec une tenue changée par l'écran, et compare l'écran au moteur.
+- **Choix pris, à confirmer par Gabriel** :
+  - en embuscade, pas de bouton du tout sur l'avant-combat (plutôt qu'un écran d'équipement en lecture seule) ;
+  - l'avant-combat nomme la maîtrise sans redire son effet : avec lui, les encadrés des héros débordaient de
+    l'écran. L'effet complet se lit sur l'écran d'équipement, et pendant le combat sur le commandant ;
+  - cliquer un objet porté ailleurs l'échange avec celui de l'emplacement choisi, sans demander ;
+  - les maîtrises qu'un héros ne peut pas apprendre ne lui sont pas proposées ;
+  - pas d'image par objet : seuls les portraits provisoires des héros.
 
 ---
 

@@ -13,6 +13,8 @@ extends Control
 
 ## Le joueur a fini de se préparer : le match se lance avec la configuration choisie.
 signal launch_requested
+## T50 : le joueur veut changer ce que portent ses héros : l'écran d'équipement (MatchScreen l'ouvre).
+signal equipment_requested
 
 ## Le Crapaud Oracle : son portrait, 64×64, est rangé avec ceux des commandants
 ## (data/images/portraits/crapaud_oracle.png, T37) et affiché à sa taille native.
@@ -24,6 +26,13 @@ const NO_COMMANDER_TEXT: String = "Aucun commandant."
 ## T44 : le joueur a des commandants, mais le scénario interdit de les échanger avant le combat (une
 ## embuscade) : cette phrase prend la place du bouton.
 const NO_SWAP_TEXT: String = "Pas d'échange avant ce combat : vos commandants gardent leur position."
+## T50 : le bouton de l'écran d'équipement, proposé quand le joueur a des héros qui en portent et que le
+## scénario laisse en changer. Sinon (une embuscade), la raison que donne le moteur prend sa place.
+const EQUIPMENT_TEXT: String = "Équipement"
+## T50 : l'effet d'une ligne d'un héros, précédé de ce qu'il y porte : « Ligne de front, Épée de bois : … ».
+const WORN_LINE_TEXT: String = "%s, %s : %s"
+## T50 : la maîtrise active d'un héros, à droite de son nom.
+const MASTERY_TEXT: String = "Maîtrise : %s"
 const OPEN_QUOTE: String = "« "
 const CLOSE_QUOTE: String = " »"
 ## L'écran de 640×360 : deux colonnes de 308 px, à 8 px des bords et l'une de l'autre.
@@ -37,6 +46,7 @@ const TITLE_HEIGHT: int = 24
 const BOX_MARGIN: int = 4
 const PORTRAIT_GAP: int = 6
 const SWAP_BUTTON_SIZE: Vector2i = Vector2i(144, 22)
+const EQUIPMENT_BUTTON_SIZE: Vector2i = Vector2i(96, 22)
 const LAUNCH_BUTTON_SIZE: Vector2i = Vector2i(132, 22)
 
 var _setup: MatchSetup = null
@@ -56,6 +66,12 @@ var _opponent_commanders: VBoxContainer
 var _backdrop: TextureRect
 var _swap_button: Button
 var _no_swap_label: Label
+var _equipment_button: Button
+var _no_equipment_label: Label
+## Les deux phrases ci-dessus, l'une sous l'autre, et la rangée des boutons « Échanger » et « Équipement » :
+## cachées quand elles sont vides, pour ne pas pousser le bas de l'écran.
+var _refusal_texts: VBoxContainer
+var _choice_buttons: HBoxContainer
 var _launch_button: Button
 
 
@@ -89,6 +105,7 @@ func show_setup(
 	_show_commanders()
 	_swap_button.visible = setup.can_swap_starting_commanders(player_index)
 	_no_swap_label.visible = setup.has_commanders(player_index) and not _swap_button.visible
+	_show_equipment_choice()
 	visible = true
 	# Le clavier ne doit pas presser, sous l'écran, un bouton du plateau cliqué avant lui (« Nouvelle
 	# partie ») : Entrée lance le combat.
@@ -105,6 +122,54 @@ func swap_commanders() -> void:
 ## Lance le combat, comme le bouton.
 func launch() -> void:
 	launch_requested.emit()
+
+
+## T50 : ouvre l'écran d'équipement, comme le bouton ; rien s'il n'est pas proposé.
+func request_equipment() -> void:
+	if _equipment_button.visible:
+		equipment_requested.emit()
+
+
+## T50 : le bouton « Équipement » est proposé : le joueur a des héros qui portent des équipements, et le
+## scénario laisse en changer.
+func is_equipment_offered() -> bool:
+	return _equipment_button.visible
+
+
+func equipment_button() -> Button:
+	return _equipment_button
+
+
+## T50 : la raison, donnée par le moteur, pour laquelle l'équipement ne se change pas avant ce combat
+## (une embuscade) ; vide si elle n'est pas montrée.
+func no_equipment_text() -> String:
+	return _no_equipment_label.text if _no_equipment_label.visible else ""
+
+
+## T50 : les héros du joueur qui portent des équipements.
+func own_equipment_bearers() -> Array[CommanderData]:
+	var bearers: Array[CommanderData] = []
+	if not _setup.has_commanders(_player_index):
+		return bearers
+	for commander: CommanderData in [_setup.front_commanders[_player_index], _setup.back_commanders[_player_index]]:
+		if commander.carries_equipment:
+			bearers.append(commander)
+	return bearers
+
+
+## T50 : le bouton « Équipement » pour des héros dont on peut changer la tenue ; la raison du moteur à
+## sa place quand il la refuse (MatchSetup.why_cannot_equip) ; rien pour des commandants aux effets
+## fixes (le match du POC).
+func _show_equipment_choice() -> void:
+	var bearers: Array[CommanderData] = own_equipment_bearers()
+	var can_change: bool = not bearers.is_empty() and _setup.can_change_equipment()
+	_equipment_button.visible = can_change
+	_no_equipment_label.visible = not bearers.is_empty() and not can_change
+	_no_equipment_label.text = ""
+	if _no_equipment_label.visible:
+		_no_equipment_label.text = _setup.why_cannot_equip(bearers[0].id, Board.Line.FRONT, "")
+	_refusal_texts.visible = _no_swap_label.visible or _no_equipment_label.visible
+	_choice_buttons.visible = _swap_button.visible or _equipment_button.visible
 
 
 ## Le bouton d'échange des commandants est proposé : le joueur en a, et le scénario le permet.
@@ -284,11 +349,41 @@ static func _commander_box(commander: CommanderData, line: Board.Line, player_in
 	lines.add_theme_constant_override("separation", 0)
 	row.add_child(lines)
 	var text_width: int = COLUMN_WIDTH - 2 * BOX_MARGIN - ScreenLayout.PORTRAIT_SIZE.x - PORTRAIT_GAP
-	_add_label(lines, commander.display_name, PixelTheme.GOLD)
+	_add_name_line(lines, commander)
 	for effect_line: Board.Line in CardText.COMMANDER_LINES:
 		var color: Color = CardText.commander_line_color(effect_line, line)
-		_add_label(lines, CardText.commander_line_text(commander, effect_line), color, text_width)
+		_add_label(lines, _line_text(commander, effect_line), color, text_width)
 	return box
+
+
+## Le nom du commandant. T50 : à sa droite, la maîtrise active d'un héros, par son nom (son effet se lit
+## sur l'écran d'équipement, et pendant le combat sur le commandant).
+static func _add_name_line(lines: VBoxContainer, commander: CommanderData) -> void:
+	if commander.mastery() == null:
+		_add_label(lines, commander.display_name, PixelTheme.GOLD)
+		return
+	var heading := HBoxContainer.new()
+	lines.add_child(heading)
+	var name_label: Label = _add_label(heading, commander.display_name, PixelTheme.GOLD)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_add_label(heading, MASTERY_TEXT % commander.mastery().display_name, PixelTheme.TEXT_MUTED)
+
+
+## L'effet d'une ligne d'un commandant, après le nom de sa ligne. T50 : un héros montre ce qu'il y porte,
+## par son nom, puis l'effet de cet objet : son équipement, ou la technique qui a pris sa place. Un
+## emplacement vide le dit par son effet (CommanderData.effect_text_on).
+static func _line_text(commander: CommanderData, effect_line: Board.Line) -> String:
+	var worn_name: String = ""
+	var worn_effect: String = ""
+	if commander.has_technique_on(effect_line):
+		worn_name = commander.mastery().display_name
+		worn_effect = commander.mastery().effect_text
+	elif commander.equipment_on(effect_line) != null:
+		worn_name = commander.equipment_on(effect_line).display_name
+		worn_effect = commander.equipment_on(effect_line).effect_text
+	if worn_name == "":
+		return CardText.commander_line_text(commander, effect_line)
+	return WORN_LINE_TEXT % [CardText.LINE_NAMES[effect_line], worn_name, worn_effect]
 
 
 ## Un portrait 64×64 à sa taille native.
@@ -343,9 +438,24 @@ func _build() -> void:
 	_swap_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_swap_button.pressed.connect(swap_commanders)
 	_add_spacer(left)
-	_no_swap_label = _add_label(left, NO_SWAP_TEXT, PixelTheme.TEXT_MUTED, COLUMN_WIDTH)
+	_refusal_texts = VBoxContainer.new()
+	_refusal_texts.add_theme_constant_override("separation", 0)
+	left.add_child(_refusal_texts)
+	_no_swap_label = _add_label(_refusal_texts, NO_SWAP_TEXT, PixelTheme.TEXT_MUTED, COLUMN_WIDTH)
 	_no_swap_label.visible = false
-	left.add_child(_swap_button)
+	_no_equipment_label = _add_label(_refusal_texts, "", PixelTheme.TEXT_MUTED, COLUMN_WIDTH)
+	_no_equipment_label.visible = false
+	# T50 : « Équipement » à côté du bouton d'échange, sur la même ligne.
+	_choice_buttons = HBoxContainer.new()
+	_choice_buttons.add_theme_constant_override("separation", GAP)
+	left.add_child(_choice_buttons)
+	_choice_buttons.add_child(_swap_button)
+	_equipment_button = Button.new()
+	_equipment_button.text = EQUIPMENT_TEXT
+	_equipment_button.custom_minimum_size = Vector2(EQUIPMENT_BUTTON_SIZE)
+	_equipment_button.pressed.connect(request_equipment)
+	_equipment_button.visible = false
+	_choice_buttons.add_child(_equipment_button)
 	_opponent_heading = _add_label(right, "", PixelTheme.GOLD)
 	_opponent_commanders = _column(right)
 	_launch_button = Button.new()

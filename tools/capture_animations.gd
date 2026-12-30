@@ -58,8 +58,11 @@ const TRANSITION_FILM_SECONDS: float = 0.6
 ## La partie entière : une image tous les tant de secondes, et jamais plus longue que MAX_MATCH_SECONDS.
 const MATCH_SHOT_EVERY_SECONDS: float = 30.0
 const MAX_MATCH_SECONDS: float = 1800.0
+## T50 : les deux héros (data/commanders.csv).
+const WARRIOR: String = "heros_guerrier"
+const SCHOLAR: String = "heros_lettre"
 ## Les scènes qui ne se jouent que si --etats les nomme.
-const ON_DEMAND_SCENES: Array[String] = ["partie"]
+const ON_DEMAND_SCENES: Array[String] = ["partie", "t50_partie_equipee"]
 
 ## Chaque scène : son nom, la méthode qui la joue.
 const SCENES: Array[Array] = [
@@ -83,6 +86,7 @@ const SCENES: Array[Array] = [
 	["pivot_ligne", "_scene_pivot_line"],
 	["pivot_commandant", "_scene_pivot_commander"],
 	["partie", "_scene_full_match"],
+	["t50_partie_equipee", "_scene_equipped_match"],
 ]
 ## Les films du pivot (T23) : ce temps après son premier moment, une image par image affichée.
 const PIVOT_FILM_SECONDS: float = 0.5
@@ -289,8 +293,23 @@ func _scene_ai_film() -> void:
 ## moteur (plateau, PV, mains, compteurs, zone de résolution, rien qui vole) : les écarts sont listés.
 ## La scène finit à la fenêtre de fin ; elle note sa durée, le nombre d'actions et l'issue.
 func _scene_full_match() -> void:
+	await _play_full_match(false)
+
+
+## T50 : la même partie entière, les héros équipés autrement : avant le combat, par l'écran d'équipement
+## ouvert depuis l'écran titre (hors combat : la tenue vaut aussi pour une embuscade), l'Épée de fer et la
+## Garde haute au guerrier, l'Arc de bois et l'Œil vif au lettré. À jouer avec --scenario=embuscade ou
+## --scenario=attaque : le match du POC n'a pas de héros à équiper.
+func _scene_equipped_match() -> void:
+	await _play_full_match(true)
+
+
+func _play_full_match(equipped: bool) -> void:
 	await _new_screen(BIRDS)
+	if equipped:
+		_equip_heroes()
 	_screen.start_new_match(SEED)
+	var outfit: String = _outfit_text()
 	_mismatches.clear()
 	_idle_checks = 0
 	_screen.animation_queue().idle.connect(_check_screen_matches_engine)
@@ -319,11 +338,47 @@ func _scene_full_match() -> void:
 	_keep("partie_fin")
 	var state: MatchState = _screen.game.state
 	var outcome: String = "nul" if state.outcome == MatchState.Outcome.TIE else "victoire du joueur %d" % state.winner_index
-	_note("partie entière (%d tours, %d actions du joueur, %s, %s, %d vérifications, %d écarts)" % [
+	_note("partie entière%s (%d tours, %d actions du joueur, %s, %s, %d vérifications, %d écarts)" % [
+		outfit,
 		state.turn_number, actions, outcome, _screen.end_title_text(), _idle_checks, _mismatches.size()
 	], began)
 	for mismatch: String in _mismatches:
 		printerr("  écart : " + mismatch)
+
+
+## T50 : équipe les héros par l'écran d'équipement, ouvert depuis l'écran titre, deux clics par choix.
+func _equip_heroes() -> void:
+	_screen.open_title()
+	_screen.title_screen().open_scenarios()
+	_screen.open_title_equipment()
+	var equipment: EquipmentScreen = _screen.equipment_screen()
+	if not equipment.is_open():
+		printerr("L'écran d'équipement ne s'est pas ouvert.")
+		return
+	equipment.select_slot(WARRIOR, Board.Line.FRONT)
+	equipment.choose_equipment("epee_de_fer")
+	equipment.select_mastery_slot(WARRIOR)
+	equipment.choose_mastery("garde_haute")
+	equipment.select_slot(SCHOLAR, Board.Line.BACK)
+	equipment.choose_equipment("arc_de_bois")
+	equipment.select_mastery_slot(SCHOLAR)
+	equipment.choose_mastery("oeil_vif")
+	equipment.close()
+
+
+## T50 : ce que portent les héros du joueur dans le match monté, pour le bilan de la partie ; vide pour
+## des commandants aux effets fixes.
+func _outfit_text() -> String:
+	var parts: Array[String] = []
+	for commander: CommanderData in _screen.pre_combat_screen().own_equipment_bearers():
+		var worn: Array[String] = []
+		for line: Board.Line in CardText.COMMANDER_LINES:
+			var item: EquipmentData = commander.equipment_on(line)
+			worn.append(item.display_name if item != null else "rien")
+		if commander.mastery() != null:
+			worn.append(commander.mastery().display_name)
+		parts.append("%s : %s" % [commander.display_name, ", ".join(worn)])
+	return "" if parts.is_empty() else " [%s]" % " ; ".join(parts)
 
 
 ## T19 : à deux, une Chevalier Faucon Pèlerin (engagé, T20) et une Grenouille Sentinelle empoisonnées ;

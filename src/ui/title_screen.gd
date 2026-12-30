@@ -8,7 +8,8 @@ extends Control
 ## T44 : « Nouvelle partie » ouvre le choix du combat, à la place de la fenêtre du titre : un bouton par
 ## scénario jouable (l'invasion du Grand-Étang, l'embuscade et l'attaque des bandits ; MatchScreen les lui
 ## donne, avec leurs noms de data/scenarios.csv), puis Retour. Le clavier s'y pose sur le dernier combat
-## choisi : Entrée, deux fois, relance le même.
+## choisi : Entrée, deux fois, relance le même. T50 : sous les combats, « Équipement » ouvre l'écran
+## d'équipement, pour préparer ses héros hors combat (avant une embuscade, où l'on ne change plus rien).
 ##
 ## L'écran du match (MatchScreen) le pose par-dessus ses zones et écoute ses signaux : c'est lui qui monte
 ## la partie, sous la transition de T19, joue la musique d'avant-combat et quitte le jeu. Les boutons font
@@ -21,6 +22,8 @@ extends Control
 signal new_match_requested(scenario_id: String)
 ## « À deux joueurs » : une partie à deux sur le même écran, aussitôt lancée.
 signal two_players_requested
+## T50 : « Équipement », dans le choix du combat : préparer ses héros hors combat.
+signal equipment_requested
 ## « Quitter ».
 signal quit_requested
 
@@ -34,6 +37,9 @@ const FULL_SCREEN_TEXT: String = "Plein écran ou fenêtre (F11)"
 const BACK_TEXT: String = "Retour"
 ## T44 : la fenêtre du choix du combat.
 const SCENARIOS_TITLE: String = "Choisir un combat"
+## T50 : sous les combats, le bouton qui ouvre l'écran d'équipement (MatchScreen l'écoute). On y prépare ses
+## héros avant de choisir un combat : en embuscade, rien ne se change plus sur l'avant-combat.
+const EQUIPMENT_TEXT: String = "Équipement"
 
 var _backdrop: TextureRect
 var _ambience: TerrainAmbience
@@ -53,6 +59,7 @@ var _scenario_ids: Array[String] = []
 var _last_scenario: int = 0
 var _new_match_button: Button
 var _scenario_back_button: Button
+var _equipment_button: Button
 
 
 ## `sound` : le lecteur des sons de l'écran (ses volumes, réglés ici) ; `terrain_ambience` : l'ambiance du
@@ -157,6 +164,17 @@ func scenario_buttons() -> Array[Button]:
 
 func scenario_panel() -> ModalPanel:
 	return _scenario_panel
+
+
+## T50 : « Équipement », dans le choix du combat.
+func equipment_button() -> Button:
+	return _equipment_button
+
+
+## T50 : l'écran d'équipement s'est refermé : le clavier revient sur son bouton.
+func focus_equipment() -> void:
+	if is_inside_tree() and _scenario_panel.visible:
+		_equipment_button.grab_focus()
 
 
 ## « Retour », dans le choix du combat.
@@ -272,6 +290,7 @@ func _build_scenarios() -> void:
 	_scenario_column.add_theme_constant_override("separation", ScreenLayout.TITLE_BUTTON_GAP)
 	_scenario_panel.content.add_child(_scenario_column)
 	_scenario_panel.add_spacer()
+	_equipment_button = _add_button(_scenario_panel.content, EQUIPMENT_TEXT, equipment_requested.emit)
 	_scenario_back_button = _add_button(_scenario_panel.content, BACK_TEXT, close_scenarios)
 	add_child(_scenario_panel)
 

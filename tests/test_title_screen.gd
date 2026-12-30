@@ -112,15 +112,16 @@ func test_the_window_is_centered_on_the_board_slab() -> void:
 	assert_true(Rect2(window).encloses(title.title_label().get_global_rect()), "le titre")
 
 
-## L'écran titre couvre tout l'écran, le menu compris, et arrête la souris ; seule la transition passe
-## devant lui.
+## L'écran titre couvre tout l'écran, le menu compris, et arrête la souris ; seuls l'écran d'équipement (T50)
+## et la transition passent devant lui.
 func test_the_title_covers_everything_but_the_transition() -> void:
 	assert_eq(Vector2i(title.size), ScreenLayout.SCREEN_SIZE)
 	assert_eq(title.mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_same(title.get_parent(), screen)
 	for child: Node in screen.get_children():
-		if child is CanvasItem and child != title and child != screen.screen_transition():
+		if child is CanvasItem and child != title and child != screen.screen_transition() and child != screen.equipment_screen():
 			assert_true(title.is_greater_than(child), "devant %s" % child.name)
+	assert_true(screen.equipment_screen().is_greater_than(title), "l'écran d'équipement (T50) s'ouvre devant lui")
 	assert_true(screen.screen_transition().is_greater_than(title), "la transition devant lui")
 
 
