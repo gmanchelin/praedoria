@@ -1661,11 +1661,37 @@ graines égales. Epic : `epic/equipement`. (T46 est l'ébauche du village, sur s
 - Œil vif : regarder 2 cartes, en remettre une dessus et l'autre dessous.
 
 **Critères d'acceptation**
-- [ ] Chaque maîtrise a son test, avec et sans l'équipement qu'elle améliore.
-- [ ] Une maîtrise est refusée à un commandant qui ne peut pas l'apprendre ; une seconde remplace la première.
-- [ ] Une amélioration ne change pas le coût de l'effet.
-- [ ] Feinte occupe une ligne : l'équipement qui s'y trouvait redevient disponible.
-- [ ] Œil vif avec une seule carte dans le deck se résout sans erreur.
+- [x] Chaque maîtrise a son test, avec et sans l'équipement qu'elle améliore.
+- [x] Une maîtrise est refusée à un commandant qui ne peut pas l'apprendre ; une seconde remplace la première.
+- [x] Une amélioration ne change pas le coût de l'effet.
+- [x] Feinte occupe une ligne : l'équipement qui s'y trouvait redevient disponible.
+- [x] Œil vif avec une seule carte dans le deck se résout sans erreur.
+
+**Bilan**
+- Les quatre maîtrises sont dans `data/masteries.csv`, avec les textes du GDD. Aucune n'est active au départ : les
+  deux héros et le match du POC jouent comme avant.
+- Une maîtrise se choisit avant le combat (`MatchSetup.set_mastery`, `clear_mastery`), sauf en embuscade. Hors combat
+  (`out_of_combat`), elle se choisit même avant une embuscade ; `MatchSetup.learn` remet d'un coup les maîtrises
+  gardées, comme `wear` remet la tenue.
+- L'effet d'un commandant se lit toujours au même endroit (`CommanderData.effect_on`, `effect_text_on`) : il comprend
+  la maîtrise. Le texte d'un effet amélioré est celui de l'équipement, suivi du nom et du texte de la maîtrise.
+- Œil vif, en match : la fenêtre des cartes regardées, la consigne et le journal disent « une dessus, l'autre
+  dessous ». L'écran où l'on choisit une maîtrise est celui de T50.
+- Tests : `tests/test_masteries.gd`, `test_mastery_loader.gd`, `test_mastery_screen.gd`.
+
+**Choix pris, à confirmer par Gabriel**
+- **Main douce** ne renforce que la Trousse de simples que porte le lettré, pas les soins des cartes du deck.
+- **Garde haute** vaut pour les deux épées (bois et fer), pas pour l'Arc de fer.
+- **Une amélioration ne se prête pas** : l'épée que porte le lettré n'est pas renforcée par la Garde haute du guerrier.
+- **Feinte** peut être active chez les deux héros à la fois. Sa ligne ne reçoit plus d'équipement tant qu'elle y
+  est : il faut d'abord retirer la maîtrise. Retirée, elle laisse la ligne vide.
+- **Œil vif avec une seule carte dans le deck** : le lettré la regarde, elle revient sur le dessus. Sans aucune
+  carte, ni deck ni défausse, il s'engage pour rien.
+- **Le texte d'un effet amélioré** est celui de l'équipement suivi de celui de la maîtrise. Pour Œil vif, les deux
+  phrases se contredisent un peu (« vous pouvez la mettre en dessous », puis « regarde 2 cartes ») : un texte
+  propre à la Longue-vue améliorée serait plus clair, à écrire avec Gabriel.
+- **Remettre une tenue entière** (`wear`) sur la ligne d'une Feinte retire la Feinte.
+- Les quatre maîtrises n'ont pas de mentor en jeu : le mentor est noté dans les données, rien ne s'en sert encore.
 
 ---
 

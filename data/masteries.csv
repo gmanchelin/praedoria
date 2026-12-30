@@ -1,0 +1,5 @@
+id,name,kind,effect,learners,improves,mentor
+garde_haute,Garde haute,Amélioration,La créature que renforce votre épée gagne aussi +0/+1 jusqu'à votre prochain tour.,heros_guerrier,epee_de_bois;epee_de_fer,general_batracien
+feinte,Feinte,Technique,"Engager, 1 ressource : une créature adverse a −1 de Défense jusqu'à la fin du tour.",heros_guerrier;heros_lettre,,general_batracien
+main_douce,Main douce,Amélioration,Vos soins rendent 1 PV de plus.,heros_lettre,trousse_de_simples,pretresse_du_grand_etang
+oeil_vif,Œil vif,Amélioration,"Votre Longue-vue regarde 2 cartes : remettez-en une dessus, l'autre dessous.",heros_lettre,longue_vue,pretresse_du_grand_etang

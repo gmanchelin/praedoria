@@ -9,6 +9,11 @@ static var _effects: Dictionary[String, CardEffect] = {}
 static var _front_effects: Dictionary[String, CardEffect] = {}
 static var _back_effects: Dictionary[String, CardEffect] = {}
 static var _equipment_effects: Dictionary[String, CardEffect] = {}
+static var _technique_effects: Dictionary[String, CardEffect] = {}
+static var _improvements: Dictionary[String, MasteryImprovement] = {}
+## Les effets d'équipement déjà renforcés, par « maîtrise/équipement » : le même objet à chaque demande,
+## comme pour les autres effets.
+static var _improved_effects: Dictionary[String, CardEffect] = {}
 
 
 static func effect_of(card_id: String) -> CardEffect:
@@ -33,12 +38,43 @@ static func equipment_effect_of(equipment_id: String) -> CardEffect:
 	return _equipment_effects.get(equipment_id)
 
 
+## L'effet qu'une technique donne au commandant qui l'a apprise, sur la ligne qu'elle occupe, ou null
+## (une amélioration, ou une technique pas encore programmée).
+static func technique_effect_of(mastery_id: String) -> CardEffect:
+	if _effects.is_empty():
+		_register_all()
+	return _technique_effects.get(mastery_id)
+
+
+## Ce qu'une amélioration fait à l'effet d'un équipement, ou null (une technique, ou une amélioration
+## pas encore programmée).
+static func improvement_of(mastery_id: String) -> MasteryImprovement:
+	if _effects.is_empty():
+		_register_all()
+	return _improvements.get(mastery_id)
+
+
+## L'effet de cet équipement, renforcé par cette amélioration : même coût, mêmes cibles. C'est l'effet
+## de l'équipement tel quel si l'amélioration n'est pas programmée ou ne s'y applique pas ; null si
+## l'équipement n'a pas d'effet. Quels équipements une maîtrise améliore : MasteryData.improves.
+static func improved_equipment_effect_of(mastery_id: String, equipment_id: String) -> CardEffect:
+	var effect: CardEffect = equipment_effect_of(equipment_id)
+	var improvement: MasteryImprovement = improvement_of(mastery_id)
+	if effect == null or improvement == null:
+		return effect
+	var key: String = "%s/%s" % [mastery_id, equipment_id]
+	if not _improved_effects.has(key):
+		_improved_effects[key] = improvement.improve(effect)
+	return _improved_effects[key]
+
+
 static func _register_all() -> void:
 	_register_batrachians()
 	_register_birds()
 	_register_bandits()
 	_register_commanders()
 	_register_equipment()
+	_register_masteries()
 
 
 static func _register_batrachians() -> void:
@@ -201,3 +237,22 @@ static func _register_equipment() -> void:
 	)
 	# « Engager : l'une de vos créatures gagne +1/0 et +1 de portée jusqu'à la fin du tour. »
 	_equipment_effects["arc_de_fer"] = BuffCreatureEffect.new(1, 0, 1, BuffCreatureEffect.Duration.THIS_TURN)
+
+
+## Les maîtrises (GDD, L'équipement et les maîtrises). Une technique est un effet appris, qui prend la
+## place de l'équipement d'une ligne : comme lui, il n'est pas enveloppé dans une ActivatedAbility. Une
+## amélioration renforce l'effet d'un équipement que le commandant porte, sans en changer le coût
+## (MasteryImprovement) ; les équipements qu'elle améliore sont dans data/masteries.csv.
+static func _register_masteries() -> void:
+	# Technique : « Engager, 1 ressource : une créature adverse a −1 de Défense jusqu'à la fin du tour. »
+	_technique_effects["feinte"] = ResourceCostEffect.new(
+		BuffCreatureEffect.new(0, -1, 0, BuffCreatureEffect.Duration.THIS_TURN, CardEffect.CreatureTarget.ENEMY), 1
+	)
+	# « La créature que renforce votre épée gagne aussi +0/+1 jusqu'à votre prochain tour. »
+	_improvements["garde_haute"] = ExtraBuffImprovement.new(
+		0, 1, BuffCreatureEffect.Duration.UNTIL_END_OF_OPPONENT_TURN
+	)
+	# « Vos soins rendent 1 PV de plus. »
+	_improvements["main_douce"] = HealBonusImprovement.new(1)
+	# « Votre Longue-vue regarde 2 cartes : remettez-en une dessus, l'autre dessous. »
+	_improvements["oeil_vif"] = KeepOneOnTopImprovement.new(2)

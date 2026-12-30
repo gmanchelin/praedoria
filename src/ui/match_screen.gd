@@ -161,6 +161,10 @@ const INSTRUCTION_DECK_ORDER: String = (
 )
 ## T44, le lettré : la carte regardée reste dessus, ou va dessous.
 const INSTRUCTION_DECK_TOP: String = "%s regarde la carte du dessus de son deck : dessus ou dessous, dans la fenêtre."
+## T48, Œil vif : une des cartes regardées reste dessus, l'autre va dessous.
+const INSTRUCTION_DECK_KEEP_ONE: String = (
+	"%s regarde les cartes du dessus de son deck : une dessus, l'autre dessous, dans la fenêtre."
+)
 ## Contre l'IA, pendant son délai, puis le temps de ses animations.
 const INSTRUCTION_AI_THINKING: String = "%s réfléchit…"
 const INSTRUCTION_AI_PLAYED: String = "%s a joué."
@@ -209,7 +213,7 @@ const AI_ATTACK_DELAY_SECONDS: float = 0.9
 ## si le moteur attend l'IA ; ni deck_top_looked : il porte des cartes cachées.
 const ANIMATED_EVENTS: Array[StringName] = [
 	&"turn_started", &"phase_changed", &"card_drawn", &"deck_reshuffled", &"deck_reordered", &"deck_top_put_under",
-	&"resources_changed",
+	&"deck_top_kept", &"resources_changed",
 	&"card_discarded", &"card_left_discard", &"entity_summoned", &"token_created", &"entity_destroyed",
 	&"entity_tapped", &"entity_untapped", &"entity_moved", &"attack_declared", &"damage_dealt", &"attack_missed",
 	&"attack_retargeted", &"attack_ended", &"spell_cast", &"spell_resolved", &"spell_fizzled", &"ability_activated",
@@ -1499,6 +1503,8 @@ func _instruction() -> String:
 		MatchState.Decision.DECK_ORDER:
 			if game.can_put_under_deck():
 				return INSTRUCTION_DECK_TOP % who
+			if game.keeps_one_on_top() and game.cards_to_put_back().size() > 1:
+				return INSTRUCTION_DECK_KEEP_ONE % who
 			return INSTRUCTION_DECK_ORDER % who
 	return INSTRUCTION_OVER
 
@@ -1664,7 +1670,9 @@ func _update_deck_order_panel(decision: MatchState.Decision) -> void:
 		_deck_order_panel.close()
 	elif not _deck_order_panel.visible:
 		unlock()
-		_deck_order_panel.show_cards(game, game.cards_to_put_back(), viewer_index, game.can_put_under_deck())
+		_deck_order_panel.show_cards(
+			game, game.cards_to_put_back(), viewer_index, game.can_put_under_deck(), game.keeps_one_on_top()
+		)
 
 
 # --- Clics ----------------------------------------------------------------------------------------

@@ -41,3 +41,11 @@ func why_targets_rejected(context: EffectContext) -> String:
 
 func resolve(context: EffectContext) -> void:
 	effect.resolve(context)
+
+
+func wrapped_effect() -> CardEffect:
+	return effect
+
+
+func wrapping(inner: CardEffect) -> CardEffect:
+	return ResourceCostEffect.new(inner, resource_cost)

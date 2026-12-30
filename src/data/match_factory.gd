@@ -18,6 +18,7 @@ const SCENARIOS_PATH: String = "res://data/scenarios.csv"
 const TERRAINS_PATH: String = "res://data/terrains.csv"
 const COMMANDERS_PATH: String = "res://data/commanders.csv"
 const EQUIPMENT_PATH: String = "res://data/equipment.csv"
+const MASTERIES_PATH: String = "res://data/masteries.csv"
 const TOKENS_PATH: String = "res://data/tokens.csv"
 const RACES_PATH: String = "res://data/races.csv"
 const TRAITS_PATH: String = "res://data/traits.csv"
@@ -87,9 +88,12 @@ func create_setup(scenario_id: String, seed_value: int) -> MatchSetup:
 	var equipment: Array[EquipmentData] = equipment_loader.load_file(EQUIPMENT_PATH)
 	_collect_errors(equipment_loader)
 	_check_starting_equipment(equipment, commanders)
+	var mastery_loader := MasteryLoader.new()
+	var masteries: Array[MasteryData] = mastery_loader.load_file(MASTERIES_PATH)
+	_collect_errors(mastery_loader)
 	if not errors.is_empty():
 		return null
-	setup.apply_scenario(scenario, terrain, commanders, equipment)
+	setup.apply_scenario(scenario, terrain, commanders, equipment, masteries)
 	return setup
 
 

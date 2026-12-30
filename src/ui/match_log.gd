@@ -63,6 +63,7 @@ func _init(game: Match, player_names: Array[String]) -> void:
 	events.deck_top_looked.connect(_on_deck_top_looked)
 	events.deck_reordered.connect(_on_deck_reordered)
 	events.deck_top_put_under.connect(_on_deck_top_put_under)
+	events.deck_top_kept.connect(_on_deck_top_kept)
 	events.hand_limit_discard_required.connect(_on_hand_limit_discard_required)
 	events.card_discarded.connect(_on_card_discarded)
 	events.entity_summoned.connect(_on_entity_summoned)
@@ -135,6 +136,14 @@ func _on_deck_top_put_under(player_index: int) -> void:
 		_add("%s la met sous son deck." % _names[player_index])
 	else:
 		_add("%s les met sous son deck." % _names[player_index])
+
+
+## Une des cartes regardées revient sur le dessus, les autres vont sous le deck (Œil vif).
+func _on_deck_top_kept(player_index: int) -> void:
+	if _cards_looked == 2:
+		_add("%s en remet une sur le dessus, et met l'autre sous son deck." % _names[player_index])
+	else:
+		_add("%s en remet une sur le dessus, et met les autres sous son deck." % _names[player_index])
 
 
 func _on_hand_limit_discard_required(player_index: int, count: int) -> void:
