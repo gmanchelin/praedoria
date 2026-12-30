@@ -30,7 +30,7 @@ option par défaut, et attendre la validation avant de coder la règle.
   en fin de sortie est un faux positif de la vérification de mise à jour : l'ignorer.
 - Lancer le jeu : `godot --path .`. Il s'ouvre sur l'écran titre (T31) : Nouvelle partie (contre
   l'IA ; depuis T44, elle fait choisir le combat : l'invasion du Grand-Étang, le match du POC contre les
-  Oiseaux, ou l'une des deux escarmouches contre les bandits ; puis l'avant-combat), À deux joueurs (le
+  Oiseaux, ou l'une des deux escarmouches contre les bandits ; puis l'avant-combat ; T50 : le bouton Équipement y prépare les héros), À deux joueurs (le
   match du POC), Réglages (volumes, plein écran) et Quitter ; le menu (Échap) y ramène. Le jeu s'ouvre dans une fenêtre de
   1280×720, centrée ; F11 ou le menu (Échap) passe en plein écran. À deux sur le même écran :
   `godot --path . -- --deux-joueurs`. La graine s'affiche à l'écran ; pour rejouer une partie :
@@ -66,7 +66,10 @@ option par défaut, et attendre la validation avant de coder la règle.
   de carte des deux peuples, mini et zoomée, debout et couchée, avec ses statuts, sur une planche de
   1000×508 ; depuis T30 : `t30_accueil_tactile`, le texte d'accueil d'un écran tactile,
   `t30_zones_tactiles`, les zones de toucher du journal et du menu tracées en magenta, `t30_appui_long`,
-  un appui long au doigt sur un ennemi pendant un combat ; depuis T38 : `t38_main_choisie`, une carte de
+  un appui long au doigt sur un ennemi pendant un combat ; depuis T50 : `t50_titre_equipement`, le bouton
+  Équipement du choix du combat, `t50_equipement`, l'écran d'équipement, `t50_choix_en_cours`, un emplacement
+  choisi, `t50_equipement_change`, `t50_refus`, la raison d'un refus, `t50_maitrises`,
+  `t50_avant_combat_attaque` et `t50_avant_combat_embuscade`, l'avant-combat des héros équipés ; depuis T38 : `t38_main_choisie`, une carte de
   la main choisie, sans verrou, `t38_attaquant_cible`, un attaquant choisi et sa cible lue au survol ; depuis T44, l'escarmouche :
   `t44_titre_combats`, le choix du combat, `t44_avant_combat_embuscade` et `t44_avant_combat_attaque`,
   `t44_debut_embuscade`, `t44_voleur`, des voleurs marqués, `t44_voleur_texte`, `t44_heros`, le coût d'un
@@ -79,7 +82,8 @@ option par défaut, et attendre la validation avant de coder la règle.
   filme le premier tour de l'IA (`ia_film`) et affiche la durée de chaque scène. `--etats=partie`
   (seulement sur demande, 2 à 3 minutes) joue une partie entière contre l'IA à la vitesse du jeu et
   vérifie, à chaque fois que la file se vide, que l'écran montre l'état du moteur (avec
-  `--scenario=embuscade` ou `attaque` : une escarmouche entière, T44). Les effets de T19 :
+  `--scenario=embuscade` ou `attaque` : une escarmouche entière, T44 ; T50 : `--etats=t50_partie_equipee`
+  la joue après avoir changé l'équipement et les maîtrises des héros par l'écran d'équipement). Les effets de T19 :
   `poison_bulles` (le poison frappe, des bulles montent), `plumes` (`plumes_coup` : un Oiseau blessé,
   `plumes_mort` : un Oiseau tué), `ambiance` (lucioles et brume, une image toutes les 0,5 s) et
   `transitions` (avant-combat → match, match → fenêtre de fin, nouvelle partie, filmées image par image ;
@@ -312,6 +316,25 @@ dans `touch_settings.gd` (`TouchSettings` : appui long 0,5 s, 6 pixels natifs de
   remonter.
 - Les tests (`tests/test_touch.gd`) poussent le clic émulé puis l'événement tactile par
   `Viewport.push_input`, comme Godot les envoie.
+
+L'écran d'équipement (T50 ; GDD, L'équipement et les maîtrises), `equipment_screen.gd`
+(`EquipmentScreen`), posé par `MatchScreen` au-dessus de l'avant-combat et de l'écran titre :
+
+- **Deux clics** : un emplacement d'un héros (une ligne, ou sa maîtrise), puis l'objet ou la maîtrise,
+  des boutons larges (`choice_row.gd`, `ChoiceRow` : un nom, une note, un texte en toutes lettres). Un
+  objet libre se pose, un objet porté ailleurs s'échange, « Retirer » vide l'emplacement ; une technique
+  se propose une fois par ligne. L'écran ne garde aucune règle ni aucun texte de règle : tout passe par
+  `MatchSetup` (`equip`, `swap_equipment`, `unequip`, `set_mastery`, `clear_mastery`), et un refus
+  affiche la raison que rend le moteur. Ce sont des boutons : la souris, le doigt et le clavier.
+- **D'où il s'ouvre** : le bouton « Équipement » de l'avant-combat (`PreCombatScreen`), proposé quand le
+  joueur a des héros qui portent des équipements et que le scénario laisse en changer ; en embuscade, la
+  raison du moteur prend sa place, et l'avant-combat montre seulement ce que les héros portent. Et le
+  bouton « Équipement » du choix du combat, sur l'écran titre : on y règle la tenue hors combat, sur un
+  `MatchSetup` à part (`MatchScreen.open_title_equipment`), avant une embuscade. Le match du POC, aux
+  commandants à effets fixes, n'a pas de bouton.
+- **La tenue gardée** (`hero_outfit.gd`, `HeroOutfit`, dans `MatchScreen`) : retenue à la fermeture de
+  l'écran d'équipement, remise à chaque nouveau `MatchSetup` (`wear`, puis les maîtrises), tant que le jeu
+  reste ouvert. Aucun fichier.
 
 ## Conventions
 

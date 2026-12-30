@@ -202,6 +202,9 @@ const SCENARIO_ARGUMENT: String = "--scenario="
 const PLAYABLE_SCENARIOS: Array[String] = [
 	MatchFactory.POC_SCENARIO, MatchFactory.AMBUSH_SCENARIO, MatchFactory.ATTACK_SCENARIO,
 ]
+## T50 : le combat dont les héros se préparent depuis l'écran titre : l'embuscade, où rien ne se change plus
+## une fois sur l'avant-combat.
+const OUTFIT_SCENARIO: String = MatchFactory.AMBUSH_SCENARIO
 ## ai_player_index sans IA : deux joueurs sur le même écran.
 const NO_AI: int = -1
 ## Le délai de l'IA, le même après chaque action du joueur (moins d'une seconde, GDD).
@@ -324,6 +327,11 @@ var _discard_panel: DiscardPanel
 var _deck_order_panel: DeckOrderPanel
 ## L'écran d'avant-combat, et la configuration du match qu'il présente avant de le lancer.
 var _pre_combat: PreCombatScreen
+## T50 : l'écran d'équipement, la tenue des héros gardée tant que le jeu reste ouvert, et le MatchSetup
+## que l'écran d'équipement règle : celui du combat présenté, ou une tenue hors combat (l'écran titre).
+var _equipment: EquipmentScreen
+var _outfit: HeroOutfit = HeroOutfit.new()
+var _equipment_setup: MatchSetup = null
 var _setup: MatchSetup = null
 ## L'écran titre (T31), et le joueur que joue l'IA quand on y choisit « Nouvelle partie » (celui choisi
 ## avant l'entrée dans l'arbre ; à deux joueurs, les Oiseaux).
@@ -447,6 +455,10 @@ func start_new_match(new_seed: int, keep_music: bool = false) -> void:
 	if _setup == null:
 		_show_failure("Impossible de monter le match :\n" + "\n".join(_factory.errors))
 		return
+	# T50 : les héros arrivent avec ce que le joueur leur a fait porter (même en embuscade).
+	var worn: ActionResult = _outfit.apply_to(_setup)
+	if not worn.ok:
+		push_warning("La tenue gardée est refusée : %s" % worn.reason)
 	ImageLibrary.show_peoples(_people_names())
 	_backdrop.texture = ImageLibrary.backdrop(_terrain_id())
 	_ambience.show_terrain(_terrain_id())
@@ -463,6 +475,78 @@ func start_new_match(new_seed: int, keep_music: bool = false) -> void:
 func start_scenario(new_scenario_id: String, new_seed: int, keep_music: bool = false) -> void:
 	scenario_id = new_scenario_id
 	start_new_match(new_seed, keep_music)
+
+
+# --- L'écran d'équipement (T50) ----------------------------------------------------------------------
+
+
+func equipment_screen() -> EquipmentScreen:
+	return _equipment
+
+
+func is_equipment_open() -> bool:
+	return _equipment.visible
+
+
+## La tenue des héros, gardée d'un combat à l'autre tant que le jeu reste ouvert.
+func hero_outfit() -> HeroOutfit:
+	return _outfit
+
+
+## « Équipement », sur l'avant-combat : le joueur règle la tenue de ses héros pour le combat présenté.
+## Le moteur refuse tout changement en embuscade : l'avant-combat n'y propose pas le bouton.
+func open_equipment() -> void:
+	if _setup == null or game != null or not _pre_combat.is_equipment_offered():
+		return
+	_equipment_setup = _setup
+	_set_focus_under_equipment(false)
+	_equipment.open(_setup, _human_index(), _backdrop.texture)
+
+
+## « Équipement », sur l'écran titre : le joueur règle la tenue de ses héros hors combat, où l'on change
+## librement (GDD, Quand changer). C'est par là qu'on se prépare à une embuscade. La tenue se règle sur
+## un MatchSetup à part, qui ne sert à aucun match : celui de l'embuscade, avec ses héros ; l'écran
+## d'équipement dit au moteur qu'on est hors combat (`out_of_combat`).
+func open_title_equipment() -> void:
+	if not _title.visible:
+		return
+	var factory := MatchFactory.new()
+	var outfit_setup: MatchSetup = factory.create_setup(OUTFIT_SCENARIO, 0)
+	if outfit_setup == null:
+		push_warning("Impossible de préparer l'équipement : %s" % ", ".join(factory.errors))
+		return
+	var worn: ActionResult = _outfit.apply_to(outfit_setup)
+	if not worn.ok:
+		push_warning("La tenue gardée est refusée : %s" % worn.reason)
+	_equipment_setup = outfit_setup
+	_set_focus_under_equipment(false)
+	_equipment.open(outfit_setup, RulesConfig.PLAYER_COUNT - 1 - _solo_ai_index, _title.backdrop().texture, true)
+
+
+## L'écran d'équipement couvre l'avant-combat ou l'écran titre, qui restent affichés dessous : tant qu'il
+## est ouvert, le clavier ne doit pas atteindre leurs boutons (Tab puis Entrée lancerait le combat sous
+## lui).
+func _set_focus_under_equipment(enabled: bool) -> void:
+	var behavior: Control.FocusBehaviorRecursive = (
+		Control.FOCUS_BEHAVIOR_INHERITED if enabled else Control.FOCUS_BEHAVIOR_DISABLED
+	)
+	_pre_combat.focus_behavior_recursive = behavior
+	_title.focus_behavior_recursive = behavior
+
+
+## L'écran d'équipement se referme : la tenue réglée est gardée pour les combats suivants, et
+## l'avant-combat montre ce que les héros portent maintenant.
+func _on_equipment_closed() -> void:
+	_set_focus_under_equipment(true)
+	if _equipment_setup == null:
+		return
+	_outfit.remember(_equipment_setup)
+	var for_this_match: bool = _equipment_setup == _setup
+	_equipment_setup = null
+	if for_this_match and _pre_combat.visible:
+		_pre_combat.show_setup(_setup, _factory.scenario, _factory.terrain, _human_index())
+	elif _title.visible:
+		_title.focus_equipment()
 
 
 ## Le nom du peuple de chaque camp du scénario monté, dans l'ordre des joueurs.
@@ -519,11 +603,15 @@ func _reset_screen(stop_music: bool) -> void:
 	_setup = null
 	_pre_combat.visible = false
 	_title.close()
+	# T50 : un écran d'équipement resté ouvert se referme sans rien retenir.
+	_equipment_setup = null
+	_equipment.close()
 
 
 ## Lance le match présenté, dans la configuration choisie avant le combat.
 func launch_combat() -> void:
-	if _setup == null or game != null:
+	# T50 : pas sous l'écran d'équipement, qui règle encore ce match.
+	if _setup == null or game != null or _equipment.visible:
 		return
 	_pre_combat.visible = false
 	game = Match.new(_setup)
@@ -933,7 +1021,9 @@ func _input(event: InputEvent) -> void:
 	var escape: bool = event.is_action_pressed("ui_cancel")
 	if not right_click and not escape:
 		return
-	if _title.visible:
+	if _equipment.visible:
+		_equipment.close()
+	elif _title.visible:
 		# L'écran titre n'a pas de menu : Échap ferme ses réglages ou son choix du combat, sans rien ouvrir.
 		_title.close_settings()
 		_title.close_scenarios()
@@ -1958,6 +2048,7 @@ func _build_layout() -> void:
 	move_child(_attack_arrow, _response_panel.get_index())
 	_pre_combat = PreCombatScreen.new()
 	_pre_combat.launch_requested.connect(_launch_with_transition)
+	_pre_combat.equipment_requested.connect(open_equipment)
 	add_child(_pre_combat)
 	_sound = SoundPlayer.new(settings_path)
 	add_child(_sound)
@@ -1969,7 +2060,12 @@ func _build_layout() -> void:
 	_title.new_match_requested.connect(_on_title_new_match)
 	_title.two_players_requested.connect(_on_title_two_players)
 	_title.quit_requested.connect(_request_quit)
+	_title.equipment_requested.connect(open_title_equipment)
 	add_child(_title)
+	# T50 : l'écran d'équipement s'ouvre depuis l'avant-combat ou depuis l'écran titre : il les couvre tous deux.
+	_equipment = EquipmentScreen.new()
+	_equipment.closed.connect(_on_equipment_closed)
+	add_child(_equipment)
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	_ai_timer = Timer.new()
